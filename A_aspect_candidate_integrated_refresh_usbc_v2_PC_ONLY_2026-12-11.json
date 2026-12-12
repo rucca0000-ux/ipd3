@@ -1,0 +1,308 @@
+{
+  "status": "PC_ONLY_NOT_FLASHED",
+  "raw_base_sha256": "650599a1e1e9bdedee745699015c0450d328cf1d55efa2fc79b362edaecfeb41",
+  "refresh_usbc_base_sha256": "4a658390c95819e18f985a3501a83ab977f2e21e3b82859e6f1b7c375a573294",
+  "candidate_sha256": "b6862794516707fe09f62d37a6f8308575747fcceae4f4dbdfb4a8948b80e294",
+  "size": 1048576,
+  "raw_to_candidate_changed_bytes": 1405,
+  "aspect_edit_ranges": 37,
+  "refresh_usbc_bytes_preserved": 8,
+  "changed_sectors_from_raw": [
+    139264,
+    147456,
+    163840,
+    512000,
+    520192,
+    536576,
+    552960
+  ],
+  "fix_v2_size": 208,
+  "fix_v2_end": "0x7690",
+  "safeletter_size": 274,
+  "safeletter_end": "0x7812",
+  "fix_labels": {
+    "NDONE": "0x75c0",
+    "FX0": "0x75c6",
+    "FXL1": "0x75c7",
+    "FIX": "0x75ca",
+    "FX1": "0x75f9",
+    "FX2": "0x7623",
+    "FX3": "0x7639"
+  },
+  "safe_labels": {
+    "SAFELETTER": "0x7700",
+    "SFWOK": "0x770f",
+    "SFHOK": "0x771e",
+    "SFDV1": "0x7740",
+    "SFDV2": "0x7748",
+    "SAFELOOP": "0x7754",
+    "SAFEDEC": "0x7765",
+    "SAFERET": "0x777d",
+    "SAFEAPPLY": "0x777e",
+    "SAFEWIDTH": "0x77ac",
+    "SAFEFAIL": "0x77e2",
+    "SAFEINIT": "0x77ff"
+  },
+  "changes": [
+    {
+      "offset": 151048,
+      "length": 4,
+      "label": "Auto text 1",
+      "old": "0c111514",
+      "new": "1a494843"
+    },
+    {
+      "offset": 151053,
+      "length": 4,
+      "label": "Auto text 2",
+      "old": "0c111514",
+      "new": "1a494843"
+    },
+    {
+      "offset": 151058,
+      "length": 4,
+      "label": "Auto text 3",
+      "old": "0c111514",
+      "new": "1a494843"
+    },
+    {
+      "offset": 151063,
+      "length": 4,
+      "label": "Auto text 4",
+      "old": "0c111514",
+      "new": "1a494843"
+    },
+    {
+      "offset": 151068,
+      "length": 4,
+      "label": "Auto text 5",
+      "old": "0c111514",
+      "new": "1a494843"
+    },
+    {
+      "offset": 151073,
+      "length": 4,
+      "label": "Auto text 6",
+      "old": "0c111514",
+      "new": "1a494843"
+    },
+    {
+      "offset": 151078,
+      "length": 4,
+      "label": "Auto text 7",
+      "old": "0c111514",
+      "new": "1a494843"
+    },
+    {
+      "offset": 151083,
+      "length": 4,
+      "label": "Auto text 8",
+      "old": "0c111514",
+      "new": "1a494843"
+    },
+    {
+      "offset": 151088,
+      "length": 4,
+      "label": "Auto text 9",
+      "old": "0c111514",
+      "new": "1a494843"
+    },
+    {
+      "offset": 151093,
+      "length": 4,
+      "label": "Auto text 10",
+      "old": "0c111514",
+      "new": "1a494843"
+    },
+    {
+      "offset": 151098,
+      "length": 4,
+      "label": "Auto text 11",
+      "old": "0c111514",
+      "new": "1a494843"
+    },
+    {
+      "offset": 151103,
+      "length": 4,
+      "label": "Auto text 12",
+      "old": "0c111514",
+      "new": "1a494843"
+    },
+    {
+      "offset": 140907,
+      "length": 4,
+      "label": "16:9 text 1",
+      "old": "ffffffff",
+      "new": "0c111514"
+    },
+    {
+      "offset": 140912,
+      "length": 4,
+      "label": "16:9 text 2",
+      "old": "ffffffff",
+      "new": "0c111514"
+    },
+    {
+      "offset": 140917,
+      "length": 4,
+      "label": "16:9 text 3",
+      "old": "ffffffff",
+      "new": "0c111514"
+    },
+    {
+      "offset": 140922,
+      "length": 4,
+      "label": "16:9 text 4",
+      "old": "ffffffff",
+      "new": "0c111514"
+    },
+    {
+      "offset": 140927,
+      "length": 4,
+      "label": "16:9 text 5",
+      "old": "ffffffff",
+      "new": "0c111514"
+    },
+    {
+      "offset": 140932,
+      "length": 4,
+      "label": "16:9 text 6",
+      "old": "ffffffff",
+      "new": "0c111514"
+    },
+    {
+      "offset": 140937,
+      "length": 4,
+      "label": "16:9 text 7",
+      "old": "ffffffff",
+      "new": "0c111514"
+    },
+    {
+      "offset": 140942,
+      "length": 4,
+      "label": "16:9 text 8",
+      "old": "ffffffff",
+      "new": "0c111514"
+    },
+    {
+      "offset": 140947,
+      "length": 4,
+      "label": "16:9 text 9",
+      "old": "ffffffff",
+      "new": "0c111514"
+    },
+    {
+      "offset": 140952,
+      "length": 4,
+      "label": "16:9 text 10",
+      "old": "ffffffff",
+      "new": "0c111514"
+    },
+    {
+      "offset": 140957,
+      "length": 4,
+      "label": "16:9 text 11",
+      "old": "ffffffff",
+      "new": "0c111514"
+    },
+    {
+      "offset": 140962,
+      "length": 4,
+      "label": "16:9 text 12",
+      "old": "ffffffff",
+      "new": "0c111514"
+    },
+    {
+      "offset": 167198,
+      "length": 1,
+      "label": "ID5D pointer high",
+      "old": "4e",
+      "new": "26"
+    },
+    {
+      "offset": 167202,
+      "length": 1,
+      "label": "ID5D pointer low",
+      "old": "44",
+      "new": "6b"
+    },
+    {
+      "offset": 523599,
+      "length": 5,
+      "label": "A Aspect hook",
+      "old": "d9d4e05407",
+      "new": "700002025e"
+    },
+    {
+      "offset": 552960,
+      "length": 127,
+      "label": "GitHub bank8 7000",
+      "old": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "90d9d4e054076010b40102800b02740050037f00227f0122e8c0e0e9c0e0eac0e0ebc0e0ecc0e0edc0e0eec0e0c0f01270360275c02290da2be0b408f8a3e070f490da35e0b406eda3e070e990da21e0fca3e0fdc3ed9441ec940240d890da15e0faa3e0fbc3eb9480ea940240c7edfeecfd7c007f0012714612715aef54fc"
+    },
+    {
+      "offset": 553088,
+      "length": 42,
+      "label": "GitHub bank8 7080",
+      "old": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "c3ef94f0ee9405504ceec0e0efc0e090da1de0fda3e0fe7c007f0012714612715ac3ef9411ee9406d0e0"
+    },
+    {
+      "offset": 553131,
+      "length": 83,
+      "label": "GitHub bank8 70AB",
+      "old": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "d0e0fe4023c3e49ffd74069efcc3ec13fced13fd90da34e02df090da33e03cf090da35eef0a3eff0222290d9d4e0540760f7eb2bfeea3afdee2bfeed3afd7c007f0012714c90da21e0faa3e0fb12715aef54fc"
+    },
+    {
+      "offset": 553215,
+      "length": 80,
+      "label": "GitHub bank8 70FF",
+      "old": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "c3ef94f0ee94075023c3e49ffd74089efcc3ec13fced13fd90da2ae02df090da29e03cf090da2beef0a3eff022d0f0d0e0fed0e0fdd0e0fcd0e0fbd0e0fad0e0f9d0e0f87f002212714c12714cc3ef33"
+    },
+    {
+      "offset": 553296,
+      "length": 42,
+      "label": "GitHub bank8 7150",
+      "old": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "ee33feed33fdec33fc22e4f8f975f02012714ce933f9e833f8c3e99bf582e89a4004f8a9820fd5f0e722"
+    },
+    {
+      "offset": 553984,
+      "length": 412,
+      "label": "GitHub bank8 7400",
+      "old": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "e8c0e0e9c0e0eac0e0ebc0e0ecc0e0edc0e0eec0e0c0f012743b401ad0f0d0e0fed0e0fdd0e0fcd0e0fbd0e0fad0e0f9d0e0f802701802712cc32290da2be0b408f7a3e070f390da35e0b406eca3e070e890da10e0540470e090d9d4e05407b4020a7a087b007c047d808042b4030a7a077b807c067d008035b404bd90da15e0faa3e0fb90da21e0fca3e0fdc3eb9401ea940850a4c3ed9401ec9406509bea7005eb54c06093ec7005ed54c0608b90ddf4eaf0a3ebf0a3ecf0a3edf012750e40012290ddf4e0faa3e0fb7e0890da291274e490ddf6e0faa3e0fb7e0690da331274e4d322af82c3e49b54fcfdee9ac313fced13fde0f8a3e02df9e83cf8eff582e8f0a3e9f0a3eaf0a3ebf022c32290da1d12757dec70f5ed70f2ee54f070ed90ddf6e0b40604a3e06009c3ef9411ee940640d9c3ee940640d3efc0e0ee24fac0e090da1112757dd0e0fad0e0fbec70bced70b9c3ef94f3ee940350b0ebf9eaf8c3eb33fbea33fac3eb33fbea33faeb29fbea38fac3ef9bee9a4091d322e0faa3e0fb90ddf6e0f8a3e0f912759890da21e0faa3e0fb02715ae4fcfdfe"
+    },
+    {
+      "offset": 554397,
+      "length": 17,
+      "label": "GitHub bank8 759D",
+      "old": "ffffffffffffffffffffffffffffffffff",
+      "new": "75f01012714cc3e933f9e833f8500eef2b"
+    },
+    {
+      "offset": 554415,
+      "length": 15,
+      "label": "GitHub bank8 75AF",
+      "old": "ffffffffffffffffffffffffffffff",
+      "new": "ee3afeed3400fdec3400fcd5f0e322"
+    },
+    {
+      "offset": 554432,
+      "length": 208,
+      "label": "A safe aspect_fix v2",
+      "old": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "1275ca02712c220277ff90da10e0540470f490da35e0b406eea3e070ea90ddf67406f0a3e4f090da1112757dec4d7009c3ef94f3ee940340ce7a037bf290da21e0f8a3e0f912759890da11e0faa3e0fb12715aec4d70b0ef54fcffee7005ef54c060a4c3ee9406509d90ddf6eef0a3eff012750e400302770090da2be0faa3e0fb90ddf6e0f8a3e0f91275987a067b0012715aef54fcff90da2ce0c39f54fcf990da2be09ec313f8e913f990da2ae029f090da29e038f090da2beef0a3eff090ddf6e0faa3e0fb7e0690da331274e422"
+    },
+    {
+      "offset": 554752,
+      "length": 274,
+      "label": "A SAFELETTER loop",
+      "old": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "90da15e07009a3e054c070030277e290da21e07009a3e054c070030277e290da35e0f8a3e0f990ddf4e8f0a3e9f012750e404a90da1d12757dec4d60030277e2ee54f060030277e2c3ef9411ee940650030277e290ddf6e0fea3e0ffee7006efc39444407dc3ef9404ffee9400fe90ddf6eef0a3eff012750e50d980012290da2be0faa3e0fb90ddf6e0f8a3e0f912759890ddf4e0faa3e0fb12715aec4d7042ef54fcffee7005ef54c0603690da29e4f0a3f090da33f0a3f090ddf4eef0a3eff090ddf4e0faa3e0fb7e0890da291274e490ddf6e0faa3e0fb7e0690da331274e42290da29e4f0a3f0a37408f0a3e4f090da33e4f0a3f0a37406f0a3e4f02290da35e0f8a3e0f990ddf6e8f0a3e9f0027700"
+    }
+  ],
+  "flash_written": false
+}

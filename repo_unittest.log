@@ -1,0 +1,243 @@
+test_all_written (test_tools.IspWrite.test_all_written) ... ok
+test_error_mid_set_rolls_back (test_tools.IspWrite.test_error_mid_set_rolls_back) ... ok
+test_fill_only_sectors_first (test_tools.IspWrite.test_fill_only_sectors_first) ... ok
+test_interrupted_sector_is_recognised (test_tools.IspWrite.test_interrupted_sector_is_recognised) ... ok
+test_main_needs_a_folder (test_tools.IspWrite.test_main_needs_a_folder) ... ok
+test_main_resumes_after_rollback (test_tools.IspWrite.test_main_resumes_after_rollback) ... /mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpaa72zlbe/sector_00000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpaa72zlbe/sector_00000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpaa72zlbe/sector_01000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpaa72zlbe/sector_01000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpaa72zlbe/sector_02000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpaa72zlbe/sector_02000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpaa72zlbe/sector_00000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpaa72zlbe/sector_00000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpaa72zlbe/sector_01000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpaa72zlbe/sector_01000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpaa72zlbe/sector_02000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpaa72zlbe/sector_02000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_main_stays_in_isp_when_a_sector_is_lost (test_tools.IspWrite.test_main_stays_in_isp_when_a_sector_is_lost) ... /mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpbeposqaq/sector_00000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpbeposqaq/sector_00000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpbeposqaq/sector_01000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpbeposqaq/sector_01000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpbeposqaq/sector_02000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpbeposqaq/sector_02000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpbeposqaq/sector_00000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpbeposqaq/sector_00000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpbeposqaq/sector_01000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpbeposqaq/sector_01000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpbeposqaq/sector_02000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpbeposqaq/sector_02000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpuzqjfmep/sector_00000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpuzqjfmep/sector_00000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpuzqjfmep/sector_01000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpuzqjfmep/sector_01000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpuzqjfmep/sector_02000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpuzqjfmep/sector_02000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpuzqjfmep/sector_00000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpuzqjfmep/sector_00000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpuzqjfmep/sector_01000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpuzqjfmep/sector_01000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpuzqjfmep/sector_02000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpuzqjfmep/sector_02000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_restore_failure_keeps_isp (test_tools.IspWrite.test_restore_failure_keeps_isp) ... ok
+test_unknown_flash_gets_no_35h_and_is_refused (test_tools.IspWrite.test_unknown_flash_gets_no_35h_and_is_refused) ... /mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp1kdxnfog/sector_00000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp1kdxnfog/sector_00000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp1kdxnfog/sector_01000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp1kdxnfog/sector_01000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp1kdxnfog/sector_02000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp1kdxnfog/sector_02000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp1kdxnfog/sector_00000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp1kdxnfog/sector_00000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp1kdxnfog/sector_01000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp1kdxnfog/sector_01000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp1kdxnfog/sector_02000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp1kdxnfog/sector_02000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_build_refuses_a_used_outdir (test_tools.Patcher.test_build_refuses_a_used_outdir) ... /mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/test_tools.py:88: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmphlb5zknz/backup.bin'>
+  bk = os.path.join(d, 'backup.bin'); open(bk, 'wb').write(BASE)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_patcher.py:89: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmphlb5zknz/backup.bin'>
+  data = open(path, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_patcher.py:159: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmphlb5zknz/out/patched.bin'>
+  open(os.path.join(outdir, 'patched.bin'), 'wb').write(img)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_patcher.py:164: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmphlb5zknz/out/sectors/sector_00000_new.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_new.bin' % s), 'wb').write(img[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_patcher.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmphlb5zknz/out/sectors/sector_00000_orig.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_orig.bin' % s), 'wb').write(base[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_patcher.py:164: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmphlb5zknz/out/sectors/sector_02000_new.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_new.bin' % s), 'wb').write(img[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_patcher.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmphlb5zknz/out/sectors/sector_02000_orig.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_orig.bin' % s), 'wb').write(base[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_patcher.py:164: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmphlb5zknz/out/sectors/sector_03000_new.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_new.bin' % s), 'wb').write(img[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_patcher.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmphlb5zknz/out/sectors/sector_03000_orig.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_orig.bin' % s), 'wb').write(base[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_patcher.py:174: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmphlb5zknz/out/README.txt' mode='w' encoding='utf-8'>
+  open(os.path.join(outdir, 'README.txt'), 'w').write('\n'.join(lines) + '\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_patcher.py:159: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmphlb5zknz/out2/patched.bin'>
+  open(os.path.join(outdir, 'patched.bin'), 'wb').write(img)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_patcher.py:164: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmphlb5zknz/out2/sectors/sector_00000_new.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_new.bin' % s), 'wb').write(img[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_patcher.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmphlb5zknz/out2/sectors/sector_00000_orig.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_orig.bin' % s), 'wb').write(base[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_patcher.py:164: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmphlb5zknz/out2/sectors/sector_02000_new.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_new.bin' % s), 'wb').write(img[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_patcher.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmphlb5zknz/out2/sectors/sector_02000_orig.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_orig.bin' % s), 'wb').write(base[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_patcher.py:174: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmphlb5zknz/out2/README.txt' mode='w' encoding='utf-8'>
+  open(os.path.join(outdir, 'README.txt'), 'w').write('\n'.join(lines) + '\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_build_warns_for_a_different_build (test_tools.Patcher.test_build_warns_for_a_different_build) ... /mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/test_tools.py:101: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmph4pdb46n/backup.bin'>
+  bk = os.path.join(d, 'backup.bin'); open(bk, 'wb').write(other)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_patcher.py:89: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmph4pdb46n/backup.bin'>
+  data = open(path, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_patcher.py:159: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmph4pdb46n/out/patched.bin'>
+  open(os.path.join(outdir, 'patched.bin'), 'wb').write(img)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_patcher.py:164: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmph4pdb46n/out/sectors/sector_00000_new.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_new.bin' % s), 'wb').write(img[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_patcher.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmph4pdb46n/out/sectors/sector_00000_orig.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_orig.bin' % s), 'wb').write(base[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_patcher.py:164: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmph4pdb46n/out/sectors/sector_02000_new.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_new.bin' % s), 'wb').write(img[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_patcher.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmph4pdb46n/out/sectors/sector_02000_orig.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_orig.bin' % s), 'wb').write(base[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_patcher.py:164: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmph4pdb46n/out/sectors/sector_03000_new.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_new.bin' % s), 'wb').write(img[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_patcher.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmph4pdb46n/out/sectors/sector_03000_orig.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_orig.bin' % s), 'wb').write(base[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/data/pcb800869/recheck/pcb800869-rtd2556vd/tests/../tools/rtd_patcher.py:174: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmph4pdb46n/out/README.txt' mode='w' encoding='utf-8'>
+  open(os.path.join(outdir, 'README.txt'), 'w').write('\n'.join(lines) + '\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_exclusion_and_requirements (test_tools.Patcher.test_exclusion_and_requirements) ... ok
+test_fully_patched_backup_is_done (test_tools.Patcher.test_fully_patched_backup_is_done) ... ok
+test_overlap_checks_bytes_outside_the_later_edit (test_tools.Patcher.test_overlap_checks_bytes_outside_the_later_edit) ... ok
+test_partly_patched_backup (test_tools.Patcher.test_partly_patched_backup) ... ok
+test_stock_gives_full (test_tools.Patcher.test_stock_gives_full) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.016s
+
+OK

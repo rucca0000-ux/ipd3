@@ -1,0 +1,13 @@
+PASS 1080p60 CEA: (0, 2048, 0, 1536), FEAS=True, steps=9187
+PASS 1080p50 long blank Auto safe shrink: (114, 1820, 256, 1024), FEAS=True, steps=103660
+PASS 1080p50 long blank fixed16:9 fallback safe shrink: (114, 1820, 256, 1024), FEAS=True, steps=106566
+PASS 1080p50 long blank 1:1 fallback safe shrink: (114, 1820, 256, 1024), FEAS=True, steps=106639
+PASS 1280x1024 5:4 long blank safe shrink: (420, 1208, 284, 968), FEAS=True, steps=151277
+PASS 1080i60 field timing: (0, 2048, 0, 1536), FEAS=True, steps=2965
+PASS oversized 1:1 input safe Auto shrink: (224, 1600, 168, 1200), FEAS=True, steps=25583
+PASS undersized input Full fallback: (0, 2048, 0, 1536), FEAS=False, steps=7192
+PASS 720p60 standard timing: (0, 2048, 0, 1536), FEAS=True, steps=9187
+PASS 1024x768 4:3 60Hz: (0, 2048, 0, 1536), FEAS=True, steps=9189
+PASS 1280x1024 5:4 60Hz: (64, 1920, 0, 1536), FEAS=True, steps=5859
+RANDOM PASS: tested=159, skipped=1 of 160 generated progressive timings; full fallbacks=61; non-full/safe windows=98; max steps=819451
+ALL TESTS PASS; actual candidate machine code; PC-only; no flash write.
