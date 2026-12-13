@@ -1,0 +1,483 @@
+ubuntu@ubuntu:~/pcb800869-rtd2556vd$ echo "===== ORIGINAL vs CURRENT D: CHANGED SECTORS ====="
+python3 - <<'PY'
+from pathlib import Path
+
+original = Path("safety_D_edid_test_2026-12-13/D_original_read1.bin").read_bytes()
+current = Path("safety_D_edid_test_2026-12-13/D_before_test_1.bin").read_bytes() 
+
+print("Original size:", len(original))
+print("Current size: ", len(current))
+print("Same bytes:   ", sum(a == b for a, b in zip(original, current)))
+
+sector_size = 0x1000
+changed = []
+
+for start in range(0, min(len(original), len(current)), sector_size):
+    end = min(start + sector_size, len(original), len(current))
+    count = sum(a != b for a, b in zip(original[start:end], current[start:end])) 
+    if count:
+        changed.append((start, end, count))
+
+print("\nChanged 4KB sectors:")
+for start, end, count in changed:
+    print(f"0x{start:06X}-0x{end-1:06X} : {count} changed bytes")
+
+print("\nTotal changed sectors:", len(changed))
+print("Total changed bytes:  ", sum(x[2] for x in changed))
+PY
+
+echo
+echo "===== D-RELATED PATCH FILES ====="
+find . -maxdepth 4 -type f \( -iname '*D*' -o -iname '*edid*' -o -iname '*patchset*' \) -printf '%p  %s bytes\n'
+
+echo
+echo "===== GIT STATUS ====="
+git status --short
+===== ORIGINAL vs CURRENT D: CHANGED SECTORS =====
+Original size: 1048576
+Current size:  1048576
+Same bytes:    1044121
+
+Changed 4KB sectors:
+0x000000-0x000FFF : 42 changed bytes
+0x001000-0x001FFF : 9 changed bytes
+0x010000-0x010FFF : 42 changed bytes
+0x011000-0x011FFF : 9 changed bytes
+0x012000-0x012FFF : 255 changed bytes
+0x013000-0x013FFF : 4 changed bytes
+0x015000-0x015FFF : 4 changed bytes
+0x016000-0x016FFF : 46 changed bytes
+0x017000-0x017FFF : 23 changed bytes
+0x018000-0x018FFF : 11 changed bytes
+0x019000-0x019FFF : 3 changed bytes
+0x01A000-0x01AFFF : 10 changed bytes
+0x01B000-0x01BFFF : 18 changed bytes
+0x01C000-0x01CFFF : 8 changed bytes
+0x01D000-0x01DFFF : 9 changed bytes
+0x01E000-0x01EFFF : 5 changed bytes
+0x01F000-0x01FFFF : 264 changed bytes
+0x020000-0x020FFF : 42 changed bytes
+0x021000-0x021FFF : 9 changed bytes
+0x022000-0x022FFF : 227 changed bytes
+0x024000-0x024FFF : 88 changed bytes
+0x025000-0x025FFF : 358 changed bytes
+0x028000-0x028FFF : 4 changed bytes
+0x02D000-0x02DFFF : 30 changed bytes
+0x02E000-0x02EFFF : 2 changed bytes
+0x02F000-0x02FFFF : 164 changed bytes
+0x030000-0x030FFF : 42 changed bytes
+0x031000-0x031FFF : 9 changed bytes
+0x032000-0x032FFF : 243 changed bytes
+0x03A000-0x03AFFF : 1 changed bytes
+0x03C000-0x03CFFF : 3 changed bytes
+0x03D000-0x03DFFF : 4 changed bytes
+0x03E000-0x03EFFF : 3 changed bytes
+0x03F000-0x03FFFF : 222 changed bytes
+0x040000-0x040FFF : 42 changed bytes
+0x041000-0x041FFF : 9 changed bytes
+0x04F000-0x04FFFF : 121 changed bytes
+0x050000-0x050FFF : 42 changed bytes
+0x051000-0x051FFF : 9 changed bytes
+0x05D000-0x05DFFF : 3 changed bytes
+0x05E000-0x05EFFF : 3 changed bytes
+0x060000-0x060FFF : 42 changed bytes
+0x061000-0x061FFF : 9 changed bytes
+0x070000-0x070FFF : 42 changed bytes
+0x071000-0x071FFF : 9 changed bytes
+0x072000-0x072FFF : 243 changed bytes
+0x07D000-0x07DFFF : 8 changed bytes
+0x07E000-0x07EFFF : 3 changed bytes
+0x07F000-0x07FFFF : 60 changed bytes
+0x080000-0x080FFF : 42 changed bytes
+0x081000-0x081FFF : 9 changed bytes
+0x083000-0x083FFF : 3 changed bytes
+0x085000-0x085FFF : 3 changed bytes
+0x087000-0x087FFF : 1186 changed bytes
+0x0BB000-0x0BBFFF : 354 changed bytes
+
+Total changed sectors: 55
+Total changed bytes:   4455
+
+===== D-RELATED PATCH FILES =====
+./A_aspect_force_window_v1_package/test_force_window_v1.py  1634 bytes
+./A_aspect_force_window_v1_package/README.txt  2313 bytes
+./A_aspect_force_window_v1_package/A_aspect_force_window_v1.json  688 bytes
+./A_aspect_force_window_v1_package/A_aspect_force_window_v1_sector_patchset/README.txt  2313 bytes
+./A_aspect_force_window_v1_package/A_aspect_force_window_v1.bin  1048576 bytes
+./current-edid.bin  256 bytes
+./dumps/board_A/read2.bin  1048576 bytes
+./dumps/board_A/read1.bin  1048576 bytes
+./dumps/board_D/read2.bin  1048576 bytes
+./dumps/board_D/read1.bin  1048576 bytes
+./dumps/board_C/read2.bin  1048576 bytes
+./dumps/board_C/read1.bin  1048576 bytes
+./dumps/board_B/read3.bin  1048576 bytes
+./dumps/board_B/read2.bin  1048576 bytes
+./dumps/board_B/read1.bin  1048576 bytes
+./dumps/board_B/read4.bin  1048576 bytes
+./A_aspect_investigation_2026-12-11_update23.md  9195 bytes
+./safety_D_edid_test_2026-12-13/D_original_read2.bin  1048576 bytes
+./safety_D_edid_test_2026-12-13/D_original_read1.bin  1048576 bytes
+./safety_D_edid_test_2026-12-13/D_before_test_2.bin  1048576 bytes
+./safety_D_edid_test_2026-12-13/D_before_test_1.bin  1048576 bytes
+./readback_20261212/A_post_v2_sparse_delta.txt  8440 bytes
+./tools/edid_decode.py  4374 bytes
+./tools/rtd_patcher.py  9559 bytes
+./tools/ddc_status.py  1140 bytes
+./tools/rtd_isp_regs.py  1547 bytes
+./tools/__pycache__/rtd_isp_read.cpython-314.pyc  8920 bytes
+./tools/rtd_isp_dpcd.py  2195 bytes
+./tools/edid_patch.py  10028 bytes
+./tools/rtd_isp_read.py  4334 bytes
+./tools/rtd_isp_memtest.py  7546 bytes
+./tools/rtd_isp_write.py  14552 bytes
+./tools/rtd_dbg.py  3354 bytes
+./pcb800869-rtd2556vd-main.zip  1649461 bytes
+./edid_258bc.bin  256 bytes
+./build_A_aspect_integrated_candidate_v2.py  4507 bytes
+./A_aspect_candidate_integrated_refresh_usbc_v2_PC_ONLY_2026-12-11.json  11318 bytes
+./test_A_aspect_integrated_v2.py  3584 bytes
+./out_D_test/README.txt  776 bytes
+./out_D_test/sectors/sector_7d000_new.bin  4096 bytes
+./out_D_test/sectors/sector_7d000_orig.bin  4096 bytes
+./out_D_test/sectors/sector_2d000_orig.bin  4096 bytes
+./out_D_test/sectors/sector_1d000_new.bin  4096 bytes
+./out_D_test/sectors/sector_2d000_new.bin  4096 bytes
+./out_D_test/sectors/sector_1d000_orig.bin  4096 bytes
+./out_D_test/sectors/sector_5d000_orig.bin  4096 bytes
+./out_D_test/sectors/sector_5d000_new.bin  4096 bytes
+./out_D_test/sectors/sector_3d000_orig.bin  4096 bytes
+./out_D_test/sectors/sector_3d000_new.bin  4096 bytes
+./out_D_test/patched.bin  589824 bytes
+./patches/led_setting_bank7.asm  451 bytes
+./patches/input_fixed.asm  633 bytes
+./patches/CHANGES.md  6893 bytes
+./patches/led_setting_bank1.asm  2528 bytes
+./patches/aspect_modes.asm  7811 bytes
+./patches/keyscan_threshold.asm  377 bytes
+./patches/PATCHES.md  30244 bytes
+./patches/led_menu_bank1.asm  870 bytes
+./patches/dis8051.py  5826 bytes
+./patches/led_menu_bank7.asm  984 bytes
+./patches/quick_adjust.asm  787 bytes
+./patches/README.md  4436 bytes
+./README.md  4740 bytes
+./.git/logs/HEAD  400 bytes
+./.git/info/exclude  240 bytes
+./.git/index  34826 bytes
+./.git/packed-refs  112 bytes
+./.git/COMMIT_EDITMSG  34 bytes
+./.git/HEAD  21 bytes
+./.git/description  73 bytes
+./.git/objects/2c/830161d3b09b5b89b1f9e8a7455cddf68026c2  312953 bytes
+./.git/objects/93/0440d1c0cdc631cd900dcced07037aacccfb7c  1705 bytes
+./.git/objects/93/a0c9fece56ac2eb73e6d9de1ba4c5211b8c0ad  14344 bytes
+./.git/objects/b1/7b802912a9e44214e81dac4fa7df8feea560d0  6277 bytes
+./.git/objects/b1/e697ff0e55ce4502858f2888fe16d7148a9d2a  75 bytes
+./.git/objects/db/3a9d4273a3fe3e310db60eafd27ba0813285d0  62 bytes
+./.git/objects/2a/785e7cbe2a3f9179d24dde8bbda20aa1c719b0  31519 bytes
+./.git/objects/2a/6d992b8871107a15ad27c800d36d9c5ea89ae8  53 bytes
+./.git/objects/61/6aca0bf0a72ff4fb2115a0936b6e00d720d4a1  2638 bytes
+./.git/objects/59/725d78198a8e49931b8015a5542aa6ba977ff6  52 bytes
+./.git/objects/7a/d1d65799e0b061e2752a7274b18cd195cc8c41  2479 bytes
+./.git/objects/40/3aab0ecd96424884a04ae227da4c4f16f2a317  25704 bytes
+./.git/objects/40/c307c80eb1b502f145effb4f53d9261e4a3f1c  2110 bytes
+./.git/objects/af/d7e5a066074c4660d5fb3cfef85811c3799ba9  91 bytes
+./.git/objects/99/4c762fd09e3f5982c0ec677d903c4c2455bb02  240 bytes
+./.git/objects/99/af6bb546dd1fbc8579d4ac399f1366ad6a3850  603288 bytes
+./.git/objects/2b/d7ba24a975ccc373f0179483fb318b7ae57cf5  13565 bytes
+./.git/objects/a8/55ec70287afe323a97f6368c2224977f66dd98  2427 bytes
+./.git/objects/81/87ee74c5295716de720dd7ceaf9bf26126f49c  2201 bytes
+./.git/objects/81/f64bf40e6e1c6e2740aca8d2b8de98ce967159  11212 bytes
+./.git/objects/c8/148d34229cfcabfa005117fb19441104cb1cc3  3038 bytes
+./.git/objects/c8/70245e413ad0b39adebc11d3d13d08dfce1a01  2435 bytes
+./.git/objects/c8/6f38c305dc863723821636408639fc4503e8c5  55 bytes
+./.git/objects/de/e8ab6d34b5c8befab55fbf3c4d59bf0d04db6d  2196 bytes
+./.git/objects/de/d274cba8c2b02a6aced0763e750afbdb9f2c2f  2385 bytes
+./.git/objects/de/76e6e32224ff05bd468b9b9d5039215007afe9  35095 bytes
+./.git/objects/a2/fa48371244ba07301abdb3cc03959aa39236b7  72 bytes
+./.git/objects/02/4899b7f02d1e97f50db36a282dc11c3174b0b1  4162176 bytes
+./.git/objects/47/7390dbb4675bf0e904863f96796d5f06520471  2730 bytes
+./.git/objects/42/c84b1ac6b5df8398960e61b3d4ea00750fd109  2141 bytes
+./.git/objects/03/3cb0993e69fbfa94df79285460c2daf9fe8def  2737 bytes
+./.git/objects/7c/516bc57bcbbd2a7b3e0116fdf7ff3598c9a809  210 bytes
+./.git/objects/c6/8c6b0a8b9155b73c230521ac00176a58789d1d  76293 bytes
+./.git/objects/07/785452ee4b256d2435b469a28195497038e575  2855 bytes
+./.git/objects/ab/ca8f58f37da6b611ad8577ba494a4a7cdc8fc2  1727 bytes
+./.git/objects/d4/9fce7e1547f32b3413b6b4b3f1b61c814ed014  59 bytes
+./.git/objects/0e/f8c29d124af9db03814da78b4bc67b52ac6b70  427 bytes
+./.git/objects/34/1adfa07684ee32d3806287e7f07b38ec92977c  2807 bytes
+./.git/objects/31/17753043870c4ab1bb40ba7aec9b1d14d530dc  375 bytes
+./.git/objects/33/819e754f3ec3b1887f2eff97f845fb1e7e082d  2852 bytes
+./.git/objects/33/86f8a5d0957a0dc70af0a3c7d924456155dab1  85450 bytes
+./.git/objects/82/88e92a6eb1af29434bd0f8f2c3ca0c9f1242fa  349 bytes
+./.git/objects/c0/64b65a97a11b1cd6827c5337cdee65e78658a1  2709 bytes
+./.git/objects/1f/c3d89fff932420dc3db2797f15ceaac3d9ed1f  7545269 bytes
+./.git/objects/b5/98481d1082d3d9f1914806ce0f01e017598330  75266 bytes
+./.git/objects/b5/a1ec76c57271b2331f4c6b13ace1f6841d691b  2886 bytes
+./.git/objects/b0/0fc3ec6f51e3587618cdc6a8ca0ff4c2209a61  318438 bytes
+./.git/objects/b0/ce0c2f429c43678fdb42a641b89e152787a520  2302 bytes
+./.git/objects/1a/93939dc9667262216219aef91ec5d82781385c  314415 bytes
+./.git/objects/9f/657070fb93bc9391e16812e19ec06609de6e84  2435 bytes
+./.git/objects/91/d936eb2de8ea44ef26843250f00f54cd74d9b0  2634 bytes
+./.git/objects/91/290debd94c5a0aba90f9545c596ea46be41aa5  311771 bytes
+./.git/objects/pack/pack-fd075b08c050f07b908a621f581c5da7d9863d5f.idx  11432 bytes
+./.git/objects/pack/pack-fd075b08c050f07b908a621f581c5da7d9863d5f.pack  2869604 bytes
+./.git/objects/pack/pack-fd075b08c050f07b908a621f581c5da7d9863d5f.rev  1532 bytes
+./.git/objects/08/f365378c4f41d78a93371a3c47458bb29b4471  925 bytes
+./.git/objects/08/70987cf361cbc47f34d074b5101a8a5eb26699  241 bytes
+./.git/objects/27/d9f231e6cf75b3e7820265db464ec37271ed47  2389 bytes
+./.git/objects/1e/c0ded8e3440a35f83679496e5750d040cde18f  2819 bytes
+./.git/objects/cb/03f954085bd9c719602ff1740132e97a5ae0f7  315437 bytes
+./.git/objects/97/f93c6309f3141318c9833955a28f4752447d1b  2771 bytes
+./.git/objects/9b/5445367c64eef16318cbba2a19da32f348b10c  1779 bytes
+./.git/objects/9b/caf2413cb75e358636adce44779e2becbd5c95  468 bytes
+./.git/objects/9e/0c720c52ea8b4e6c2bd9cb551f3bb1c939b6fd  59 bytes
+./.git/objects/dc/c187bdfc98e8a299d37c3791d78cd99682f551  416297 bytes
+./.git/objects/5a/4459af26f998edef1e805e1e654ee6f96cfd9e  1041 bytes
+./.git/objects/fe/90907ef830c618b06dbe82da8da0a11b3b5cbf  2807 bytes
+./.git/objects/fe/82f3853847e2bc4db4cf622b5176c8a59a108c  2640 bytes
+./.git/objects/05/5ea3fc3544e2f4c203bdf9c4d4ff0328b9d39e  2072 bytes
+./.git/objects/05/6481076fc7973b2cdae4768c52c949294061d9  264 bytes
+./.git/objects/fa/ea39afe163644d20cda172a57dd88c7dc3d837  1612 bytes
+./.git/objects/c5/759afc12a2c897ee4d86f82a7e0a406c8732e7  240 bytes
+./.git/objects/75/e41456f9137145fcb59d88578771b12f4769d2  503 bytes
+./.git/objects/bf/8c59f3d9e68ead592eaef5aa2e8a34ea9d30be  241 bytes
+./.git/objects/88/e1de97021a18afdba919ce53ff6489406e385a  566 bytes
+./.git/objects/fc/3e81f751b59bec79eea653725cd843f6c62af1  313154 bytes
+./.git/objects/fc/92faed0fcd5e414ed05bada9b45822b76a00b0  1120 bytes
+./.git/objects/04/c87854f1082b2b3dc300f2ea832e7efbc527ae  238 bytes
+./.git/objects/32/e65c433620c76098d45bee877c877c77f92f98  310595 bytes
+./.git/objects/8a/067f81ca2eed34bc97bc63ee9fa02dacbda425  331947 bytes
+./.git/objects/8a/571cacb4ad96153efbb5f694fc19b1e2f6ebb0  1986 bytes
+./.git/objects/95/12f5c2a1d2417dfc1e7f8afa592a9b02e34fda  246788 bytes
+./.git/objects/95/9ba8d529efcaddca30d4f77c4f6bcebcb73dfd  6117 bytes
+./.git/objects/f4/65de55df263cb0b565030fef6146b2f02d58d8  2832 bytes
+./.git/objects/49/47bd532800f9cdea04cb7411cca4749017fabe  149 bytes
+./.git/objects/49/b427f6eec17e9edf00ec59e343b4142d504732  94574 bytes
+./.git/objects/49/217b6bff1258b2f6b53523e476d927fac0df01  36089 bytes
+./.git/objects/d8/9ddb65273a9d6316a8f7b6279c6856ad068f9f  18401 bytes
+./.git/objects/57/56dab30189aab348235dd7d65f3308246235ff  53 bytes
+./.git/objects/62/4b4840ba6e114191974c2edf8b8d6de60cb35a  525 bytes
+./.git/objects/62/b8173a388536ea186055a94cfdddfb77d07ba8  2696 bytes
+./.git/objects/ae/7fc9a84d9ad7ee7f1ee0fac8ae61b8ce7cfb7d  6893 bytes
+./.git/objects/01/e75d41c5604142be73c36a54becaf14f0a9add  83273 bytes
+./.git/objects/9c/371fa8e977292a825c15df954d05c31336322f  239 bytes
+./.git/objects/3c/9383fd204167b00b51cb133863df0ff99fd84e  2715 bytes
+./.git/objects/26/3870a39d1c17cf8bcd6f2296df116a15250793  4538 bytes
+./.git/objects/26/c2028dbc0f1d1902d0d979d6474946a7ee0337  210796 bytes
+./.git/objects/b3/d88863d324d646a88ec4d4215380dc390b771d  2411 bytes
+./.git/objects/a1/b201e458a637c0f8defeec6eb52446521dedca  53 bytes
+./.git/objects/22/720ee5a948cbd0c307b8c9891207970d5cba16  238 bytes
+./.git/objects/16/59e1c414c3d8b016b43590bac92e469150d8e0  30629 bytes
+./.git/objects/1d/943578c30d938a2ece0fc8082c65138f585b99  43060 bytes
+./.git/objects/4d/a4912c2c25e43f5ac9ed269a14ef890002a2bd  11178 bytes
+./.git/objects/6b/14301dcd590ebb60ace43a070d269aa0bb8b93  2547 bytes
+./.git/objects/c2/11762bcb249eb239c080cf5b565abc334f6d2b  2772 bytes
+./.git/objects/28/b981f0c58a97c5d9253e8c3ecb6fc4cdaed430  13371 bytes
+./.git/objects/4f/9ebe19bddc7f392e75ff642cefbd084924c1b2  585109 bytes
+./.git/objects/4f/cd355951df811f93e5ac767ffa77f960286e65  2246 bytes
+./.git/objects/a7/903cf48e2800992d9e14f507e01dbbc8fd91cd  1613 bytes
+./.git/objects/a7/dae9c9cd1122c80187dcde3364975ded089da3  2599 bytes
+./.git/objects/2e/0f0ef3f0f387689283f3cda84e0a4f6deaa3ae  2856 bytes
+./.git/objects/2e/4eb38f44b386d421ec3a5d33629706567356fb  4932 bytes
+./.git/objects/70/4c6ecc59bad6e6bd2790743f2d29633af57a96  2337 bytes
+./.git/objects/70/6ed93e96772ce3c0552b865de8cafea855c937  2735 bytes
+./.git/objects/70/2e6028ed938447ec42829355b91f33b6c8c552  1644 bytes
+./.git/objects/36/e4fbcc82754156f03549a76b8ba2ad4d1cb83b  2645 bytes
+./.git/objects/87/4af0c6b7b1396a634719703d096bb38c71d805  2677 bytes
+./.git/objects/c1/4fdf66ecce8907cb1d9903171fd03bbaef4a24  2710 bytes
+./.git/objects/0c/779fef174464ad2f727f93f5161f0175eee1da  83 bytes
+./.git/objects/94/f4e8d3c63a65b43d53afeef2680578a8091412  1270 bytes
+./.git/objects/8b/652762967fb581feae44aadc78f9ca780cf4d9  2750 bytes
+./.git/objects/51/599b497ee82acfbba90a0b4df0a97e59900262  2313 bytes
+./.git/objects/51/888cc16a6fa8f85bd1808240472029cba125cf  2587 bytes
+./.git/objects/46/825ac1f1223b76364e7095512b3523c5acd675  2855 bytes
+./.git/objects/18/5adc63f1c216ee77740cb1db425756caff1828  2616 bytes
+./.git/objects/18/26b0eeff7c96e2a133d149b8d870a4551ce467  2469 bytes
+./.git/objects/69/eb04a41555b1209f128f2c271540101ac01dd5  53 bytes
+./.git/objects/bb/59272f00e6ebc8ba4ae4991f75348d37945810  38045 bytes
+./.git/objects/f9/bf691a68c078d3c31fc18647d3768a808066b1  241 bytes
+./.git/objects/7f/64b28810dfae5d35c135f3fb93b09c17f58a19  2067 bytes
+./.git/objects/7f/bc6926d183f66fdd9802be3bc17f7c10cd0253  9870 bytes
+./.git/objects/44/ac75a53403aeac1d5680b3aef80ea26d089855  37237 bytes
+./.git/objects/e7/082dd2c427c4387fdc2fba17e3dddb22bedc3a  240 bytes
+./.git/objects/e7/907e23e43d408792205425d30b7046a5e39214  70264 bytes
+./.git/objects/e6/87a969cf04b2aed499e9931e8d21bc66894290  16271 bytes
+./.git/objects/e6/9de29bb2d1d6434b8b29ae775ad8c2e48c5391  15 bytes
+./.git/objects/6c/2565d584bb2e2c0982c3045316f522ea6c2e17  2698 bytes
+./.git/objects/65/5ed01cf30e2436edb3e5678d37335598f40386  125 bytes
+./.git/objects/65/99f0f2bca27bc1eb68681b7b04d5c104d2e5f2  313289 bytes
+./.git/objects/7d/e9e36a64119c698897e5d1f9b66fbfa7f3243d  56 bytes
+./.git/objects/7d/2c64a027c5a34fbfe01b0119d0bd598342a179  2271 bytes
+./.git/objects/bc/00d94af7f7f28928640259cc9149760e1bf7d8  104 bytes
+./.git/objects/8d/de62d3c2a125c24408ffea51b38c4f1f1f65f0  41697 bytes
+./.git/objects/55/e3b2e0bd38a57190945a95556b9020ce9d1e76  2409 bytes
+./.git/objects/55/5caccab898465fd8a0e766c50d9dc582a0457b  2555 bytes
+./.git/objects/55/da01d94ba70ab9790509a581001e4ad3355adc  32543 bytes
+./.git/objects/84/d98744a85b83286020e3c3886e6032585338ef  36680 bytes
+./.git/objects/84/e91a4e94002d5cc1d1f98eee5ebfdabf3b9b19  315201 bytes
+./.git/objects/d0/702b5532268d431d49289aa45875718fd022ce  170 bytes
+./.git/objects/d0/9d09e49e5bcb8d8dd26d3d4f477b498c669df9  2818 bytes
+./.git/objects/d0/630557b2528980cf00b87ca2ae1d3d3ea3a0fd  2111 bytes
+./.git/objects/e2/3f06dcb995bfc091a11da2bc2853e9ed9a9973  2556 bytes
+./.git/objects/a6/d0ac621fa6af5d34aaaac75710a00a019dfa70  2634 bytes
+./.git/objects/09/28e2018fd407294ee43f437bbc31ee8560f29b  2592 bytes
+./.git/objects/e1/f64752067d0b694bfdaa61ed60c262f3e1f25e  2844 bytes
+./.git/objects/13/89d348d4175b327b2a148bf6f2a0bba8d08559  1852 bytes
+./.git/objects/ce/113ddefa700d0c5e6f17e9faddd343cd5dd91b  2495 bytes
+./.git/objects/ce/7386d1f8e2d1e7ed898e98e7a14f2f190c276a  2697 bytes
+./.git/objects/e9/8ce4c63a793e56c961f5ec8807bab8ea05d875  2637 bytes
+./.git/objects/10/e885f47e4bd8066e13d41c78841a467b021eb1  2730 bytes
+./.git/objects/ac/95d7089f3c4736ba14bc7e18a6c2400e52d9cf  5984 bytes
+./.git/objects/e0/7fa822673a38adad011c9e15a621c2b23766e8  284 bytes
+./.git/objects/73/6f9cefa29b5d5cb73a3c5bf662a5f8612293d2  10246 bytes
+./.git/objects/4c/0e614acc1a2487dbb1038102e3d0d989a02e06  241 bytes
+./.git/objects/60/612cac9a40f94db29902621187b7b3b687d4df  241 bytes
+./.git/objects/8e/2174081f929e36fd119c5d5aa7dcb8ccf47eb2  74 bytes
+./.git/objects/8e/41898f6eb8b57a2e83aa50ba6eabcdbb294270  314298 bytes
+./.git/objects/3f/c179e07fd08bcf569ef42118782fbf09db1806  2090 bytes
+./.git/objects/3f/1b9f87ef706a8540621397c9019d48d9ced918  2845 bytes
+./.git/objects/3f/f8d59d74498f0083a0e907e431d7fe102e1459  53 bytes
+./.git/objects/3f/f3e5d0a9fad81cb50182a4097f47a84f1f5ecd  876 bytes
+./.git/objects/4a/1e95ca8a5d166aa3bb252479e6d0216c03b77b  753 bytes
+./.git/objects/4a/085685cb4e5af80ad6fdea774dac6e6c9cc98a  65 bytes
+./.git/objects/0f/81bf5cc5450a9cd11c4a5bad0c1ae62187933c  994 bytes
+./.git/objects/c7/8d24e17670d3c83891f608f469b2700d43e559  2564 bytes
+./.git/objects/0b/048a330af69bc6976e03e10e4d5fb8d1eb7217  53 bytes
+./.git/objects/da/212a4d9feabc804600cadea2417c25dfd475ab  2853 bytes
+./.git/objects/96/9ad6409663ad8e6b8b7243f5f55c2553b24bf4  9282 bytes
+./.git/objects/b9/36f52452c43d4be8b1f780875bc50964bd4f9c  2092 bytes
+./.git/objects/b9/43a493f3c0582f3c3d32dfebc8d8fade85e6ec  2456 bytes
+./.git/objects/b9/f32f56922e507918be5668d34eff942a372a47  399 bytes
+./.git/objects/1b/a77c6c1ca80562533003889f7dcbc4bd8a9144  29579 bytes
+./.git/objects/74/24a3e5892d4c7e9ae651e0ae5afae471abd0ce  169 bytes
+./.git/objects/b6/793d8af7ec674d74ee5a4b11a64e370073a6c2  2358 bytes
+./.git/objects/b6/d7042f8ecce3b32b3d5c9bc5287ff9d3d69a42  721834 bytes
+./.git/objects/4b/009b0c458e41ff64167f0033acd16749534de9  135 bytes
+./.git/objects/ef/190bf46f3ed27d8e49308b8126909544b6f634  7897 bytes
+./.git/objects/7e/1800f2a7a5b4915372f710eacd5a6f401c0bea  53 bytes
+./.git/objects/f6/c0bfd470af7c30287f919b520576678f469b2a  2059 bytes
+./.git/objects/f6/b3b816759426692cc1daa309fbe321d7a3a16c  736 bytes
+./.git/objects/6f/29427da105dce920f9e110dbd05cbf8f968c1d  640 bytes
+./.git/objects/ca/480790a158951e7fc543f2316503c66ef1da64  518 bytes
+./.git/objects/68/0826b58d07ffb81d505ae200b9a90a2bad70eb  5620 bytes
+./.git/objects/5e/37b4469325f3bcfbfa3f8ec49d927be0813fd4  2885 bytes
+./.git/objects/85/d9ffbba9f028dd794cb7316215b366f84abb3a  2792 bytes
+./.git/objects/85/23d7cfcb36868dd8600ff215155ac5c9e29e18  314399 bytes
+./.git/objects/2f/9af43386453595c8bcedc683b7febc32512510  1424 bytes
+./.git/objects/8f/222e0ab8858ffcbb656cad8670bbf6bd2e569e  139 bytes
+./.git/objects/8f/bf3e972142417b9a682d47992ff905b9698d27  53 bytes
+./.git/objects/8f/faff9371e8d4a580ba66b1a755200fbfe85b38  2554 bytes
+./.git/objects/76/eaa965eace26873d7a215428a7d763ab9c2741  2298 bytes
+./.git/objects/76/2e3cfba9ab959919ea355ea191edd960d9c3ef  73 bytes
+./.git/objects/23/4beb21158b66c98e99b50f19b16bfad199bcb6  2792 bytes
+./.git/objects/ad/9b011c23d46da796aea4e419178c0ebfd74b98  1532 bytes
+./.git/objects/ff/44ba8ea78ef63b0b0ba18bb7fd3759a5b39c84  2511 bytes
+./.git/objects/52/872999fbcfb2229648844502b8cd765d8b1235  13487 bytes
+./.git/objects/53/b7e8df0ec9e36c41a77f03a9a0eb58e10415e4  2494 bytes
+./.git/objects/bd/169d50d9e6c623db342697e9baf234e083a959  2678 bytes
+./.git/objects/bd/9d626b4c6dd8699be2943723ef2fd520c1242f  189 bytes
+./.git/objects/bd/78ec34580b083555252d54f8a9914f55fbb96a  1637932 bytes
+./.git/objects/d7/eec563c20cdbc32414048782af3f4803bdaa18  26263 bytes
+./.git/objects/15/6e1e56c91e64e9c705ebd0bed9c4da2cf52dff  1599 bytes
+./.git/objects/24/36d8c3151d930e94f0e38049ab134353e3bb2c  314398 bytes
+./.git/objects/9d/0bcd61fa996872cb27b07cefaf8f775fc39b5d  2433 bytes
+./.git/objects/37/d6ab2f94681fad8c38f15d4eabadf362418ceb  1670 bytes
+./.git/objects/a9/4242e611d1149e5cc955130c574fbc0bf85e6b  692 bytes
+./.git/objects/d6/a321bf2ad53b91327b99f1559e84b419881dfc  537 bytes
+./.git/objects/d6/62679e1261026fe9fbd469b77d107987daad8c  603707 bytes
+./.git/objects/c3/4ae3a4fc7c1ce149a5b56e696e32d99bb66b51  2635 bytes
+./.git/objects/c3/3cc362a796adeaee8a99ca3af6e150de7adfd5  1044 bytes
+./.git/objects/64/d6dfbd6e7987dcc23f9410f8a87dc2210ae598  318149 bytes
+./.git/hooks/update.sample  3650 bytes
+./.git/hooks/sendemail-validate.sample  2308 bytes
+./.git/hooks/post-update.sample  189 bytes
+./docs/analysis/proj/rtd.gpr  0 bytes
+./docs/analysis/vend2dev.py  4534 bytes
+./docs/analysis/c/dev_b4.c  391915 bytes
+./docs/analysis/c/dev_b1.c  146051 bytes
+./docs/analysis/c/dev_b8.c  47084 bytes
+./docs/analysis/c/dev_b3.c  331255 bytes
+./docs/analysis/c/dev_b6.c  45962 bytes
+./docs/analysis/c/dev_b2.c  375623 bytes
+./docs/analysis/c/dev_b5.c  406292 bytes
+./docs/analysis/c/dev_b0.c  336039 bytes
+./docs/analysis/c/dev_b7.c  461351 bytes
+./docs/analysis/load.py  557 bytes
+./docs/analysis/ghidra/DecompAll.java  1454 bytes
+./docs/analysis/ghidra/Seed.java  945 bytes
+./docs/analysis/ghidra/Decomp.java  1381 bytes
+./docs/analysis/out/dev_b8.tsv  31551 bytes
+./docs/analysis/out/dev_b2_bits.tsv  7847 bytes
+./docs/analysis/out/dev_b5_bits.tsv  12141 bytes
+./docs/analysis/out/dev_b8_funcs.tsv  27010 bytes
+./docs/analysis/out/dev_b3_bits.tsv  8844 bytes
+./docs/analysis/out/dev_b2_funcs.tsv  58042 bytes
+./docs/analysis/out/dev_b4_funcs.tsv  59548 bytes
+./docs/analysis/out/dev_b7.tsv  118578 bytes
+./docs/analysis/out/dev_b0_bits.tsv  5217 bytes
+./docs/analysis/out/dev_b4_bits.tsv  6451 bytes
+./docs/analysis/out/dev_b8_bits.tsv  2298 bytes
+./docs/analysis/out/dev_b1.tsv  78479 bytes
+./docs/analysis/out/dev_b6_funcs.tsv  27837 bytes
+./docs/analysis/out/dev_b7_bits.tsv  4296 bytes
+./docs/analysis/out/dev_b6.tsv  25343 bytes
+./docs/analysis/out/dev_b1_bits.tsv  1864 bytes
+./docs/analysis/out/dev_b5_funcs.tsv  54839 bytes
+./docs/analysis/out/dev_b2.tsv  113225 bytes
+./docs/analysis/out/dev_b1_funcs.tsv  42572 bytes
+./docs/analysis/out/dev_b0.tsv  73559 bytes
+./docs/analysis/out/dev_b5.tsv  111398 bytes
+./docs/analysis/out/dev_b3_funcs.tsv  55256 bytes
+./docs/analysis/out/dev_b3.tsv  132320 bytes
+./docs/analysis/out/dev_b7_funcs.tsv  58689 bytes
+./docs/analysis/out/dev_b4.tsv  139359 bytes
+./docs/analysis/out/dev_b0_funcs.tsv  39564 bytes
+./docs/analysis/out/dev_b6_bits.tsv  1163 bytes
+./docs/analysis/edid.py  1477 bytes
+./docs/analysis/run_dev_names.sh  2102 bytes
+./docs/analysis/banks/dev_b5.bin  65536 bytes
+./docs/analysis/banks/dev_b2.bin  65536 bytes
+./docs/analysis/banks/dev_b4.bin  65536 bytes
+./docs/analysis/banks/dev_b7.entries  4010 bytes
+./docs/analysis/banks/dev_b6.entries  3580 bytes
+./docs/analysis/banks/dev_b8.bin  65536 bytes
+./docs/analysis/banks/dev_b3.entries  3950 bytes
+./docs/analysis/banks/dev_b3.bin  65536 bytes
+./docs/analysis/banks/dev_b7.bin  65536 bytes
+./docs/analysis/banks/dev_b4.entries  3875 bytes
+./docs/analysis/banks/dev_b5.entries  4035 bytes
+./docs/analysis/banks/dev_b8.entries  3935 bytes
+./docs/analysis/banks/dev_b0.entries  3880 bytes
+./docs/analysis/banks/dev_b1.bin  65536 bytes
+./docs/analysis/banks/dev_b2.entries  3915 bytes
+./docs/analysis/banks/dev_b1.entries  3540 bytes
+./docs/analysis/banks/dev_b6.bin  65536 bytes
+./docs/analysis/banks/dev_b0.bin  65536 bytes
+./docs/analysis/README.md  3201 bytes
+./docs/analysis/dev.bin  589824 bytes
+./docs/analysis/findcall.py  406 bytes
+./docs/patching.md  5671 bytes
+./docs/ddc-i2c.md  7484 bytes
+./docs/firmware.md  9031 bytes
+./docs/A_aspect_v2_sector_patchset/README.txt  1909 bytes
+./docs/images/pcb800869-board.jpg  369781 bytes
+./docs/images/yklzjb-v2-r4-bridge.jpg  377850 bytes
+./docs/hardware.md  5479 bytes
+./docs/osd-menu.md  7540 bytes
+./docs/edid.md  5978 bytes
+./docs/README.md  9048 bytes
+./docs/aspect-ratio.md  6414 bytes
+./docs/keypad.md  2133 bytes
+./docs/refresh-and-native-mode.md  18458 bytes
+./docs/backlight-adapter.md  8195 bytes
+./docs/usb-c.md  3576 bytes
+./pcb800869-all-boards.zip  4177734 bytes
+./edid_257bc.bin  256 bytes
+./A_aspect_candidate_integrated_refresh_usbc_v2_PC_ONLY_2026-12-11.bin  1048576 bytes
+
+===== GIT STATUS =====
+?? A_aspect_force_window_v1_package/
+ubuntu@ubuntu:~/pcb800869-rtd2556vd$ 
+
