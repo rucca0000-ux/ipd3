@@ -1,0 +1,1042 @@
+ubuntu@ubuntu:~/pcb800869-rtd2556vd$ cd ~/pcb800869-rtd2556vd
+
+echo "===== ANALYSIS ZIP CONTENTS ====="
+unzip -l pcb800869-analysis.zip | head -n 160
+
+echo
+echo "===== AUTO ASPECT SOURCE ====="
+sed -n '1,280p' patches/auto_aspect.asm
+
+echo
+echo "===== ASPECT MODES SOURCE ====="
+sed -n '1,340p' patches/aspect_modes.asm
+
+echo
+echo "===== SAFE LETTERBOX SOURCE ====="
+sed -n '1,240p' aspect_safeletter_A_v2.asm
+
+echo
+echo "===== FORCE WINDOW TEST SOURCE ====="
+sed -n '1,180p' A_aspect_force_window_v1_package/test_force_window_v1.py
+===== ANALYSIS ZIP CONTENTS =====
+Archive:  pcb800869-analysis.zip
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+        0  2026-12-10 19:43   pcb800869-rtd2556vd/
+        0  2026-12-10 20:21   pcb800869-rtd2556vd/analysis/
+      730  2026-12-10 19:12   pcb800869-rtd2556vd/analysis/i8051.py
+        0  2026-12-10 20:25   pcb800869-rtd2556vd/analysis/proj/
+        0  2026-12-10 20:18   pcb800869-rtd2556vd/analysis/proj/rtd.gpr
+        0  2026-12-10 20:18   pcb800869-rtd2556vd/analysis/proj/rtd.rep/
+        0  2026-12-10 20:24   pcb800869-rtd2556vd/analysis/proj/rtd.rep/user/
+       59  2026-12-10 20:18   pcb800869-rtd2556vd/analysis/proj/rtd.rep/user/~index.dat
+      159  2026-12-10 20:18   pcb800869-rtd2556vd/analysis/proj/rtd.rep/project.prp
+        0  2026-12-10 20:25   pcb800869-rtd2556vd/analysis/proj/rtd.rep/versioned/
+       59  2026-12-10 20:25   pcb800869-rtd2556vd/analysis/proj/rtd.rep/versioned/~index.dat
+       59  2026-12-10 20:24   pcb800869-rtd2556vd/analysis/proj/rtd.rep/versioned/~index.bak
+        0  2026-12-10 20:25   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/
+        0  2026-12-10 20:24   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/00/
+        0  2026-12-10 20:24   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/00/~0000000e.db/
+  3080192  2026-12-10 20:24   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/00/~0000000e.db/db.1.gbf
+      484  2026-12-10 20:23   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/00/0000000b.prp
+      484  2026-12-10 20:22   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/00/00000009.prp
+      484  2026-12-10 20:24   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/00/0000000f.prp
+        0  2026-12-10 20:24   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/00/~0000000f.db/
+  1687552  2026-12-10 20:24   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/00/~0000000f.db/db.1.gbf
+      484  2026-12-10 20:24   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/00/0000000d.prp
+        0  2026-12-10 20:24   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/00/~0000000d.db/
+  3686400  2026-12-10 20:24   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/00/~0000000d.db/db.1.gbf
+      484  2026-12-10 20:23   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/00/0000000c.prp
+        0  2026-12-10 20:23   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/00/~0000000b.db/
+  3162112  2026-12-10 20:23   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/00/~0000000b.db/db.1.gbf
+      484  2026-12-10 20:24   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/00/0000000e.prp
+      484  2026-12-10 20:23   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/00/0000000a.prp
+        0  2026-12-10 20:22   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/00/~00000009.db/
+  2375680  2026-12-10 20:22   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/00/~00000009.db/db.1.gbf
+        0  2026-12-10 20:23   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/00/~0000000c.db/
+  3063808  2026-12-10 20:23   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/00/~0000000c.db/db.1.gbf
+        0  2026-12-10 20:23   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/00/~0000000a.db/
+  2949120  2026-12-10 20:23   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/00/~0000000a.db/db.1.gbf
+      465  2026-12-10 20:25   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/~index.dat
+        0  2026-12-10 20:25   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/01/
+        0  2026-12-10 20:25   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/01/~00000011.db/
+  1671168  2026-12-10 20:25   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/01/~00000011.db/db.1.gbf
+      484  2026-12-10 20:24   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/01/00000010.prp
+        0  2026-12-10 20:24   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/01/~00000010.db/
+  3391488  2026-12-10 20:24   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/01/~00000010.db/db.1.gbf
+      484  2026-12-10 20:25   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/01/00000011.prp
+      465  2026-12-10 20:24   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/~index.bak
+       84  2026-12-10 20:25   pcb800869-rtd2556vd/analysis/proj/rtd.rep/idata/~journal.bak
+     4534  2026-12-10 19:12   pcb800869-rtd2556vd/analysis/vend2dev.py
+        0  2026-12-10 20:20   pcb800869-rtd2556vd/analysis/c/
+   391915  2026-12-10 20:24   pcb800869-rtd2556vd/analysis/c/dev_b4.c
+   146051  2026-12-10 20:23   pcb800869-rtd2556vd/analysis/c/dev_b1.c
+    47084  2026-12-10 20:25   pcb800869-rtd2556vd/analysis/c/dev_b8.c
+   331255  2026-12-10 20:23   pcb800869-rtd2556vd/analysis/c/dev_b3.c
+    45962  2026-12-10 20:24   pcb800869-rtd2556vd/analysis/c/dev_b6.c
+   375623  2026-12-10 20:23   pcb800869-rtd2556vd/analysis/c/dev_b2.c
+   406292  2026-12-10 20:24   pcb800869-rtd2556vd/analysis/c/dev_b5.c
+   336039  2026-12-10 20:22   pcb800869-rtd2556vd/analysis/c/dev_b0.c
+   461351  2026-12-10 20:24   pcb800869-rtd2556vd/analysis/c/dev_b7.c
+      557  2026-12-10 19:12   pcb800869-rtd2556vd/analysis/load.py
+        0  2026-12-10 19:12   pcb800869-rtd2556vd/analysis/ghidra/
+     3695  2026-12-10 19:12   pcb800869-rtd2556vd/analysis/ghidra/ExtWrites.java
+     1329  2026-12-10 19:12   pcb800869-rtd2556vd/analysis/ghidra/ApplyNames.java
+     1454  2026-12-10 19:12   pcb800869-rtd2556vd/analysis/ghidra/DecompAll.java
+      945  2026-12-10 19:12   pcb800869-rtd2556vd/analysis/ghidra/Seed.java
+     1299  2026-12-10 19:12   pcb800869-rtd2556vd/analysis/ghidra/PrintFunc.java
+     1269  2026-12-10 19:12   pcb800869-rtd2556vd/analysis/ghidra/BitOps.java
+      946  2026-12-10 19:12   pcb800869-rtd2556vd/analysis/ghidra/ListRange.java
+     1381  2026-12-10 19:12   pcb800869-rtd2556vd/analysis/ghidra/Decomp.java
+      473  2026-12-10 19:12   pcb800869-rtd2556vd/analysis/run_names.sh
+        0  2026-12-10 20:25   pcb800869-rtd2556vd/analysis/out/
+    31551  2026-12-10 20:25   pcb800869-rtd2556vd/analysis/out/dev_b8.tsv
+     7847  2026-12-10 20:23   pcb800869-rtd2556vd/analysis/out/dev_b2_bits.tsv
+    12141  2026-12-10 20:24   pcb800869-rtd2556vd/analysis/out/dev_b5_bits.tsv
+    27010  2026-12-10 20:25   pcb800869-rtd2556vd/analysis/out/dev_b8_funcs.tsv
+     8844  2026-12-10 20:23   pcb800869-rtd2556vd/analysis/out/dev_b3_bits.tsv
+    58042  2026-12-10 20:23   pcb800869-rtd2556vd/analysis/out/dev_b2_funcs.tsv
+    59548  2026-12-10 20:23   pcb800869-rtd2556vd/analysis/out/dev_b4_funcs.tsv
+   118578  2026-12-10 20:24   pcb800869-rtd2556vd/analysis/out/dev_b7.tsv
+     5217  2026-12-10 20:22   pcb800869-rtd2556vd/analysis/out/dev_b0_bits.tsv
+     6451  2026-12-10 20:23   pcb800869-rtd2556vd/analysis/out/dev_b4_bits.tsv
+     2298  2026-12-10 20:25   pcb800869-rtd2556vd/analysis/out/dev_b8_bits.tsv
+    78479  2026-12-10 20:23   pcb800869-rtd2556vd/analysis/out/dev_b1.tsv
+    27837  2026-12-10 20:24   pcb800869-rtd2556vd/analysis/out/dev_b6_funcs.tsv
+     4296  2026-12-10 20:24   pcb800869-rtd2556vd/analysis/out/dev_b7_bits.tsv
+    25343  2026-12-10 20:24   pcb800869-rtd2556vd/analysis/out/dev_b6.tsv
+     1864  2026-12-10 20:23   pcb800869-rtd2556vd/analysis/out/dev_b1_bits.tsv
+    54839  2026-12-10 20:24   pcb800869-rtd2556vd/analysis/out/dev_b5_funcs.tsv
+   113225  2026-12-10 20:23   pcb800869-rtd2556vd/analysis/out/dev_b2.tsv
+    42572  2026-12-10 20:23   pcb800869-rtd2556vd/analysis/out/dev_b1_funcs.tsv
+    73559  2026-12-10 20:22   pcb800869-rtd2556vd/analysis/out/dev_b0.tsv
+   111398  2026-12-10 20:24   pcb800869-rtd2556vd/analysis/out/dev_b5.tsv
+    55256  2026-12-10 20:23   pcb800869-rtd2556vd/analysis/out/dev_b3_funcs.tsv
+   132320  2026-12-10 20:23   pcb800869-rtd2556vd/analysis/out/dev_b3.tsv
+    58689  2026-12-10 20:24   pcb800869-rtd2556vd/analysis/out/dev_b7_funcs.tsv
+   139359  2026-12-10 20:23   pcb800869-rtd2556vd/analysis/out/dev_b4.tsv
+    39564  2026-12-10 20:22   pcb800869-rtd2556vd/analysis/out/dev_b0_funcs.tsv
+     1163  2026-12-10 20:24   pcb800869-rtd2556vd/analysis/out/dev_b6_bits.tsv
+     2615  2026-12-10 19:12   pcb800869-rtd2556vd/analysis/refmatch2.py
+     1477  2026-12-10 19:12   pcb800869-rtd2556vd/analysis/edid.py
+     2102  2026-12-10 19:12   pcb800869-rtd2556vd/analysis/run_dev_names.sh
+     4561  2026-12-10 19:12   pcb800869-rtd2556vd/analysis/refmatch.py
+      801  2026-12-10 19:12   pcb800869-rtd2556vd/analysis/cgrep.py
+        0  2026-12-10 20:03   pcb800869-rtd2556vd/analysis/banks/
+    65536  2026-12-10 20:03   pcb800869-rtd2556vd/analysis/banks/dev_b5.bin
+    65536  2026-12-10 20:03   pcb800869-rtd2556vd/analysis/banks/dev_b2.bin
+    65536  2026-12-10 20:03   pcb800869-rtd2556vd/analysis/banks/dev_b4.bin
+     4010  2026-12-10 20:03   pcb800869-rtd2556vd/analysis/banks/dev_b7.entries
+     3580  2026-12-10 20:03   pcb800869-rtd2556vd/analysis/banks/dev_b6.entries
+    65536  2026-12-10 20:03   pcb800869-rtd2556vd/analysis/banks/dev_b8.bin
+     3950  2026-12-10 20:03   pcb800869-rtd2556vd/analysis/banks/dev_b3.entries
+    65536  2026-12-10 20:03   pcb800869-rtd2556vd/analysis/banks/dev_b3.bin
+    65536  2026-12-10 20:03   pcb800869-rtd2556vd/analysis/banks/dev_b7.bin
+     3875  2026-12-10 20:03   pcb800869-rtd2556vd/analysis/banks/dev_b4.entries
+     4035  2026-12-10 20:03   pcb800869-rtd2556vd/analysis/banks/dev_b5.entries
+     3935  2026-12-10 20:03   pcb800869-rtd2556vd/analysis/banks/dev_b8.entries
+     3880  2026-12-10 20:03   pcb800869-rtd2556vd/analysis/banks/dev_b0.entries
+    65536  2026-12-10 20:03   pcb800869-rtd2556vd/analysis/banks/dev_b1.bin
+     3915  2026-12-10 20:03   pcb800869-rtd2556vd/analysis/banks/dev_b2.entries
+     3540  2026-12-10 20:03   pcb800869-rtd2556vd/analysis/banks/dev_b1.entries
+    65536  2026-12-10 20:03   pcb800869-rtd2556vd/analysis/banks/dev_b6.bin
+    65536  2026-12-10 20:03   pcb800869-rtd2556vd/analysis/banks/dev_b0.bin
+     1459  2026-12-10 19:12   pcb800869-rtd2556vd/analysis/split_banks.py
+     1629  2026-12-10 19:12   pcb800869-rtd2556vd/analysis/sim.py
+     3201  2026-12-10 19:12   pcb800869-rtd2556vd/analysis/README.md
+      833  2026-12-10 19:12   pcb800869-rtd2556vd/analysis/run_all.sh
+     2068  2026-12-10 19:12   pcb800869-rtd2556vd/analysis/gpioinit.py
+     3442  2026-12-10 19:12   pcb800869-rtd2556vd/analysis/reach.py
+   589824  2026-12-10 20:03   pcb800869-rtd2556vd/analysis/dev.bin
+      406  2026-12-10 19:12   pcb800869-rtd2556vd/analysis/findcall.py
+     1597  2026-12-10 19:12   pcb800869-rtd2556vd/analysis/xref.py
+     1067  2026-12-10 19:12   pcb800869-rtd2556vd/LICENSE
+      256  2026-12-10 19:37   pcb800869-rtd2556vd/current-edid.bin
+        0  2026-12-10 19:12   pcb800869-rtd2556vd/tools/
+     4374  2026-12-10 19:12   pcb800869-rtd2556vd/tools/edid_decode.py
+     1645  2026-12-10 19:12   pcb800869-rtd2556vd/tools/bl_en_bitbang.py
+     9559  2026-12-10 19:12   pcb800869-rtd2556vd/tools/rtd_patcher.py
+     2102  2026-12-10 19:12   pcb800869-rtd2556vd/tools/testbus_pin79.py
+     1140  2026-12-10 19:12   pcb800869-rtd2556vd/tools/ddc_status.py
+        0  2026-12-10 19:12   pcb800869-rtd2556vd/tools/pi/
+     1201  2026-12-10 19:12   pcb800869-rtd2556vd/tools/pi/hztest.sh
+     1319  2026-12-10 19:12   pcb800869-rtd2556vd/tools/pi/hz_pattern.sh
+     1455  2026-12-10 19:12   pcb800869-rtd2556vd/tools/pi/hz_scan.sh
+     1547  2026-12-10 19:12   pcb800869-rtd2556vd/tools/rtd_isp_regs.py
+     2195  2026-12-10 19:12   pcb800869-rtd2556vd/tools/rtd_isp_dpcd.py
+    10028  2026-12-10 19:12   pcb800869-rtd2556vd/tools/edid_patch.py
+     4334  2026-12-10 19:12   pcb800869-rtd2556vd/tools/rtd_isp_read.py
+     7546  2026-12-10 19:12   pcb800869-rtd2556vd/tools/rtd_isp_memtest.py
+     2804  2026-12-10 19:12   pcb800869-rtd2556vd/tools/testbus_sweep.py
+    14552  2026-12-10 19:12   pcb800869-rtd2556vd/tools/rtd_isp_write.py
+     3354  2026-12-10 19:12   pcb800869-rtd2556vd/tools/rtd_dbg.py
+      256  2026-12-10 19:43   pcb800869-rtd2556vd/edid_258bc.bin
+  1048576  2026-12-10 19:22   pcb800869-rtd2556vd/backup2.bin
+        0  2026-12-10 19:12   pcb800869-rtd2556vd/tests/
+    10348  2026-12-10 19:12   pcb800869-rtd2556vd/tests/test_tools.py
+      413  2026-12-10 19:12   pcb800869-rtd2556vd/.gitignore
+        0  2026-12-10 19:12   pcb800869-rtd2556vd/patches/
+      451  2026-12-10 19:12   pcb800869-rtd2556vd/patches/led_setting_bank7.asm
+      633  2026-12-10 19:12   pcb800869-rtd2556vd/patches/input_fixed.asm
+     6893  2026-12-10 19:12   pcb800869-rtd2556vd/patches/CHANGES.md
+
+===== AUTO ASPECT SOURCE =====
+; Auto aspect for PCB800869 (RTD2556VD), bank 7 free space at 0xFF00.
+; Replaces UserInterfaceGetAspectRatioType (7:FC32 -> LJMP NEWTYPE). OSD aspect value (D9D4 bits 0-2):
+;   1 = Auto (was 16:9): keep the input picture aspect when the line-buffer frame sync allows it, else Full
+;   0 = Full: stretch; but an input wider than 4:3 that can be letterboxed is letterboxed (such inputs have so many
+;       lines that plain Full would exceed the DV total / DCLK limits and end in "No Support", with no way to reach
+;       the menu). No pillarbox in Full.
+;   2, 3 = fixed 4:3 / 5:4 as before (_ASPECT_RATIO_FIXED); 4 = Full (plain)
+; Auto edits g_stMDomainOutputData itself (like the SDK FIXED path) and returns _ASPECT_RATIO_FULL (R7 = 0),
+; so UserCommonAdjustAspectRatio (5:C1AB) changes nothing more.
+; Input (vendor g_stMDomainInputData): HWidth DA15, VTotal DA1D, VHeight DA21.
+; Output (g_stMDomainOutputData): HStart DA29, HWidth DA2B, VStart DA33, VHeight DA35. Panel 2048 x 1536.
+; Letterbox only if the frame-sync DV total inVT * newVH / inVH ~ (inVT << 11) / inHW >= 1553
+; (SDK ScalerMDomainFSLineBufferDclkDvtotalCheck; native 1545 lines passes, 1200 fails). Registers R0-R6, B saved.
+
+NEWTYPE:
+        MOV DPTR,#0xD9D4
+        MOVX A,@DPTR
+        ANL A,#0x07
+        JZ AUTO
+        CJNE A,#0x01,ORIG
+        SJMP AUTO
+ORIG:   DEC A
+        ADD A,#0xFD
+        JNC RFIX
+        MOV R7,#0x00
+        RET
+RFIX:   MOV R7,#0x01
+        RET
+
+AUTO:   MOV A,R0
+        PUSH ACC
+        MOV A,R1
+        PUSH ACC
+        MOV A,R2
+        PUSH ACC
+        MOV A,R3
+        PUSH ACC
+        MOV A,R4
+        PUSH ACC
+        MOV A,R5
+        PUSH ACC
+        MOV A,R6
+        PUSH ACC
+        PUSH B
+        LCALL WORK
+        LJMP DONE
+WRET:   RET
+WORK:   ; panel window must be the full 2048 x 1536
+        MOV DPTR,#0xDA2B
+        MOVX A,@DPTR
+        CJNE A,#0x08,WRET
+        INC DPTR
+        MOVX A,@DPTR
+        JNZ WRET
+        MOV DPTR,#0xDA35
+        MOVX A,@DPTR
+        CJNE A,#0x06,WRET
+        INC DPTR
+        MOVX A,@DPTR
+        JNZ WRET
+        ; R4:R5 = input V height, must be >= 577 (SD and interlaced fields stay Full)
+        MOV DPTR,#0xDA21
+        MOVX A,@DPTR
+        MOV R4,A
+        INC DPTR
+        MOVX A,@DPTR
+        MOV R5,A
+        CLR C
+        MOV A,R5
+        SUBB A,#0x41
+        MOV A,R4
+        SUBB A,#0x02
+        JC WRET
+        ; R2:R3 = input H width, must be >= 640
+        MOV DPTR,#0xDA15
+        MOVX A,@DPTR
+        MOV R2,A
+        INC DPTR
+        MOVX A,@DPTR
+        MOV R3,A
+        CLR C
+        MOV A,R3
+        SUBB A,#0x80
+        MOV A,R2
+        SUBB A,#0x02
+        JC WRET
+        ; newVH = (inVH << 11) / inHW, multiple of 4
+        MOV A,R5
+        MOV R6,A
+        MOV A,R4
+        MOV R5,A
+        MOV R4,#0x00
+        MOV R7,#0x00
+        LCALL SHL3
+        LCALL DIV
+        MOV A,R7
+        ANL A,#0xFC
+        MOV R7,A
+        ; newVH >= 1520: not wider than 4:3, try pillarbox
+        CLR C
+        MOV A,R7
+        SUBB A,#0xF0
+        MOV A,R6
+        SUBB A,#0x05
+        JNC PILLAR
+        MOV A,R6
+        PUSH ACC
+        MOV A,R7
+        PUSH ACC
+        ; est = (inVT << 11) / inHW = frame-sync DV total after letterbox
+        MOV DPTR,#0xDA1D
+        MOVX A,@DPTR
+        MOV R5,A
+        INC DPTR
+        MOVX A,@DPTR
+        MOV R6,A
+        MOV R4,#0x00
+        MOV R7,#0x00
+        LCALL SHL3
+        LCALL DIV
+        CLR C
+        MOV A,R7
+        SUBB A,#0x11
+        MOV A,R6
+        SUBB A,#0x06
+        POP ACC
+        MOV R7,A
+        POP ACC
+        MOV R6,A
+        JC LRET
+        ; VStart += (1536 - newVH) / 2, VHeight = newVH
+        CLR C
+        CLR A
+        SUBB A,R7
+        MOV R5,A
+        MOV A,#0x06
+        SUBB A,R6
+        MOV R4,A
+        CLR C
+        MOV A,R4
+        RRC A
+        MOV R4,A
+        MOV A,R5
+        RRC A
+        MOV R5,A
+        MOV DPTR,#0xDA34
+        MOVX A,@DPTR
+        ADD A,R5
+        MOVX @DPTR,A
+        MOV DPTR,#0xDA33
+        MOVX A,@DPTR
+        ADDC A,R4
+        MOVX @DPTR,A
+        MOV DPTR,#0xDA35
+        MOV A,R6
+        MOVX @DPTR,A
+        INC DPTR
+        MOV A,R7
+        MOVX @DPTR,A
+LRET:   RET
+PRET:   RET
+PILLAR: ; Full (value 0): no pillarbox
+        MOV DPTR,#0xD9D4
+        MOVX A,@DPTR
+        ANL A,#0x07
+        JZ PRET
+        ; newHW = (3 * inHW << 9) / inVH, multiple of 4
+        MOV A,R3
+        ADD A,R3
+        MOV R6,A
+        MOV A,R2
+        ADDC A,R2
+        MOV R5,A
+        MOV A,R6
+        ADD A,R3
+        MOV R6,A
+        MOV A,R5
+        ADDC A,R2
+        MOV R5,A
+        MOV R4,#0x00
+        MOV R7,#0x00
+        LCALL SHL1
+        MOV DPTR,#0xDA21
+        MOVX A,@DPTR
+        MOV R2,A
+        INC DPTR
+        MOVX A,@DPTR
+        MOV R3,A
+        LCALL DIV
+        MOV A,R7
+        ANL A,#0xFC
+        MOV R7,A
+        ; newHW >= 2032: 4:3 already, Full
+        CLR C
+        MOV A,R7
+        SUBB A,#0xF0
+        MOV A,R6
+        SUBB A,#0x07
+        JNC PRET2
+        ; HStart += (2048 - newHW) / 2, HWidth = newHW
+        CLR C
+        CLR A
+        SUBB A,R7
+        MOV R5,A
+        MOV A,#0x08
+        SUBB A,R6
+        MOV R4,A
+        CLR C
+        MOV A,R4
+        RRC A
+        MOV R4,A
+        MOV A,R5
+        RRC A
+        MOV R5,A
+        MOV DPTR,#0xDA2A
+        MOVX A,@DPTR
+        ADD A,R5
+        MOVX @DPTR,A
+        MOV DPTR,#0xDA29
+        MOVX A,@DPTR
+        ADDC A,R4
+        MOVX @DPTR,A
+        MOV DPTR,#0xDA2B
+        MOV A,R6
+        MOVX @DPTR,A
+        INC DPTR
+        MOV A,R7
+        MOVX @DPTR,A
+PRET2:  RET
+DONE:   POP B
+        POP ACC
+        MOV R6,A
+        POP ACC
+        MOV R5,A
+        POP ACC
+        MOV R4,A
+        POP ACC
+        MOV R3,A
+        POP ACC
+        MOV R2,A
+        POP ACC
+        MOV R1,A
+        POP ACC
+        MOV R0,A
+        MOV R7,#0x00
+        RET
+
+; R4:R5:R6:R7 <<= 3 (or 1)
+SHL3:   LCALL SHL1
+        LCALL SHL1
+SHL1:   CLR C
+        MOV A,R7
+        RLC A
+        MOV R7,A
+        MOV A,R6
+        RLC A
+        MOV R6,A
+        MOV A,R5
+        RLC A
+        MOV R5,A
+        MOV A,R4
+        RLC A
+        MOV R4,A
+        RET
+
+; R4:R5:R6:R7 = R4:R5:R6:R7 / R2:R3 (restoring, 32 steps); remainder R0:R1; uses B, DPL
+DIV:    CLR A
+        MOV R0,A
+        MOV R1,A
+        MOV B,#0x20
+DLOOP:  LCALL SHL1
+        MOV A,R1
+        RLC A
+        MOV R1,A
+        MOV A,R0
+        RLC A
+        MOV R0,A
+        CLR C
+        MOV A,R1
+        SUBB A,R3
+
+===== ASPECT MODES SOURCE =====
+; Aspect modes 16:9 / 5:4 / 1:1 for PCB800869 (RTD2556VD), bank 8 free space at 0x7400.
+; Entered from the auto-aspect routine (8:700D, its old "ORIG" branch) with A = D9D4 & 7 = 2..7.
+; OSD aspect values (D9D4 bits 0-2): 0 Full, 1 Auto (both handled by auto_aspect at 8:7000),
+;   2 16:9 (text 0x5D, was "4:3": on a 4:3 panel that equalled Full), 3 5:4, 4 1:1, 5-7 = Auto.
+; Each mode is applied only when the line-buffer frame sync can show it, else the Auto routine runs:
+;   DVtotal = inVT * outVH / inVH >= 1553           (SDK ScalerMDomainFSLineBufferDclkDvtotalCheck)
+;   line rate = inHF * outVH / inVH <= 101.0 kHz     (panel DCLK ~216 MHz at DHtotal 2128)
+;   V blank = (DVtotal - 1536) / line rate <= 2.0 ms (panel goes dark at ~2.6 ms, OK at 1.84 ms)
+; Like Auto, it edits g_stMDomainOutputData and returns FULL (R7 = 0) through auto_aspect DONE.
+; Input (g_stMDomainInputData): flags DA10 (bit 2 interlace), HFreq DA11 (0.1 kHz), HWidth DA15, VTotal DA1D,
+; VHeight DA21. Output: HStart DA29, HWidth DA2B, VStart DA33, VHeight DA35. Panel 2048 x 1536.
+; Scratch XDATA DDF4/DDF5 = outHW, DDF6/DDF7 = outVH (above the highest vendor byte DDC7).
+; Uses auto_aspect: AUTO 0x7018, DONE 0x712C, SHL1 0x714C, DIV 0x715A.
+
+EXTRA:  MOV A,R0
+        PUSH ACC
+        MOV A,R1
+        PUSH ACC
+        MOV A,R2
+        PUSH ACC
+        MOV A,R3
+        PUSH ACC
+        MOV A,R4
+        PUSH ACC
+        MOV A,R5
+        PUSH ACC
+        MOV A,R6
+        PUSH ACC
+        PUSH B
+        LCALL XWORK
+        JC XOK
+        POP B
+        POP ACC
+        MOV R6,A
+        POP ACC
+        MOV R5,A
+        POP ACC
+        MOV R4,A
+        POP ACC
+        MOV R3,A
+        POP ACC
+        MOV R2,A
+        POP ACC
+        MOV R1,A
+        POP ACC
+        MOV R0,A
+        LJMP 0x7018
+XOK:    LJMP 0x712C
+
+XNO:    CLR C
+        RET
+XWORK:  ; panel window must be the full 2048 x 1536
+        MOV DPTR,#0xDA2B
+        MOVX A,@DPTR
+        CJNE A,#0x08,XNO
+        INC DPTR
+        MOVX A,@DPTR
+        JNZ XNO
+        MOV DPTR,#0xDA35
+        MOVX A,@DPTR
+        CJNE A,#0x06,XNO
+        INC DPTR
+        MOVX A,@DPTR
+        JNZ XNO
+        ; interlaced input (field timing) -> Auto
+        MOV DPTR,#0xDA10
+        MOVX A,@DPTR
+        ANL A,#0x04
+        JNZ XNO
+        MOV DPTR,#0xD9D4
+        MOVX A,@DPTR
+        ANL A,#0x07
+        CJNE A,#0x02,X1
+        ; 16:9 -> 2048 x 1152
+        MOV R2,#0x08
+        MOV R3,#0x00
+        MOV R4,#0x04
+        MOV R5,#0x80
+        SJMP XSET
+X1:     CJNE A,#0x03,X2
+        ; 5:4 -> 1920 x 1536
+        MOV R2,#0x07
+        MOV R3,#0x80
+        MOV R4,#0x06
+        MOV R5,#0x00
+        SJMP XSET
+X2:     CJNE A,#0x04,XNO
+        ; 1:1 -> input size; it must fit the panel (no downscaling)
+        MOV DPTR,#0xDA15
+        MOVX A,@DPTR
+        MOV R2,A
+        INC DPTR
+        MOVX A,@DPTR
+        MOV R3,A
+        MOV DPTR,#0xDA21
+        MOVX A,@DPTR
+        MOV R4,A
+        INC DPTR
+        MOVX A,@DPTR
+        MOV R5,A
+        CLR C
+        MOV A,R3
+        SUBB A,#0x01
+        MOV A,R2
+        SUBB A,#0x08
+        JNC XNO
+        CLR C
+        MOV A,R5
+        SUBB A,#0x01
+        MOV A,R4
+        SUBB A,#0x06
+        JNC XNO
+        ; at least 64 x 64
+        MOV A,R2
+        JNZ XW1
+        MOV A,R3
+        ANL A,#0xC0
+        JZ XNO
+XW1:    MOV A,R4
+        JNZ XSET
+        MOV A,R5
+        ANL A,#0xC0
+        JZ XNO
+XSET:   MOV DPTR,#0xDDF4
+        MOV A,R2
+        MOVX @DPTR,A
+        INC DPTR
+        MOV A,R3
+        MOVX @DPTR,A
+        INC DPTR
+        MOV A,R4
+        MOVX @DPTR,A
+        INC DPTR
+        MOV A,R5
+        MOVX @DPTR,A
+        LCALL FEAS
+        JC XAPP
+        RET
+XAPP:   ; HStart += ((2048 - outHW) & ~3) / 2, HWidth = outHW
+        MOV DPTR,#0xDDF4
+        MOVX A,@DPTR
+        MOV R2,A
+        INC DPTR
+        MOVX A,@DPTR
+        MOV R3,A
+        MOV R6,#0x08
+        MOV DPTR,#0xDA29
+        LCALL PLACE
+        ; VStart += ((1536 - outVH) & ~3) / 2, VHeight = outVH
+        MOV DPTR,#0xDDF6
+        MOVX A,@DPTR
+        MOV R2,A
+        INC DPTR
+        MOVX A,@DPTR
+        MOV R3,A
+        MOV R6,#0x06
+        MOV DPTR,#0xDA33
+        LCALL PLACE
+        SETB C
+        RET
+
+; PLACE: DPTR = start word (hi, lo), size word follows it; R2:R3 = new size, R6 = panel size high byte (low = 0).
+; start += ((R6:00 - R2:R3) & 0xFFFC) / 2, size = R2:R3.
+PLACE:  MOV R7,DPL
+        CLR C
+        CLR A
+        SUBB A,R3
+        ANL A,#0xFC
+        MOV R5,A
+        MOV A,R6
+        SUBB A,R2
+        CLR C
+        RRC A
+        MOV R4,A
+        MOV A,R5
+        RRC A
+        MOV R5,A
+        ; R0:R1 = start + R4:R5
+        MOVX A,@DPTR
+        MOV R0,A
+        INC DPTR
+        MOVX A,@DPTR
+        ADD A,R5
+        MOV R1,A
+        MOV A,R0
+        ADDC A,R4
+        MOV R0,A
+        MOV A,R7
+        MOV DPL,A
+        MOV A,R0
+        MOVX @DPTR,A
+        INC DPTR
+        MOV A,R1
+        MOVX @DPTR,A
+        INC DPTR
+        MOV A,R2
+        MOVX @DPTR,A
+        INC DPTR
+        MOV A,R3
+        MOVX @DPTR,A
+        RET
+
+; FEAS: C = 1 if the window with height outVH (DDF6) can be frame-synced (see header).
+FNO:    CLR C
+        RET
+FEAS:   MOV DPTR,#0xDA1D
+        LCALL RATIO
+        MOV A,R4
+        JNZ FNO
+        MOV A,R5
+        JNZ FNO
+        ; DVtotal < 4096
+        MOV A,R6
+        ANL A,#0xF0
+        JNZ FNO
+        ; full height (outVH = 1536): same DV total as Full, no minimum check
+        MOV DPTR,#0xDDF6
+        MOVX A,@DPTR
+        CJNE A,#0x06,FMIN
+        INC DPTR
+        MOVX A,@DPTR
+        JZ FBLK
+FMIN:   ; letterbox: DVtotal >= 1553 (as Auto)
+        CLR C
+        MOV A,R7
+        SUBB A,#0x11
+        MOV A,R6
+        SUBB A,#0x06
+        JC FNO
+FBLK:   ; blank lines = DVtotal - 1536 (DVtotal >= 1536)
+        CLR C
+        MOV A,R6
+        SUBB A,#0x06
+        JC FNO
+        MOV A,R7
+        PUSH ACC
+        MOV A,R6
+        ADD A,#0xFA
+        PUSH ACC
+        MOV DPTR,#0xDA11
+        LCALL RATIO
+        POP ACC
+        MOV R2,A
+        POP ACC
+        MOV R3,A
+        MOV A,R4
+        JNZ FNO
+        MOV A,R5
+        JNZ FNO
+        ; line rate <= 1010 (0.1 kHz)
+        CLR C
+        MOV A,R7
+        SUBB A,#0xF3
+        MOV A,R6
+        SUBB A,#0x03
+        JNC FNO
+        ; blank * 5 <= line rate  <=>  blank time <= 2.0 ms
+        MOV A,R3
+        MOV R1,A
+        MOV A,R2
+        MOV R0,A
+        CLR C
+        MOV A,R3
+        RLC A
+        MOV R3,A
+        MOV A,R2
+        RLC A
+        MOV R2,A
+        CLR C
+        MOV A,R3
+        RLC A
+        MOV R3,A
+        MOV A,R2
+        RLC A
+        MOV R2,A
+        MOV A,R3
+        ADD A,R1
+        MOV R3,A
+        MOV A,R2
+        ADDC A,R0
+        MOV R2,A
+        CLR C
+        MOV A,R7
+        SUBB A,R3
+        MOV A,R6
+        SUBB A,R2
+        JC FNO
+        SETB C
+        RET
+
+; RATIO: DPTR -> 16-bit X; R4:R5:R6:R7 = X * outVH (DDF6) / inVH (DA21). Uses R0-R3, B, DPL.
+RATIO:  MOVX A,@DPTR
+        MOV R2,A
+        INC DPTR
+        MOVX A,@DPTR
+        MOV R3,A
+        MOV DPTR,#0xDDF6
+        MOVX A,@DPTR
+        MOV R0,A
+        INC DPTR
+        MOVX A,@DPTR
+        MOV R1,A
+        LCALL MUL16
+        MOV DPTR,#0xDA21
+        MOVX A,@DPTR
+        MOV R2,A
+        INC DPTR
+        MOVX A,@DPTR
+        MOV R3,A
+        LJMP 0x715A
+
+; MUL16: R4:R5:R6:R7 = R2:R3 * R0:R1 (shift and add). Uses B.
+MUL16:  CLR A
+        MOV R4,A
+        MOV R5,A
+        MOV R6,A
+        MOV R7,A
+        MOV B,#0x10
+MLOOP:  LCALL 0x714C
+        CLR C
+        MOV A,R1
+        RLC A
+        MOV R1,A
+        MOV A,R0
+        RLC A
+        MOV R0,A
+        JNC MSKIP
+        MOV A,R7
+        ADD A,R3
+        MOV R7,A
+        MOV A,R6
+        ADDC A,R2
+        MOV R6,A
+        MOV A,R5
+        ADDC A,#0x00
+        MOV R5,A
+        MOV A,R4
+        ADDC A,#0x00
+        MOV R4,A
+MSKIP:  DJNZ B,MLOOP
+
+===== SAFE LETTERBOX SOURCE =====
+; SAFELETTER: check current output height with FEAS, then shrink by 4 lines until it passes.
+; DDF4/DDF5 preserve original output height; DDF6/DDF7 hold candidate height.
+SAFELETTER:
+        ; Reject sub-64-pixel inputs quickly; no scaled window can be useful.
+        MOV DPTR,#0xDA15
+        MOVX A,@DPTR
+        JNZ SFWOK
+        INC DPTR
+        MOVX A,@DPTR
+        ANL A,#0xC0
+        JNZ SFWOK
+        LJMP SAFEFAIL
+SFWOK:  MOV DPTR,#0xDA21
+        MOVX A,@DPTR
+        JNZ SFHOK
+        INC DPTR
+        MOVX A,@DPTR
+        ANL A,#0xC0
+        JNZ SFHOK
+        LJMP SAFEFAIL
+SFHOK:  MOV DPTR,#0xDA35
+        MOVX A,@DPTR
+        MOV R0,A
+        INC DPTR
+        MOVX A,@DPTR
+        MOV R1,A
+        MOV DPTR,#0xDDF4
+        MOV A,R0
+        MOVX @DPTR,A
+        INC DPTR
+        MOV A,R1
+        MOVX @DPTR,A
+        LCALL 0x750E
+        JC SAFERET
+        ; If even the current DVtotal is below the 1553-line minimum,
+        ; reducing the output height cannot possibly make it feasible.
+        MOV DPTR,#0xDA1D
+        LCALL 0x757D
+        MOV A,R4
+        ORL A,R5
+        JZ SFDV1
+        LJMP SAFEFAIL
+SFDV1:  MOV A,R6
+        ANL A,#0xF0
+        JZ SFDV2
+        LJMP SAFEFAIL
+SFDV2:  CLR C
+        MOV A,R7
+        SUBB A,#0x11
+        MOV A,R6
+        SUBB A,#0x06
+        JNC SAFELOOP
+        LJMP SAFEFAIL
+SAFELOOP:
+        MOV DPTR,#0xDDF6
+        MOVX A,@DPTR
+        MOV R6,A
+        INC DPTR
+        MOVX A,@DPTR
+        MOV R7,A
+        MOV A,R6
+        JNZ SAFEDEC
+        MOV A,R7
+        CLR C
+        SUBB A,#0x44
+        JC SAFEFAIL
+SAFEDEC:
+        CLR C
+        MOV A,R7
+        SUBB A,#0x04
+        MOV R7,A
+        MOV A,R6
+        SUBB A,#0x00
+        MOV R6,A
+        MOV DPTR,#0xDDF6
+        MOV A,R6
+        MOVX @DPTR,A
+        INC DPTR
+        MOV A,R7
+        MOVX @DPTR,A
+        LCALL 0x750E
+        JNC SAFELOOP
+        SJMP SAFEAPPLY
+SAFERET:
+        RET
+SAFEAPPLY:
+        ; new width = old width * new height / old height
+        MOV DPTR,#0xDA2B
+        MOVX A,@DPTR
+        MOV R2,A
+        INC DPTR
+        MOVX A,@DPTR
+        MOV R3,A
+        MOV DPTR,#0xDDF6
+        MOVX A,@DPTR
+        MOV R0,A
+        INC DPTR
+        MOVX A,@DPTR
+        MOV R1,A
+        LCALL 0x7598
+        MOV DPTR,#0xDDF4
+        MOVX A,@DPTR
+        MOV R2,A
+        INC DPTR
+        MOVX A,@DPTR
+        MOV R3,A
+        LCALL 0x715A
+        MOV A,R4
+        ORL A,R5
+        JNZ SAFEFAIL
+        MOV A,R7
+        ANL A,#0xFC
+        MOV R7,A
+        MOV A,R6
+        JNZ SAFEWIDTH
+        MOV A,R7
+        ANL A,#0xC0
+        JZ SAFEFAIL
+SAFEWIDTH:
+        ; PLACE adds a centered offset, so clear the old starts first.
+        MOV DPTR,#0xDA29
+        CLR A
+        MOVX @DPTR,A
+        INC DPTR
+        MOVX @DPTR,A
+        MOV DPTR,#0xDA33
+        MOVX @DPTR,A
+        INC DPTR
+        MOVX @DPTR,A
+        MOV DPTR,#0xDDF4
+        MOV A,R6
+        MOVX @DPTR,A
+        INC DPTR
+        MOV A,R7
+        MOVX @DPTR,A
+        MOV DPTR,#0xDDF4
+        MOVX A,@DPTR
+        MOV R2,A
+        INC DPTR
+        MOVX A,@DPTR
+        MOV R3,A
+        MOV R6,#0x08
+        MOV DPTR,#0xDA29
+        LCALL 0x74E4
+        MOV DPTR,#0xDDF6
+        MOVX A,@DPTR
+        MOV R2,A
+        INC DPTR
+        MOVX A,@DPTR
+        MOV R3,A
+        MOV R6,#0x06
+        MOV DPTR,#0xDA33
+        LCALL 0x74E4
+        RET
+SAFEFAIL:
+        ; no feasible window: return to the panel-full fallback, never keep the rejected letterbox.
+        MOV DPTR,#0xDA29
+        CLR A
+        MOVX @DPTR,A
+        INC DPTR
+        MOVX @DPTR,A
+        INC DPTR
+        MOV A,#0x08
+        MOVX @DPTR,A
+        INC DPTR
+        CLR A
+        MOVX @DPTR,A
+        MOV DPTR,#0xDA33
+        CLR A
+        MOVX @DPTR,A
+        INC DPTR
+        MOVX @DPTR,A
+        INC DPTR
+        MOV A,#0x06
+        MOVX @DPTR,A
+        INC DPTR
+        CLR A
+        MOVX @DPTR,A
+        RET
+
+; SAFEINIT: start the search from the current output height (for letterbox / line-rate-safe cases).
+SAFEINIT:
+        MOV DPTR,#0xDA35
+        MOVX A,@DPTR
+        MOV R0,A
+        INC DPTR
+        MOVX A,@DPTR
+        MOV R1,A
+        MOV DPTR,#0xDDF6
+        MOV A,R0
+        MOVX @DPTR,A
+        INC DPTR
+        MOV A,R1
+        MOVX @DPTR,A
+        LJMP 0x7700
+
+===== FORCE WINDOW TEST SOURCE =====
+#!/usr/bin/env python3
+from pathlib import Path
+import hashlib
+from emu8051 import CPU
+
+IMG=Path(__file__).with_name("A_aspect_force_window_v1.bin").read_bytes()
+assert len(IMG)==0x100000
+assert hashlib.sha256(IMG).hexdigest()=="13ee50c0111bca47e7eda2ee1390a02109ee0e3c8cda16063a88a0961ab42ed1"
+assert IMG[0x874BC:0x874C2]==bytes.fromhex("12750e800122")
+
+def put16(x,a,v):
+    x[a]=(v>>8)&255; x[a+1]=v&255
+def get16(x,a):
+    return (x.get(a,0)<<8)|x.get(a+1,0)
+
+def run(name,mode,hf,hw,vt,vh,expected,expected_feas):
+    x={0xD9D4:mode,0xDA10:0}
+    for a,v in [(0xDA11,hf),(0xDA15,hw),(0xDA1D,vt),(0xDA21,vh),
+                (0xDA29,0),(0xDA2B,2048),(0xDA33,0),(0xDA35,1536)]:
+        put16(x,a,v)
+    cpu=CPU(IMG[0x87000:0x88000],0x7000,x)
+    cpu.run(0x7000,max_steps=1000000)
+    window=tuple(get16(cpu.x,a) for a in (0xDA29,0xDA2B,0xDA33,0xDA35))
+    assert window==expected,(name,window,expected)
+    # Independently evaluate the original FEAS routine against the chosen height.
+    put16(cpu.x,0xDDF6,window[3])
+    cpu.run(0x750E,max_steps=1000000)
+    feas=bool(cpu.cy)
+    assert feas==expected_feas,(name,feas,expected_feas)
+    print(f"{name}: window={window}, original_FEAS={feas}, steps={cpu.steps}")
+
+run("16:9 standard 1080p60 (forced)",3,675,1920,1125,1080,(0,2048,192,1152),False)
+run("16:10 standard 1080p60 (forced)",2,675,1920,1125,1080,(0,2048,128,1280),False)
+run("16:9 80kHz / VT1500",3,800,1920,1500,1080,(0,2048,192,1152),True)
+run("16:10 80kHz / VT1400",2,800,1920,1400,1080,(0,2048,128,1280),True)
+print("PASS: forced branch applies calculated windows; original FEAS outcomes independently confirmed.")
+ubuntu@ubuntu:~/pcb800869-rtd2556vd$ 
+
