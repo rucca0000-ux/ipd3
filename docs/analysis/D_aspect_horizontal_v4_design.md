@@ -31,6 +31,10 @@ The v4 helper now:
 
 The upper nibble remains width-dependent: WQHD C/R use 0x70, WQHD L uses 0x20; 1080p C/R use 0x50 and L uses 0x10; 720p C/R use 0x30 and L uses 0x10. The low nibble carries the high four bits of HStart. This is a necessary consistency fix, not merely a test adjustment.
 
+Raw D bank5 evidence: A8E6 reaches EAD6; EAD6 reads D88A/D88B and calls F7B2 with DPTR=DCF5. F7B2 performs `(DCF5 & 0xF0) | (D88A & 0x0F)`, preserving the upper width nibble while updating only HStart. The D raw image also contains the separate E94E DCF5 writer checked by the preview builder. The helper now reconstructs the full byte from DA15[11:8] and D88A[11:8] after every geometry rebuild and after the crop offset, including no-crop restoration paths.
+
+The final helper is 842 bytes at bank8:8000, SHA256 `af6128f0dae8d56f1196437853723d6529966c30c8a4dffc37c5851d1d36f4f7`. GitHub Actions run 140 passed all 34 tests. This includes the 1080p/720p C/L/R matrix, both hook orders, repeat-call/no-offset-accumulation, mode restoration, DCF5 full-byte checks, output handler, text wrappers, preview generation, and readback-gated patchset preparation. DA52/A8E6 remain stubs in the helper emulator; this is not hardware validation.
+
 The raw D dump confirms the nibble split: bank5:EAD6 reads D88A/D88B, then calls bank5:F7B2 with DPTR=DCF5. F7B2 applies `DCF5 = (DCF5 & 0xF0) | (D88A & 0x0F)`, so it explicitly preserves the width nibble while updating only HStart. The helper's SYNC_HSTART_SHADOW now supplies the missing width nibble from DA15[11:8] before mirroring the packed byte to 0x0014. The A8E6 test stub was revised accordingly; it no longer fabricates a fresh width nibble from cropped DA15.
 
 The final v4 helper is 842 bytes, SHA256 `af6128f0dae8d56f1196437853723d6529966c30c8a4dffc37c5851d1d36f4f7`. GitHub Actions run 140 passed all 34 tests. The preview builder generated both preview stages and the readback-gated preparation tests passed. These are static/emulator results; DA52/A8E6 remain stubbed in the helper test and the board has not been flashed with v4.
