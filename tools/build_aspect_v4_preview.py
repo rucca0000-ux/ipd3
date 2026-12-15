@@ -15,7 +15,7 @@ V3_BUILD = ROOT / "patchset_D_aspect_horizontal_v3" / "build_preview"
 V4_BUILD = ROOT / "patchset_D_aspect_horizontal_v4" / "build"
 OUT = ROOT / "patchset_D_aspect_horizontal_v4" / "build_preview"
 EXPECTED_BASE_SHA = "200dcd602fdbc99a744faf42b4c2010d42e5816285db7a08d1f3283292203b5c"
-EXPECTED_HELPER_SHA = "4da6d89248897c2689acee226bd2cd5e41b410647ae64df7accb460d2d1cab7b"
+EXPECTED_HELPER_SHA = "af6128f0dae8d56f1196437853723d6529966c30c8a4dffc37c5851d1d36f4f7"
 
 def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
