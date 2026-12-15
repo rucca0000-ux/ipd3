@@ -1,0 +1,41 @@
+Address: bank8:8000 (flash sector 0x88000)
+Length: 624 bytes
+SHA256: 81fb3da9383955355d47af1d942abddc4536e0fed541b9f2df6f69fb144e39b0
+
+Scratch XDATA:
+- DDE0/DDE1: crop marker A5/5A
+- DDE2/DDE3: original DA15/16 horizontal width
+- DDE4/DDE5: baseline D88A/B horizontal start
+- DDE6/DDE7: original DA21/22 height
+- DDE8/DDE9: expected cropped width for idempotence/timing-change detection
+- DDEA/DDEB: crop HStart offset
+- DDEC: one-shot geometry restore/reprogram flag
+
+Supported input timings:
+- 2560x1440: C 1920/+320; L 640/+0; R 1920/+640
+- 1920x1080: C 1440/+240; L 480/+0; R 1440/+480
+- 1280x720: C 960/+160; L 320/+0; R 960/+320
+
+Unknown timings pass through without crop. Bank-call stubs for DA52 (0x0204) and A8E6 (0x0228) were simulated in the instruction-level test; integrated firmware and hardware remain untested.
+
+Hex bytes:
+c0e0e8c0e0e9c0e0eac0e0ebc0e0ecc0e0edc0e0eec0e0efc0e0c0f0c082c083
+c0d090dde0e0b4a56da3e0b45a6890da15e0f8a3e0f990da21e0faa3e0fb90dd
+e8e0687041a3e069703c90dde6e06a7035a3e06b703090dde2e090da15f090dd
+e3e090da16f090dde4e090d88af090dde5e090d88bf090dde0e4f0a3f090ddec
+7401f002809b90dde0e4f0a3f090ddec7401f002809b90ddece4f090da15e090
+dde2f090da16e090dde3f090d88ae090dde4f090d88be090dde5f090da21e090
+dde6f090da22e090dde7f090d9d4e05407ffb401030280fbb402030280fbb403
+030280fb90ddece0700302824d12820412821e90ddece4f002824d90da15e0f8
+a3e0f990da21e0faa3e0fbe8b40a0ee9700beab40507ebb4a003028145e8b407
+0fe9b4800beab40407ebb4380302816ce8b4050ee9700beab40207ebb4d00302
+81930281babf010b780779807a017b400281d1bf020b780279807a007b000281
+d1780779807a027b800281d1bf010b780579a07a007bf00281d1bf020b780179
+e07a007b000281d1780579a07a017be00281d1bf010b780379c07a007ba00281
+d1bf020b780179407a007b000281d1780379c07a017b400281d190ddece07003
+02824d12820412821e90ddece4f002824d90da15e8f0a3e9f090dde8e8f0a3e9
+f090ddeaeaf0a3ebf090dde074a5f0a3745af012820412821e12822490ddece4
+f002824d90da15e0fea3e0ff90da21e0fca3e0fd1282182290da5202020490a8
+e602022890ddeae0fea3e0ff90d88be02ff0ff90d88ae03ef0540ffe90dcf5e0
+54f04e900014f0900015eff022d0d0d083d082d0f0d0e0ffd0e0fed0e0fdd0e0
+fcd0e0fbd0e0fad0e0f9d0e0f8d0e022
