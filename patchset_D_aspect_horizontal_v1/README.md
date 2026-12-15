@@ -1,3 +1,19 @@
+# OBSOLETE — DO NOT FLASH
+
+**This candidate is withdrawn and unsafe to use.** It is retained only as a historical record of an incorrect experiment design.
+
+Reasons:
+1. The assumed dual-panel L/R geometry was not the user's specification. The correct 2560x1440 mapping is documented in the project Library update46 and later records: L uses source x=0..640 and panel output x≈1365..2048; R uses source x=640..2560 and full panel output x=0..2048. Both retain panel height 1536.
+2. The candidate overwrites bank8:7400 (flash sector 0x87000 + 0x400), which is occupied by the original D-board aspect-ratio routine. It is not a verified free code cave.
+3. Its instruction-level tests do not model the integrated D firmware or hardware geometry path. The candidate does not establish input crop correctness, scaler state consistency, or the required output.
+4. Its assumed mode mapping and register writes are not validated against the user's final specification.
+
+Do not run either stage's verifier as a release check and do not flash either stage. A corrected implementation must be rebuilt from the D-board disassembly, preserve or deliberately replace the original aspect routine only after its complete role and all callers are understood, and pass integrated static checks. Sector 0x25000 (EDID) must remain unchanged during aspect work.
+
+The remaining content below is the historical v1 proposal and must not be treated as current instructions.
+
+---
+
 # D-board horizontal aspect candidate v1
 
 **Status: static candidate only; not flashed. Do not flash until complement A/B geometry is confirmed.**
