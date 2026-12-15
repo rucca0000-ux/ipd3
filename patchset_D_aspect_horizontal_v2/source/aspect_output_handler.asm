@@ -9,7 +9,7 @@
 ;
 ; D9D4 & 7 mode mapping:
 ;   1 = 16:9 C (full output window; input crop is handled by bank8:8000 helper)
-;   2 = 16:9 L (only use narrow right-edge output when DDE0/DDE1 crop marker is active)
+;   2 = 16:9 L (only use narrow right-edge output when DDE0==A5)
 ;   3 = 16:9 R (full output window; input crop is handled by helper)
 ;   4 = 5:4 (centered 1920x1536 output window)
 ;
@@ -52,9 +52,6 @@ XWORK:
     MOV DPTR,#0xDDE0
     MOVX A,@DPTR
     CJNE A,#0xA5,FULL
-    INC DPTR
-    MOVX A,@DPTR
-    CJNE A,#0x5A,FULL
 
     MOV DPTR,#0xDA29
     MOV A,#0x05
