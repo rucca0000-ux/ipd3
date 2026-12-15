@@ -19,7 +19,19 @@ The helper compares this fingerprint before deciding that DA15/16 and DA21/22 st
 
 Input-path ordering was subsequently checked in the D bank3 decompilation: B3:F14A calls EF9A; EF9A calls DFB0; DFB0 copies the input timing block into DA10..DA17 through FUN_CODE_13B4 and then calls A894. F14A then calls FCE4/A8B0 and F8BA, whose common stub 04AA dispatches to A8E6. Thus DA15/16 are refreshed before the 04AA helper entry on the normal input-reinitialization path. This resolves the original ordering concern for 04AA. The 0DFE aspect-menu entry is a separate post-C1AB path and still needs integrated-path confirmation.
 
-## 3. Dual tail-call entry hooks
+## 3. DCF5 shadow synchronization
+
+The crop offset update must keep the firmware shadow `DCF5` synchronized with the live VGIP register `0x0014`. D's EAD6 path uses DCF5 as the packed H-width/H-start shadow when rebuilding the input window. Updating only `0x0014/0x0015` leaves the shadow stale and allows later geometry recalculation to restore an old HStart.
+
+The v4 helper now:
+1. adds the selected crop offset to D88A/D88B;
+2. preserves DCF5's upper width nibble and replaces its lower HStart[11:8] nibble;
+3. writes the resulting byte to both DCF5 and live register 0x0014;
+4. writes HStart[7:0] to live register 0x0015.
+
+The upper nibble remains width-dependent: WQHD C/R use 0x70, WQHD L uses 0x20; 1080p C/R use 0x50 and L uses 0x10; 720p C/R use 0x30 and L uses 0x10. The low nibble carries the high four bits of HStart. This is a necessary consistency fix, not merely a test adjustment.
+
+## 4. Dual tail-call entry hooks
 
 The helper is intended to serve two separate update paths:
 
@@ -35,7 +47,7 @@ The 04AA replacement does not recurse through the helper's A8E6 call. The raw D 
 - B5:A8E6 calls B5:AA45; B5:AA45 calls **B5:FCEA**, whose raw bytes begin `90 00 10 E0 54 FD 30 07 ...` and do not call common stub 04AA.
 Thus the helper's bank5:A8E6 call follows a distinct B5:FCEA routine and does not re-enter the B3:FCEA hook.
 
-## 4. Reproducible checks
+## 5. Reproducible checks
 
 - The v4 helper assembles to 824 bytes at bank8:8000 after synchronizing the DCF5 shadow with live VGIP register 0x0014.
 - The v3 output handler remains 178 bytes at bank8:7700 and is hash-checked by the v4 builder.
@@ -46,13 +58,15 @@ Thus the helper's bank5:A8E6 call follows a distinct B5:FCEA routine and does no
   - native 1920x1440 with a changed timing fingerprint;
   - WQHD timing change where DA15/16 already reflects the new 2560 active width;
   - both 04AA and 0DFE tail-call entries;
+  - DCF5/live-0x0014 shadow synchronization and width-dependent packed values;
+  - 1080p and 720p C/L/R crop geometry;
   - output-window reapplication through the v3 handler;
   - 1080p and 720p C/L/R input-window arithmetic;
   - sequential 04AA and 0DFE calls in both orders without accumulated offsets;
   - DCF5 shadow synchronization after changing the packed HStart nibble.
 - DA52 and A8E6 are still stubbed in these tests. The output handler itself is the assembled v3 implementation.
 
-## 5. Remaining unknowns and safety
+## 6. Remaining unknowns and safety
 
 1. Confirm on the complete D firmware path that DA15/16 is refreshed before common stub 04AA on input mode changes.
 2. Confirm DA11/12 and DA1D/E are stable and sufficiently unique across actual input timings, including native 1920x1440 and WQHD refresh changes.
