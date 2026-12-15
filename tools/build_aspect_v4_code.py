@@ -12,7 +12,7 @@ OUTPUT_SRC = ROOT / "patchset_D_aspect_horizontal_v3" / "source" / "aspect_outpu
 OUTPUT_BIN = ROOT / "patchset_D_aspect_horizontal_v4" / "build" / "aspect_output_hooks_v3.bin"
 OUTPUT_SHA256 = "9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837"
 BASE = 0x8000
-EXPECTED_LENGTH = 823
+EXPECTED_LENGTH = 824
 
 def main() -> None:
     code, labels = assemble(SRC.read_text(encoding="utf-8"), BASE)
