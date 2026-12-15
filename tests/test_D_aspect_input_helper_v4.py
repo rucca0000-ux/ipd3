@@ -55,7 +55,7 @@ def build_code():
     code[0x0228:0x022B] = bytes.fromhex("02 04 00")
     code[0x0300] = 0x22
     # A8E6/EAD6 baseline: HStart=8. It preserves DCF5's width nibble
-    # (set by the preceding A8B0/AA0F path) and refreshes only HStart[11:8].
+    # (set by the preceding input-width setup path) and refreshes only HStart[11:8].
     a8e6_stub = bytes.fromhex(
         "90 D8 8A E4 F0 A3 74 08 F0 "
         "90 DC F5 E0 54 F0 90 DC F5 F0 "
