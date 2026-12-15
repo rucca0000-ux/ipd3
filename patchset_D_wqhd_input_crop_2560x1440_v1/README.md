@@ -14,6 +14,7 @@ Type-C EDIDで認識できるようになった2560×1440入力を左右320 px�
 - bank0/common stub `04AA` の元バイト列は `90 A8 E6 02 02 28`。
 - `xref.py` のD設定では `?B_BANK0=0x01CE`。stub内の `LJMP 0x0228` は `0x0228-0x01CE=0x5A=5×0x12` なので、stubはbank5:`A8E6` を指す。
 - bank5:`A8E6` はDの入力領域調整処理。内部で `AA45`→`E94E`、`EAD6` を呼び、水平windowのXDATA `0x14–0x17` とshadow `DCF4/DCF5` を更新する。
+- 同じ `A8E6` は `FC18` で別系統のXDATA `0x18/0x19` も設定する。今回のwrapperは `0x14–0x17` だけを変更し、`0x18/0x19` や垂直window側の値には触れない。
 - 元dump全体を検索すると `LJMP 04AA` の直接参照はbank3:`FCED`の1箇所。共通stubを差し替えることでこの経路を捕捉する。
 
 ## 変更箇所
