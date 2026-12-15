@@ -52,7 +52,7 @@ def build_code():
     code[0x0228:0x022B] = bytes.fromhex("02 04 00")
     code[0x0300] = 0x22
     # A8E6 timing-derived baseline: HStart=8, packed H state width nibble=0x70.
-    code[0x0400:0x041C] = bytes.fromhex(
+    code[0x0400:0x041D] = bytes.fromhex(
         "90 DA 15 E0 54 0F F8 E8 28 F8 28 F8 28 F8 28 "
         "90 DC F5 F0 90 D8 8A E4 F0 A3 74 08 F0 22"
     )
