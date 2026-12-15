@@ -33,12 +33,12 @@ Type-C EDIDで認識できるようになった2560×1440入力を左右320 px�
 5. `DCF5`（上位ニブル`0x70`＋開始位置上位ニブル）、`DCF4`、VGIP shadow/register `0x14–0x17`、`DA15/16`、`D88A/B` を整合させる。`DCF4` はbit 0だけをclearし、他の制御bitを保持。
 6. 垂直windowは変更しない。条件不一致なら元処理の結果を保持。
 
-このレジスタ更新は、D自身の `E94E`/`EAD6` の実コードが示すアクセス関係に基づく。A基板で実機確認済みの123-byte helperと命令構造を共通にし、D固有の元関数・stub・解像度条件・crop量・幅だけを差し替えている。
+このレジスタ更新は、D自身の `E94E`/`EAD6` の実コードが示すアクセス関係に基づく。A基板で実機確認済みの123-byte helperと命令構造を共通にし、D固有の元関数・stub・解像度条件・crop量・幅を差し替えている。DCF5の上位ニブルはAの幅0x05A0用0x50ではなく、Dの幅0x0780に対応する0x70とする。幅の上位部分はDCF5上位ニブル、DCF4 bit0、0017で表現し、0016の他の制御bitは保持する。
 
 ## 静的・機械語検証
 - bank0:`04AA` の元バイト列とbank5:`FEF4–FFFF` の全FFを確認。
 - wrapper長123 byte、配置範囲bank5:`FEF4–FF6E`。
-- A基板の実機確認済みhelperと比較し、差分は元関数呼び先、入力寸法、crop量、出力幅に関する11 byte。さらにDの1920幅に対応するため、DCF5上位ニブルをA用0x50からD用0x70へ変更。
+- A基板の実機確認済みhelperと比較し、差分は合計11 byte（元関数呼び先、入力寸法、crop量、出力幅、DCF5上位ニブル0x50→0x70）。
 - 8051 emulatorでD helperの実機械語を実行。WQHD一致時の開始位置加算・幅更新、幅/高さ条件不一致時の無変更、ACC/DPTR/PSW/R6/R7/stackの復元を確認。
 - 再現テスト: `python3 patchset_D_wqhd_input_crop_2560x1440_v1/test_helper.py`
 - emulatorでは元の `A8E6` 本体をRET stubに置換してhelper単体を検証。元関数全体やRTD2556VD実機動作を証明するものではない。
