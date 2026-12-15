@@ -39,7 +39,7 @@ def initial_xdata(mode=1, width=2560, height=1440, hfp=0x1234, vfp=0x0465):
     put16(x, 0xDA1D, vfp)
     return x
 
-def run_helper(x):
+def build_code():
     source = (ROOT / "patchset_D_aspect_horizontal_v4" / "source" / "geometry_input_helper_v4.asm").read_text()
     helper, _ = assemble(source, 0x8000)
     output_source = (ROOT / "patchset_D_aspect_horizontal_v3" / "source" / "aspect_output_hooks_v3.asm").read_text()
@@ -55,9 +55,23 @@ def run_helper(x):
     code[0x0400:0x0411] = bytes.fromhex(
         "90 D8 8A 74 00 F0 A3 74 08 F0 90 DC F5 74 78 F0 22"
     )
-    cpu = CPUCarryPSW(code, 0, x)
+    return code
+
+def run_helper(x):
+    cpu = CPUCarryPSW(build_code(), 0, x)
     cpu.run(0x8000)
     assert cpu.sp == 0x60, f"stack imbalance: SP={cpu.sp:#x}"
+    return cpu.x
+
+def run_hook(x, hook_address):
+    code = build_code()
+    # Both common stubs tail-dispatch to bank8:8000.
+    code[hook_address:hook_address + 6] = bytes.fromhex("90 80 00 02 02 5E")
+    code[0x025E:0x0261] = bytes.fromhex("02 80 00")
+    code[0x0100:0x0104] = bytes((0x12, (hook_address >> 8) & 0xFF, hook_address & 0xFF, 0x22))
+    cpu = CPUCarryPSW(code, 0, x)
+    cpu.run(0x0100)
+    assert cpu.sp == 0x60, f"hook stack imbalance: SP={cpu.sp:#x}"
     return cpu.x
 
 class TestDAspectInputHelperV4(unittest.TestCase):
@@ -110,6 +124,21 @@ class TestDAspectInputHelperV4(unittest.TestCase):
         self.assertEqual(get16(x, 0xDA21), 1440)
         self.assertEqual(x[0xDDE0], 0)
         self.assertEqual(x[0xDDE1], 0)
+        self.assertEqual(get16(x, 0xDA29), 0)
+        self.assertEqual(get16(x, 0xDA2B), 2048)
+
+    def test_common_stub_04aa_entry_returns_to_original_caller(self):
+        x = initial_xdata(mode=2)
+        x = run_hook(x, 0x04AA)
+        self.assertEqual(get16(x, 0xDA15), 640)
+        self.assertEqual(get16(x, 0xDA29), 1364)
+        self.assertEqual(get16(x, 0xDA2B), 684)
+
+    def test_common_stub_0dfe_entry_returns_to_original_caller(self):
+        x = initial_xdata(mode=3)
+        x = run_hook(x, 0x0DFE)
+        self.assertEqual(get16(x, 0xDA15), 1920)
+        self.assertEqual(get16(x, 0xD88A), 0x0288)
         self.assertEqual(get16(x, 0xDA29), 0)
         self.assertEqual(get16(x, 0xDA2B), 2048)
 
