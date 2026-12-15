@@ -18,3 +18,13 @@ See `docs/analysis/D_aspect_horizontal_v3_design.md` for raw-byte evidence, call
 - Input helper at bank8:8000: 746 bytes.
 
 All artifacts are **static work only**. The output hook continuation logic, banked text pointer path, complete sector previews, fail-closed verifier and fresh D-board readback still need verification. Do not pass any preview files to `rtd_isp_write.py`.
+
+## Reproducible preview build
+Run from the repository root on Ubuntu:
+
+```bash
+python3 tools/build_aspect_v3_code.py
+python3 tools/build_aspect_v3_preview.py
+```
+
+The second command also runs the code builder, checks the D base dump and the historical v1 reference sectors, then creates only `*.preview.bin` files plus `manifest.preview.json`. It deliberately does not create `sector_*_orig.bin` / `sector_*_new.bin` files, so the output is not an ISP patchset.
