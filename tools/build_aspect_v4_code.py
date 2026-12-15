@@ -13,12 +13,13 @@ OUTPUT_BIN = ROOT / "patchset_D_aspect_horizontal_v4" / "build" / "aspect_output
 OUTPUT_SHA256 = "9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837"
 BASE = 0x8000
 EXPECTED_LENGTH = 824
+HELPER_SHA256 = "4da6d89248897c2689acee226bd2cd5e41b410647ae64df7accb460d2d1cab7b"
 
 def main() -> None:
     code, labels = assemble(SRC.read_text(encoding="utf-8"), BASE)
     digest = hashlib.sha256(code).hexdigest()
-    if len(code) != EXPECTED_LENGTH:
-        raise SystemExit(f"FAIL: helper length {len(code)}, expected {EXPECTED_LENGTH}")
+    if len(code) != EXPECTED_LENGTH or digest != HELPER_SHA256:
+        raise SystemExit(f"FAIL: helper length {len(code)} SHA256={digest}; expected {EXPECTED_LENGTH} bytes / {HELPER_SHA256}")
     output, _ = assemble(OUTPUT_SRC.read_text(encoding="utf-8"), 0x7700)
     output_digest = hashlib.sha256(output).hexdigest()
     if len(output) != 178 or output_digest != OUTPUT_SHA256:
