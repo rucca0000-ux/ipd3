@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""Generate PREVIEW-ONLY D aspect v4 sectors; never creates flashable patchset pairs."""
+from __future__ import annotations
+import base64
+import hashlib
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE = ROOT / "dumps" / "board_D" / "D_before_WQHD_1.bin"
+REF = ROOT / "patchset_D_aspect_horizontal_v3" / "reference"
+V3_BUILD = ROOT / "patchset_D_aspect_horizontal_v3" / "build_preview"
+V4_BUILD = ROOT / "patchset_D_aspect_horizontal_v4" / "build"
+OUT = ROOT / "patchset_D_aspect_horizontal_v4" / "build_preview"
+EXPECTED_BASE_SHA = "200dcd602fdbc99a744faf42b4c2010d42e5816285db7a08d1f3283292203b5c"
+
+def sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+def sector(image: bytes, address: int) -> bytes:
+    return image[address:address + 0x1000]
+
+def load_b64(path: Path) -> bytes:
+    return base64.b64decode("".join(path.read_text(encoding="ascii").split()))
+
+def put(buf: bytearray, offset: int, data: bytes) -> None:
+    buf[offset:offset + len(data)] = data
+
+def changed(a: bytes, b: bytes) -> int:
+    return sum(x != y for x, y in zip(a, b))
+
+def save_preview(stage: str, address: int, role: str, data: bytes) -> None:
+    path = OUT / stage / f"sector_{address:05X}_{role}.preview.bin"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+
+def main() -> None:
+    subprocess.run([sys.executable, str(ROOT / "tools" / "build_aspect_v3_code.py")], check=True)
+    subprocess.run([sys.executable, str(ROOT / "tools" / "build_aspect_v4_code.py")], check=True)
+
+    image = BASE.read_bytes()
+    if len(image) != 0x100000 or sha(image) != EXPECTED_BASE_SHA:
+        raise SystemExit("FAIL: D base dump size/SHA256 mismatch")
+
+    ref0_orig = load_b64(REF / "sector_00000_orig.b64")
+    ref0_v1 = load_b64(REF / "sector_00000_new.b64")
+    ref5_orig = load_b64(REF / "sector_5f000_orig.b64")
+    ref5_v1 = load_b64(REF / "sector_5f000_new.b64")
+    for name, data in (("0x00000 original", ref0_orig), ("0x00000 v1", ref0_v1),
+                       ("0x5F000 original", ref5_orig), ("0x5F000 v1", ref5_v1)):
+        if len(data) != 0x1000:
+            raise SystemExit(f"FAIL: {name} is not one 4 KiB sector")
+    if ref0_orig != sector(image, 0x00000) or ref5_orig != sector(image, 0x5F000):
+        raise SystemExit("FAIL: v1 reference sectors do not match the archived D base dump")
+    if ref0_v1[0x4AA:0x4B0] != bytes.fromhex("90 FE F4 02 02 28"):
+        raise SystemExit("FAIL: expected v1 04AA hook not found")
+    if ref5_v1[0xEF4:0xEF7] != bytes.fromhex("12 A8 E6"):
+        raise SystemExit("FAIL: expected v1 helper at B5:FEF4 not found")
+
+    output = (V4_BUILD / "aspect_output_hooks_v3.bin").read_bytes()
+    helper = (V4_BUILD / "geometry_input_helper_v4.bin").read_bytes()
+    wrappers = (V3_BUILD / "aspect_text_wrappers_v3.bin").read_bytes()
+    labels = (V3_BUILD / "aspect_text_labels_v3.bin").read_bytes()
+    if (len(output), len(helper), len(wrappers), len(labels)) != (178, 823, 100, 348):
+        raise SystemExit("FAIL: unexpected code/data lengths")
+    if sha(output) != "9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837":
+        raise SystemExit("FAIL: output handler hash mismatch")
+
+    s0 = bytearray(sector(image, 0x00000))
+    s5 = bytearray(sector(image, 0x5F000))
+    s87 = bytearray(sector(image, 0x87000))
+    s88 = bytearray(sector(image, 0x88000))
+    s28 = bytearray(sector(image, 0x28000))
+
+    # Stage 1 installs code/data and text lookups, but leaves activation hooks off.
+    if s0[0x4AA:0x4B0] != bytes.fromhex("90 A8 E6 02 02 28"):
+        raise SystemExit("FAIL: unexpected original 04AA bytes")
+    if s0[0xDFE:0xE04] != bytes.fromhex("90 FE FB 02 02 4C"):
+        raise SystemExit("FAIL: unexpected original 0DFE bytes")
+    if s87[0x41A:0x41D] != bytes.fromhex("40 1A D0"):
+        raise SystemExit("FAIL: unexpected original 741A bytes")
+    if s87[0x5C3:0x5C6] != bytes.fromhex("02 71 2C"):
+        raise SystemExit("FAIL: unexpected original 75C3 bytes")
+    if not all(b == 0xFF for b in s87[0x700:0x9DC]):
+        raise SystemExit("FAIL: bank8:7700..79DB is not an erased code/data cave")
+    if not all(b == 0xFF for b in s88[:len(helper)]):
+        raise SystemExit("FAIL: bank8:8000 helper region is not erased")
+
+    put(s87, 0x700, output)
+    put(s87, 0x800, wrappers)
+    put(s87, 0x880, labels)
+    put(s88, 0x000, helper)
+
+    lookup_hooks = [
+        (0x710, "12 9A E9 74 4D F0", "90 78 00 02 02 5E"),
+        (0x71D, "12 9A E9 74 4E F0", "90 78 14 02 02 5E"),
+        (0x72A, "12 9A E9 74 26 F0", "90 78 28 02 02 5E"),
+        (0x736, "12 9A E9 74 4E F0", "90 78 3C 02 02 5E"),
+        (0x742, "12 9A E9 74 4E F0", "90 78 50 02 02 5E"),
+    ]
+    for off, original, patch in lookup_hooks:
+        if s28[off:off + 6] != bytes.fromhex(original):
+            raise SystemExit(f"FAIL: unexpected text lookup bytes at bank2:{0x8000 + off:04X}")
+        put(s28, off, bytes.fromhex(patch))
+
+    if s87[0x41A:0x41D] != bytes.fromhex("40 1A D0") or s87[0x5C3:0x5C6] != bytes.fromhex("02 71 2C"):
+        raise SystemExit("FAIL: stage1 activated output hooks too early")
+
+    stage1 = {
+        0x00000: (ref0_v1, bytes(s0)),
+        0x5F000: (ref5_v1, bytes(s5)),
+        0x87000: (sector(image, 0x87000), bytes(s87)),
+        0x88000: (sector(image, 0x88000), bytes(s88)),
+        0x28000: (sector(image, 0x28000), bytes(s28)),
+    }
+
+    # Stage 2 activates both the input-timing and OSD aspect-selection entry paths.
+    s0_2 = bytearray(s0)
+    s87_2 = bytearray(s87)
+    helper_hook = bytes.fromhex("90 80 00 02 02 5E")
+    put(s0_2, 0x4AA, helper_hook)  # input geometry path B3:FCEA -> 04AA
+    put(s0_2, 0xDFE, helper_hook)  # post-C1AB aspect path B2:FEA4 -> 0DFE
+    put(s87_2, 0x41A, bytes.fromhex("02 77 00"))
+    put(s87_2, 0x5C3, bytes.fromhex("02 77 0D"))
+    if changed(s0, bytes(s0_2)) != 6 or changed(s87, bytes(s87_2)) != 5:
+        raise SystemExit("FAIL: unexpected stage2 activation hook change count")
+
+    stage2 = {
+        0x00000: (bytes(s0), bytes(s0_2)),
+        0x87000: (bytes(s87), bytes(s87_2)),
+    }
+    if 0x25000 in set(stage1) | set(stage2):
+        raise SystemExit("FAIL: EDID sector 0x25000 must remain excluded")
+
+    manifest = {
+        "status": "PREVIEW_ONLY_NOT_FLASHABLE",
+        "base_dump": str(BASE.relative_to(ROOT)),
+        "base_dump_sha256": EXPECTED_BASE_SHA,
+        "helper_sha256": sha(helper),
+        "output_handler_sha256": sha(output),
+        "v1_current_sector_sources": {
+            "0x00000": sha(ref0_v1),
+            "0x5F000": sha(ref5_v1),
+            "fresh_hardware_readback_required": True
+        },
+        "input_helper_entry_hooks": {
+            "0x04AA": "B3:FCEA input geometry path",
+            "0x0DFE": "B2:FEA4 post-C1AB aspect selection path"
+        },
+        "edid_sector_0x25000": "excluded; must remain untouched",
+        "stages": {}
+    }
+    for name, mapping in (("stage1", stage1), ("stage2", stage2)):
+        manifest["stages"][name] = []
+        for address, (expected, target) in mapping.items():
+            save_preview(name, address, "expected_current", expected)
+            save_preview(name, address, "target", target)
+            manifest["stages"][name].append({
+                "address": f"0x{address:05X}",
+                "expected_current_sha256": sha(expected),
+                "target_sha256": sha(target),
+                "changed_bytes": changed(expected, target)
+            })
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "manifest.preview.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    (OUT / "DO_NOT_FLASH.txt").write_text(
+        "PREVIEW ONLY — NOT FLASHABLE. Fresh D-board readback and exact sector preflight are mandatory. "
+        "The stage1 rollback returns to the flashed v1 state for sectors 0x00000/0x5F000. "
+        "Stage2 rollback returns to stage1. EDID sector 0x25000 is excluded.\n",
+        encoding="utf-8")
+    print("PASS: D aspect v4 stage1/stage2 preview sectors generated; no flashable patchset files created.")
+    for stage, entries in manifest["stages"].items():
+        print(stage, [(e["address"], e["changed_bytes"]) for e in entries])
+
+if __name__ == "__main__":
+    main()
