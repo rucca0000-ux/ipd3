@@ -136,8 +136,13 @@ def main() -> None:
 
     if changed(bytes(s0_1), bytes(s0_2)) != 3 or changed(bytes(s87_1), bytes(s87_2)) != 5:
         raise SystemExit("FAIL: unexpected stage2 hook-byte change count")
-    if 0x25000 in (0x00000, 0x5F000, 0x87000, 0x88000, 0x28000):
+    preview_addresses = {0x00000, 0x5F000, 0x87000, 0x88000, 0x28000}
+    if 0x25000 in preview_addresses:
         raise SystemExit("FAIL: EDID sector 0x25000 must not be included")
+    if s0_2[0xDFE:0xE04] != bytes.fromhex("90 80 00 02 02 5E"):
+        raise SystemExit("FAIL: stage2 0DFE hook bytes mismatch")
+    if s87_2[0x41A:0x41D] != bytes.fromhex("02 77 00") or s87_2[0x5C3:0x5C6] != bytes.fromhex("02 77 0D"):
+        raise SystemExit("FAIL: stage2 output hook bytes mismatch")
 
     # Save expected-current and target previews. Never use patchset _orig/_new names.
     stage1 = {
