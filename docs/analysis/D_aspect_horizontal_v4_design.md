@@ -61,18 +61,18 @@ Thus the helper's bank5:A8E6 call follows a distinct B5:FCEA routine and does no
   - DCF5/live-0x0014 shadow synchronization and width-dependent packed values;
   - 1080p and 720p C/L/R crop geometry;
   - output-window reapplication through the v3 handler;
-  - 1080p and 720p C/L/R input-window arithmetic;
-  - sequential 04AA and 0DFE calls in both orders without accumulated offsets;
-  - DCF5 shadow synchronization after changing the packed HStart nibble.
+  - 1080p and 720p C/L/R input-window arithmetic and width-dependent DCF5 packing;
+  - sequential 04AA and 0DFE calls in both orders without accumulated offsets.
 - DA52 and A8E6 are still stubbed in these tests. The output handler itself is the assembled v3 implementation.
 
 ## 6. Remaining unknowns and safety
 
-1. Confirm on the complete D firmware path that DA15/16 is refreshed before common stub 04AA on input mode changes.
-2. Confirm DA11/12 and DA1D/E are stable and sufficiently unique across actual input timings, including native 1920x1440 and WQHD refresh changes.
-3. Confirm that 04AA and 0DFE do not cause harmful duplicate geometry recalculation when both are reached during one display update. The emulator now checks both sequential orders, but DA52/A8E6 remain stubbed.
-4. Run all v3 output-hook and text-reader integration tests against the v4 code set.
-5. Verify A8E6's real effect on D88A/B and its relationship to DA15/16 before assuming that the post-A8E6 offset is not already included; the current helper emulator uses a simplified A8E6 stub.
-6. Only then generate stage previews/patchsets and request a fresh D-board readback.
+1. The normal input-reinitialization path has been statically traced: DA15/16 is refreshed before common stub 04AA. The separate 0DFE post-C1AB path is identified as the OSD aspect-selection path; its complete runtime ordering relative to 04AA still needs hardware/integrated confirmation.
+2. DA11/12 and DA1D/E are confirmed as timing-block fields, but their uniqueness and stability across actual source modes/refresh rates (especially native 1920x1440 versus WQHD) still need real-board measurements.
+3. The helper emulator now checks 04AA and 0DFE in both sequential orders without accumulated offsets. DA52/A8E6 are still stubs, so this does not prove their combined live behavior.
+4. The v3 output-window and text-wrapper integration tests are included in the v4 root CI suite and pass.
+5. A8E6's real D88A/B baseline must be confirmed. The earlier exploratory bank-aware emulation indicated an HStart baseline of 8 for WQHD, but that test was not committed as a reproducible harness; the current v4 test stub models the baseline rather than executing the full bank5 routine.
+6. The preview builder now creates only preview files and verifies the D dump, v1 sector references, erased code caves, XDATA xrefs, DCF5 writer, and non-recursive B3/B5 call paths. It does not create flashable patchset pairs.
+7. Before any flashable package can be created, the user must provide a fresh readback of sectors 0x00000, 0x05F000, 0x028000, 0x087000, and 0x088000. Exact preflight hashes must match; EDID sector 0x25000 is not read or changed by this aspect patch.
 
 EDID sector 0x25000 remains excluded from all aspect work.
