@@ -30,7 +30,17 @@
     "vertical_window": "unchanged",
     "DCF4": "preserve all bits except clear bit0",
     "DCF5_width_high_nibble": "0x70",
-    "DCF5_encoding": "0x70 | ((new_horizontal_start >> 8) & 0x0F)"
+    "DCF5_encoding": "0x70 | ((new_horizontal_start >> 8) & 0x0F)",
+    "packed_width_encoding": {
+      "DCF5": "upper nibble = width_high[3:0]; lower nibble = HStart[11:8]",
+      "DCF4": "bit0 = width_high[4]; bits1-7 preserved",
+      "XDATA_0017": "width_low",
+      "for_0x0780": {
+        "DCF5_upper_nibble": "0x70",
+        "DCF4_bit0": 0,
+        "XDATA_0017": "0x80"
+      }
+    }
   },
   "sectors": [
     {
