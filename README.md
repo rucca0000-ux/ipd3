@@ -1,84 +1,58 @@
-# PCB800869 firmware patcher
+# D基板 WQHD 2560×1440 入力クロップ v1 — 静的候補
 
-Better firmware for the **PCB800869** HDMI / USB-C → eDP driver board (Realtek RTD2556VD), the version for the
-9.7" 2048×1536 iPad 3/4 Retina panel (LG LP097QX1). It is usually sold as a "driver board for iPad 3/4
-LP097QX1/LTN097QL01, Mini HDMI + Type-C".
+**D基板専用。A/B/C基板には適用禁止。実機未書込み・実機未検証です。**
 
-The patcher updates the firmware through the HDMI cable you already use. No external programmer needed, no need to
-open anything, and one command restores the original firmware.
+## 目的
 
-![PCB800869 board, front and back, and the YKLZJB-V2 backlight adapter](docs/images/pcb800869-board.jpg)
+Type-C EDIDで認識できるようになった 2560×1440 入力を、左右320 pxずつ中央クロップして 1920×1440 とし、2048×1536 パネルへ縦横同率 1.0666667 倍で表示する候補です。
 
-## Features
+## 変更箇所
 
-- **Full 2048×1536 @ 60 Hz over USB-C.** The stock firmware tops out at 1600×1200.
-- **Real backlight dimming** on a perceptually even curve, from the menu or from the computer over DDC/CI. The stock
-  firmware only darkens the image; the backlight stays at full.¹
-- **Backlight off in power saving.** As sold, it stays lit behind a black screen.¹
-- **More video modes:** anything from 23 to 60 Hz, including 1080p 24/30/50 and 720p50. The stock firmware rejects
-  them with "No Support".
-- **Pixel-exact picture:** at Sharpness 0 a native input is shown pixel for pixel, without sharpening or blur.
-- **Aspect ratio Full, Auto, 16:9, 5:4 or 1:1.** Auto keeps the picture's proportions; 16:9, 5:4 and 1:1 (pixel for
-  pixel) are used when the input timing allows them, otherwise Auto.
-- **Input selection that sticks:** plugging in a cable no longer switches inputs. Auto is there when you want it.
-- **A clean screen:** no "HDMI" or "No Signal" pop-ups (Other → Messages turns them back on), and front LEDs
-  you can switch off (Other → LED).
-- **Brightness on the rocker:** + / − change it on the first press and keep going while held.
-- **Faster picture after a mode change:** about 1 s sooner; the panel is no longer switched off and on.
-- **Reliable menu key**, and a **tidy menu** that opens even without a signal.
-- **EDID tuned for the panel:** a stable native timing.
+- 元ダンプ: `D_before_WQHD_1.bin`
+- 元ダンプ SHA256（既存の検証記録）: `200dcd602fdbc99a744faf42b4c2010d42e5816285db7a08d1f3283292203b5c`
+- Flash sector `0x00000`: bank0 vector `0x04AA` の呼び先だけ変更
+  - 旧: `90 A8 E6 02 02 28` → bank5:`A8E6`
+  - 新: `90 FE F4 02 02 28` → bank5:`FEF4`
+  - 変更 byte 数: 2
+- Flash sector `0x5F000`: bank5:`FEF4` に125 byteのwrapperを配置
+  - 元の `FEF4–FFFF` は全て `FF`
+  - wrapper末尾: bank5:`FF70`
+  - 変更 byte 数: 122
 
-Every feature is optional. To keep the board's audio output, for example, add `--exclude audio,edid` in step 4.
-Details of each change: [patches/CHANGES.md](patches/CHANGES.md).
+## Wrapperの動作
 
-¹ Needs one solder bridge on the YKLZJB-V2 backlight adapter (the small board between the driver board and the
-panel): [bridge R4](docs/images/yklzjb-v2-r4-bridge.jpg).
+1. 元の D bank5:`A8E6` を同一バンク内の `LCALL` で通常実行。
+2. 入力寸法が `DA15/16=0x0A00`（2560）かつ `DA21/22=0x05A0`（1440）の場合だけ処理。
+3. 水平開始位置を `+0x0140`（320 px）。
+4. 水平幅を `0x0780`（1920 px）に設定。
+5. `DCF5`、`DCF4`、VGIP shadow/register `0x14–0x17`、`DA15/16`、`D88A/B` を整合させる。
+6. 垂直windowは変更しない。
+7. 寸法条件が一致しない場合は、元の関数の動作だけで終了。
 
-**Safe by design.** The repository contains no firmware, only the changed bytes and a fingerprint (SHA-256) of the
-original bytes. The patcher works on a backup of your own board, so the rest of the flash (settings, EDID) stays as
-it is. It refuses any other firmware build before anything is written, verifies every write, and can undo everything.
+## 静的検証
 
-## How to install
+- bank0:`04AA` の元バイト列をダンプで確認。
+- bank5:`FEF4–FFFF` が全て `FF` であることを確認。
+- wrapper長125 byte、配置範囲は bank5:`FEF4–FF70`。
+- 8051 helper emulatorで、WQHD一致時の開始位置加算・幅更新、非一致時の無変更、R6/R7/ACC/DPTR/PSWの復元を確認。
+- emulatorでは元の `A8E6` 本体をRET stubに置換してhelper単体を検証。**元関数全体の動的エミュレーションやRTD2556VD実機動作を証明するものではありません。**
 
-You need a Linux computer connected to the board by HDMI, with the HDMI DDC bus available as `/dev/i2c-N`, and
-Python 3 (no extra packages). On a Raspberry Pi 3, add `dtparam=i2c2_iknowwhatimdoing` to `config.txt`, reboot and
-run `sudo modprobe i2c-dev`; the bus is then `2`. On a PC, see [docs/patching.md](docs/patching.md) for finding the
-bus. Run the tools as root or as a member of the `i2c` group. Keep the board powered and the cable connected until
-the end.
+## 現在のD基板との関係
 
-1. **Get the patcher.**
-   ```
-   git clone https://github.com/patapovich/pcb800869-rtd2556vd
-   cd pcb800869-rtd2556vd
-   ```
-2. **Back up the flash**, twice, and compare the copies (about 2.5 minutes per read). Keep the backup to yourself: it
-   contains the vendor firmware and its HDCP key.
-   ```
-   python3 tools/rtd_isp_read.py -b 2 read 0 0x100000 backup.bin
-   python3 tools/rtd_isp_read.py -b 2 read 0 0x100000 backup2.bin
-   cmp backup.bin backup2.bin && echo identical
-   ```
-3. **Check that the patches fit.** Every feature must say "can be applied".
-   ```
-   python3 tools/rtd_patcher.py check backup.bin
-   ```
-4. **Build** the patched flash sectors (all features, unless you add `--exclude ...`).
-   ```
-   python3 tools/rtd_patcher.py build backup.bin out
-   ```
-5. **Write them** (a minute or two; the screen goes dark and comes back).
-   ```
-   python3 tools/rtd_isp_write.py -b 2 patch-set out/sectors
-   ```
+既に実機へ適用されたWQHD Type-C EDID変更 sector `0x25000` は、このpatch-setに含めていません。既存EDID変更を保持します。
 
-**To undo**, keep the `out` folder and run `python3 tools/rtd_isp_write.py -b 2 patch-set out/sectors --revert`.
-Like the backup, `out` holds your firmware: keep it private. If a write fails, the tool puts the original content
-back, so the board is either fully patched or unchanged.
+`rtd_isp_write.py patch-set` は書込み前に各sectorがORIGまたはNEWと一致するか確認します。異なる場合は書込みを停止します。その停止を迂回しないでください。
 
-Step-by-step guide with troubleshooting: [docs/patching.md](docs/patching.md). How it all works:
-[docs/README.md](docs/README.md).
+## 書込み・rollback
 
-## License
+**この候補はまだ実機へ書き込まないでください。** まず静的レビューを完了し、実機テストに進む段階で明示的に判断します。
 
-MIT ([LICENSE](LICENSE)). Use at your own risk: if a write is interrupted, recovering the board can need an SPI
-programmer. Thanks to [naorunaoru/rtdflash](https://github.com/naorunaoru/rtdflash) for the ISP protocol.
+承認後の書込み:
+```bash
+sudo python3 tools/rtd_isp_write.py -b 5 patch-set patchset_D_wqhd_input_crop_2560x1440_v1
+```
+
+rollback:
+```bash
+sudo python3 tools/rtd_isp_write.py -b 5 --revert patch-set patchset_D_wqhd_input_crop_2560x1440_v1
+```

@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "name": "D_wqhd_input_crop_2560x1440_v1",
+  "board": "D only; PCB800869 RTD2556VD/RL6492",
+  "status": "STATIC_CANDIDATE_NOT_FLASHED",
+  "base_dump_sha256": "200dcd602fdbc99a744faf42b4c2010d42e5816285db7a08d1f3283292203b5c",
+  "hook": {
+    "flash_offset": "0x004AA",
+    "old": "90 A8 E6 02 02 28",
+    "new": "90 FE F4 02 02 28"
+  },
+  "helper": {
+    "bank": "B5",
+    "address": "0xFEF4",
+    "length": 125,
+    "end": "0xFF70",
+    "call_original": "LCALL 0xA8E6"
+  },
+  "condition": {
+    "DA15_DA16": "0x0A00",
+    "DA21_DA22": "0x05A0"
+  },
+  "operation": {
+    "horizontal_start_increment": 320,
+    "horizontal_width": "0x0780",
+    "vertical_window": "unchanged"
+  },
+  "sectors": [
+    {
+      "address": "0x00000",
+      "changed_bytes": 2
+    },
+    {
+      "address": "0x5F000",
+      "changed_bytes": 122
+    }
+  ],
+  "note": "The WQHD Type-C EDID sector 0x25000 is intentionally not included. Static helper emulation only; no hardware validation."
+}
