@@ -110,6 +110,7 @@ class TestDAspectInputHelperV4(unittest.TestCase):
         x[0xD9D4] = 4
         x = run_helper(x)
         self.assertEqual(get16(x, 0xDA15), 2560)
+        self.assertEqual(x[0xDCF5], 0xA0)
         self.assertEqual(x[0xDDE0], 0)
         self.assertEqual(x[0xDDE1], 0)
         self.assertEqual(get16(x, 0xDA29), 64)
@@ -128,6 +129,7 @@ class TestDAspectInputHelperV4(unittest.TestCase):
         self.assertEqual(get16(x, 0xDA21), 1440)
         self.assertEqual(x[0xDDE0], 0)
         self.assertEqual(x[0xDDE1], 0)
+        self.assertEqual(x[0xDCF5], 0x70)
         self.assertEqual(get16(x, 0xDA29), 0)
         self.assertEqual(get16(x, 0xDA2B), 2048)
 
@@ -185,6 +187,7 @@ class TestDAspectInputHelperV4(unittest.TestCase):
         self.assertEqual(get16(x, 0xDA15), 1920)
         self.assertEqual(get16(x, 0xD88A), 0x0148)
         self.assertEqual(x[0xDDE0], 0xA5)
+        self.assertEqual(x[0xDCF5], 0x71)
         self.assertEqual(get16(x, 0xDA29), 0)
         self.assertEqual(get16(x, 0xDA2B), 2048)
         self.assertEqual(get16(x, 0xDDF0), 0x1235)
