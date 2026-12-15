@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Small, deliberately limited 8051 assembler for the D aspect v2 routines.
+"""Small, deliberately limited 8051 assembler for the D aspect routines.
 
-Only the instruction subset used by the two checked-in .asm files is supported.
+Only the instruction subset used by the checked-in .asm files is supported.
 Relative branches are range-checked. Unknown instructions fail closed.
 """
 from __future__ import annotations
@@ -51,7 +51,7 @@ def size(op: str, arg: str) -> int:
         return 2 if "#" in arg else 1
     if op == "CJNE":
         return 3
-    if op in ("JNZ", "JZ", "SJMP"):
+    if op in ("JC", "JNC", "JNZ", "JZ", "SJMP"):
         return 2
     if op in ("INC", "CLR", "RET"):
         return 1
@@ -116,8 +116,8 @@ def assemble(source: str, base: int) -> tuple[bytes, dict[str, int]]:
             reg, imm, label = m.groups()
             opcode = 0xB4 if reg == "A" else 0xB8 + int(reg[1])
             code.extend((opcode, number("#" + imm), rel(pc + 3, labels[label])))
-        elif op in ("JNZ", "JZ", "SJMP"):
-            opcode = {"JNZ": 0x70, "JZ": 0x60, "SJMP": 0x80}[op]
+        elif op in ("JC", "JNC", "JNZ", "JZ", "SJMP"):
+            opcode = {"JC": 0x40, "JNC": 0x50, "JZ": 0x60, "JNZ": 0x70, "SJMP": 0x80}[op]
             code.extend((opcode, rel(pc + 2, labels[u])))
         elif op == "INC" and u == "DPTR":
             code.append(0xA3)
