@@ -73,7 +73,7 @@ D-specific findings:
 - `A8E6` calls `EAD6` with timing-derived values (including the normal path through `F9F2/DB9A`), so it recalculates the baseline HStart rather than incrementing the previous crop offset. The v2 helper relies on this behavior; it is supported by static disassembly but still needs hardware confirmation.
 - `FC18` is the separate vertical-window path.
 - D3 `DA52` writes `D8B4..D8B7` and reads `DA7C/DA7D`; it is called from D3 `A8CA` with `DA21/22` and `DA15/16`. Its complete semantics still need verification, but the calling convention used by the previous helper is consistent with this call site.
-- B2 `FEA4` calls common stub `0DF8` and then `0DFE`. The former dispatches to B5:C1AB; the latter is currently `90 FE FB 02 02 4C`. The proposed helper hook is `90 80 00 02 02 5E` to bank8:8000, but the integrated ordering must still be validated.
+- B2 `FEA4` calls common stub `0DF8` and then `0DFE`. `0DF8` is `90 C1 AB 02 02 28` and dispatches to B5:C1AB. `0DFE` is `90 FE FB 02 02 4C`; dispatcher `024C` selects bank7, and B7:FEFB is a single `RET` (`22`) placeholder. The proposed replacement `90 80 00 02 02 5E` dispatches to bank8:8000 (dispatcher `025E`). This preserves the existing call order while replacing a no-op placeholder; integrated ordering and bank-call ABI still require validation.
 
 A corrected input helper must restore the original width and baseline HStart before applying a new mode. The v1 helper only stored a marker and original width, then added +320 to D88A/B after each A8E6 call; it did not preserve a baseline HStart and did not handle L/R or 1080p. Do not reuse it unchanged.
 
