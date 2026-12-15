@@ -10,6 +10,7 @@ The v1 branch `d-aspect-horizontal-v1-candidate` is obsolete and unsafe. See `do
 - Output-window handler at bank8:7700: 163 bytes. It uses the DDE0 crop-active marker.
 - Both routines pass instruction-level emulation for WQHD, 1080p, 720p, repeated mode changes, unsupported timing fallback, and output-window values. A8E6/DA52 are modeled as bank-call stubs; the A8E6 stub recalculates baseline HStart based on the A8E6 -> EAD6 path seen in disassembly. This does not prove integrated firmware or hardware behavior.
 - Two partial sector previews are in `build_preview/`. They are **not complete patchsets** and must not be passed to `rtd_isp_write.py` or flashed. See `build_preview/manifest.preview.json`.
+- Rebuild and hash-check the two routine binaries from the checked-in assembly sources with `python3 tools/build_aspect_v2_code.py`.
 
 ## Still missing before hardware testing
 
