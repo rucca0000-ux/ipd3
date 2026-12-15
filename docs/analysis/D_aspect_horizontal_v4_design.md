@@ -30,6 +30,11 @@ Both replacement stubs use `90 80 00 02 02 5E` and tail-dispatch to bank8:8000. 
 
 The helper calls bank8:7713 (`APPLY_WINDOW` inside the v3 output handler) on every return. This reapplies the final horizontal output window after A8E6 has rebuilt geometry. The v3 output hooks at bank8:741A and 75C3 remain in the output path to ensure final window values after the original aspect calculation.
 
+The 04AA replacement does not recurse through the helper's A8E6 call. The raw D dump shows:
+- B3:FCEA begins `12 04 A4 02 04 AA` (the input-geometry path that reaches common stub 04AA).
+- B5:A8E6 calls B5:AA45; B5:AA45 calls **B5:FCEA**, whose raw bytes begin `90 00 10 E0 54 FD 30 07 ...` and do not call common stub 04AA.
+Thus the helper's bank5:A8E6 call follows a distinct B5:FCEA routine and does not re-enter the B3:FCEA hook.
+
 ## 4. Reproducible checks
 
 - The v4 helper assembles to 823 bytes at bank8:8000.
