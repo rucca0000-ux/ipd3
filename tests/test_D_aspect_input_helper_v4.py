@@ -42,7 +42,10 @@ def initial_xdata(mode=1, width=2560, height=1440, hfp=0x1234, vfp=0x0465):
 def run_helper(x):
     source = (ROOT / "patchset_D_aspect_horizontal_v4" / "source" / "geometry_input_helper_v4.asm").read_text()
     helper, _ = assemble(source, 0x8000)
+    output_source = (ROOT / "patchset_D_aspect_horizontal_v3" / "source" / "aspect_output_hooks_v3.asm").read_text()
+    output, _ = assemble(output_source, 0x7700)
     code = bytearray(0x10000)
+    code[0x7700:0x7700 + len(output)] = output
     code[0x8000:0x8000 + len(helper)] = helper
     # Test bank dispatchers: 0x0204 -> DA52 stub; 0x0228 -> A8E6 stub.
     code[0x0204:0x0207] = bytes.fromhex("02 03 00")
@@ -64,6 +67,9 @@ class TestDAspectInputHelperV4(unittest.TestCase):
         self.assertEqual(get16(x, 0xDA15), 1920)
         self.assertEqual(get16(x, 0xD88A), 0x0148)
         self.assertEqual(x[0xDDE0], 0xA5)
+        self.assertEqual(get16(x, 0xDA29), 0)
+        self.assertEqual(get16(x, 0xDA2B), 2048)
+        self.assertEqual(get16(x, 0xDA35), 1536)
         self.assertEqual(get16(x, 0xDDF0), 0x1234)
         self.assertEqual(get16(x, 0xDDF2), 0x0465)
         x = run_helper(x)
@@ -78,6 +84,8 @@ class TestDAspectInputHelperV4(unittest.TestCase):
         self.assertEqual(get16(x, 0xDA15), 640)
         self.assertEqual(get16(x, 0xD88A), 0x0008)
         self.assertEqual(x[0xDDE1], 2)
+        self.assertEqual(get16(x, 0xDA29), 1364)
+        self.assertEqual(get16(x, 0xDA2B), 684)
 
     def test_wqhd_to_5_4_restores_original_input_width(self):
         x = run_helper(initial_xdata(mode=1))
@@ -86,6 +94,8 @@ class TestDAspectInputHelperV4(unittest.TestCase):
         self.assertEqual(get16(x, 0xDA15), 2560)
         self.assertEqual(x[0xDDE0], 0)
         self.assertEqual(x[0xDDE1], 0)
+        self.assertEqual(get16(x, 0xDA29), 64)
+        self.assertEqual(get16(x, 0xDA2B), 1920)
 
     def test_native_1920x1440_does_not_masquerade_as_wqhd_crop(self):
         # 1920x1440 equals the *cropped* WQHD C width/height. A changed
@@ -100,6 +110,8 @@ class TestDAspectInputHelperV4(unittest.TestCase):
         self.assertEqual(get16(x, 0xDA21), 1440)
         self.assertEqual(x[0xDDE0], 0)
         self.assertEqual(x[0xDDE1], 0)
+        self.assertEqual(get16(x, 0xDA29), 0)
+        self.assertEqual(get16(x, 0xDA2B), 2048)
 
     def test_wqhd_refresh_timing_change_reapplies_crop_when_new_width_is_present(self):
         x = run_helper(initial_xdata(mode=1))
@@ -110,6 +122,8 @@ class TestDAspectInputHelperV4(unittest.TestCase):
         self.assertEqual(get16(x, 0xDA15), 1920)
         self.assertEqual(get16(x, 0xD88A), 0x0148)
         self.assertEqual(x[0xDDE0], 0xA5)
+        self.assertEqual(get16(x, 0xDA29), 0)
+        self.assertEqual(get16(x, 0xDA2B), 2048)
         self.assertEqual(get16(x, 0xDDF0), 0x1235)
 
 if __name__ == "__main__":
