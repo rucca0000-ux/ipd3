@@ -50,6 +50,7 @@ class CPU:
             elif op == 0x44: self.A |= b1; pc += 2
             elif op == 0x74: self.A = b1; pc += 2
             elif op == 0xE4: self.A = 0; pc += 1
+            elif op == 0xC4: self.A = ((self.A & 0x0F) << 4) | (self.A >> 4); pc += 1
             elif op == 0x14: self.A = (self.A - 1) & 0xFF; pc += 1
             elif op == 0x24 or 0x28 <= op <= 0x2F:
                 v = b1 if op == 0x24 else self.R(op - 0x28)
