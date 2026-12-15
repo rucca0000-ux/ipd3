@@ -33,6 +33,8 @@ The tests emulate the helper with DA52/A8E6 stubs and the actual v3 output-windo
 
 The helper is 842 bytes at bank8:8000 (SHA256 `af6128f0dae8d56f1196437853723d6529966c30c8a4dffc37c5851d1d36f4f7`). These tests validate the helper's software state transitions, packed-register shadow updates, and call/return behavior.
 
+Raw D bank5 evidence: A8E6 reaches EAD6, which calls F7B2 to update only DCF5's HStart nibble while preserving its width nibble. The helper therefore rebuilds both DCF5 nibbles from DA15 and D88A after crop application and restoration. GitHub Actions run 140 passed all 34 tests; this is still emulator/static evidence, not hardware validation.
+
 After a fresh readback of exactly five sectors has been reviewed, local stage1/stage2 patchset pairs can be prepared with:
 
 ```bash
