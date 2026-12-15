@@ -28,7 +28,9 @@
     "horizontal_start_increment": 320,
     "horizontal_width": "0x0780",
     "vertical_window": "unchanged",
-    "DCF4": "preserve all bits except clear bit0"
+    "DCF4": "preserve all bits except clear bit0",
+    "DCF5_width_high_nibble": "0x70",
+    "DCF5_encoding": "0x70 | ((new_horizontal_start >> 8) & 0x0F)"
   },
   "sectors": [
     {
@@ -45,5 +47,5 @@
     "cases": 6,
     "scope": "helper only; A8E6 replaced with RET stub"
   },
-  "note": "The WQHD Type-C EDID sector 0x25000 is intentionally not included. Static candidate only; no hardware validation."
+  "note": "Corrected D helper DCF5 upper nibble to 0x70 for 0x0780 width; WQHD Type-C EDID sector 0x25000 is intentionally not included. Static candidate only; no hardware validation."
 }

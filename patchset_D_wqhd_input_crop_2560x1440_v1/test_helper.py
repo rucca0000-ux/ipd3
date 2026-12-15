@@ -42,7 +42,7 @@ def check_match(start, dcf4):
     before, cpu = run(0x0A00, 0x05A0, start, dcf4)
     new_start = start + 0x0140
     assert new_start <= 0x0FFF
-    assert cpu.x[0x0014] == (0x50 | ((new_start >> 8) & 0x0F))
+    assert cpu.x[0x0014] == (0x70 | ((new_start >> 8) & 0x0F))
     assert cpu.x[0x0015] == (new_start & 0xFF)
     assert cpu.x[0xDCF5] == cpu.x[0x0014]
     assert cpu.x[0xDCF4] == (dcf4 & 0xFE)
