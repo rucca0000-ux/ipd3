@@ -15,6 +15,7 @@ V3_BUILD = ROOT / "patchset_D_aspect_horizontal_v3" / "build_preview"
 V4_BUILD = ROOT / "patchset_D_aspect_horizontal_v4" / "build"
 OUT = ROOT / "patchset_D_aspect_horizontal_v4" / "build_preview"
 EXPECTED_BASE_SHA = "200dcd602fdbc99a744faf42b4c2010d42e5816285db7a08d1f3283292203b5c"
+EXPECTED_HELPER_SHA = "4da6d89248897c2689acee226bd2cd5e41b410647ae64df7accb460d2d1cab7b"
 
 def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -67,6 +68,8 @@ def main() -> None:
         raise SystemExit("FAIL: unexpected code/data lengths")
     if sha(output) != "9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837":
         raise SystemExit("FAIL: output handler hash mismatch")
+    if sha(helper) != EXPECTED_HELPER_SHA:
+        raise SystemExit("FAIL: v4 helper hash mismatch")
 
     s0 = bytearray(sector(image, 0x00000))
     s5 = bytearray(sector(image, 0x5F000))
@@ -87,6 +90,39 @@ def main() -> None:
         raise SystemExit("FAIL: bank8:7700..79DB is not an erased code/data cave")
     if not all(b == 0xFF for b in s88[:len(helper)]):
         raise SystemExit("FAIL: bank8:8000 helper region is not erased")
+
+    # Verify the XDATA scratch and packed-register assumptions against the
+    # checked-in D-board cross-reference tables.
+    xref = {}
+    for bank in range(9):
+        path = ROOT / "docs" / "analysis" / "out" / f"D_b{bank}.tsv"
+        if not path.exists():
+            raise SystemExit(f"FAIL: missing {path}")
+        xref[bank] = path.read_text(encoding="utf-8")
+    for bank, text in xref.items():
+        for addr in ("DDF0", "DDF1", "DDF2", "DDF3"):
+            if addr in text:
+                raise SystemExit(f"FAIL: {addr} is referenced in D_b{bank}.tsv")
+    if not any("DDF4" in text or "DDF5" in text for text in xref.values()):
+        raise SystemExit("FAIL: expected original DDF4/DDF5 references not found")
+    b3 = xref[3].splitlines()
+    b5 = xref[5].splitlines()
+    if not any("CODE:a96b" in line and "W" in line and "DA11" in line for line in b3):
+        raise SystemExit("FAIL: expected DA11 timing-measurement writer missing")
+    if not any("CODE:a96e" in line and "W" in line and "DA12" in line for line in b3):
+        raise SystemExit("FAIL: expected DA12 timing-measurement writer missing")
+    if not any("CODE:e94e" in line and "W" in line and "DCF5" in line for line in b5):
+        raise SystemExit("FAIL: expected E94E DCF5 shadow writer missing")
+    if not any("CODE:e030" in line and "R" in line and "DA1D" in line for line in b3):
+        raise SystemExit("FAIL: expected DA1D timing-field reader missing")
+    if not any("CODE:e030" in line and "R" in line and "DA1E" in line for line in b3):
+        raise SystemExit("FAIL: expected DA1E timing-field reader missing")
+
+    # Confirm that the hooked B3 path and the A8E6 internal B5 path are distinct.
+    if image[0x30000 + 0xFCEA:0x30000 + 0xFCEA + 6] != bytes.fromhex("12 04 A4 02 04 AA"):
+        raise SystemExit("FAIL: unexpected B3:FCEA input-geometry path bytes")
+    if image[0x50000 + 0xFCEA:0x50000 + 0xFCEA + 6] != bytes.fromhex("90 00 10 E0 54 FD"):
+        raise SystemExit("FAIL: unexpected B5:FCEA internal routine; recursion check invalid")
 
     put(s87, 0x700, output)
     put(s87, 0x800, wrappers)
