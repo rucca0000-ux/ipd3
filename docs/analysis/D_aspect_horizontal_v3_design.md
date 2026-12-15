@@ -87,7 +87,7 @@ It writes:
 
 ## 4. OSD labels: five text lookup entries identified
 
-The D text lookup jump table starts at bank2:8126. The five aspect value labels are text IDs 0x5B–0x5F, with lookup functions:
+The D text lookup jump table starts at bank2:8126. The five aspect value labels are text IDs 0x5B–0x5F. The aspect menu renderer at bank1:6B79 obtains the mode index, then sets `D89C = mode_index + 0x5B` before drawing the value at x=0x2D,y=5. The lookup functions are:
 
 | Text ID | Lookup function | New label |
 |---:|---:|---|
