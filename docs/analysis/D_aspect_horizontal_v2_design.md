@@ -69,7 +69,8 @@ D-specific findings:
 - `DA21/DA22`: active vertical input height.
 - Bank5 `A8E6` is the substantial input-window/geometry routine.
 - `A8E6 -> AA45 -> FCEA -> E94E` updates the packed horizontal-window state. `E94E` reads/writes `0014`, `0016`, `0017`, `DCF5`, `DCF4`.
-- `EAD6` updates horizontal start `0014/0015` using `D88A/D88B` and packed state `DCF5`.
+- `EAD6` writes horizontal start `D88A/D88B` from its arguments, then updates `0014/0015` using packed state `DCF5`.
+- `A8E6` calls `EAD6` with timing-derived values (including the normal path through `F9F2/DB9A`), so it recalculates the baseline HStart rather than incrementing the previous crop offset. The v2 helper relies on this behavior; it is supported by static disassembly but still needs hardware confirmation.
 - `FC18` is the separate vertical-window path.
 - D3 `DA52` writes `D8B4..D8B7` and reads `DA7C/DA7D`; it is called from D3 `A8CA` with `DA21/22` and `DA15/16`. Its complete semantics still need verification, but the calling convention used by the previous helper is consistent with this call site.
 - B2 `FEA4` calls common stub `0DF8` and then `0DFE`. The former dispatches to B5:C1AB; the latter is currently `90 FE FB 02 02 4C`. The proposed helper hook is `90 80 00 02 02 5E` to bank8:8000, but the integrated ordering must still be validated.
@@ -78,14 +79,18 @@ A corrected input helper must restore the original width and baseline HStart bef
 
 ## 5. Scratch state
 
-The D bank C decompilation for banks 0–8 has no references to XDATA `DDE0..DDE9`. These addresses are candidates for helper state, pending a full raw-access/xref check:
-- marker;
-- original DA15/16 width;
-- baseline D88A/B start;
-- original DA21/22 height;
-- expected cropped width for idempotence/timing-change detection.
+The raw XDATA access tables, not just the decompiled C, were checked:
+- `DDE0` and `DDE1` have no direct XDATA references in D banks 0–8.
+- `DDE2..DDEC` are referenced by existing code in banks 2, 3, 4, 5 and 7. They are **not free scratch** and must never be used for this helper.
+- DDF4..DDF7 are used by the original aspect path.
 
-DDF4..DDF7 are already used by the original aspect path and must not be treated as free scratch. DDF0..DDF3 had no references in the D C decompilation, but still require raw xref verification before use.
+The corrected v2 helper therefore uses only:
+- `DDE0=0xA5`: crop-active marker.
+- `DDE1=1..9`: previous crop/timing code (WQHD C/L/R = 1/2/3; 1080p C/L/R = 4/5/6; 720p C/L/R = 7/8/9).
+
+On the next invocation, the helper validates the current DA15/16 and DA21/22 against the saved code. If they still match the prior crop, it restores the original width derived from that code. It then calls DA52/A8E6; A8E6 recalculates the baseline D88A/B through EAD6. The new mode is then applied and its code stored in DDE1. This avoids needing a multi-byte persistent state block.
+
+A previous 624-byte helper draft used DDE2..DDEC based only on the C decompilation and was invalidated after the raw XDATA tables exposed collisions. Its preview binary and hex listing have been superseded. The current 746-byte helper uses only DDE0/DDE1.
 
 ## 6. Flash state and exclusions
 
@@ -96,11 +101,16 @@ DDF4..DDF7 are already used by the original aspect path and must not be treated 
 
 ## 7. Remaining work before user-side testing
 
-1. Finish and statically verify the DDE state machine so mode switching cannot accumulate HStart offsets or leave a cropped width behind.
-2. Implement the bank8:7700 output handler with the corrected mode mapping and the exact window tuples above.
-3. Verify the 0DFE hook's call order and bank-call ABI against the raw D dump, not only the decompiler.
-4. Locate and update the actual OSD label resources; current firmware labels are not yet changed.
-5. Assemble both routines, compare every modified byte, run helper state-transition tests, verify all branch targets and stack balance, and produce stage1/stage2 patchsets.
+1. Verify the 0DFE hook's call order and bank-call ABI against the raw D dump, not only the decompiler.
+2. Locate and update the actual OSD label resources; current firmware labels are not yet changed.
+3. Build a reproducible assembler/build script and verify the two routines against their hex listings.
+4. Produce stage1/stage2 patchsets: restore the v1 04AA hook and 5F000 helper, install the 7008/7400 dispatcher/output hooks and 8000 input helper, then hook 0DFE.
+5. Verify exact sector preflight/rollback hashes against a fresh D hardware readback before any flash.
 6. Keep sector 0x25000 out of all aspect patchsets.
+
+Current static artifacts:
+- bank8:7700 output handler: 163 bytes, SHA256 `c2e404a68db18f7d77912286cdd1caa38f2210306acc59c8a3316d4edbecfa98`.
+- bank8:8000 input helper: 746 bytes, SHA256 `883a6dca4eee3efe19d62ffee19fccd2d9ca9507880d3dbbee97754be954b359`.
+- Both pass instruction-level emulation for the listed modes and state transitions. Banked calls are stubbed; this does not prove integrated firmware or hardware behavior.
 
 No firmware in this work branch has been flashed.
