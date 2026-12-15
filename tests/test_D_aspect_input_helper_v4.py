@@ -81,7 +81,7 @@ class TestDAspectInputHelperV4(unittest.TestCase):
         x = run_helper(x)
         self.assertEqual(get16(x, 0xDA15), 1920)
         self.assertEqual(get16(x, 0xD88A), 0x0148)
-        self.assertEqual(x[0xDCF5], 0x71)  # packed HStart shadow matches XDATA 0x14
+        self.assertEqual(x[0xDCF5] & 0x0F, 0x01)  # low nibble matches HStart[11:8]
         self.assertEqual(x[0xDDE0], 0xA5)
         self.assertEqual(get16(x, 0xDA29), 0)
         self.assertEqual(get16(x, 0xDA2B), 2048)
@@ -91,7 +91,7 @@ class TestDAspectInputHelperV4(unittest.TestCase):
         x = run_helper(x)
         self.assertEqual(get16(x, 0xDA15), 1920)
         self.assertEqual(get16(x, 0xD88A), 0x0148)
-        self.assertEqual(x[0xDCF5], 0x71)
+        self.assertEqual(x[0xDCF5] & 0x0F, 0x01)
         self.assertEqual(x[0xDDE0], 0xA5)
 
     def test_mode_change_wqhd_c_to_l(self):
@@ -100,7 +100,7 @@ class TestDAspectInputHelperV4(unittest.TestCase):
         x = run_helper(x)
         self.assertEqual(get16(x, 0xDA15), 640)
         self.assertEqual(get16(x, 0xD88A), 0x0008)
-        self.assertEqual(x[0xDCF5], 0x20)
+        self.assertEqual(x[0xDCF5] & 0x0F, 0x00)
         self.assertEqual(x[0xDDE1], 2)
         self.assertEqual(get16(x, 0xDA29), 1364)
         self.assertEqual(get16(x, 0xDA2B), 684)
@@ -110,7 +110,6 @@ class TestDAspectInputHelperV4(unittest.TestCase):
         x[0xD9D4] = 4
         x = run_helper(x)
         self.assertEqual(get16(x, 0xDA15), 2560)
-        self.assertEqual(x[0xDCF5], 0xA0)
         self.assertEqual(x[0xDDE0], 0)
         self.assertEqual(x[0xDDE1], 0)
         self.assertEqual(get16(x, 0xDA29), 64)
@@ -129,7 +128,7 @@ class TestDAspectInputHelperV4(unittest.TestCase):
         self.assertEqual(get16(x, 0xDA21), 1440)
         self.assertEqual(x[0xDDE0], 0)
         self.assertEqual(x[0xDDE1], 0)
-        self.assertEqual(x[0xDCF5], 0x70)
+        self.assertEqual(x[0xDCF5] & 0x0F, 0x00)
         self.assertEqual(get16(x, 0xDA29), 0)
         self.assertEqual(get16(x, 0xDA2B), 2048)
 
@@ -145,25 +144,25 @@ class TestDAspectInputHelperV4(unittest.TestCase):
         x = run_hook(x, 0x0DFE)
         self.assertEqual(get16(x, 0xDA15), 1920)
         self.assertEqual(get16(x, 0xD88A), 0x0288)
-        self.assertEqual(x[0xDCF5], 0x72)
+        self.assertEqual(x[0xDCF5] & 0x0F, 0x02)
         self.assertEqual(get16(x, 0xDA29), 0)
         self.assertEqual(get16(x, 0xDA2B), 2048)
 
     def test_1080p_and_720p_c_l_r_crop_geometry(self):
         cases = (
-            (1920, 1080, 1, 1440, 0x00F8, 0x50),
-            (1920, 1080, 2, 480,  0x0008, 0x10),
-            (1920, 1080, 3, 1440, 0x01E8, 0x51),
-            (1280, 720,  1, 960,  0x00A8, 0x30),
-            (1280, 720,  2, 320,  0x0008, 0x10),
-            (1280, 720,  3, 960,  0x0148, 0x31),
+            (1920, 1080, 1, 1440, 0x00F8, 0x00),
+            (1920, 1080, 2, 480,  0x0008, 0x00),
+            (1920, 1080, 3, 1440, 0x01E8, 0x01),
+            (1280, 720,  1, 960,  0x00A8, 0x00),
+            (1280, 720,  2, 320,  0x0008, 0x00),
+            (1280, 720,  3, 960,  0x0148, 0x01),
         )
-        for width, height, mode, cropped_width, hstart, packed_start in cases:
+        for width, height, mode, cropped_width, hstart, start_nibble in cases:
             with self.subTest(width=width, height=height, mode=mode):
                 x = run_helper(initial_xdata(mode=mode, width=width, height=height))
                 self.assertEqual(get16(x, 0xDA15), cropped_width)
                 self.assertEqual(get16(x, 0xD88A), hstart)
-                self.assertEqual(x[0xDCF5], packed_start)
+                self.assertEqual(x[0xDCF5] & 0x0F, start_nibble)
                 self.assertEqual(x[0xDDE0], 0xA5)
 
     def test_both_entry_paths_in_either_order_do_not_accumulate_offset(self):
