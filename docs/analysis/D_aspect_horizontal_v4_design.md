@@ -17,7 +17,7 @@ The fingerprint is stored in DDF0..DDF3. A scan of D_b0.tsv through D_b8.tsv fou
 
 The helper compares this fingerprint before deciding that DA15/16 and DA21/22 still represent its previous crop. If it differs, the old marker is cleared without restoring the old width; the helper then evaluates the dimensions currently supplied by the timing path. This specifically prevents native 1920x1440 from being expanded to 2560 when its timing fingerprint differs from the prior WQHD source.
 
-Important limitation: this assumes the input timing path has already updated DA15/16 before the helper is reached. If it has not, a timing change while the previous crop is active may leave the old cropped width in DA15/16. The exact complete-path ordering remains to be confirmed.
+Input-path ordering was subsequently checked in the D bank3 decompilation: B3:F14A calls EF9A; EF9A calls DFB0; DFB0 copies the input timing block into DA10..DA17 through FUN_CODE_13B4 and then calls A894. F14A then calls FCE4/A8B0 and F8BA, whose common stub 04AA dispatches to A8E6. Thus DA15/16 are refreshed before the 04AA helper entry on the normal input-reinitialization path. This resolves the original ordering concern for 04AA. The 0DFE aspect-menu entry is a separate post-C1AB path and still needs integrated-path confirmation.
 
 ## 3. Dual tail-call entry hooks
 
@@ -37,7 +37,7 @@ Thus the helper's bank5:A8E6 call follows a distinct B5:FCEA routine and does no
 
 ## 4. Reproducible checks
 
-- The v4 helper assembles to 823 bytes at bank8:8000.
+- The v4 helper assembles to 824 bytes at bank8:8000 after synchronizing the DCF5 shadow with live VGIP register 0x0014.
 - The v3 output handler remains 178 bytes at bank8:7700 and is hash-checked by the v4 builder.
 - `tests/test_D_aspect_input_helper_v4.py` exercises:
   - WQHD 16:9 C and repeated invocation without offset accumulation;
@@ -46,15 +46,19 @@ Thus the helper's bank5:A8E6 call follows a distinct B5:FCEA routine and does no
   - native 1920x1440 with a changed timing fingerprint;
   - WQHD timing change where DA15/16 already reflects the new 2560 active width;
   - both 04AA and 0DFE tail-call entries;
-  - output-window reapplication through the v3 handler.
+  - output-window reapplication through the v3 handler;
+  - 1080p and 720p C/L/R input-window arithmetic;
+  - sequential 04AA and 0DFE calls in both orders without accumulated offsets;
+  - DCF5 shadow synchronization after changing the packed HStart nibble.
 - DA52 and A8E6 are still stubbed in these tests. The output handler itself is the assembled v3 implementation.
 
 ## 5. Remaining unknowns and safety
 
 1. Confirm on the complete D firmware path that DA15/16 is refreshed before common stub 04AA on input mode changes.
 2. Confirm DA11/12 and DA1D/E are stable and sufficiently unique across actual input timings, including native 1920x1440 and WQHD refresh changes.
-3. Confirm that 04AA and 0DFE do not cause harmful duplicate geometry recalculation when both are reached during one display update.
+3. Confirm that 04AA and 0DFE do not cause harmful duplicate geometry recalculation when both are reached during one display update. The emulator now checks both sequential orders, but DA52/A8E6 remain stubbed.
 4. Run all v3 output-hook and text-reader integration tests against the v4 code set.
-5. Only then generate stage previews/patchsets and request a fresh D-board readback.
+5. Verify A8E6's real effect on D88A/B and its relationship to DA15/16 before assuming that the post-A8E6 offset is not already included; the current helper emulator uses a simplified A8E6 stub.
+6. Only then generate stage previews/patchsets and request a fresh D-board readback.
 
 EDID sector 0x25000 remains excluded from all aspect work.
