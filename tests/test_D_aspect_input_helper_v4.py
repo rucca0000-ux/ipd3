@@ -32,7 +32,7 @@ def get16(x, address):
     return (x.get(address, 0) << 8) | x.get(address + 1, 0)
 
 def initial_xdata(mode=1, width=2560, height=1440, hfp=0x1234, vfp=0x0465):
-    x = {0xD9D4: mode, 0xDCF5: 0x78}
+    x = {0xD9D4: mode, 0xDCF5: 0xA0}
     put16(x, 0xDA15, width)
     put16(x, 0xDA21, height)
     put16(x, 0xDA11, hfp)
@@ -52,8 +52,9 @@ def build_code():
     code[0x0228:0x022B] = bytes.fromhex("02 04 00")
     code[0x0300] = 0x22
     # A8E6 timing-derived baseline: HStart=8, packed H state width nibble=0x70.
-    code[0x0400:0x0411] = bytes.fromhex(
-        "90 D8 8A 74 00 F0 A3 74 08 F0 90 DC F5 74 78 F0 22"
+    code[0x0400:0x041A] = bytes.fromhex(
+        "90 DA 15 E0 54 0F F8 E8 28 28 28 28 "
+        "90 DC F5 F0 90 D8 8A E4 F0 A3 74 08 F0 22"
     )
     return code
 
@@ -99,7 +100,7 @@ class TestDAspectInputHelperV4(unittest.TestCase):
         x = run_helper(x)
         self.assertEqual(get16(x, 0xDA15), 640)
         self.assertEqual(get16(x, 0xD88A), 0x0008)
-        self.assertEqual(x[0xDCF5], 0x70)
+        self.assertEqual(x[0xDCF5], 0x20)
         self.assertEqual(x[0xDDE1], 2)
         self.assertEqual(get16(x, 0xDA29), 1364)
         self.assertEqual(get16(x, 0xDA2B), 684)
@@ -148,12 +149,12 @@ class TestDAspectInputHelperV4(unittest.TestCase):
 
     def test_1080p_and_720p_c_l_r_crop_geometry(self):
         cases = (
-            (1920, 1080, 1, 1440, 0x00F8, 0x70),
-            (1920, 1080, 2, 480,  0x0008, 0x70),
-            (1920, 1080, 3, 1440, 0x01E8, 0x71),
-            (1280, 720,  1, 960,  0x00A8, 0x70),
-            (1280, 720,  2, 320,  0x0008, 0x70),
-            (1280, 720,  3, 960,  0x0148, 0x71),
+            (1920, 1080, 1, 1440, 0x00F8, 0x50),
+            (1920, 1080, 2, 480,  0x0008, 0x10),
+            (1920, 1080, 3, 1440, 0x01E8, 0x51),
+            (1280, 720,  1, 960,  0x00A8, 0x30),
+            (1280, 720,  2, 320,  0x0008, 0x10),
+            (1280, 720,  3, 960,  0x0148, 0x31),
         )
         for width, height, mode, cropped_width, hstart, packed_start in cases:
             with self.subTest(width=width, height=height, mode=mode):
