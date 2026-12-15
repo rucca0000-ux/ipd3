@@ -81,16 +81,16 @@ A corrected input helper must restore the original width and baseline HStart bef
 
 The raw XDATA access tables, not just the decompiled C, were checked:
 - `DDE0` and `DDE1` have no direct XDATA references in D banks 0–8.
-- `DDE2..DDEC` are referenced by existing code in banks 2, 3, 4, 5 and 7. They are **not free scratch** and must never be used for this helper.
+- Multiple addresses within `DDE2..DDEF` are referenced by existing code in banks 2, 3, 4, 5 and 7. That region is **not free scratch** and must never be used for this helper.
 - DDF4..DDF7 are used by the original aspect path.
 
-The corrected v2 helper therefore uses only:
+The corrected 746-byte v2 helper at bank8:8000 therefore uses only:
 - `DDE0=0xA5`: crop-active marker.
 - `DDE1=1..9`: previous crop/timing code (WQHD C/L/R = 1/2/3; 1080p C/L/R = 4/5/6; 720p C/L/R = 7/8/9).
 
 On the next invocation, the helper validates the current DA15/16 and DA21/22 against the saved code. If they still match the prior crop, it restores the original width derived from that code. It then calls DA52/A8E6; A8E6 recalculates the baseline D88A/B through EAD6. The new mode is then applied and its code stored in DDE1. This avoids needing a multi-byte persistent state block.
 
-A previous 624-byte helper draft used DDE2..DDEC based only on the C decompilation and was invalidated after the raw XDATA tables exposed collisions. Its preview binary and hex listing have been superseded. The current 746-byte helper uses only DDE0/DDE1.
+A previous 624-byte helper draft used DDE2..DDEC based only on the C decompilation and was invalidated after the raw XDATA tables exposed collisions. Its preview binary and hex listing were replaced; the current preview sector contains the 746-byte DDE0/DDE1-only helper.
 
 ## 6. Flash state and exclusions
 
