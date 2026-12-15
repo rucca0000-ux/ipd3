@@ -8,9 +8,23 @@
       "preview_path": "patchset_D_aspect_horizontal_v2/build_preview/sector_87000_preview.bin",
       "preview_git_blob_sha": "225576e62dd85b22dfd997065a6e539f4640afb1",
       "modifications": [
-        {"offset": "0x009", "old": "01", "new": "00", "meaning": "route mode 1 through the existing 7400 aspect entry"},
-        {"offset": "0x400", "old": "e8 c0 e0", "new": "02 77 00", "meaning": "bank8:7400 -> LJMP bank8:7700"},
-        {"offset": "0x700", "length": 163, "meaning": "output-window handler"}
+        {
+          "offset": "0x009",
+          "old": "01",
+          "new": "00",
+          "meaning": "route mode 1 through the existing 7400 aspect entry"
+        },
+        {
+          "offset": "0x400",
+          "old": "e8 c0 e0",
+          "new": "02 77 00",
+          "meaning": "bank8:7400 -> LJMP bank8:7700"
+        },
+        {
+          "offset": "0x700",
+          "length": 163,
+          "meaning": "output-window handler"
+        }
       ]
     },
     {
@@ -18,7 +32,11 @@
       "preview_path": "patchset_D_aspect_horizontal_v2/build_preview/sector_88000_preview.bin",
       "preview_git_blob_sha": "0d56ccf19e3be90865b7d2c1ef9bfe444195c9be",
       "modifications": [
-        {"offset": "0x000", "length": 746, "meaning": "DDE0/DDE1-only input geometry helper"}
+        {
+          "offset": "0x000",
+          "length": 746,
+          "meaning": "DDE0/DDE1-only input geometry helper"
+        }
       ]
     }
   ],
@@ -30,5 +48,24 @@
     "OSD label resource changes",
     "EDID sector 0x25000 (must remain untouched)"
   ],
-  "warning": "These two sector previews are incomplete and must not be passed to rtd_isp_write.py or flashed."
+  "warning": "These two sector previews are incomplete and must not be passed to rtd_isp_write.py or flashed.",
+  "routines": [
+    {
+      "address": "bank8:0x7700",
+      "length": 163,
+      "sha256": "c2e404a68db18f7d77912286cdd1caa38f2210306acc59c8a3316d4edbecfa98",
+      "purpose": "output window handler"
+    },
+    {
+      "address": "bank8:0x8000",
+      "length": 746,
+      "sha256": "883a6dca4eee3efe19d62ffee19fccd2d9ca9507880d3dbbee97754be954b359",
+      "purpose": "DDE0/DDE1-only input crop helper"
+    }
+  ],
+  "hook_notes": {
+    "dispatcher": "bank8:7008 CJNE immediate 01 -> 00; bank8:7400 first 3 bytes -> LJMP 7700",
+    "input_hook": "common 0DFE original target B7:FEFB is a single RET; proposed bytes 90 80 00 02 02 5E dispatch to bank8:8000",
+    "cleanup": "common 04AA restore to 90 A8 E6 02 02 28; erase v1 helper at B5:FEF4"
+  }
 }
