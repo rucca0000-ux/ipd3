@@ -7,7 +7,11 @@
   "hook": {
     "flash_offset": "0x004AA",
     "old": "90 A8 E6 02 02 28",
-    "new": "90 FE F4 02 02 28"
+    "new": "90 FE F4 02 02 28",
+    "target_bank": 5,
+    "target_old": "0xA8E6",
+    "target_new": "0xFEF4",
+    "call_path": "B3:FCEA -> 04A4 -> 04AA -> B5:A8E6"
   },
   "helper": {
     "bank": "B5",
@@ -36,5 +40,10 @@
       "changed_bytes": 120
     }
   ],
-  "note": "The WQHD Type-C EDID sector 0x25000 is intentionally not included. Static helper emulation only; no hardware validation."
+  "tests": {
+    "script": "test_helper.py",
+    "cases": 6,
+    "scope": "helper only; A8E6 replaced with RET stub"
+  },
+  "note": "The WQHD Type-C EDID sector 0x25000 is intentionally not included. Static candidate only; no hardware validation."
 }

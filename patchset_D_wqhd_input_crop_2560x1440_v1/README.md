@@ -5,10 +5,18 @@
 ## 目的
 Type-C EDIDで認識できるようになった2560×1440入力を左右320 pxずつ中央クロップして1920×1440とし、2048×1536パネルへ縦横同率1.0666667倍で表示する候補です。
 
+## D基板で確認した呼び出し経路
+- D bank3:`FCEA` の `FUN_CODE_fcea` は、まず共通stub `04A4` を呼び、その後 `04AA` へtail-callする。
+- D bank3:`F15F` が `FCEA` を呼ぶ。
+- bank0/common stub `04AA` の元バイト列は `90 A8 E6 02 02 28`。
+- `xref.py` のD設定では `?B_BANK0=0x01CE`。stub内の `LJMP 0x0228` は `0x0228-0x01CE=0x5A=5×0x12` なので、stubはbank5:`A8E6` を指す。
+- bank5:`A8E6` はDの入力領域調整処理。内部で `AA45`→`E94E`、`EAD6` を呼び、水平windowのXDATA `0x14–0x17` とshadow `DCF4/DCF5` を更新する。
+- 元dump全体を検索すると `LJMP 04AA` の直接参照はbank3:`FCED`の1箇所。共通stubを差し替えることでこの経路を捕捉する。
+
 ## 変更箇所
 - 元ダンプ: `D_before_WQHD_1.bin`
 - 元ダンプSHA256（既存の検証記録）: `200dcd602fdbc99a744faf42b4c2010d42e5816285db7a08d1f3283292203b5c`
-- Sector `0x00000`: bank0 vector `0x04AA` の呼び先だけ変更
+- Sector `0x00000`: bank0/common stub `0x04AA` の呼び先だけ変更
   - 旧: `90 A8 E6 02 02 28` → bank5:`A8E6`
   - 新: `90 FE F4 02 02 28` → bank5:`FEF4`
   - 変更byte数: 2
@@ -17,25 +25,29 @@ Type-C EDIDで認識できるようになった2560×1440入力を左右320 px�
   - wrapper末尾: bank5:`FF6E`
   - 変更byte数: 120
 
-## Wrapper
-1. 元のD bank5:`A8E6` を同一バンク内の `LCALL` で通常実行。
+## Wrapperの動作
+1. 元のD bank5:`A8E6` を同一バンク内の `LCALL` で通常実行し、元の入力領域調整を完了させる。
 2. `DA15/16=0x0A00`（2560）かつ `DA21/22=0x05A0`（1440）の場合だけ処理。
-3. 水平開始位置を `+0x0140`（320 px）。
+3. 現在の水平開始位置を `+0x0140`（320 px）。
 4. 水平幅を `0x0780`（1920 px）に設定。
-5. `DCF5`、`DCF4`、VGIP shadow/register `0x14–0x17`、`DA15/16`、`D88A/B` を整合させる。`DCF4` はA基板helperと同じくbit 0だけをclearし、他の制御bitを保持。
+5. `DCF5`、`DCF4`、VGIP shadow/register `0x14–0x17`、`DA15/16`、`D88A/B` を整合させる。`DCF4` はbit 0だけをclearし、他の制御bitを保持。
 6. 垂直windowは変更しない。条件不一致なら元処理の結果を保持。
 
-## 静的検証
+このレジスタ更新は、D自身の `E94E`/`EAD6` の実コードが示すアクセス関係に基づく。A基板で実機確認済みの123-byte helperと命令構造を共通にし、D固有の元関数・stub・解像度条件・crop量・幅だけを差し替えている。
+
+## 静的・機械語検証
 - bank0:`04AA` の元バイト列とbank5:`FEF4–FFFF` の全FFを確認。
 - wrapper長123 byte、配置範囲bank5:`FEF4–FF6E`。
-- 8051 helper emulatorでWQHD一致時の開始位置加算・幅更新、4種類の条件不一致時の無変更、R6/R7/ACC/DPTR/PSWの復元を確認。
+- A基板の実機確認済みhelperと比較し、差分は元関数呼び先、入力寸法、crop量、出力幅に関する11 byteのみ。
+- 8051 emulatorでD helperの実機械語を実行。WQHD一致時の開始位置加算・幅更新、幅/高さ条件不一致時の無変更、ACC/DPTR/PSW/R6/R7/stackの復元を確認。
+- 再現テスト: `python3 patchset_D_wqhd_input_crop_2560x1440_v1/test_helper.py`
 - emulatorでは元の `A8E6` 本体をRET stubに置換してhelper単体を検証。元関数全体やRTD2556VD実機動作を証明するものではない。
 
 ## 現在のD基板
 実機へ適用済みのWQHD Type-C EDID sector `0x25000` は含めていない。既存EDID変更を保持する。
 
 ## 注意
-**まだ実機へ書き込まないでください。** 現在の実機flashとのsector preflightと追加静的レビューが必要です。writerがORIG/NEW不一致で停止した場合、迂回しないでください。
+**まだ実機へ書き込まないでください。** 実機flashのsector preflightと、最終的な静的レビューが必要です。writerがORIG/NEW不一致で停止した場合、迂回しないでください。
 
 承認後の書込み:
 ```bash
