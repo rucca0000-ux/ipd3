@@ -15,7 +15,7 @@ The same bank8:8000 helper is intended to be reached from two tail-call hooks:
 - common stub 04AA: the input geometry path ending at B3:FCED. This replaces the original A8E6 tail dispatch; the helper explicitly calls DA52 and A8E6 in the corrected order.
 - common stub 0DFE: the post-C1AB aspect-selection path from B2:FEA4. This allows an OSD mode change to re-evaluate the selected crop.
 
-Both stubs dispatch to bank8:8000 and the helper returns with RET. The helper also calls bank8:7713 (the v3 output handler's APPLY_WINDOW routine) before returning, so an A8E6 geometry rebuild cannot leave the selected L/5:4 output window unapplied. After adding the horizontal source offset, it updates both live VGIP register 0x0014 and its DCF5 shadow; keeping those synchronized is required because the original eab7/e92f routines use DCF5 as the packed-register shadow.
+Both stubs dispatch to bank8:8000 and the helper returns with RET. The helper also calls bank8:7713 (the v3 output handler's APPLY_WINDOW routine) before returning, so an A8E6 geometry rebuild cannot leave the selected L/5:4 output window unapplied. After rebuilding geometry, it recomputes both DCF5 nibbles from the cropped DA15 width and D88A HStart, then mirrors the packed value to live VGIP register 0x0014. This is necessary because A8E6's internal EAD6 path only refreshes the HStart nibble; the width nibble otherwise remains stale from the preceding A8B0/AA0F path.
 
 The two entry paths may both occur during one display update. The helper's restore/reapply sequence is designed to be idempotent, but this interaction remains a hardware/integrated-firmware unknown.
 
@@ -29,9 +29,9 @@ python3 tools/build_aspect_v4_preview.py
 python3 -m unittest discover -s tests -v
 ```
 
-The tests emulate the helper with DA52/A8E6 stubs and the actual v3 output-window handler. They cover repeated calls, C→L, WQHD→5:4, native 1920x1440 collision, timing changes, both common-stub tail-call entries, output-window reapplication, DCF5 shadow synchronization, and 1080p/720p C/L/R crops. The preview builder creates only `.preview.bin` sector files and an explicit `DO_NOT_FLASH.txt` marker.
+The tests emulate the helper with DA52/A8E6 stubs and the actual v3 output-window handler. They cover repeated calls, C→L, WQHD→5:4, native 1920x1440 collision, timing changes, both common-stub tail-call entries, output-window reapplication, full DCF5 width/HStart shadow recomputation, and 1080p/720p C/L/R crops. The preview builder creates only `.preview.bin` sector files and an explicit `DO_NOT_FLASH.txt` marker.
 
-The helper is 824 bytes at bank8:8000 (SHA256 `4da6d89248897c2689acee226bd2cd5e41b410647ae64df7accb460d2d1cab7b`). These tests validate the helper's software state transitions, packed-register shadow updates, and call/return behavior.
+The helper is 842 bytes at bank8:8000 (SHA256 `af6128f0dae8d56f1196437853723d6529966c30c8a4dffc37c5851d1d36f4f7`). These tests validate the helper's software state transitions, packed-register shadow updates, and call/return behavior.
 
 After a fresh readback of exactly five sectors has been reviewed, local stage1/stage2 patchset pairs can be prepared with:
 
