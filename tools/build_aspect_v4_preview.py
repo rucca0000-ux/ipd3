@@ -64,7 +64,7 @@ def main() -> None:
     helper = (V4_BUILD / "geometry_input_helper_v4.bin").read_bytes()
     wrappers = (V3_BUILD / "aspect_text_wrappers_v3.bin").read_bytes()
     labels = (V3_BUILD / "aspect_text_labels_v3.bin").read_bytes()
-    if (len(output), len(helper), len(wrappers), len(labels)) != (178, 824, 100, 348):
+    if (len(output), len(helper), len(wrappers), len(labels)) != (178, 842, 100, 348):
         raise SystemExit("FAIL: unexpected code/data lengths")
     if sha(output) != "9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837":
         raise SystemExit("FAIL: output handler hash mismatch")
