@@ -221,6 +221,7 @@ NO_CROP_MODE:
 NO_CROP_RESTORE:
     LCALL SET_GEOMETRY
     LCALL CALL_A8E6
+    LCALL SYNC_HSTART_SHADOW
     LJMP RETURN_HELPER
 
 DETECT_TIMING:
@@ -353,6 +354,7 @@ UNSUPPORTED:
 UNSUPPORTED_RESTORE:
     LCALL SET_GEOMETRY
     LCALL CALL_A8E6
+    LCALL SYNC_HSTART_SHADOW
     LJMP RETURN_HELPER
 
 APPLY_CROP:
@@ -398,6 +400,23 @@ CALL_DA52:
 CALL_A8E6:
     MOV DPTR,#0xA8E6
     LJMP 0x0228
+
+SYNC_HSTART_SHADOW:
+    ; DCF5 = {DA15[11:8], D88A[11:8]}; mirror it to live VGIP 0x0014.
+    MOV DPTR,#0xDA15
+    MOVX A,@DPTR
+    ANL A,#0x0F
+    SWAP A
+    MOV R5,A
+    MOV DPTR,#0xD88A
+    MOVX A,@DPTR
+    ANL A,#0x0F
+    ORL A,R5
+    MOV DPTR,#0xDCF5
+    MOVX @DPTR,A
+    MOV DPTR,#0x0014
+    MOVX @DPTR,A
+    RET
 
 SAVE_TIMING:
     MOV DPTR,#0xDA11
@@ -482,17 +501,7 @@ DO_ADD:
     MOVX A,@DPTR
     ADDC A,R6
     MOVX @DPTR,A
-    ANL A,#0x0F
-    MOV R6,A
-    MOV DPTR,#0xDCF5
-    MOVX A,@DPTR
-    ANL A,#0xF0
-    ORL A,R6
-    ; DCF5 is the firmware shadow for packed VGIP register 0x14.
-    ; Keep the shadow and live register synchronized after changing HStart.
-    MOVX @DPTR,A
-    MOV DPTR,#0x0014
-    MOVX @DPTR,A
+    LCALL SYNC_HSTART_SHADOW
     MOV DPTR,#0x0015
     MOV A,R7
     MOVX @DPTR,A
