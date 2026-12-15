@@ -497,6 +497,8 @@ DO_ADD:
     RET
 
 RETURN_HELPER:
+    ; Reapply the final output window after input geometry is rebuilt.
+    LCALL 0x7713
     POP PSW
     POP DPH
     POP DPL
