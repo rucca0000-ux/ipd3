@@ -46,7 +46,10 @@ def build_code():
     output, _ = assemble(output_source, 0x7700)
     code = bytearray(0x10000)
     code[0x7700:0x7700 + len(output)] = output
+    assert len(helper) == 824, len(helper)
+    assert helper[:2] == bytes.fromhex("C0 E0"), helper[:16].hex()
     code[0x8000:0x8000 + len(helper)] = helper
+    assert code[0x8000:0x8002] == bytes.fromhex("C0 E0"), code[0x8000:0x8010].hex()
     # Test bank dispatchers: 0x0204 -> DA52 stub; 0x0228 -> A8E6 stub.
     code[0x0204:0x0207] = bytes.fromhex("02 03 00")
     code[0x0228:0x022B] = bytes.fromhex("02 04 00")
