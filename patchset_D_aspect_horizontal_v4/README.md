@@ -31,7 +31,15 @@ python3 -m unittest discover -s tests -v
 
 The tests emulate the helper with DA52/A8E6 stubs and the actual v3 output-window handler. They cover repeated calls, C→L, WQHD→5:4, native 1920x1440 collision, timing changes, both common-stub tail-call entries, output-window reapplication, DCF5 shadow synchronization, and 1080p/720p C/L/R crops. The preview builder creates only `.preview.bin` sector files and an explicit `DO_NOT_FLASH.txt` marker.
 
-The helper is 824 bytes at bank8:8000 (SHA256 `4da6d89248897c2689acee226bd2cd5e41b410647ae64df7accb460d2d1cab7b`). These tests validate the helper's software state transitions, packed-register shadow updates, and call/return behavior. They do not prove the complete D signal-acquisition path, bank dispatchers, scaler hardware, panel output, or two-panel seam.
+The helper is 824 bytes at bank8:8000 (SHA256 `4da6d89248897c2689acee226bd2cd5e41b410647ae64df7accb460d2d1cab7b`). These tests validate the helper's software state transitions, packed-register shadow updates, and call/return behavior.
+
+After a fresh readback of exactly five sectors has been reviewed, local stage1/stage2 patchset pairs can be prepared with:
+
+```bash
+python3 tools/prepare_aspect_v4_patchsets.py --current-dir <readback-directory> --output-dir patchset_D_aspect_horizontal_v4/flashable
+```
+
+The preparation tool refuses any sector hash mismatch and creates no files until all five readbacks match. It does not flash. The stage1 rollback returns to the currently flashed v1 state; stage2 rollback returns to stage1. The EDID sector 0x25000 is not part of either stage. They do not prove the complete D signal-acquisition path, bank dispatchers, scaler hardware, panel output, or two-panel seam.
 
 ## Safety
 
