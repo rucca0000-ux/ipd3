@@ -32,7 +32,7 @@ def get16(x, address):
     return (x.get(address, 0) << 8) | x.get(address + 1, 0)
 
 def initial_xdata(mode=1, width=2560, height=1440, hfp=0x1234, vfp=0x0465):
-    x = {0xD9D4: mode, 0xDCF5: 0xA0}
+    x = {0xD9D4: mode, 0xDCF5: ((width >> 8) & 0x0F) << 4}
     put16(x, 0xDA15, width)
     put16(x, 0xDA21, height)
     put16(x, 0xDA11, hfp)
@@ -54,12 +54,14 @@ def build_code():
     code[0x0204:0x0207] = bytes.fromhex("02 03 00")
     code[0x0228:0x022B] = bytes.fromhex("02 04 00")
     code[0x0300] = 0x22
-    # A8E6 timing-derived baseline: HStart=8, packed H state width nibble=0x70.
-    # A8E6 model derives DCF5[7:4] from the cropped DA15 width and sets baseline HStart=8.
-    code[0x0400:0x041D] = bytes.fromhex(
-        "90 DA 15 E0 54 0F F8 E8 28 F8 28 F8 28 F8 28 "
-        "90 DC F5 F0 90 D8 8A E4 F0 A3 74 08 F0 22"
+    # A8E6/EAD6 baseline: HStart=8. It preserves DCF5's width nibble
+    # (set by the preceding A8B0/AA0F path) and refreshes only HStart[11:8].
+    a8e6_stub = bytes.fromhex(
+        "90 D8 8A E4 F0 A3 74 08 F0 "
+        "90 DC F5 E0 54 F0 90 DC F5 F0 "
+        "90 00 14 F0 A3 74 08 F0 22"
     )
+    code[0x0400:0x0400 + len(a8e6_stub)] = a8e6_stub
     return code
 
 def run_helper(x):
@@ -114,6 +116,7 @@ class TestDAspectInputHelperV4(unittest.TestCase):
         x[0xD9D4] = 4
         x = run_helper(x)
         self.assertEqual(get16(x, 0xDA15), 2560)
+        self.assertEqual(x[0xDCF5], 0xA0)
         self.assertEqual(x[0xDCF5], 0xA0)
         self.assertEqual(x[0xDDE0], 0)
         self.assertEqual(x[0xDDE1], 0)
