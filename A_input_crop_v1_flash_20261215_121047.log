@@ -1,0 +1,26 @@
+===== DATE =====
+2026年 12月 15日 火曜日 12:10:47 JST
+
+===== PATCH PACKAGE HASH CHECK =====
+a4ba8b841dcc6ea1ab62442310c3d76e5e52886fb62c4369526cd962dad125cc  A_input_crop_1920x1080_v1_candidate.bin
+519c50db551222fec2a5b90c73215bfc7650761541684ff871278e3cf416ba8e  patchset_A_input_crop_1920x1080_v1/sector_3f000_orig.bin
+4caef80e755763ab3c799472083bfca791d88d7ef1a0da7bfd0640a601554b57  patchset_A_input_crop_1920x1080_v1/sector_3f000_new.bin
+
+===== FLASH WRITE =====
+1 sectors: 3F000
+JEDEC ID: 5e 60 14
+SR1 FC  SR2 18  (BP bits SR1[4:2] = 7, SRP0 1)
+regs 62=06 63=50 6D=FF 6F=92 71=FF
+WP pin FE02 = 00
+1 sectors to write
+unprotected: SR1 00 SR2 18
+writing sector 0x03F000 (1/1) ...
+  VERIFY PASS
+ALL 1 SECTORS VERIFIED
+protection restored: SR1 FC SR2 18 (OK), WP 00
+
+===== FLASH COMMAND EXIT STATUS =====
+0
+
+===== LOG FILE =====
+A_input_crop_v1_flash_20261215_121047.log

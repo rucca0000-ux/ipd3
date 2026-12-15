@@ -1,0 +1,19 @@
+===== DATE =====
+2026年 12月 15日 火曜日 12:09:48 JST
+
+===== READ SECTOR 0x3F000 =====
+4096/4096 bytes
+JEDEC ID: 5e 60 14
+read 4096 bytes in 0.6s -> A_sector_3F000_check_20261215_120948.bin
+
+===== READ SECTOR HASH =====
+519c50db551222fec2a5b90c73215bfc7650761541684ff871278e3cf416ba8e  A_sector_3F000_check_20261215_120948.bin
+
+===== EXPECTED ORIGINAL HASH =====
+519c50db551222fec2a5b90c73215bfc7650761541684ff871278e3cf416ba8e  patchset_A_input_crop_1920x1080_v1/sector_3f000_orig.bin
+
+===== BINARY COMPARISON =====
+RESULT: EXACT MATCH - ORIGINAL SECTOR
+
+===== LOG FILE =====
+A_sector_3F000_check_20261215_120948.log

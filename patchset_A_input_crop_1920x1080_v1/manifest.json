@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "name": "A_input_crop_1920x1080_v1",
+  "board": "A only; PCB800869 RTD2556VD/RL6492",
+  "base_image_sha256": "c47ee52e4f1bac90c2673c1325f633d5fc5e11fdbf8a0197037d0a741e1a6f81",
+  "candidate_image_sha256": "a4ba8b841dcc6ea1ab62442310c3d76e5e52886fb62c4369526cd962dad125cc",
+  "sector_address": "0x03F000",
+  "sector_orig_sha256": "519c50db551222fec2a5b90c73215bfc7650761541684ff871278e3cf416ba8e",
+  "sector_new_sha256": "4caef80e755763ab3c799472083bfca791d88d7ef1a0da7bfd0640a601554b57",
+  "hook_flash_offset": "0x03FCE7",
+  "hook_old": "02 04 A4",
+  "hook_new": "02 FE FC",
+  "cave": "B3:FEFC",
+  "helper_length": 123,
+  "condition": {
+    "DA15/16": "0x0780 (1920)",
+    "DA21/22": "0x0438 (1080)"
+  },
+  "operation": {
+    "HStart_increment": 240,
+    "HWidth": "0x05A0 (1440)",
+    "VStart": "unchanged",
+    "VHeight": "unchanged"
+  },
+  "note": "Offline single-mode test only. Register mapping is supported by firmware access patterns and a related RTD2660 register definition; exact RTD2556VD behavior requires A-board validation. No flash write has occurred."
+}

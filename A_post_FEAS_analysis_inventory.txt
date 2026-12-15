@@ -1,0 +1,26 @@
+===== DATE =====
+2026年 12月 15日 火曜日 10:51:41 JST
+
+===== GIT STATUS =====
+?? A_aspect_force_window_v1_package/
+?? analysis/
+?? test_D_edid_both/
+?? tools/edid_patch_2048only.py
+?? tools/edid_patch_4x3.py
+?? "ubuntu ubuntu pcb800869.txt"
+?? "ubuntu ubuntu pcb8008692.txt"
+?? "ubuntu ubuntu pcb8008693.txt"
+
+===== A ORIGINAL DUMP =====
+650599a1e1e9bdedee745699015c0450d328cf1d55efa2fc79b362edaecfeb41  dumps/board_A/read1.bin
+dumps/board_A/read1.bin 1048576 bytes
+
+===== ANALYSIS FILE INVENTORY =====
+
+===== POST-FEAS / NO SUPPORT REFERENCES =====
+
+===== A FLASH REGION HASHES =====
+022000-028FFF: 49775730a879fc21fd73f1da8150a695f2a3af30da14a03b6d1fcafe466b84b9
+070000-077FFF: e0c085554999ed780341eb41b10d2aa73da717fe44ce06059063c1ac68b86f87
+087000-087FFF: f47a8ec3e9aff2318d896942282ad4fe37d6391c82914f54a5da8a37de1300c6
+0E0000-0FFFFF: b5a41c3758763bbec72769fab4a2533bf2db0b6312d93d25a695f9e4b9e02260

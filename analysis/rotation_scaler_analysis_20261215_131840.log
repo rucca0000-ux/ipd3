@@ -1,0 +1,19 @@
+===== DATE =====
+2026年 12月 15日 火曜日 13:18:40 JST
+
+===== FIRMWARE HASH =====
+sha256sum: dev.bin: No such file or directory
+
+===== DIRECT CALLERS =====
+python3: can't open file '/home/ubuntu/pcb800869-rtd2556vd/analysis/xref.py': [Errno 2] No such file or directory
+
+===== DECOMPILED CODE SEARCH =====
+python3: can't open file '/home/ubuntu/pcb800869-rtd2556vd/analysis/cgrep.py': [Errno 2] No such file or directory
+
+===== INDIRECT SCALER ACCESS REACHABILITY =====
+Traceback (most recent call last):
+  File "<stdin>", line 4, in <module>
+ModuleNotFoundError: No module named 'xref'
+
+===== LOG FILE =====
+rotation_scaler_analysis_20261215_131840.log

@@ -1,0 +1,36 @@
+{
+  "status": "NOT_FLASHED",
+  "board": "D",
+  "change": "Type-C WQHD EDID plus only the missing upstream USB-C link-capability bytes",
+  "dump_sha256": "200dcd602fdbc99a744faf42b4c2010d42e5816285db7a08d1f3283292203b5c",
+  "sector_manifest": {
+    "0x25000": {
+      "orig_sha256": "fa5e5697a1aa446e494a369d54eae074e7123865858418b0caa18541d351dade",
+      "new_sha256": "201e3ce3a1a7e0458ac69008cd475fb6d8b9d8b0137cb690262fb07f751c6ac3",
+      "changed_bytes": 10
+    }
+  },
+  "typec_edid_orig_sha256": "ed5ceeb66b3a6892024fd42386d2f99c86124bcd83b9ef7cbda7bfe3ddf057fb",
+  "typec_edid_new_sha256": "a100d75a4299f20088713b778a55a6ec32c0d8d8c7910f0b47f9d6a63d67c68b",
+  "hdmi_edid_sha256_unchanged": "0067c12a891959fbf84ad4a542d1468665eaa3be836cdd6de4c9e3b779332872",
+  "usbc_link_changes": [],
+  "dp_version_byte_before": "12",
+  "lane_config_byte_before": "74",
+  "old_range_max_pixel_clock_mhz": 200,
+  "new_range_max_pixel_clock_mhz": 250,
+  "wqhd_timing": {
+    "resolution": "2560x1440",
+    "pixel_clock_mhz": 241.5,
+    "h_total": 2720,
+    "v_total": 1481,
+    "refresh_hz": 59.9505501052548,
+    "h_frequency_khz": 88.78676470588235,
+    "estimated_panel_line_rate_khz": 94.70588235294117,
+    "estimated_panel_dclk_mhz": 201.53411764705882,
+    "dp_rgb_8bpc_payload_gbps": 5.796,
+    "dp_hbr_2lane_payload_gbps": 4.32,
+    "dp_hbr2_2lane_payload_gbps": 8.64,
+    "center_crop": "remove 320 pixels from each side -> 1920x1440",
+    "scale_to_panel": "2048x1536 (1.0666667x both axes)"
+  }
+}

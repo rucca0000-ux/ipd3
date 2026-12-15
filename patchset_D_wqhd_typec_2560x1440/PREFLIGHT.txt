@@ -1,0 +1,16 @@
+D WQHD Type-C EDID preflight: PASS (files only; NOT FLASHED)
+Input dump SHA256: 200dcd602fdbc99a744faf42b4c2010d42e5816285db7a08d1f3283292203b5c
+Sector patch pairs:
+  0x25000: fa5e5697a1aa446e494a369d54eae074e7123865858418b0caa18541d351dade -> 201e3ce3a1a7e0458ac69008cd475fb6d8b9d8b0137cb690262fb07f751c6ac3 (10 bytes changed)
+Type-C preferred timing: 2560x1440 @ 59.95055 Hz, 241.50 MHz
+Range max pixel clock: 200 -> 250 MHz
+Estimated panel line rate: 94.706 kHz
+Estimated panel DCLK: 201.534 MHz
+Changed bytes total: 10
+USB-C link patch bytes needed: 0
+HDMI EDID: byte-identical
+CTA extension and all fallback timings: byte-identical
+Physical image size bytes in preferred DTD: preserved
+Flash writes: NONE
+
+Do not flash until the full dump has been independently read twice and this output is reviewed.

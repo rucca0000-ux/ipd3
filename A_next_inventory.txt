@@ -1,0 +1,654 @@
+===== TOP LEVEL =====
+total 25M
+drwxrwxr-x 24 ubuntu ubuntu 4.0K Dec 13 22:55 .
+drwxr-x--- 23 ubuntu ubuntu 4.0K Dec 15 10:52 ..
+drwxrwxr-x  7 ubuntu ubuntu 4.0K Dec 15 10:51 .git
+drwxrwxr-x  3 ubuntu ubuntu 4.0K Dec 10 19:12 .github
+-rw-rw-r--  1 ubuntu ubuntu  413 Dec 10 19:12 .gitignore
+-rw-rw-r--  1 ubuntu ubuntu 1.0M Dec 11 18:06 A_aspect_candidate_integrated_refresh_usbc_v2_PC_ONLY_2026-12-11.bin
+-rw-r--r--  1 ubuntu ubuntu  12K Dec 11 17:54 A_aspect_candidate_integrated_refresh_usbc_v2_PC_ONLY_2026-12-11.json
+drwxrwxr-x  3 ubuntu ubuntu 4.0K Dec 13 17:46 A_aspect_force_window_v1_package
+-rw-r--r--  1 ubuntu ubuntu 9.0K Dec 11 18:02 A_aspect_investigation_2026-12-11_update23.md
+-rw-rw-r--  1 ubuntu ubuntu 329K Dec 11 18:06 A_aspect_v2_PC_only_test_package_2026-12-11.zip
+-rw-r--r--  1 ubuntu ubuntu 1.1K Dec 11 18:02 A_aspect_v2_test_log.txt
+-rw-r--r--  1 root   root   1.0M Dec 11 18:15 A_before_aspect_1.bin
+-rw-r--r--  1 root   root   1.0M Dec 11 18:17 A_before_aspect_2.bin
+-rw-r--r--  1 root   root   1.0M Dec 11 18:24 A_before_aspect_3.bin
+-rw-r--r--  1 root   root   1.0M Dec 11 18:28 A_before_aspect_4.bin
+-rw-r--r--  1 root   root   1.0M Dec 11 18:33 A_before_aspect_5.bin
+-rw-r--r--  1 root   root   1.0M Dec 11 19:41 A_before_aspect_final_1.bin
+-rw-r--r--  1 root   root   1.0M Dec 11 19:44 A_before_aspect_final_2.bin
+-rw-rw-r--  1 ubuntu ubuntu 310K Dec 11 09:07 A_refresh_usbc_patch.zip
+-rw-r--r--  1 root   root   4.0K Dec 13 20:49 D_sector_25000_pre_2048only_20261213.bin
+-rw-r--r--  1 root   root   4.0K Dec 13 20:08 D_sector_25000_prewrite_20261213.bin
+-rw-rw-r--  1 ubuntu ubuntu 1.1K Dec 10 19:12 LICENSE
+-rw-rw-r--  1 ubuntu ubuntu 4.7K Dec 10 19:12 README.md
+drwxrwxr-x  3 ubuntu ubuntu 4.0K Dec 13 22:52 analysis
+-rw-r--r--  1 ubuntu ubuntu 2.9K Dec 11 17:53 aspect_fix_A_safe_v2.asm
+-rw-r--r--  1 ubuntu ubuntu 4.2K Dec 11 17:54 aspect_safeletter_A_v2.asm
+-rw-r--r--  1 root   root   1.0M Dec 10 19:19 backup1.bin
+-rw-r--r--  1 root   root   1.0M Dec 10 19:22 backup2.bin
+-rw-r--r--  1 ubuntu ubuntu 4.5K Dec 11 17:54 build_A_aspect_integrated_candidate_v2.py
+-rw-rw-r--  1 ubuntu ubuntu  256 Dec 10 19:37 current-edid.bin
+drwxrwxr-x  5 ubuntu ubuntu 4.0K Dec 12 14:37 docs
+drwxrwxr-x  6 ubuntu ubuntu 4.0K Dec 11 06:37 dumps
+-rw-rw-r--  1 ubuntu ubuntu  256 Dec 10 19:43 edid_257bc.bin
+-rw-rw-r--  1 ubuntu ubuntu  256 Dec 10 19:43 edid_258bc.bin
+drwxrwxr-x  3 ubuntu ubuntu 4.0K Dec 11 21:06 out_D_test
+drwxrwxr-x  2 ubuntu ubuntu 4.0K Dec 10 19:12 patches
+drwxrwxr-x  2 ubuntu ubuntu 4.0K Dec 13 20:47 patchset_D_edid_2048only
+drwxrwxr-x  2 ubuntu ubuntu 4.0K Dec 13 20:08 patchset_D_edid_4x3
+drwxrwxr-x  2 ubuntu ubuntu 4.0K Dec 13 21:05 patchset_D_edid_mixed
+-rw-rw-r--  1 ubuntu ubuntu 4.0M Dec 11 06:37 pcb800869-all-boards.zip
+-rw-rw-r--  1 ubuntu ubuntu 7.7M Dec 11 04:23 pcb800869-analysis.zip
+-rw-rw-r--  1 ubuntu ubuntu 1.6M Dec 11 10:53 pcb800869-rtd2556vd-main.zip
+drwxrwxr-x  2 ubuntu ubuntu 4.0K Dec 12 14:31 readback_20261212
+drwxrwxr-x  2 ubuntu ubuntu 4.0K Dec 12 19:31 readback_v3_finalcheck_20261212
+drwxrwxr-x  2 ubuntu ubuntu 4.0K Dec 12 20:21 readback_v3_postwrite_20261212
+drwxrwxr-x  2 ubuntu ubuntu 4.0K Dec 12 17:40 readback_v3_prewrite_20261212
+-rw-r--r--  1 ubuntu ubuntu  26K Dec 11 18:03 repo_unittest.log
+drwxrwxr-x  2 ubuntu ubuntu 4.0K Dec 13 19:29 safety_D_edid_test_2026-12-13
+-rw-r--r--  1 ubuntu ubuntu 3.5K Dec 11 18:01 test_A_aspect_integrated_v2.py
+drwxrwxr-x  2 ubuntu ubuntu 4.0K Dec 13 20:48 test_D_edid_2048only
+drwxrwxr-x  2 ubuntu ubuntu 4.0K Dec 13 20:04 test_D_edid_4x3
+drwxrwxr-x  2 ubuntu ubuntu 4.0K Dec 13 19:44 test_D_edid_both
+drwxrwxr-x  2 ubuntu ubuntu 4.0K Dec 13 21:06 test_D_edid_mixed
+drwxrwxr-x  2 ubuntu ubuntu 4.0K Dec 10 19:12 tests
+drwxrwxr-x  4 ubuntu ubuntu 4.0K Dec 13 20:45 tools
+-rw-rw-r--  1 ubuntu ubuntu  26K Dec 13 19:32 ubuntu ubuntu pcb800869.txt
+-rw-rw-r--  1 ubuntu ubuntu  33K Dec 13 22:49 ubuntu ubuntu pcb8008692.txt
+-rw-rw-r--  1 ubuntu ubuntu  54K Dec 13 22:55 ubuntu ubuntu pcb8008693.txt
+-rw-r--r--  1 ubuntu ubuntu 1.2K Dec 11 18:00 verify_A_aspect_v2_prewrite.py
+-rw-rw-r--  1 ubuntu ubuntu  19K Dec 11 10:29 基板A_refresh_usbc作業記録.txt
+
+===== ANALYSIS TREE =====
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/c/dev_b0.c (336039 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/c/dev_b1.c (146051 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/c/dev_b2.c (375623 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/c/dev_b3.c (331255 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/c/dev_b4.c (391915 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/c/dev_b5.c (406292 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/c/dev_b6.c (45962 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/c/dev_b7.c (461351 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/c/dev_b8.c (47084 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/out/dev_b0_bits.tsv (5217 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/out/dev_b0_funcs.tsv (39564 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/out/dev_b0.tsv (73559 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/out/dev_b1_bits.tsv (1864 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/out/dev_b1_funcs.tsv (42572 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/out/dev_b1.tsv (78479 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/out/dev_b2_bits.tsv (7847 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/out/dev_b2_funcs.tsv (58042 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/out/dev_b2.tsv (113225 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/out/dev_b3_bits.tsv (8844 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/out/dev_b3_funcs.tsv (55256 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/out/dev_b3.tsv (132320 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/out/dev_b4_bits.tsv (6451 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/out/dev_b4_funcs.tsv (59548 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/out/dev_b4.tsv (139359 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/out/dev_b5_bits.tsv (12141 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/out/dev_b5_funcs.tsv (54839 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/out/dev_b5.tsv (111398 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/out/dev_b6_bits.tsv (1163 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/out/dev_b6_funcs.tsv (27837 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/out/dev_b6.tsv (25343 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/out/dev_b7_bits.tsv (4296 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/out/dev_b7_funcs.tsv (58689 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/out/dev_b7.tsv (118578 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/out/dev_b8_bits.tsv (2298 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/out/dev_b8_funcs.tsv (27010 bytes)
+analysis/archive_inspect/pcb800869-rtd2556vd/analysis/out/dev_b8.tsv (31551 bytes)
+
+===== FORCE WINDOW PACKAGE =====
+A_aspect_force_window_v1_package/A_aspect_force_window_v1.bin (1048576 bytes)
+A_aspect_force_window_v1_package/A_aspect_force_window_v1.json (688 bytes)
+A_aspect_force_window_v1_package/A_aspect_force_window_v1_sector_patchset/README.txt (2313 bytes)
+A_aspect_force_window_v1_package/A_aspect_force_window_v1_sector_patchset/sector_87000_new.bin (4096 bytes)
+A_aspect_force_window_v1_package/A_aspect_force_window_v1_sector_patchset/sector_87000_orig.bin (4096 bytes)
+A_aspect_force_window_v1_package/A_aspect_force_window_v1_sector_patchset/sector_manifest.json (688 bytes)
+A_aspect_force_window_v1_package/emu8051.py (5020 bytes)
+A_aspect_force_window_v1_package/README.txt (2313 bytes)
+A_aspect_force_window_v1_package/test_force_window_v1.py (1634 bytes)
+
+===== PATCH / TOOL FILES =====
+patches/asm8051.py (4226 bytes)
+patches/aspect_fix.asm (3268 bytes)
+patches/aspect_modes.asm (7811 bytes)
+patches/auto_aspect.asm (6574 bytes)
+patches/backlight_pwm.lst (14773 bytes)
+patches/CHANGES.md (6893 bytes)
+patches/dis8051.py (5826 bytes)
+patches/emu8051.py (5020 bytes)
+patches/input_auto.asm (2116 bytes)
+patches/input_fixed.asm (633 bytes)
+patches/input_icon.asm (594 bytes)
+patches/keyscan.asm (2402 bytes)
+patches/keyscan_threshold.asm (377 bytes)
+patches/led_menu_bank1.asm (870 bytes)
+patches/led_menu_bank7.asm (984 bytes)
+patches/led_setting_bank1.asm (2528 bytes)
+patches/led_setting_bank7.asm (451 bytes)
+patches/manifest.json (78633 bytes)
+patches/menu_fastopen.asm (787 bytes)
+patches/menu_fastopen_v4.asm (1076 bytes)
+patches/menu_nosignal.asm (2648 bytes)
+patches/messages_menu.lst (2089 bytes)
+patches/PATCHES.md (30244 bytes)
+patches/pwm_var.asm (550 bytes)
+patches/quick_adjust.asm (787 bytes)
+patches/README.md (4436 bytes)
+patches/sharpness_text_bank1.asm (833 bytes)
+patches/sharpness_text_bank2.asm (443 bytes)
+tools/bl_en_bitbang.py (1645 bytes)
+tools/ddc_status.py (1140 bytes)
+tools/edid_decode.py (4374 bytes)
+tools/edid_patch_2048only.py (6869 bytes)
+tools/edid_patch_4x3.py (6553 bytes)
+tools/edid_patch.py (10028 bytes)
+tools/pi/hz_pattern.sh (1319 bytes)
+tools/pi/hz_scan.sh (1455 bytes)
+tools/pi/hztest.sh (1201 bytes)
+tools/__pycache__/rtd_isp_read.cpython-314.pyc (8920 bytes)
+tools/rtd_dbg.py (3354 bytes)
+tools/rtd_isp_dpcd.py (2195 bytes)
+tools/rtd_isp_memtest.py (7546 bytes)
+tools/rtd_isp_read.py (4334 bytes)
+tools/rtd_isp_regs.py (1547 bytes)
+tools/rtd_isp_write.py (14552 bytes)
+tools/rtd_patcher.py (9559 bytes)
+tools/testbus_pin79.py (2102 bytes)
+tools/testbus_sweep.py (2804 bytes)
+
+===== PREVIOUS INVESTIGATION LOGS =====
+--- ubuntu ubuntu pcb800869.txt ---
+483 ubuntu ubuntu pcb800869.txt
+./docs/analysis/c/dev_b5.c  406292 bytes
+./docs/analysis/c/dev_b0.c  336039 bytes
+./docs/analysis/c/dev_b7.c  461351 bytes
+./docs/analysis/load.py  557 bytes
+./docs/analysis/ghidra/DecompAll.java  1454 bytes
+./docs/analysis/ghidra/Seed.java  945 bytes
+./docs/analysis/ghidra/Decomp.java  1381 bytes
+./docs/analysis/out/dev_b8.tsv  31551 bytes
+./docs/analysis/out/dev_b2_bits.tsv  7847 bytes
+./docs/analysis/out/dev_b5_bits.tsv  12141 bytes
+./docs/analysis/out/dev_b8_funcs.tsv  27010 bytes
+./docs/analysis/out/dev_b3_bits.tsv  8844 bytes
+./docs/analysis/out/dev_b2_funcs.tsv  58042 bytes
+./docs/analysis/out/dev_b4_funcs.tsv  59548 bytes
+./docs/analysis/out/dev_b7.tsv  118578 bytes
+./docs/analysis/out/dev_b0_bits.tsv  5217 bytes
+./docs/analysis/out/dev_b4_bits.tsv  6451 bytes
+./docs/analysis/out/dev_b8_bits.tsv  2298 bytes
+./docs/analysis/out/dev_b1.tsv  78479 bytes
+./docs/analysis/out/dev_b6_funcs.tsv  27837 bytes
+./docs/analysis/out/dev_b7_bits.tsv  4296 bytes
+./docs/analysis/out/dev_b6.tsv  25343 bytes
+./docs/analysis/out/dev_b1_bits.tsv  1864 bytes
+./docs/analysis/out/dev_b5_funcs.tsv  54839 bytes
+./docs/analysis/out/dev_b2.tsv  113225 bytes
+./docs/analysis/out/dev_b1_funcs.tsv  42572 bytes
+./docs/analysis/out/dev_b0.tsv  73559 bytes
+./docs/analysis/out/dev_b5.tsv  111398 bytes
+./docs/analysis/out/dev_b3_funcs.tsv  55256 bytes
+./docs/analysis/out/dev_b3.tsv  132320 bytes
+./docs/analysis/out/dev_b7_funcs.tsv  58689 bytes
+./docs/analysis/out/dev_b4.tsv  139359 bytes
+./docs/analysis/out/dev_b0_funcs.tsv  39564 bytes
+./docs/analysis/out/dev_b6_bits.tsv  1163 bytes
+./docs/analysis/edid.py  1477 bytes
+./docs/analysis/run_dev_names.sh  2102 bytes
+./docs/analysis/banks/dev_b5.bin  65536 bytes
+./docs/analysis/banks/dev_b2.bin  65536 bytes
+./docs/analysis/banks/dev_b4.bin  65536 bytes
+./docs/analysis/banks/dev_b7.entries  4010 bytes
+./docs/analysis/banks/dev_b6.entries  3580 bytes
+./docs/analysis/banks/dev_b8.bin  65536 bytes
+./docs/analysis/banks/dev_b3.entries  3950 bytes
+./docs/analysis/banks/dev_b3.bin  65536 bytes
+./docs/analysis/banks/dev_b7.bin  65536 bytes
+./docs/analysis/banks/dev_b4.entries  3875 bytes
+./docs/analysis/banks/dev_b5.entries  4035 bytes
+./docs/analysis/banks/dev_b8.entries  3935 bytes
+./docs/analysis/banks/dev_b0.entries  3880 bytes
+./docs/analysis/banks/dev_b1.bin  65536 bytes
+./docs/analysis/banks/dev_b2.entries  3915 bytes
+./docs/analysis/banks/dev_b1.entries  3540 bytes
+./docs/analysis/banks/dev_b6.bin  65536 bytes
+./docs/analysis/banks/dev_b0.bin  65536 bytes
+./docs/analysis/README.md  3201 bytes
+./docs/analysis/dev.bin  589824 bytes
+./docs/analysis/findcall.py  406 bytes
+./docs/patching.md  5671 bytes
+./docs/ddc-i2c.md  7484 bytes
+./docs/firmware.md  9031 bytes
+./docs/A_aspect_v2_sector_patchset/README.txt  1909 bytes
+./docs/images/pcb800869-board.jpg  369781 bytes
+./docs/images/yklzjb-v2-r4-bridge.jpg  377850 bytes
+./docs/hardware.md  5479 bytes
+./docs/osd-menu.md  7540 bytes
+./docs/edid.md  5978 bytes
+./docs/README.md  9048 bytes
+./docs/aspect-ratio.md  6414 bytes
+./docs/keypad.md  2133 bytes
+./docs/refresh-and-native-mode.md  18458 bytes
+./docs/backlight-adapter.md  8195 bytes
+./docs/usb-c.md  3576 bytes
+./pcb800869-all-boards.zip  4177734 bytes
+./edid_257bc.bin  256 bytes
+./A_aspect_candidate_integrated_refresh_usbc_v2_PC_ONLY_2026-12-11.bin  1048576 bytes
+
+===== GIT STATUS =====
+?? A_aspect_force_window_v1_package/
+ubuntu@ubuntu:~/pcb800869-rtd2556vd$ 
+
+--- ubuntu ubuntu pcb8008692.txt ---
+1042 ubuntu ubuntu pcb8008692.txt
+        ; no feasible window: return to the panel-full fallback, never keep the rejected letterbox.
+        MOV DPTR,#0xDA29
+        CLR A
+        MOVX @DPTR,A
+        INC DPTR
+        MOVX @DPTR,A
+        INC DPTR
+        MOV A,#0x08
+        MOVX @DPTR,A
+        INC DPTR
+        CLR A
+        MOVX @DPTR,A
+        MOV DPTR,#0xDA33
+        CLR A
+        MOVX @DPTR,A
+        INC DPTR
+        MOVX @DPTR,A
+        INC DPTR
+        MOV A,#0x06
+        MOVX @DPTR,A
+        INC DPTR
+        CLR A
+        MOVX @DPTR,A
+        RET
+
+; SAFEINIT: start the search from the current output height (for letterbox / line-rate-safe cases).
+SAFEINIT:
+        MOV DPTR,#0xDA35
+        MOVX A,@DPTR
+        MOV R0,A
+        INC DPTR
+        MOVX A,@DPTR
+        MOV R1,A
+        MOV DPTR,#0xDDF6
+        MOV A,R0
+        MOVX @DPTR,A
+        INC DPTR
+        MOV A,R1
+        MOVX @DPTR,A
+        LJMP 0x7700
+
+===== FORCE WINDOW TEST SOURCE =====
+#!/usr/bin/env python3
+from pathlib import Path
+import hashlib
+from emu8051 import CPU
+
+IMG=Path(__file__).with_name("A_aspect_force_window_v1.bin").read_bytes()
+assert len(IMG)==0x100000
+assert hashlib.sha256(IMG).hexdigest()=="13ee50c0111bca47e7eda2ee1390a02109ee0e3c8cda16063a88a0961ab42ed1"
+assert IMG[0x874BC:0x874C2]==bytes.fromhex("12750e800122")
+
+def put16(x,a,v):
+    x[a]=(v>>8)&255; x[a+1]=v&255
+def get16(x,a):
+    return (x.get(a,0)<<8)|x.get(a+1,0)
+
+def run(name,mode,hf,hw,vt,vh,expected,expected_feas):
+    x={0xD9D4:mode,0xDA10:0}
+    for a,v in [(0xDA11,hf),(0xDA15,hw),(0xDA1D,vt),(0xDA21,vh),
+                (0xDA29,0),(0xDA2B,2048),(0xDA33,0),(0xDA35,1536)]:
+        put16(x,a,v)
+    cpu=CPU(IMG[0x87000:0x88000],0x7000,x)
+    cpu.run(0x7000,max_steps=1000000)
+    window=tuple(get16(cpu.x,a) for a in (0xDA29,0xDA2B,0xDA33,0xDA35))
+    assert window==expected,(name,window,expected)
+    # Independently evaluate the original FEAS routine against the chosen height.
+    put16(cpu.x,0xDDF6,window[3])
+    cpu.run(0x750E,max_steps=1000000)
+    feas=bool(cpu.cy)
+    assert feas==expected_feas,(name,feas,expected_feas)
+    print(f"{name}: window={window}, original_FEAS={feas}, steps={cpu.steps}")
+
+run("16:9 standard 1080p60 (forced)",3,675,1920,1125,1080,(0,2048,192,1152),False)
+run("16:10 standard 1080p60 (forced)",2,675,1920,1125,1080,(0,2048,128,1280),False)
+run("16:9 80kHz / VT1500",3,800,1920,1500,1080,(0,2048,192,1152),True)
+run("16:10 80kHz / VT1400",2,800,1920,1400,1080,(0,2048,128,1280),True)
+print("PASS: forced branch applies calculated windows; original FEAS outcomes independently confirmed.")
+ubuntu@ubuntu:~/pcb800869-rtd2556vd$ 
+
+--- ubuntu ubuntu pcb8008693.txt ---
+2124 ubuntu ubuntu pcb8008693.txt
+        if (cVar8 < '\0') {
+          return bVar4 - bVar6;
+        }
+        bVar6 = DAT_INTMEM_2c - (cVar8 >> 7);
+        bVar7 = bVar5 - bVar6;
+        FUN_CODE_ad45(bVar4 - (DAT_INTMEM_2b - (((bVar5 < bVar6) << 7) >> 7)));
+        DAT_INTMEM_2e = DAT_EXTMEM_da2a + bVar7;
+        DAT_INTMEM_2d = DAT_EXTMEM_da29 + (bVar4 - ((CARRY1(DAT_EXTMEM_da2a,bVar7) << 7) >> 7));
+        pcVar10 = &DAT_EXTMEM_da2b;
+        DAT_EXTMEM_da29 = DAT_INTMEM_2d;
+        DAT_EXTMEM_da2a = DAT_INTMEM_2e;
+      }
+      *pcVar10 = DAT_INTMEM_2b;
+      pcVar10[1] = DAT_INTMEM_2c;
+      return DAT_INTMEM_2c;
+    }
+  }
+  return param_1;
+}
+
+
+
+--- // @@ dev_b5 d62f callers:   [refs: da21] ---
+// @@ dev_b5 d62f callers: 
+
+char FUN_CODE_d62f(byte param_1,byte param_2)
+
+{
+  byte bVar1;
+  char cVar2;
+  byte bVar3;
+  char cVar4;
+  char cVar5;
+  char in_PSW;
+  
+  cVar2 = FUN_CODE_0b6a();
+  if (in_PSW < '\0') {
+    bVar1 = DAT_EXTMEM_dcef;
+    cVar2 = DAT_EXTMEM_dcf0;
+    bVar3 = FUN_CODE_ad70(0xda21);
+    bVar3 = bVar1 - (((bVar3 < (byte)(cVar2 - (in_PSW >> 7))) << 7) >> 7);
+    cVar2 = param_1 - bVar3;
+    if (param_1 < bVar3) {
+      bVar3 = DAT_EXTMEM_dcf0 - param_2;
+      FUN_CODE_ad44(DAT_EXTMEM_dcef);
+      DAT_EXTMEM_d87c = bVar1;
+      DAT_EXTMEM_d87d = bVar3;
+      FUN_CODE_fec0();
+      cVar4 = DAT_EXTMEM_d87d + bVar3;
+      bVar1 = bVar1 - ((CARRY1(DAT_EXTMEM_d87d,bVar3) << 7) >> 7);
+      cVar2 = CARRY1(DAT_EXTMEM_d87c,bVar1) << 7;
+      cVar5 = DAT_EXTMEM_d87c + bVar1;
+      FUN_CODE_ae18(0xda23);
+      if (cVar2 < '\0') {
+        FUN_CODE_fec0();
+      }
+      else {
+        bVar1 = DAT_EXTMEM_d87d - (cVar2 >> 7);
+        cVar4 = param_2 - bVar1;
+        cVar5 = param_1 - (DAT_EXTMEM_d87c - (((param_2 < bVar1) << 7) >> 7));
+      }
+      DAT_EXTMEM_da21 = DAT_EXTMEM_dcef;
+      DAT_EXTMEM_da22 = DAT_EXTMEM_dcf0;
+      cVar2 = DAT_EXTMEM_dcf0;
+      DAT_EXTMEM_da23 = cVar5;
+      DAT_EXTMEM_da24 = cVar4;
+    }
+  }
+  return cVar2;
+}
+
+
+
+===== dev_b6.c: 0 matching functions =====
+
+===== dev_b7.c: 0 matching functions =====
+
+===== dev_b8.c: 0 matching functions =====
+ubuntu@ubuntu:~/pcb800869-rtd2556vd$ 
+
+
+===== FORCE WINDOW PACKAGE TEXT CONTENT =====
+--- A_aspect_force_window_v1_package/test_force_window_v1.py ---
+#!/usr/bin/env python3
+from pathlib import Path
+import hashlib
+from emu8051 import CPU
+
+IMG=Path(__file__).with_name("A_aspect_force_window_v1.bin").read_bytes()
+assert len(IMG)==0x100000
+assert hashlib.sha256(IMG).hexdigest()=="13ee50c0111bca47e7eda2ee1390a02109ee0e3c8cda16063a88a0961ab42ed1"
+assert IMG[0x874BC:0x874C2]==bytes.fromhex("12750e800122")
+
+def put16(x,a,v):
+    x[a]=(v>>8)&255; x[a+1]=v&255
+def get16(x,a):
+    return (x.get(a,0)<<8)|x.get(a+1,0)
+
+def run(name,mode,hf,hw,vt,vh,expected,expected_feas):
+    x={0xD9D4:mode,0xDA10:0}
+    for a,v in [(0xDA11,hf),(0xDA15,hw),(0xDA1D,vt),(0xDA21,vh),
+                (0xDA29,0),(0xDA2B,2048),(0xDA33,0),(0xDA35,1536)]:
+        put16(x,a,v)
+    cpu=CPU(IMG[0x87000:0x88000],0x7000,x)
+    cpu.run(0x7000,max_steps=1000000)
+    window=tuple(get16(cpu.x,a) for a in (0xDA29,0xDA2B,0xDA33,0xDA35))
+    assert window==expected,(name,window,expected)
+    # Independently evaluate the original FEAS routine against the chosen height.
+    put16(cpu.x,0xDDF6,window[3])
+    cpu.run(0x750E,max_steps=1000000)
+    feas=bool(cpu.cy)
+    assert feas==expected_feas,(name,feas,expected_feas)
+    print(f"{name}: window={window}, original_FEAS={feas}, steps={cpu.steps}")
+
+run("16:9 standard 1080p60 (forced)",3,675,1920,1125,1080,(0,2048,192,1152),False)
+run("16:10 standard 1080p60 (forced)",2,675,1920,1125,1080,(0,2048,128,1280),False)
+run("16:9 80kHz / VT1500",3,800,1920,1500,1080,(0,2048,192,1152),True)
+run("16:10 80kHz / VT1400",2,800,1920,1400,1080,(0,2048,128,1280),True)
+print("PASS: forced branch applies calculated windows; original FEAS outcomes independently confirmed.")
+--- A_aspect_force_window_v1_package/README.txt ---
+A Aspect 強制表示窓テスト v1（PC-only / 未書込み）
+
+目的
+- v3の16:9/16:10表示窓計算を維持したまま、FEAS不合格時にFull/Autoへ戻る分岐だけを迂回する診断用候補。
+- 画面に表示窓がどのように現れるかを観察するための試験版。完成版ではない。
+
+変更
+- v3候補から1 byteのみ変更。
+- flash offset 0x874BF（sector 0x87000）
+- 0x40: JC XAPP → 0x80: SJMP XAPP
+- これによりFEASの合否にかかわらず、計算済みの表示窓を適用する。
+- FEAS内部の判定条件（DVtotal、blanking、line rate等）は削除していないが、診断経路ではその判定結果によるfallbackを無視する。
+
+重要な危険性
+- 通常1080p60 (HFreq 67.5kHz, VTotal 1125) の16:9/16:10は元FEASが不合格。
+- この候補は不合格でも窓を強制適用するため、暗転、同期外れ、映像欠落などが起こり得る。
+- 暗転した場合、元のv3へ戻すrollback sectorを用意している。
+- emulatorは表示窓の計算と分岐を確認するもので、実機の映像表示や復帰を保証しない。
+
+機械語エミュレータ確認
+- 16:9 standard 1080p60 forced: window (0,2048,192,1152), original FEAS=False
+- 16:10 standard 1080p60 forced: window (0,2048,128,1280), original FEAS=False
+- 16:9 80kHz / VT1500: window (0,2048,192,1152), original FEAS=True
+- 16:10 80kHz / VT1400: window (0,2048,128,1280), original FEAS=True
+- ここでVStartはファームウェアのPLACE処理により中央配置として計算される。16:9=192、16:10=128。
+- 従ってエミュレータ上では開始位置計算は破綻していない。ただし実機の座標系・表示結果は未確認。
+
+ファイル
+- A_aspect_force_window_v1.bin: 1MiB候補全体
+- A_aspect_force_window_v1_sector_patchset/sector_87000_new.bin: 書込み候補sector
+- sector_87000_orig.bin: v3へ戻すrollback sector
+- test_force_window_v1.py / emu8051.py: オフライン機械語テスト
+- JSON manifest: SHA256と変更情報
+
+書込み前条件
+- A基板の現行readbackを2回取得して一致を確認。
+- sector 0x87000がmanifestのORIG SHAと一致すること。
+- 書込み後に同sectorのNEW SHAを確認。
+- これは診断版であり、実機書込みは未実施。
+--- A_aspect_force_window_v1_package/emu8051.py ---
+"""Minimal 8051 emulator for the opcodes the patches use; runs the real machine code."""
+
+
+class CPU:
+    def __init__(self, code, org, xdata):
+        self.code, self.org, self.x = code, org, dict(xdata)
+        self.iram = bytearray(256); self.sp = 0x60; self.cy = 0; self.steps = 0
+        self.dptr = 0
+
+    # SFR/IRAM direct access
+    def rd(self, a):
+        if a == 0xE0: return self.iram[0xE0]
+        if a == 0x82: return self.dptr & 0xFF
+        if a == 0x83: return self.dptr >> 8
+        return self.iram[a]
+
+    def wr(self, a, v):
+        v &= 0xFF
+        if a == 0x82: self.dptr = (self.dptr & 0xFF00) | v
+        elif a == 0x83: self.dptr = (self.dptr & 0xFF) | v << 8
+        else: self.iram[a] = v
+
+    @property
+    def A(self): return self.iram[0xE0]
+    @A.setter
+    def A(self, v): self.iram[0xE0] = v & 0xFF
+
+    def R(self, n): return self.iram[n]
+    def setR(self, n, v): self.iram[n] = v & 0xFF
+
+    def push(self, v): self.sp += 1; self.iram[self.sp] = v & 0xFF
+    def pop(self): v = self.iram[self.sp]; self.sp -= 1; return v
+
+    def run(self, entry, max_steps=200000):
+        pc = entry
+        self.push(0xFF); self.push(0xFF)          # sentinel return 0xFFFF
+        while pc != 0xFFFF:
+            self.steps += 1
+            if self.steps > max_steps: raise RuntimeError('runaway')
+            c = self.code; o = pc - self.org
+            op = c[o]; b1 = c[o + 1] if o + 1 < len(c) else 0; b2 = c[o + 2] if o + 2 < len(c) else 0
+            rel = lambda b: b - 256 if b > 127 else b
+            if op == 0x90: self.dptr = b1 << 8 | b2; pc += 3
+            elif op == 0xE0: self.A = self.x.get(self.dptr, 0); pc += 1
+            elif op == 0xF0: self.x[self.dptr] = self.A; pc += 1
+            elif op == 0x04: self.A = (self.A + 1) & 0xFF; pc += 1
+            elif op == 0xA3: self.dptr = (self.dptr + 1) & 0xFFFF; pc += 1
+            elif op == 0x54: self.A &= b1; pc += 2
+            elif op == 0x64: self.A ^= b1; pc += 2
+            elif op == 0x44: self.A |= b1; pc += 2
+            elif op == 0x74: self.A = b1; pc += 2
+            elif op == 0xE4: self.A = 0; pc += 1
+            elif op == 0x14: self.A = (self.A - 1) & 0xFF; pc += 1
+            elif op == 0x24 or 0x28 <= op <= 0x2F:
+                v = b1 if op == 0x24 else self.R(op - 0x28)
+                s = self.A + v; self.cy = s >> 8; self.A = s; pc += 2 if op == 0x24 else 1
+            elif op == 0x34 or 0x38 <= op <= 0x3F:
+                v = b1 if op == 0x34 else self.R(op - 0x38)
+                s = self.A + v + self.cy; self.cy = s >> 8; self.A = s; pc += 2 if op == 0x34 else 1
+            elif op == 0x94 or 0x98 <= op <= 0x9F:
+                v = b1 if op == 0x94 else self.R(op - 0x98)
+                s = self.A - v - self.cy; self.cy = 1 if s < 0 else 0; self.A = s; pc += 2 if op == 0x94 else 1
+            elif op == 0xC3: self.cy = 0; pc += 1
+            elif op == 0xD3: self.cy = 1; pc += 1
+            elif op == 0x33: n = self.A << 1 | self.cy; self.cy = n >> 8; self.A = n; pc += 1
+            elif op == 0x13: n = self.A | self.cy << 8; self.cy = n & 1; self.A = n >> 1; pc += 1
+            elif 0x48 <= op <= 0x4F: self.A = self.A | self.R(op - 0x48); pc += 1
+            elif op in (0x45, 0x55, 0x65):
+                v = self.rd(b1); self.A = (self.A | v) if op == 0x45 else (self.A & v) if op == 0x55 else (self.A ^ v); pc += 2
+            elif op == 0x73: pc = (self.dptr + self.A) & 0xFFFF
+            elif 0xE8 <= op <= 0xEF: self.A = self.R(op - 0xE8); pc += 1
+            elif 0xF8 <= op <= 0xFF: self.setR(op - 0xF8, self.A); pc += 1
+            elif 0x78 <= op <= 0x7F: self.setR(op - 0x78, b1); pc += 2
+            elif 0xA8 <= op <= 0xAF: self.setR(op - 0xA8, self.rd(b1)); pc += 2
+            elif 0x08 <= op <= 0x0F: self.setR(op - 0x08, self.R(op - 0x08) + 1); pc += 1
+            elif op == 0x75: self.wr(b1, b2); pc += 3
+            elif op == 0xF5: self.wr(b1, self.A); pc += 2
+            elif op == 0xC0: self.push(self.rd(b1)); pc += 2
+            elif op == 0xD0: self.wr(b1, self.pop()); pc += 2
+            elif op == 0x12: r = pc + 3; self.push(r & 0xFF); self.push(r >> 8); pc = b1 << 8 | b2
+            elif op == 0x02: pc = b1 << 8 | b2
+            elif op == 0x22: hi = self.pop(); lo = self.pop(); pc = hi << 8 | lo
+            elif op == 0x80: pc += 2 + rel(b1)
+            elif op == 0x40: pc += 2 + (rel(b1) if self.cy else 0)
+            elif op == 0x50: pc += 2 + (rel(b1) if not self.cy else 0)
+            elif op == 0x60: pc += 2 + (rel(b1) if self.A == 0 else 0)
+            elif op == 0x70: pc += 2 + (rel(b1) if self.A != 0 else 0)
+            elif op == 0xB4 or 0xB8 <= op <= 0xBF:
+                v = self.A if op == 0xB4 else self.R(op - 0xB8)
+                self.cy = 1 if v < b1 else 0; pc += 3 + (rel(b2) if v != b1 else 0)
+            elif op == 0xD5:
+                n = (self.rd(b1) - 1) & 0xFF; self.wr(b1, n); pc += 3 + (rel(b2) if n else 0)
+            else: raise RuntimeError('opcode %02X at %04X' % (op, pc))
+        return self
+--- A_aspect_force_window_v1_package/A_aspect_force_window_v1.json ---
+{
+  "status": "PC_ONLY_NOT_FLASHED",
+  "purpose": "Bypass FEAS fallback for diagnostic forced aspect-window display",
+  "base_sha256": "c47ee52e4f1bac90c2673c1325f633d5fc5e11fdbf8a0197037d0a741e1a6f81",
+  "candidate_sha256": "13ee50c0111bca47e7eda2ee1390a02109ee0e3c8cda16063a88a0961ab42ed1",
+  "candidate_size": 1048576,
+  "changed_bytes": 1,
+  "changed_flash_offset": "0x874BF",
+  "changed_sector": "0x87000",
+  "old_byte": "0x40 (JC XAPP)",
+  "new_byte": "0x80 (SJMP XAPP)",
+  "sector_orig_sha256": "9884f78266ced278a7e850b498f25467635bf295bf24c241e39f78332405b5af",
+  "sector_new_sha256": "c311f615d520f6cf4efaabdd8f8b0a07dee3059dfb3e53d79e63b5163e5fabf8",
+  "flash_written": false
+}
+--- A_aspect_force_window_v1_package/A_aspect_force_window_v1_sector_patchset/README.txt ---
+A Aspect 強制表示窓テスト v1（PC-only / 未書込み）
+
+目的
+- v3の16:9/16:10表示窓計算を維持したまま、FEAS不合格時にFull/Autoへ戻る分岐だけを迂回する診断用候補。
+- 画面に表示窓がどのように現れるかを観察するための試験版。完成版ではない。
+
+変更
+- v3候補から1 byteのみ変更。
+- flash offset 0x874BF（sector 0x87000）
+- 0x40: JC XAPP → 0x80: SJMP XAPP
+- これによりFEASの合否にかかわらず、計算済みの表示窓を適用する。
+- FEAS内部の判定条件（DVtotal、blanking、line rate等）は削除していないが、診断経路ではその判定結果によるfallbackを無視する。
+
+重要な危険性
+- 通常1080p60 (HFreq 67.5kHz, VTotal 1125) の16:9/16:10は元FEASが不合格。
+- この候補は不合格でも窓を強制適用するため、暗転、同期外れ、映像欠落などが起こり得る。
+- 暗転した場合、元のv3へ戻すrollback sectorを用意している。
+- emulatorは表示窓の計算と分岐を確認するもので、実機の映像表示や復帰を保証しない。
+
+機械語エミュレータ確認
+- 16:9 standard 1080p60 forced: window (0,2048,192,1152), original FEAS=False
+- 16:10 standard 1080p60 forced: window (0,2048,128,1280), original FEAS=False
+- 16:9 80kHz / VT1500: window (0,2048,192,1152), original FEAS=True
+- 16:10 80kHz / VT1400: window (0,2048,128,1280), original FEAS=True
+- ここでVStartはファームウェアのPLACE処理により中央配置として計算される。16:9=192、16:10=128。
+- 従ってエミュレータ上では開始位置計算は破綻していない。ただし実機の座標系・表示結果は未確認。
+
+ファイル
+- A_aspect_force_window_v1.bin: 1MiB候補全体
+- A_aspect_force_window_v1_sector_patchset/sector_87000_new.bin: 書込み候補sector
+- sector_87000_orig.bin: v3へ戻すrollback sector
+- test_force_window_v1.py / emu8051.py: オフライン機械語テスト
+- JSON manifest: SHA256と変更情報
+
+書込み前条件
+- A基板の現行readbackを2回取得して一致を確認。
+- sector 0x87000がmanifestのORIG SHAと一致すること。
+- 書込み後に同sectorのNEW SHAを確認。
+- これは診断版であり、実機書込みは未実施。
+--- A_aspect_force_window_v1_package/A_aspect_force_window_v1_sector_patchset/sector_manifest.json ---
+{
+  "status": "PC_ONLY_NOT_FLASHED",
+  "purpose": "Bypass FEAS fallback for diagnostic forced aspect-window display",
+  "base_sha256": "c47ee52e4f1bac90c2673c1325f633d5fc5e11fdbf8a0197037d0a741e1a6f81",
+  "candidate_sha256": "13ee50c0111bca47e7eda2ee1390a02109ee0e3c8cda16063a88a0961ab42ed1",
+  "candidate_size": 1048576,
+  "changed_bytes": 1,
+  "changed_flash_offset": "0x874BF",
+  "changed_sector": "0x87000",
+  "old_byte": "0x40 (JC XAPP)",
+  "new_byte": "0x80 (SJMP XAPP)",
+  "sector_orig_sha256": "9884f78266ced278a7e850b498f25467635bf295bf24c241e39f78332405b5af",
+  "sector_new_sha256": "c311f615d520f6cf4efaabdd8f8b0a07dee3059dfb3e53d79e63b5163e5fabf8",
+  "flash_written": false
+}

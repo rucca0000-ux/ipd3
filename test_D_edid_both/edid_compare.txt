@@ -1,0 +1,102 @@
+#### hdmi copy, flash 0x25959
+changes:
+  size 20x15 cm -> 20x15 cm
+  preferred DTD -> 2048x1536@60 197.27 MHz (H total 2128, V total 1545)
+  name 'LP097QX1' -> 'LP097QX1'
+  range V 23-60 Hz, H 15-95 kHz, 200 MHz -> V 23-60 Hz, H 15-95 kHz, 200 MHz
+  HDMI VSDB max TMDS 225 -> 225 MHz
+changed bytes: 0
+--- before
+Mfg TYT product 6410 serial 00006410 week 25 year 2023 ver 1.3
+input 80  size 20x15 cm  features ee
+established: 640x480@60, 800x600@60, 1024x768@60
+standard: 2048x1536@60, 1920x1200@60, 1600x1200@60, 1280x1024@60, 1280x960@60
+   DTD 2048x1536 @ 60.00 Hz  pclk 197.27 MHz  H tot 2128 (fp 16 sync 32 bp 32)  V tot 1545 (fp 3 sync 5 bp 1)  hfreq 92.70 kHz flags 1a
+   Serial: HDMI
+   Name: LP097QX1
+   Range limits: V 23-60 Hz, H 15-95 kHz, max pclk 200 MHz, type 00
+extensions 1
+CTA rev 3  flags b1 (underscan 1 audio 0 444 1 422 1)  DTD offset 32
+  video: 1920x1080p60, 1920x1080i60, 1280x720p60, 720x480p60w, 720x480p60, VIC7, VIC22, 640x480p60, 1920x1080i50, 1920x1080p50, 720x576p50w, 1280x720p50, 1920x1080p24, 1920x1080p25, 1920x1080p30
+  vendor: HDMI 1.x VSDB max TMDS 225 MHz  [03 0c 00 10 00 00 2d]
+  extended tag 5: 03 01
+   DTD 1920x1080 @ 60.00 Hz  pclk 198.00 MHz  H tot 2200 (fp 88 sync 44 bp 148)  V tot 1500 (fp 3 sync 5 bp 412)  hfreq 90.00 kHz flags 1e
+   DTD 1920x540 @ 60.05 Hz  pclk 74.25 MHz  H tot 2200 (fp 88 sync 44 bp 148)  V tot 562 (fp 2 sync 5 bp 15)  hfreq 33.75 kHz flags 9e
+   DTD 1280x720 @ 60.00 Hz  pclk 74.25 MHz  H tot 1650 (fp 110 sync 40 bp 220)  V tot 750 (fp 5 sync 5 bp 20)  hfreq 45.00 kHz flags 1e
+   DTD 720x480 @ 59.94 Hz  pclk 27.00 MHz  H tot 858 (fp 16 sync 62 bp 60)  V tot 525 (fp 9 sync 6 bp 30)  hfreq 31.47 kHz flags 18
+
+--- after
+Mfg TYT product 6410 serial 00006410 week 25 year 2023 ver 1.3
+input 80  size 20x15 cm  features ee
+established: 640x480@60, 800x600@60, 1024x768@60
+standard: 2048x1536@60, 1920x1200@60, 1600x1200@60, 1280x1024@60, 1280x960@60
+   DTD 2048x1536 @ 60.00 Hz  pclk 197.27 MHz  H tot 2128 (fp 16 sync 32 bp 32)  V tot 1545 (fp 3 sync 5 bp 1)  hfreq 92.70 kHz flags 1a
+   Serial: HDMI
+   Name: LP097QX1
+   Range limits: V 23-60 Hz, H 15-95 kHz, max pclk 200 MHz, type 00
+extensions 1
+CTA rev 3  flags b1 (underscan 1 audio 0 444 1 422 1)  DTD offset 32
+  video: 1920x1080p60, 1920x1080i60, 1280x720p60, 720x480p60w, 720x480p60, VIC7, VIC22, 640x480p60, 1920x1080i50, 1920x1080p50, 720x576p50w, 1280x720p50, 1920x1080p24, 1920x1080p25, 1920x1080p30
+  vendor: HDMI 1.x VSDB max TMDS 225 MHz  [03 0c 00 10 00 00 2d]
+  extended tag 5: 03 01
+   DTD 1920x1080 @ 60.00 Hz  pclk 198.00 MHz  H tot 2200 (fp 88 sync 44 bp 148)  V tot 1500 (fp 3 sync 5 bp 412)  hfreq 90.00 kHz flags 1e
+   DTD 1920x540 @ 60.05 Hz  pclk 74.25 MHz  H tot 2200 (fp 88 sync 44 bp 148)  V tot 562 (fp 2 sync 5 bp 15)  hfreq 33.75 kHz flags 9e
+   DTD 1280x720 @ 60.00 Hz  pclk 74.25 MHz  H tot 1650 (fp 110 sync 40 bp 220)  V tot 750 (fp 5 sync 5 bp 20)  hfreq 45.00 kHz flags 1e
+   DTD 720x480 @ 59.94 Hz  pclk 27.00 MHz  H tot 858 (fp 16 sync 62 bp 60)  V tot 525 (fp 9 sync 6 bp 30)  hfreq 31.47 kHz flags 18
+
+hex diff (offset: before -> after):
+
+#### typec copy, flash 0x25859
+changes:
+  size 20x15 cm -> 20x15 cm
+  preferred DTD -> 2048x1536@60 197.27 MHz (H total 2128, V total 1545)
+  name 'LP097QX1' -> 'LP097QX1'
+  range V 23-60 Hz, H 15-95 kHz, 200 MHz -> V 23-60 Hz, H 15-95 kHz, 200 MHz
+  HDMI VSDB max TMDS 225 -> 225 MHz
+changed bytes: 0
+--- before
+Mfg TYT product 6410 serial 00006410 week 25 year 2023 ver 1.3
+input 80  size 20x15 cm  features ee
+established: 640x480@60, 800x600@60, 1024x768@60
+standard: 2048x1536@60, 1920x1200@60, 1600x1200@60, 1280x1024@60, 1280x960@60
+   DTD 2048x1536 @ 60.00 Hz  pclk 197.27 MHz  H tot 2128 (fp 16 sync 32 bp 32)  V tot 1545 (fp 3 sync 5 bp 1)  hfreq 92.70 kHz flags 1a
+   Serial: TYPEC
+   Name: LP097QX1
+   Range limits: V 23-60 Hz, H 15-95 kHz, max pclk 200 MHz, type 00
+extensions 1
+CTA rev 3  flags b1 (underscan 1 audio 0 444 1 422 1)  DTD offset 32
+  video: 1920x1080p60, 1920x1080i60, 1280x720p60, 720x480p60w, 720x480p60, VIC7, VIC22, 640x480p60, 1920x1080i50, 1920x1080p50, 720x576p50w, 1280x720p50, 1920x1080p24, 1920x1080p25, 1920x1080p30
+  vendor: HDMI 1.x VSDB max TMDS 225 MHz  [03 0c 00 10 00 00 2d]
+  extended tag 5: 03 01
+   DTD 1920x1080 @ 60.00 Hz  pclk 198.00 MHz  H tot 2200 (fp 88 sync 44 bp 148)  V tot 1500 (fp 3 sync 5 bp 412)  hfreq 90.00 kHz flags 1e
+   DTD 1920x540 @ 60.05 Hz  pclk 74.25 MHz  H tot 2200 (fp 88 sync 44 bp 148)  V tot 562 (fp 2 sync 5 bp 15)  hfreq 33.75 kHz flags 9e
+   DTD 1280x720 @ 60.00 Hz  pclk 74.25 MHz  H tot 1650 (fp 110 sync 40 bp 220)  V tot 750 (fp 5 sync 5 bp 20)  hfreq 45.00 kHz flags 1e
+   DTD 720x480 @ 59.94 Hz  pclk 27.00 MHz  H tot 858 (fp 16 sync 62 bp 60)  V tot 525 (fp 9 sync 6 bp 30)  hfreq 31.47 kHz flags 18
+
+--- after
+Mfg TYT product 6410 serial 00006410 week 25 year 2023 ver 1.3
+input 80  size 20x15 cm  features ee
+established: 640x480@60, 800x600@60, 1024x768@60
+standard: 2048x1536@60, 1920x1200@60, 1600x1200@60, 1280x1024@60, 1280x960@60
+   DTD 2048x1536 @ 60.00 Hz  pclk 197.27 MHz  H tot 2128 (fp 16 sync 32 bp 32)  V tot 1545 (fp 3 sync 5 bp 1)  hfreq 92.70 kHz flags 1a
+   Serial: TYPEC
+   Name: LP097QX1
+   Range limits: V 23-60 Hz, H 15-95 kHz, max pclk 200 MHz, type 00
+extensions 1
+CTA rev 3  flags b1 (underscan 1 audio 0 444 1 422 1)  DTD offset 32
+  video: 1920x1080p60, 1920x1080i60, 1280x720p60, 720x480p60w, 720x480p60, VIC7, VIC22, 640x480p60, 1920x1080i50, 1920x1080p50, 720x576p50w, 1280x720p50, 1920x1080p24, 1920x1080p25, 1920x1080p30
+  vendor: HDMI 1.x VSDB max TMDS 225 MHz  [03 0c 00 10 00 00 2d]
+  extended tag 5: 03 01
+   DTD 1920x1080 @ 60.00 Hz  pclk 198.00 MHz  H tot 2200 (fp 88 sync 44 bp 148)  V tot 1500 (fp 3 sync 5 bp 412)  hfreq 90.00 kHz flags 1e
+   DTD 1920x540 @ 60.05 Hz  pclk 74.25 MHz  H tot 2200 (fp 88 sync 44 bp 148)  V tot 562 (fp 2 sync 5 bp 15)  hfreq 33.75 kHz flags 9e
+   DTD 1280x720 @ 60.00 Hz  pclk 74.25 MHz  H tot 1650 (fp 110 sync 40 bp 220)  V tot 750 (fp 5 sync 5 bp 20)  hfreq 45.00 kHz flags 1e
+   DTD 720x480 @ 59.94 Hz  pclk 27.00 MHz  H tot 858 (fp 16 sync 62 bp 60)  V tot 525 (fp 9 sync 6 bp 30)  hfreq 31.47 kHz flags 18
+
+hex diff (offset: before -> after):
+
+flash bytes changed: 0, all inside sector 0x25000-0x25FFF and the two EDIDs
+sha256:
+  dump         a93b656ec89c9429d5123b4e92bf91b8677c668cf7efad00200d98a511d7ecd5
+  patched      a93b656ec89c9429d5123b4e92bf91b8677c668cf7efad00200d98a511d7ecd5
+  sector_orig  519901dd4434b3796d16b35260eaff1dbce660ed163e2b9ef936c97a2181834e
+  sector_new   519901dd4434b3796d16b35260eaff1dbce660ed163e2b9ef936c97a2181834e

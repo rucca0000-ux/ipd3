@@ -1,0 +1,15 @@
+{
+  "status": "PC_ONLY_NOT_FLASHED",
+  "purpose": "Bypass FEAS fallback for diagnostic forced aspect-window display",
+  "base_sha256": "c47ee52e4f1bac90c2673c1325f633d5fc5e11fdbf8a0197037d0a741e1a6f81",
+  "candidate_sha256": "13ee50c0111bca47e7eda2ee1390a02109ee0e3c8cda16063a88a0961ab42ed1",
+  "candidate_size": 1048576,
+  "changed_bytes": 1,
+  "changed_flash_offset": "0x874BF",
+  "changed_sector": "0x87000",
+  "old_byte": "0x40 (JC XAPP)",
+  "new_byte": "0x80 (SJMP XAPP)",
+  "sector_orig_sha256": "9884f78266ced278a7e850b498f25467635bf295bf24c241e39f78332405b5af",
+  "sector_new_sha256": "c311f615d520f6cf4efaabdd8f8b0a07dee3059dfb3e53d79e63b5163e5fabf8",
+  "flash_written": false
+}
