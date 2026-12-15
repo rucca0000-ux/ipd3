@@ -9,3 +9,9 @@
 - The 5 lookup hooks are 6 bytes each; the 0DFE hook is 6 bytes; the output hooks are 3 bytes each.
 - The original 7008 dispatch byte is unchanged. The original 7400 prologue and all original routines 743B/7036/75C7 remain in place.
 - These are assembler/static layout checks only. No integrated emulator or hardware proof is claimed.
+
+- Preview builder now checks the original 5 text lookup entries, the unchanged 7000..76FF dispatch/code region, and that stage1 leaves hooks 741A/75C3 untouched.
+- Stage1 rollback expectations: sector 0x00000 changes 2 bytes (04AA target restore); sector 0x5F000 changes 120 bytes (remove B5:FEF4 helper).
+- Stage2 activation: sector 0x00000 changes 3 bytes at 0DFE; sector 0x87000 changes 5 bytes across 741A and 75C3.
+- Static far-text path: 879C -> 9D15 copies D8C0:C1:C2 to D89F:A0:A1; 9D96 enables code-space reads; 9B37 -> common 13F3 reads the far pointer using its bank byte.
+- Aspect menu value text index is explicitly `0x5B + mode_index` in bank1:6B79, confirming IDs 5B–5F.
