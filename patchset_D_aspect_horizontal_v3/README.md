@@ -17,7 +17,7 @@ See `docs/analysis/D_aspect_horizontal_v3_design.md` for raw-byte evidence, call
 - Text data at bank8:7880: 348 bytes.
 - Input helper at bank8:8000: 746 bytes.
 
-All artifacts are **static work only**. The output hook continuation logic, banked text pointer path, complete sector previews, fail-closed verifier and fresh D-board readback still need verification. Do not pass any preview files to `rtd_isp_write.py`.
+All artifacts are **static work only**. The output hook continuation logic, complete sector previews, fail-closed verifier and fresh D-board readback still need verification. The far-code text pointer path is now supported by static disassembly, but its integrated OSD rendering still needs confirmation. Do not pass any preview files to `rtd_isp_write.py`.
 
 ## Reproducible preview build
 Run from the repository root on Ubuntu:
