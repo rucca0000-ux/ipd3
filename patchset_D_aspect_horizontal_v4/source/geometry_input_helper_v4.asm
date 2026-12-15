@@ -4,7 +4,8 @@
 ;   DDE1 mode/timing code: 1..9 (C/L/R for WQHD, 1080p, 720p).
 ; Timing fingerprint is stored separately in DDF0..DDF3 (DA11:12, DA1D:1E).
 ; DDE2..DDEC and DDF4..DDF7 are not used by this helper.
-; A8E6 is expected to recalculate baseline D88A/B and DCF5 from current timing.
+; A8E6 establishes baseline D88A/B and refreshes the HStart nibble in DCF5.
+; SYNC_HSTART_SHADOW rebuilds both packed nibbles from DA15 and D88A.
 
 GEOM_ENTRY:
     PUSH ACC
