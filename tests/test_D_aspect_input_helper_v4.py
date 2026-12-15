@@ -163,6 +163,18 @@ class TestDAspectInputHelperV4(unittest.TestCase):
                 self.assertEqual(x[0xDCF5], packed_start)
                 self.assertEqual(x[0xDDE0], 0xA5)
 
+    def test_both_entry_paths_in_either_order_do_not_accumulate_offset(self):
+        for first, second in ((0x04AA, 0x0DFE), (0x0DFE, 0x04AA)):
+            with self.subTest(first=hex(first), second=hex(second)):
+                x = initial_xdata(mode=1)
+                x = run_hook(x, first)
+                self.assertEqual(get16(x, 0xD88A), 0x0148)
+                x = run_hook(x, second)
+                self.assertEqual(get16(x, 0xDA15), 1920)
+                self.assertEqual(get16(x, 0xD88A), 0x0148)
+                self.assertEqual(x[0xDCF5], 0x71)
+                self.assertEqual(x[0xDDE0], 0xA5)
+
     def test_wqhd_refresh_timing_change_reapplies_crop_when_new_width_is_present(self):
         x = run_helper(initial_xdata(mode=1))
         put16(x, 0xDA15, 2560)
