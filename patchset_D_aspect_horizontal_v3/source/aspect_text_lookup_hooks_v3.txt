@@ -1,0 +1,9 @@
+; Five bank2 text lookup function entry patches.
+; Each patch is six bytes: MOV DPTR,#bank8_wrapper ; LJMP bank8 dispatcher 025E.
+; Text IDs 5B..5F are indexed from the bank2:8126 table.
+
+bank2:8710 (text 5B, 4:3):       90 78 00 02 02 5E
+bank2:871D (text 5C, 16:9 C):    90 78 14 02 02 5E
+bank2:872A (text 5D, 16:9 L):    90 78 28 02 02 5E
+bank2:8736 (text 5E, 16:9 R):    90 78 3C 02 02 5E
+bank2:8742 (text 5F, 5:4):       90 78 50 02 02 5E
