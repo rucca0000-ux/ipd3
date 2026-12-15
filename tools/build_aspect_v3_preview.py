@@ -98,8 +98,12 @@ def main() -> None:
         raise SystemExit("FAIL: stage1 changed bank8:741A hook prematurely")
     if s87_1[0x5C3:0x5C6] != bytes.fromhex("02 71 2C"):
         raise SystemExit("FAIL: stage1 changed bank8:75C3 hook prematurely")
-    if s87_1[0x008:0x009] != sector(base, 0x87000)[0x008:0x009]:
-        raise SystemExit("FAIL: stage1 changed original bank8:7008 dispatcher")
+    if s87_1[:0x700] != sector(base, 0x87000)[:0x700]:
+        raise SystemExit("FAIL: stage1 changed original bank8:7000..76FF code or dispatch")
+    if s0_1[0x4AA:0x4B0] != bytes.fromhex("90 A8 E6 02 02 28"):
+        raise SystemExit("FAIL: stage1 did not restore the original 04AA -> A8E6 stub")
+    if changed(ref0_new, bytes(s0_1)) != 2 or changed(ref5_new, bytes(s5_1)) != 120:
+        raise SystemExit("FAIL: expected v1 rollback byte counts changed")
 
     # Stage 2: activate the input helper and both output-window hooks.
     s0_2 = bytearray(s0_1)
@@ -115,12 +119,25 @@ def main() -> None:
         raise SystemExit("FAIL: unexpected original 741A bytes")
     if sector(base, 0x87000)[0x5C3:0x5C6] != bytes.fromhex("02 71 2C"):
         raise SystemExit("FAIL: unexpected original 75C3 bytes")
-    if sector(base, 0x28000)[0x710:0x716] != bytes.fromhex("12 9A E9 74 4D F0"):
-        raise SystemExit("FAIL: unexpected original text lookup at 8710")
+    lookup_original = [
+        (0x710, "12 9A E9 74 4D F0"),
+        (0x71D, "12 9A E9 74 4E F0"),
+        (0x72A, "12 9A E9 74 26 F0"),
+        (0x736, "12 9A E9 74 4E F0"),
+        (0x742, "12 9A E9 74 4E F0"),
+    ]
+    for off, expected in lookup_original:
+        if sector(base, 0x28000)[off:off + 6] != bytes.fromhex(expected):
+            raise SystemExit(f"FAIL: unexpected original text lookup bytes at bank2:{0x8000 + off:04X}")
     if not all(x == 0xFF for x in sector(base, 0x87000)[0x700:0x9DC]):
         raise SystemExit("FAIL: bank8 code/data cave is not all FF")
     if not all(x == 0xFF for x in sector(base, 0x88000)[:746]):
         raise SystemExit("FAIL: bank8 input helper cave is not all FF")
+
+    if changed(bytes(s0_1), bytes(s0_2)) != 6 or changed(bytes(s87_1), bytes(s87_2)) != 6:
+        raise SystemExit("FAIL: stage2 should change exactly the six hook bytes in each sector")
+    if 0x25000 in (0x00000, 0x5F000, 0x87000, 0x88000, 0x28000):
+        raise SystemExit("FAIL: EDID sector 0x25000 must not be included")
 
     # Save expected-current and target previews. Never use patchset _orig/_new names.
     stage1 = {
