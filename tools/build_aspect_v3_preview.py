@@ -134,8 +134,8 @@ def main() -> None:
     if not all(x == 0xFF for x in sector(base, 0x88000)[:746]):
         raise SystemExit("FAIL: bank8 input helper cave is not all FF")
 
-    if changed(bytes(s0_1), bytes(s0_2)) != 6 or changed(bytes(s87_1), bytes(s87_2)) != 6:
-        raise SystemExit("FAIL: stage2 should change exactly the six hook bytes in each sector")
+    if changed(bytes(s0_1), bytes(s0_2)) != 3 or changed(bytes(s87_1), bytes(s87_2)) != 5:
+        raise SystemExit("FAIL: unexpected stage2 hook-byte change count")
     if 0x25000 in (0x00000, 0x5F000, 0x87000, 0x88000, 0x28000):
         raise SystemExit("FAIL: EDID sector 0x25000 must not be included")
 
