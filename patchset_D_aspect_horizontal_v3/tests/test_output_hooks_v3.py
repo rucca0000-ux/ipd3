@@ -92,6 +92,27 @@ def restore_r0_to_r6():
         code += bytes((0xD0, 0xE0, 0xF8 + reg))  # POP ACC; MOV Rn,A
     return code
 
+
+def test_apply_preserves_registers_and_flags():
+    bank8, _ = build_bank8()
+    cpu = CPUCarryPSW(bank8, 0x7000, initial_xdata(2, 0xA5))
+    cpu.cy = 1
+    cpu.iram[0xD0] = 0
+    cpu.A = 0x55
+    cpu.dptr = 0x1234
+    for n in range(8):
+        cpu.setR(n, 0x50 + n)
+    cpu.iram[0xF0] = 0x66
+    cpu.run(0x7713, max_steps=100_000)  # APPLY_WINDOW entry
+    assert window(cpu) == (1364, 684, 0, 1536)
+    assert cpu.sp == 0x60
+    assert cpu.cy == 1
+    assert cpu.A == 0x55
+    assert cpu.dptr == 0x1234
+    assert [cpu.R(n) for n in range(8)] == list(range(0x50, 0x58))
+    assert cpu.iram[0xF0] == 0x66
+    print("PASS APPLY_WINDOW: ACC, R0-R7, B, DPTR, CY and stack preserved")
+
 def test_hook_a_both_carry_paths():
     _, handler = build_bank8()
     for carry in (0, 1):
@@ -100,7 +121,7 @@ def test_hook_a_both_carry_paths():
         code[0x41A:0x41D] = bytes.fromhex("02 77 00")  # 741A -> ENTRY_7400
         code[0x41D:0x41D + 22] = restore_r0_to_r6() + bytes((0x22,))
         code[0x436:0x439] = bytes.fromhex("02 71 2C")  # original early branch
-        code[0x12C:0x12C + 25] = bytes((0xD0, 0xF0)) + restore_r0_to_r6() + bytes((0x7F, 0x00, 0x22))
+        code[0x12C:0x12C + 26] = bytes((0xD0, 0xF0)) + restore_r0_to_r6() + bytes((0x7F, 0x00, 0x22))
         harness = bytearray()
         for op in range(0xE8, 0xEF):  # MOV A,R0..R6; PUSH ACC
             harness += bytes((op, 0xC0, 0xE0))
@@ -127,5 +148,6 @@ def test_hook_a_both_carry_paths():
 
 if __name__ == "__main__":
     test_real_d_bank8_modes()
+    test_apply_preserves_registers_and_flags()
     test_hook_a_both_carry_paths()
     print("PASS: D output hook v3 emulator tests")
