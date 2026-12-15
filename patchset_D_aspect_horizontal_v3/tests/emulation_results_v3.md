@@ -46,7 +46,23 @@ This confirms that the wrapper preserves the carry result across its internal ca
 
 The reproducible Python test script is `tests/test_output_hooks_v3.py`. It uses the actual D dump and the repository's emulator with PSW.7/CY synchronization added in a test subclass. The in-session JS emulator port was used for the full D bank8 mode runs; the direct handler/branch tests were also independently exercised.
 
-## 4. Input helper continuity
+## 4. Input helper with real D banked routines
+
+The 746-byte input helper was also run in a bank-aware 8051 interpreter against the actual D firmware bank map. The common 0DFE hook dispatched to bank8:8000; the helper's banked calls executed the real bank3:DA52 and bank5:A8E6 routines through the firmware's common bank-switch/return trampolines. The interpreter returned to bank2 with SP=0x60 in every case.
+
+For WQHD 2560x1440 input, the observed state was:
+
+| Mode | DA15 input width | DDE1 marker | 0014 | 0015 | Effective HStart relative to A8E6 baseline |
+|---|---:|---:|---:|---:|---:|
+| 16:9 C | 1920 | 1 | 0x71 | 0x48 | baseline + 320 |
+| 16:9 L | 640 | 2 | 0x20 | 0x08 | baseline + 0 |
+| 16:9 R | 1920 | 3 | 0x72 | 0x88 | baseline + 640 |
+
+All three kept DA21=1440 and set DDE0=0xA5. The A8E6 baseline in this synthetic initial XDATA state was 8 pixels; therefore the packed input starts appeared as 328, 8 and 648 pixels. The crop offsets relative to that baseline are exactly 320, 0 and 640 as required. The real board's baseline may differ with actual timing acquisition; the helper adds its crop offset to the baseline calculated by A8E6.
+
+This is materially stronger than the earlier v2 stub tests: DA52 and A8E6 were not stubbed. However, the run started at common hook 0DFE with manually initialized timing dimensions, not at the complete signal-acquisition entry point. It therefore does not validate all preceding timing-state initialization or hardware scaler behavior.
+
+## 5. Input helper continuity
 
 The v3 input helper is byte-for-byte the same 746-byte helper tested in v2 (SHA256 `883a6dca4eee3efe19d62ffee19fccd2d9ca9507880d3dbbee97754be954b359`). The v2 emulator results cover:
 - WQHD C/L/R transitions and repeated C calls;
@@ -58,7 +74,7 @@ The v3 input helper is byte-for-byte the same 746-byte helper tested in v2 (SHA2
 
 Those tests stub banked DA52/A8E6 calls and therefore still do not prove the helper integrated with the D firmware's real scaler state.
 
-## 5. Limits
+## 6. Limits
 
 These results validate output-window register writes and hook stack/control-flow semantics in an instruction-level interpreter. They do **not** validate:
 - actual scaler hardware timing;
