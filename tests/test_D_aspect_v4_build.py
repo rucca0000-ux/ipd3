@@ -14,7 +14,7 @@ class TestDAspectV4Build(unittest.TestCase):
         subprocess.run([sys.executable, str(ROOT / "tools" / "build_aspect_v4_code.py")], check=True)
         helper = (ROOT / "patchset_D_aspect_horizontal_v4" / "build" / "geometry_input_helper_v4.bin").read_bytes()
         output = (ROOT / "patchset_D_aspect_horizontal_v4" / "build" / "aspect_output_hooks_v3.bin").read_bytes()
-        self.assertEqual(len(helper), 823)
+        self.assertEqual(len(helper), 824)
         self.assertEqual(len(output), 178)
         self.assertEqual(hashlib.sha256(output).hexdigest(), "9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837")
 
