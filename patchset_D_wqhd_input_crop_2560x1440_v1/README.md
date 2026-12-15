@@ -46,7 +46,7 @@ Dの `E94E` が示すpacked fieldは次の通り。
 - bank0:`04AA` の元バイト列とbank5:`FEF4–FFFF` の全FFを確認。
 - wrapper長123 byte、配置範囲bank5:`FEF4–FF6E`。
 - A基板の実機確認済みhelperと比較し、差分は合計11 byte（元関数呼び先、入力寸法、crop量、出力幅、DCF5上位ニブル0x50→0x70）。
-- 8051 emulatorでD helperの実機械語を実行。WQHD一致時の開始位置加算・幅更新、幅/高さ条件不一致時の無変更、ACC/DPTR/PSW/R6/R7/stackの復元を確認。
+- 8051 emulatorでD helperの実機械語を実行済み。WQHD一致3ケース、幅/高さ条件不一致3ケースの計6ケースがPASS。開始位置加算・幅更新、非一致時の無変更、ACC/DPTR/PSW/R6/R7/stackの復元を確認。
 - 再現テスト: `python3 patchset_D_wqhd_input_crop_2560x1440_v1/test_helper.py`
 - emulatorでは元の `A8E6` 本体をRET stubに置換してhelper単体を検証。元関数全体やRTD2556VD実機動作を証明するものではない。
 
