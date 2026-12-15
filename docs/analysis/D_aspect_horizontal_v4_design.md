@@ -25,7 +25,7 @@ The crop offset update must keep the firmware shadow `DCF5` synchronized with th
 
 The v4 helper now:
 1. adds the selected crop offset to D88A/D88B;
-2. preserves DCF5's upper width nibble and replaces its lower HStart[11:8] nibble;
+2. reconstructs DCF5 from DA15[11:8] (width high nibble) and D88A[11:8] (HStart high nibble);
 3. writes the resulting byte to both DCF5 and live register 0x0014;
 4. writes HStart[7:0] to live register 0x0015.
 
@@ -61,7 +61,6 @@ Thus the helper's bank5:A8E6 call follows a distinct B5:FCEA routine and does no
   - DCF5/live-0x0014 shadow synchronization and width-dependent packed values;
   - 1080p and 720p C/L/R crop geometry;
   - output-window reapplication through the v3 handler;
-  - 1080p and 720p C/L/R input-window arithmetic and width-dependent DCF5 packing;
   - sequential 04AA and 0DFE calls in both orders without accumulated offsets.
 - DA52 and A8E6 are still stubbed in these tests. The output handler itself is the assembled v3 implementation.
 
