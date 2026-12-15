@@ -1,18 +1,23 @@
 # D aspect horizontal v4 — work in progress
 
-**NOT FLASHABLE.** This branch contains only a revised input-helper source, a reproducible stub-based regression test, and a build script. It does not contain a flashable sector patchset.
+**NOT FLASHABLE.** This branch contains revised helper code and reproducible emulator tests only. It does not contain a flashable sector patchset.
 
 ## Why v4 exists
 
-The v3 input helper used only the cropped width and height to decide whether a previous crop should be restored. That is ambiguous: a native 1920x1440 input has the same active dimensions as a 2560x1440 input after a 3/4 central crop. The old helper could mistake native 1920x1440 for an active WQHD crop and incorrectly restore the width to 2560.
+The v3 input helper validated a previous crop using only DA15/DA16 and DA21/DA22. That is ambiguous: a native 1920x1440 input has the same active dimensions as a 2560x1440 input after a 3/4 central crop. v4 stores and compares a four-byte timing fingerprint (DA11:DA12 and DA1D:DA1E) in DDF0..DDF3 before restoring a previous crop.
 
-v4 adds a four-byte input-timing fingerprint:
-- DA11:DA12
-- DA1D:DA1E
+A full scan of D_b0.tsv through D_b8.tsv found no direct XDATA references to DDF0..DDF3. DDF4..DDF7 are used by the original aspect routine and remain untouched.
 
-The values are saved in XDATA DDF0..DDF3 when a crop is applied and compared before restoring the previous source width. The D-board raw XDATA cross-reference TSVs show no direct references to DDF0..DDF3 in banks 0..8. DDF4..DDF7 remain reserved for the original aspect code and are not touched.
+## Two input-helper entry paths
 
-This guards against the specific native-1920x1440 false positive and allows the helper to recognize timing changes before restoring an old crop. It is still a static software-state guard; the complete signal-change path and hardware behavior must be confirmed before any flash candidate is produced.
+The same bank8:8000 helper is intended to be reached from two tail-call hooks:
+
+- common stub 04AA: the input geometry path ending at B3:FCED. This replaces the original A8E6 tail dispatch; the helper explicitly calls DA52 and A8E6 in the corrected order.
+- common stub 0DFE: the post-C1AB aspect-selection path from B2:FEA4. This allows an OSD mode change to re-evaluate the selected crop.
+
+Both stubs dispatch to bank8:8000 and the helper returns with RET. The helper also calls bank8:7713 (the v3 output handler's APPLY_WINDOW routine) before returning, so an A8E6 geometry rebuild cannot leave the selected L/5:4 output window unapplied.
+
+The two entry paths may both occur during one display update. The helper's restore/reapply sequence is designed to be idempotent, but this interaction remains a hardware/integrated-firmware unknown.
 
 ## Build and tests
 
@@ -23,12 +28,14 @@ python3 tools/build_aspect_v4_code.py
 python3 -m unittest tests.test_D_aspect_input_helper_v4 -v
 ```
 
-The emulator tests use stubs for banked DA52/A8E6 calls. They validate helper state transitions and the timing-fingerprint guard, not actual scaler behavior or full firmware integration.
+The tests emulate the helper with DA52/A8E6 stubs and the actual v3 output-window handler. They cover repeated calls, C→L, WQHD→5:4, native 1920x1440 collision, timing changes, both common-stub tail-call entries, and output-window reapplication.
+
+These tests validate the helper's software state transitions and call/return behavior. They do not prove the complete D signal-acquisition path, bank dispatchers, scaler hardware, panel output, or two-panel seam.
 
 ## Safety
 
 - D board only.
 - Keep EDID sector `0x25000` unchanged.
-- Do not use v1 or v2 output-hook designs; v3 remains the current output-hook reference.
+- v1 is obsolete; v2 output-hook strategy is withdrawn. v3 output handler remains the output-window implementation used by v4.
 - No firmware writes are authorized by this branch.
-- Before any future hardware test, rebuild complete stage previews from a fresh D readback, verify all original/current sector hashes, and include rollback sectors.
+- Before any hardware test, build complete preview sectors from a fresh D readback, verify all current-sector hashes, and include rollback sectors.
