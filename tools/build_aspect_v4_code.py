@@ -13,7 +13,7 @@ OUTPUT_BIN = ROOT / "patchset_D_aspect_horizontal_v4" / "build" / "aspect_output
 OUTPUT_SHA256 = "9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837"
 BASE = 0x8000
 EXPECTED_LENGTH = 842
-HELPER_SHA256 = "4da6d89248897c2689acee226bd2cd5e41b410647ae64df7accb460d2d1cab7b"
+HELPER_SHA256 = "af6128f0dae8d56f1196437853723d6529966c30c8a4dffc37c5851d1d36f4f7"
 
 def main() -> None:
     code, labels = assemble(SRC.read_text(encoding="utf-8"), BASE)
