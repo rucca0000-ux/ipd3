@@ -8,6 +8,9 @@ Type-C EDIDで認識できるようになった2560×1440入力を左右320 px�
 ## D基板で確認した呼び出し経路
 - D bank3:`FCEA` の `FUN_CODE_fcea` は、まず共通stub `04A4` を呼び、その後 `04AA` へtail-callする。
 - D bank3:`F15F` が `FCEA` を呼ぶ。
+- `F15F` の直前に `EFaf`→`E030` が実行され、`E030` が入力水平寸法 `DA15/16` を確定（奇数幅の場合は偶数化）する。
+- `FCEA` は先に `04A4` を呼ぶ。これはbank2:`FE9E`で、そこからbank5:`D64E`へ進み、入力垂直寸法 `DA21/22` を設定する。その後 `04AA` へtail-callしてbank5:`A8E6`を実行する。
+- したがって、wrapperは幅・高さの検出値が設定された後、元の `A8E6` 処理を終えた直後に解像度条件を判定する。DのGhidra XDATA write一覧でも、`DA15/16` の書込み元は `E030`、`DA21/22` の書込み元は `D64E` と特定できる。
 - bank0/common stub `04AA` の元バイト列は `90 A8 E6 02 02 28`。
 - `xref.py` のD設定では `?B_BANK0=0x01CE`。stub内の `LJMP 0x0228` は `0x0228-0x01CE=0x5A=5×0x12` なので、stubはbank5:`A8E6` を指す。
 - bank5:`A8E6` はDの入力領域調整処理。内部で `AA45`→`E94E`、`EAD6` を呼び、水平windowのXDATA `0x14–0x17` とshadow `DCF4/DCF5` を更新する。

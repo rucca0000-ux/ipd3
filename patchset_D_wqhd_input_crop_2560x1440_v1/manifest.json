@@ -11,7 +11,7 @@
     "target_bank": 5,
     "target_old": "0xA8E6",
     "target_new": "0xFEF4",
-    "call_path": "B3:FCEA -> 04A4 -> 04AA -> B5:A8E6"
+    "call_path": "B3:921E -> F15F -> EFaf -> E030 (DA15/16) -> FCEA -> B2:FE9E -> B5:D64E (DA21/22) -> B5:A8E6 -> B5:FEF4 wrapper"
   },
   "helper": {
     "bank": "B5",
@@ -57,5 +57,9 @@
     "cases": 6,
     "scope": "helper only; A8E6 replaced with RET stub"
   },
-  "note": "Corrected D helper DCF5 upper nibble to 0x70 for 0x0780 width; WQHD Type-C EDID sector 0x25000 is intentionally not included. Static candidate only; no hardware validation."
+  "note": "Corrected D helper DCF5 upper nibble to 0x70 for 0x0780 width; WQHD Type-C EDID sector 0x25000 is intentionally not included. Static candidate only; no hardware validation.",
+  "dimension_sources": {
+    "DA15_DA16": "B3:E030; input horizontal measurement, odd widths rounded even",
+    "DA21_DA22": "B5:D64E via B3:FCEA -> common stub 04A4 -> B2:FE9E"
+  }
 }
