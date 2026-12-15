@@ -17,12 +17,12 @@ assert s0o[0x4AA:0x4B0]==bytes.fromhex("90 FE F4 02 02 28")
 assert s0n[0x4AA:0x4B0]==bytes.fromhex("90 A8 E6 02 02 28")
 assert s0n[0xDFE:0xE04]==s0o[0xDFE:0xE04]==bytes.fromhex("90 FE FB 02 02 4C")
 assert s5o[0xEF4:0xEF7]==bytes.fromhex("12 A8 E6")
-assert s5n[0xEF4:]==b"\\xff"*(0x1000-0xEF4)
+assert s5n[0xEF4:]==b"\xff"*(0x1000-0xEF4)
 assert s87n[:3]==bytes.fromhex("02 74 00")
 assert hashlib.sha256(s87n[0x400:0x400+258]).hexdigest()==m["aspect_handler"]["sha256"]
-assert s88o==b"\\xff"*0x1000
+assert s88o==b"\xff"*0x1000
 assert hashlib.sha256(s88n[:313]).hexdigest()==m["geometry_helper"]["sha256"]
-assert s88n[313:]==b"\\xff"*(0x1000-313)
+assert s88n[313:]==b"\xff"*(0x1000-313)
 for a,(o,n) in pairs.items():
     expected=next(x["changed_bytes"] for x in m["sectors"] if x["address"]=="0x"+a.upper())
     assert changed(o,n)==expected,(a,changed(o,n),expected)
