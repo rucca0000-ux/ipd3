@@ -1,0 +1,153 @@
+{
+  "format": 1,
+  "name": "D_aspect_horizontal_stage1",
+  "board": "D only; PCB800869 RTD2556VD/RL6492; LG LP097QX1 2048x1536",
+  "status": "STATIC_CANDIDATE_NOT_FLASHED",
+  "stage": "1/2",
+  "base_dump_sha256": "200dcd602fdbc99a744faf42b4c2010d42e5816285db7a08d1f3283292203b5c",
+  "starting_state": "D board after patchset_D_wqhd_input_crop_2560x1440_v1 was flashed and verified; sector 0x00000 and 0x5F000 must match that v1 NEW state.",
+  "hook": {
+    "flash_offset": "0x004AA",
+    "old": "90 FE F4 02 02 28",
+    "new": "90 A8 E6 02 02 28",
+    "purpose": "Restore original B5:A8E6 call. Remove the failed v1 hook; 0x0DFE remains unchanged until stage2.",
+    "deferred_hook": {
+      "flash_offset": "0x00DFE",
+      "current": "90 FE FB 02 02 4C",
+      "stage2_new": "90 80 00 02 02 5E"
+    }
+  },
+  "aspect_handler": {
+    "bank": 8,
+    "dispatcher_entry": "0x7000",
+    "dispatcher_new": "02 74 00",
+    "routine_address": "0x7400",
+    "length": 258,
+    "sha256": "268b8cf768a311f8aff66d042ace0a592972f34a871404b49a7cfb89334410a3",
+    "behavior": "Sets DA29/DA2B/DA33/DA35 output window directly and returns R7=0. All modes keep output vertical start=0 and height=0x0600 (1536); legacy vertical adjustment path is bypassed."
+  },
+  "geometry_helper": {
+    "bank": 8,
+    "address": "0x8000",
+    "length": 313,
+    "sha256": "5bc93912674ec3441c25c77da136ff4fd847700d7b4896b5eac1f96636272527",
+    "entry_hook": "0x0DFE is activated only in stage2",
+    "call_path": "B2:FEA4 -> common stub 0DF8 -> B5:C1AB -> tail LJMP 0DFE -> bank8:8000",
+    "bank_calls": [
+      "DA52 via dispatcher 0x0204 (bank3)",
+      "A8E6 via dispatcher 0x0228 (bank5)"
+    ],
+    "crop_condition": "mode value 1, DA15/16=0x0A00, DA21/22=0x05A0",
+    "crop_operation": "set DA15/16=0x0780; call DA52 with R6/R7=DA15/16 and R4/R5=DA21/22; call A8E6; add 0x0140 to D88A/B and update XDATA 0x0014/0x0015.",
+    "restore_operation": "when leaving mode 1 with DDE0/DDE1 marker active and 0x0780x0x05A0 dimensions, restore DA15/16=0x0A00, clear marker, call DA52/A8E6 again.",
+    "marker": "XDATA DDE0/DDE1 = A5/5A while crop is active; both addresses have no references in D_b0..D_b8 cross-reference TSVs.",
+    "output_scratch": "DDF3 is the optional HStart high-byte override; it has no references in D_b0..D_b8. DDF4-DDF7 are the existing aspect patch scratch area."
+  },
+  "mode_map": [
+    {
+      "value": 0,
+      "label": "Full",
+      "output": {
+        "hstart": 0,
+        "hwidth": 2048,
+        "vstart": 0,
+        "vheight": 1536
+      },
+      "input": "unchanged"
+    },
+    {
+      "value": 1,
+      "label": "Auto",
+      "output": {
+        "hstart": 0,
+        "hwidth": 2048,
+        "vstart": 0,
+        "vheight": 1536
+      },
+      "input": "WQHD 2560x1440 only: central crop to 1920x1440; horizontal start +320"
+    },
+    {
+      "value": 2,
+      "label": "16:9",
+      "output": {
+        "hstart": 1024,
+        "hwidth": 2048,
+        "vstart": 0,
+        "vheight": 1536
+      },
+      "input": "unchanged"
+    },
+    {
+      "value": 3,
+      "label": "5:4",
+      "output": {
+        "hstart": 1024,
+        "hwidth": 1024,
+        "vstart": 0,
+        "vheight": 1536
+      },
+      "input": "unchanged"
+    },
+    {
+      "value": 4,
+      "label": "1:1",
+      "output": {
+        "hstart": 64,
+        "hwidth": 1920,
+        "vstart": 0,
+        "vheight": 1536
+      },
+      "input": "unchanged"
+    }
+  ],
+  "geometry_assumptions": {
+    "status": "PROVISIONAL_USER_CONFIRMATION_REQUIRED",
+    "mode2": "Complement A interpreted as a 2048-wide window beginning at x=1024; only the right half intersects the panel.",
+    "mode3": "Complement B interpreted as a 1024-wide window beginning at x=1024; it fits from panel center to the right edge."
+  },
+  "sectors": [
+    {
+      "address": "0x00000",
+      "changed_bytes": 2
+    },
+    {
+      "address": "0x5F000",
+      "changed_bytes": 120
+    },
+    {
+      "address": "0x87000",
+      "changed_bytes": 252
+    },
+    {
+      "address": "0x88000",
+      "changed_bytes": 310
+    }
+  ],
+  "expected_write_order": [
+    "0x88000 (erased-code sector first)",
+    "0x00000",
+    "0x5F000",
+    "0x87000"
+  ],
+  "tests": {
+    "aspect_handler": {
+      "result": "PASS",
+      "cases": 5,
+      "scope": "instruction-level emulator; output window registers and R7 return"
+    },
+    "geometry_helper": {
+      "result": "PASS",
+      "cases": [
+        "WQHD crop",
+        "reapply crop",
+        "restore to 2560",
+        "native 1920x1440 pass-through",
+        "non-1440p marker clear"
+      ],
+      "scope": "instruction-level emulator with DA52/A8E6 bank-call stubs simulated"
+    },
+    "integrated_firmware": "NOT TESTED",
+    "hardware": "NOT TESTED"
+  },
+  "edid": "Sector 0x25000 intentionally excluded; D Type-C WQHD EDID remains untouched."
+}

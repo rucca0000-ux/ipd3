@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "name": "D_aspect_horizontal_stage2_hook",
+  "board": "D only; PCB800869 RTD2556VD/RL6492",
+  "status": "STATIC_CANDIDATE_NOT_FLASHED",
+  "stage": "2/2",
+  "requires_stage1": "Stage1 must be flashed and verified first. This patch changes only 0x0DFE to call the helper already installed at bank8:8000.",
+  "hook": {
+    "flash_offset": "0x00DFE",
+    "old": "90 FE FB 02 02 4C",
+    "new": "90 80 00 02 02 5E",
+    "target_bank": 8,
+    "target_address": "0x8000",
+    "dispatcher": "0x025E",
+    "call_path": "B2:FEA4 tail LJMP 0DFE -> bank8:8000"
+  },
+  "sectors": [
+    {
+      "address": "0x00000",
+      "changed_bytes": 3
+    }
+  ],
+  "tests": {
+    "result": "PASS",
+    "scope": "byte-level hook target verification only"
+  },
+  "edid": "No EDID sector is modified."
+}
