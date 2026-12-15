@@ -88,6 +88,8 @@ class TestDAspectInputHelperV4(unittest.TestCase):
         self.assertEqual(get16(x, 0xDA15), 1920)
         self.assertEqual(get16(x, 0xD88A), 0x0148)
         self.assertEqual(x[0xDCF5], 0x71)  # width high nibble + HStart[11:8]
+        self.assertEqual(x[0x0014], x[0xDCF5])
+        self.assertEqual(x[0x0015], x[0xD88B])
         self.assertEqual(x[0xDDE0], 0xA5)
         self.assertEqual(get16(x, 0xDA29), 0)
         self.assertEqual(get16(x, 0xDA2B), 2048)
