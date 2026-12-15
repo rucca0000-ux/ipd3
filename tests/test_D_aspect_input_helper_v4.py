@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Regression tests for D aspect v4 input timing fingerprint handling."""
+from __future__ import annotations
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "patches"))
+from asm8051_subset import assemble
+from emu8051 import CPU
+
+class CPUCarryPSW(CPU):
+    def rd(self, a):
+        if a == 0xD0:
+            return (self.iram[0xD0] & 0x7F) | (self.cy << 7)
+        return super().rd(a)
+
+    def wr(self, a, v):
+        if a == 0xD0:
+            super().wr(a, v)
+            self.cy = (v >> 7) & 1
+        else:
+            super().wr(a, v)
+
+def put16(x, address, value):
+    x[address] = (value >> 8) & 0xFF
+    x[address + 1] = value & 0xFF
+
+def get16(x, address):
+    return (x.get(address, 0) << 8) | x.get(address + 1, 0)
+
+def initial_xdata(mode=1, width=2560, height=1440, hfp=0x1234, vfp=0x0465):
+    x = {0xD9D4: mode, 0xDCF5: 0x78}
+    put16(x, 0xDA15, width)
+    put16(x, 0xDA21, height)
+    put16(x, 0xDA11, hfp)
+    put16(x, 0xDA1D, vfp)
+    return x
+
+def run_helper(x):
+    source = (ROOT / "patchset_D_aspect_horizontal_v4" / "source" / "geometry_input_helper_v4.asm").read_text()
+    helper, _ = assemble(source, 0x8000)
+    code = bytearray(0x10000)
+    code[0x8000:0x8000 + len(helper)] = helper
+    # Test bank dispatchers: 0x0204 -> DA52 stub; 0x0228 -> A8E6 stub.
+    code[0x0204:0x0207] = bytes.fromhex("02 03 00")
+    code[0x0228:0x022B] = bytes.fromhex("02 04 00")
+    code[0x0300] = 0x22
+    # A8E6 timing-derived baseline: HStart=8, packed H state width nibble=0x70.
+    code[0x0400:0x0411] = bytes.fromhex(
+        "90 D8 8A 74 00 F0 A3 74 08 F0 90 DC F5 74 78 F0 22"
+    )
+    cpu = CPUCarryPSW(code, 0, x)
+    cpu.run(0x8000)
+    assert cpu.sp == 0x60, f"stack imbalance: SP={cpu.sp:#x}"
+    return cpu.x
+
+class TestDAspectInputHelperV4(unittest.TestCase):
+    def test_wqhd_c_and_repeated_call_do_not_accumulate(self):
+        x = initial_xdata(mode=1)
+        x = run_helper(x)
+        self.assertEqual(get16(x, 0xDA15), 1920)
+        self.assertEqual(get16(x, 0xD88A), 0x0148)
+        self.assertEqual(x[0xDDE0], 0xA5)
+        self.assertEqual(get16(x, 0xDDF0), 0x1234)
+        self.assertEqual(get16(x, 0xDDF2), 0x0465)
+        x = run_helper(x)
+        self.assertEqual(get16(x, 0xDA15), 1920)
+        self.assertEqual(get16(x, 0xD88A), 0x0148)
+        self.assertEqual(x[0xDDE0], 0xA5)
+
+    def test_mode_change_wqhd_c_to_l(self):
+        x = run_helper(initial_xdata(mode=1))
+        x[0xD9D4] = 2
+        x = run_helper(x)
+        self.assertEqual(get16(x, 0xDA15), 640)
+        self.assertEqual(get16(x, 0xD88A), 0x0008)
+        self.assertEqual(x[0xDDE1], 2)
+
+    def test_wqhd_to_5_4_restores_original_input_width(self):
+        x = run_helper(initial_xdata(mode=1))
+        x[0xD9D4] = 4
+        x = run_helper(x)
+        self.assertEqual(get16(x, 0xDA15), 2560)
+        self.assertEqual(x[0xDDE0], 0)
+        self.assertEqual(x[0xDDE1], 0)
+
+    def test_native_1920x1440_does_not_masquerade_as_wqhd_crop(self):
+        # 1920x1440 equals the *cropped* WQHD C width/height. A changed
+        # input timing fingerprint must prevent restoring it to 2560.
+        x = run_helper(initial_xdata(mode=1))
+        x[0xDA15], x[0xDA16] = 0x07, 0x80
+        x[0xDA21], x[0xDA22] = 0x05, 0xA0
+        put16(x, 0xDA11, 0x1111)
+        put16(x, 0xDA1D, 0x05DC)
+        x = run_helper(x)
+        self.assertEqual(get16(x, 0xDA15), 1920)
+        self.assertEqual(get16(x, 0xDA21), 1440)
+        self.assertEqual(x[0xDDE0], 0)
+        self.assertEqual(x[0xDDE1], 0)
+
+    def test_wqhd_refresh_timing_change_reapplies_crop_when_new_width_is_present(self):
+        x = run_helper(initial_xdata(mode=1))
+        put16(x, 0xDA15, 2560)
+        put16(x, 0xDA21, 1440)
+        put16(x, 0xDA11, 0x1235)
+        x = run_helper(x)
+        self.assertEqual(get16(x, 0xDA15), 1920)
+        self.assertEqual(get16(x, 0xD88A), 0x0148)
+        self.assertEqual(x[0xDDE0], 0xA5)
+        self.assertEqual(get16(x, 0xDDF0), 0x1235)
+
+if __name__ == "__main__":
+    unittest.main()
