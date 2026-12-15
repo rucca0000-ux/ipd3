@@ -1,11 +1,10 @@
-; D-board input crop helper v2, bank8:8000.
-; Persistent scratch is limited to XDATA DDE0/DDE1 only:
+; D-board input crop helper v4, bank8:8000.
+; Persistent crop marker/state:
 ;   DDE0=A5 means input width is currently cropped.
 ;   DDE1 mode/timing code: 1..9 (C/L/R for WQHD, 1080p, 720p).
-; DDE2..DDEC are NOT used because raw XDATA cross-reference tables show
-; existing uses in other banks.
-; A8E6 recalculates baseline D88A/B from the current timing state, so no
-; persistent baseline start is stored. This must still be confirmed on hardware.
+; Timing fingerprint is stored separately in DDF0..DDF3 (DA11:12, DA1D:1E).
+; DDE2..DDEC and DDF4..DDF7 are not used by this helper.
+; A8E6 is expected to recalculate baseline D88A/B and DCF5 from current timing.
 
 GEOM_ENTRY:
     PUSH ACC
@@ -489,6 +488,9 @@ DO_ADD:
     MOVX A,@DPTR
     ANL A,#0xF0
     ORL A,R6
+    ; DCF5 is the firmware shadow for packed VGIP register 0x14.
+    ; Keep the shadow and live register synchronized after changing HStart.
+    MOVX @DPTR,A
     MOV DPTR,#0x0014
     MOVX @DPTR,A
     MOV DPTR,#0x0015
