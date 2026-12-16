@@ -92,7 +92,7 @@ def main() -> None:
 
     note = (
         "PATCHSET PAIRS PREPARED FROM FRESH READBACK — NOT FLASHED.\n"
-        "Stage1 replaces the previously flashed D WQHD crop v1 hook/helper with the v4 inactive code/text assets.\n"
+        "Stage1 replaces the existing 04AA hook and the flashed v2 B5:FEF4 helper with the v4 inactive code/text assets.\n"
         "Stage2 activates common hooks 04AA and 0DFE plus bank8 output hooks.\n"
         "Apply stage1 first, verify normal video/OSD text, then apply stage2 only after review.\n"
         "Rollback stage2: rtd_isp_write.py -b 5 --revert patch-set <output-dir>/stage2\n"
