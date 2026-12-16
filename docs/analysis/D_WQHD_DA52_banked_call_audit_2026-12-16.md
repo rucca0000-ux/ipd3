@@ -192,3 +192,20 @@ Interpretation:
 A new test, `tests/test_D_aspect_real_bank_dispatch.py`, copies the real common region from `dev_b0.bin` into the 8051 test memory and executes these actual dispatch and restore instructions. It uses stub target bodies at B3:DA52 and B5:A8E6, so it validates the common software dispatch/return path and the expected DA52 argument registers, but it does not emulate banked code-memory mapping or the complete scaler routines.
 
 GitHub Actions run 243 passed all 38 tests. This strengthens the static call/return evidence; it is still not physical display validation and does not authorize flashing.
+
+
+## 8. Caller-context preservation required around DA52 and A8E6
+
+A separate audit of B5:A8E6 found that it consumes caller-provided parameters and BANK0_R4/R5. The old v4.1 helper overwrote R4-R7 to call DA52 and then dispatched A8E6 without restoring the original caller context. That was a substantive flaw: a correct DA52 geometry call could still leave A8E6 with damaged input registers/flags.
+
+The helper source has now been revised:
+
+- At entry, `SAVE_ENTRY_CONTEXT` copies the original ACC, R0-R7, B, DPL/DPH, and PSW into XDATA `DDE2..DDEE`, using a temporary balanced stack frame.
+- The raw XDATA cross-reference tables `D_b0.tsv` through `D_b8.tsv` contain no references to any byte in `DDE2..DDEE`. The preview builder now checks this range on every build. DDF4..DDF7 are not used.
+- Before DA52, `RESTORE_ENTRY_CONTEXT` restores the original context; SET_GEOMETRY then loads only the four DA52 arguments: R4/R5=DA21/22 and R6/R7=DA15/16. It restores the original ACC after loading the arguments. Thus R0-R3, B, ACC, and PSW remain caller values at DA52 entry.
+- After DA52 returns, `CALL_A8E6` restores the original ACC, PSW, B, R0-R7, and DPTR before loading DPTR=A8E6 and dispatching bank 5.
+- The final return reapplies the output window, restores the original caller context from DDE2..DDEE, and returns through the original stack frame.
+
+The DA52 test stub now deliberately clobbers R0-R7, ACC, B, and PSW after its modeled D8B4..D8B7 stores. The test then verifies that A8E6 receives the original R0-R7, ACC, PSW, and B, and that the helper's final return restores R0-R7, ACC, PSW, B, DPTR, and SP. The tests also verify the bank-3 DA52 target/arguments and the bank-5 A8E6 target. This remains an abstract dispatch/body stub, not a complete hardware bank-switch or scaler emulator.
+
+The revised helper is 987 bytes at bank8:8000, SHA256 `9544cdc09adbd6779871198e265c222c3a33d8587368df76ad87a8c02d26bb26`. GitHub Actions run 247 passed all 38 tests. No hardware write has been performed after v2.
