@@ -1,28 +1,27 @@
-# D-board native A8CA-preserving horizontal-crop design audit
+# D-board native A8CA-preserving horizontal-crop design
 
 Date: 2026-12-17
-Base branch: `d-v4-5x4-horizontal-crop-fix` at `702b22e20c0c991db3c56124126e826494382e2b`
-Working branch: `d-e030-native-a8ca-pre-crop-v1`
-Status: RAW-BINARY STATIC AUDIT COMPLETE FOR THE ITEMS BELOW; DESIGN PROPOSAL ONLY; NO PATCH BINARIES; NOT FLASH AUTHORIZED
+Implementation branch: `d-e030-native-a8ca-impl-v1`
+Design scope: first 16:9 C experiment only, exact 2560x1440 input
+Status: source and instruction-level tests implemented; no flashable sector pairs; NOT FLASH AUTHORIZED
 
-## 1. Purpose
+## 1. Purpose and constraints
 
-Replace the current approach of manually rebuilding D geometry from the bank-8 helper with a two-stage wrapper that changes only the horizontal input width before the original native A8CA geometry setup, then adds the horizontal crop offset after the original A8E6 call.
+The first D-board implementation target is **2560x1440 -> centered 1920x1440**:
+- preserve all 1440 vertical active lines;
+- set horizontal active width to 1920;
+- add a centered horizontal offset of 320 (retain source x=[320,2240));
+- leave DA21/DA22 and all vertical windows unchanged;
+- do not modify EDID sector 0x25000;
+- do not use vertical crop, framebuffer scaling, or frame-buffer image processing.
 
-The first implementation target remains **16:9 C for 2560x1440 only**:
-- preserve all 1440 source vertical active lines;
-- use horizontal active width 1920;
-- center offset 320 (retain source x=[320,2240));
-- leave DA21/DA22 and all vertical windows untouched;
-- do not alter EDID sector 0x25000.
-
-This is not yet a flashable candidate. The design must be implemented and emulator-verified before any new readback or hardware request.
+This is a minimal first mode, not the complete five-mode OSD implementation. The five planned modes remain 4:3, 16:9 C, 16:9 L, 16:9 R, and 5:4.
 
 ## 2. Exact D-dump evidence
 
-The following was read from the repository's exact D image, `D_before_WQHD_1.bin`, not from the development-bank image.
+All address claims below refer to the exact D image `D_before_WQHD_1.bin`, not a development-bank image.
 
-### 2.1 E030 callsite and caller chain
+### 2.1 Native caller chain
 
 B3:E030 begins:
 
@@ -32,177 +31,168 @@ B3:E030 begins:
 12 A8 CA        ; LCALL B3:A8CA, at B3:E043
 ```
 
-The B3 function index reports:
-- B3:A8CA has only caller B3:E030.
-- B3:E030 has only caller B3:EFaf.
+The function index reports:
+- B3:A8CA has only caller B3:E030;
+- B3:E030 has only caller B3:EFaf;
 - B3:EFaf has only caller B3:F15F.
 
-B3:F15F raw instructions call EFaf, then FCEA, then F8C0, then ECB7. B3:FCEA is exactly:
+B3:FCEA is:
 
 ```asm
 12 04 A4        ; LCALL common 04A4
 02 04 AA        ; LJMP common 04AA
 ```
 
-Therefore the native sequence is:
+The relevant native order is therefore:
 1. EFaf -> E030 -> 13B4 -> A8CA;
 2. E030's post-A8CA tail;
-3. FCEA -> common 04A4 -> common 04AA -> original B5:A8E6;
-4. F8C0 and later work.
+3. FCEA -> common 04A4/04AA -> B5:A8E6;
+4. later F8C0 and other work.
 
-This establishes a clean pre-A8CA point and a separate post-E030 A8E6 point.
+This gives two separate intervention points: immediately before A8CA and after the native E030 tail at the existing 04AA hook.
 
 ### 2.2 E030 post-A8CA tail
 
-The actual D bytes immediately after the A8CA call read DA21/DA22 and update DA23/DA24. The tail then checks DA16 bit 0 and performs even-width alignment, incrementing DA15 if DA16 wraps.
+The exact D E030 tail reads DA21/DA22 and updates DA23/DA24. It then checks DA16 bit 0 and performs even-width alignment, incrementing DA15 if DA16 wraps. The original tail remains intact in the implementation.
 
-For the proposed WQHD crop width 1920 (0x0780), the width is already even, so the native alignment step should leave it unchanged. The DA23/DA24 update must remain in the original E030 path.
+For 1920 (0x0780), DA16 is even, so the native alignment step should leave DA15/DA16 unchanged.
 
-### 2.3 A8CA is a substantial native routine
+### 2.3 A8CA native geometry routine
 
-The D function index reports B3:A8CA length 116 bytes. The exact D bytes show:
-- three code-space calls through common 0x1829 to B3:D87C, B3:D880, and B3:D884;
-- native DA52 call with DA21/DA22 as vertical size and DA15/DA16 as horizontal size;
-- call to B3:7C5B and its result-dependent branch;
-- conditional B3:7BAA / B3:7C18 / B3:7C19 path;
-- common B0:1937 call;
-- further B3 cleanup/store calls after 1937.
+B3:A8CA is 116 bytes. Its actual D code:
+- calls B3:1829 three times with DPTR targets D87C, D880, and D884;
+- reads DA15/DA16 as horizontal active size;
+- reads DA21/DA22 as vertical active size;
+- calls DA52 with those dimensions in R6/R7 (horizontal) and R4/R5 (vertical);
+- calls 7C5B and follows its result-dependent branch;
+- uses the conditional 7BAA / 7C18 / 7C19 paths;
+- ends by calling 1937 as its completion path.
 
-The common B0:1937 routine is 45 bytes in the D function index and its raw body ends in RET. A8CA's bytes continue after the LCALL 1937. This corrects the decompiler's misleading non-returning annotation: the normal native path continues through A8CA's post-1937 instructions and returns to E030.
+The earlier interpretation that D87C..D887 is one contiguous zero-fill region was incorrect. These are distinct XDATA store helpers and code-space entry points. The new helper does not manually rebuild or replace A8CA's geometry setup: the original 116-byte A8CA body remains the target.
 
-Do not replace or skip any of these native steps.
+### 2.4 Horizontal and vertical data
 
-### 2.4 Correction to the D87C/D880/D884 interpretation
+The native A8CA code loads:
+- horizontal width from DA15/DA16;
+- vertical height from DA21/DA22.
 
-These are code-space entry points in B3, not XDATA clear locations. The D bytes are:
+The Stage-A helper changes only DA15/DA16 for an exact 2560x1440 match. DA21/DA22 are not written by either new helper.
 
-- B3:D87C: `90 1D C6 F0 74 17 12 6C F8 E4 12 6C F8 D0 D0 22`
-- B3:D880: `E4 12 6C F8 D0 D0 22`
-- B3:D884: `F8 E4 12 6C F8 D0 D0 22`
-- B3:6CF8: `90 1D AA F0 90 1D BA F0 90 1D CA F0 22`
+## 3. Correct bank-dispatch context
 
-Thus:
-- D87C writes the incoming A value to XDATA 1DC6, then sends 0x17 and 0 to XDATA 1DAA/1DBA/1DCA through 6CF8.
-- D880 sends zero to those three XDATA locations.
-- D884 first copies A to R0, then sends zero to those three locations.
-- Each routine ends with POP PSW; RET and must be reached through its original common 1829 dispatch convention.
+The common D selector/restore sequences were checked directly in the raw B0 image:
 
-The numerically identical XDATA addresses D87C/D880/D884 are separate from these code-space entry points.
+- 1F30 selects bank 3 and returns;
+- 1F50 selects bank 5 and returns;
+- 1F80 selects bank 8 and returns.
 
-### 2.5 Distinct XDATA store helpers
+The 0204/0228/025E selector saves the old bank selector, then enters the requested target through the matching 1Fxx selector. On target return, the saved old selector determines the restore trampoline.
 
-The exact D bytes establish:
-- B3:7C5B: `MOV DPTR,#D87C; LCALL B0:181D; MOV DPTR,#01E5; MOVX A,@DPTR; ANL A,#01; RET`. B0:181D stores R4-R7 consecutively, so this writes XDATA D87C-D87F and returns bit 0 of XDATA 01E5.
-- B3:7C8F stores R4-R7 to XDATA D884-D887, then returns DPTR=D884.
-- B3:7C99 stores R4-R7 to XDATA D880-D883, then returns DPTR=D880.
+Both new hooks are called from B3. Consequently:
+- B3 -> B8 through 025E enters through 1F80, but returns to B3 through **1F30**;
+- B3 -> B5 through 0228 enters through 1F50, but returns to B3 through **1F30**.
 
-These are not a single 12-byte zero-fill. The earlier helper's synthetic 12-byte clear must remain removed.
+1F80 and 1F50 are target-entry selectors here, not the return paths.
 
-B3:7BAA also has a real side effect: it calls 1657 with XDATA[4007]&0x0F and fixed arguments (0,0,0,low_nibble,0,5,0x5A,0x47). The native conditional branch must be preserved.
+The 1Fxx selector writes DPTR=FFFF before its RET to the target. Therefore the original B5:A8E6 entry through 04AA/0228 sees DPTR=FFFF, ACC=1F, and R0=1F. The post-A8E6 wrapper explicitly sets DPTR=FFFF before its direct LCALL A8E6 and leaves the dispatcher-provided ACC/R0 untouched. The earlier proposal to set DPTR=A8E6 was incorrect and is superseded.
 
-## 3. Proposed two-stage wrapper architecture
+## 4. Implemented two-stage wrapper architecture
 
-### Stage A — before native A8CA
+### Stage A — B3:FFDD and B8:8000
 
-Replace only the three-byte B3:E043 instruction `LCALL A8CA` with `LCALL FFDD`.
+Only B3:E043 is patched: the original `LCALL A8CA` becomes `LCALL FFDD`.
 
-The original D image has an FF run at B3:FFDD..FFFF (35 bytes). A proposed six-byte bank-8 trampoline at B3:FFDD is:
-
-```asm
-MOV DPTR,#0x8000
-LJMP 0x025E       ; common selector/dispatcher for bank 8
-```
-
-Common 0x025E selects bank 8; the existing 0x1F80 restore trampoline is the established return path. The bank-8 pre-helper would:
-1. save the full caller context;
-2. inspect original DA15/DA16 and DA21/DA22;
-3. for exactly 2560x1440, set DA15/DA16 to 1920 and set a one-shot crop marker (candidate scratch: DDF8, subject to xref guard);
-4. leave DA21/DA22 unchanged;
-5. restore the original caller context;
-6. call the original B3:A8CA through the bank-3 dispatcher (common 0x0204), with the native caller registers intact;
-7. preserve A8CA's return context and return to E030.
-
-No DA52, 7C5B, 7BAA, 1937, or other A8CA subroutine is manually reimplemented. The original A8CA runs once.
-
-### Stage B — after native E030, at the existing 04AA hook
-
-The current physical D v1 state already routes common 04AA to B5:FEF4. Replace the old helper body at B5:FEF4 with a post-A8E6 wrapper:
-1. call original B5:A8E6 exactly once with the cropped DA15/16 and native DA23/DA24 values;
-2. if the one-shot marker is set, add 320 to the HStart value actually produced by A8E6;
-3. synchronize the existing D horizontal packed-width/start shadow and live VGIP horizontal registers (the exact existing v2/v4 register sequence must be reused and separately verified);
-4. clear the one-shot marker;
-5. return through the original 04AA caller frame.
-
-The helper must not change DA15/DA16 after A8E6. The horizontal width change already occurred before A8CA. No vertical registers are written.
-
-This ordering allows native E030 to update DA23/DA24 between A8CA and A8E6, as the stock firmware does.
-
-## 4. Candidate sector map (not yet generated)
-
-Expected code locations:
-- B3:E043 callsite: flash sector 0x3E000.
-- B3:FFDD trampoline: flash sector 0x3F000.
-- B5:FEF4 post-A8E6 helper: flash sector 0x5F000.
-- B8:8000 pre-A8CA helper: flash sector 0x88000.
-
-No EDID sector is involved. No output-hook/OSD sector is required for the first 16:9 C-only experiment.
-
-The fresh D readback saved in GitHub currently pins sectors 0x00000, 0x5F000, 0x28000, 0x87000, and 0x88000. It does not include 0x3E000 or 0x3F000. Although the known D v1 patch did not target 0x3E000/0x3F000 and the pre-WQHD D image shows B3:FFDD..FFFF as FF, both sectors must be re-read from the current physical D board before preparing a flashable ORIG/NEW pair.
-
-## 5. Required implementation and validation work
-
-1. Build an instruction-level model of the B3:FFDD -> bank8:8000 call and the nested bank8 -> B3:A8CA call/return. Use the actual D common dispatch bytes at 0204, 025E, 1F30, and 1F80.
-2. Implement the pre-A8CA width helper for 2560x1440 only, with full caller-context preservation and a one-shot marker.
-3. Implement the B5:FEF4 post-A8E6 offset wrapper using the exact D register/shadow update sequence; do not use the old post-A8E6 width mutation.
-4. Extend tests to execute the actual D A8CA path or a byte-accurate harness that preserves all native calls and explicitly stubs only hardware-facing routines. Verify A8CA executes once, E030 tail executes, 1920 width remains even, DA21/DA22 are unchanged, and 320 is added only after A8E6.
-5. Test native 4:3 and unsupported timing pass-through, marker clearing, timing transitions, stack balance, ACC/PSW/B/R0-R7/DPTR preservation, and return to the original caller.
-6. Regenerate sector pairs only from current readback sectors and independently audit exact hashes, diffs, rollback, and untouched EDID/output regions.
-
-## 6. Safety state
-
-- No flash write was performed during this audit.
-- No new flash authorization exists.
-- The existing D v1 helper and v4/v4.1/v5:4 candidates remain historical/unflashed or physically tested states as separately documented; none of those candidate binaries may be assumed equivalent to this design.
-- The first hardware experiment, after implementation, tests only WQHD 2560x1440 -> centered 1920x1440 16:9 C.
-- Do not ask the user for new readbacks until the code path, tests, and candidate sector map are ready.
-
-
-## 7. Dispatch-context refinement — supersedes Stage A steps 5–7 above
-
-A further byte-level review of the common 0x0204/0x025E selector sequence shows that the selector/restore trampoline uses R0 while preserving ACC and changes the accumulator during dispatch. Therefore, having the bank-8 helper call B3:A8CA directly through common 0x0204 would not be proven to reproduce the original direct B3:E030 `LCALL A8CA` entry context. Do not implement that nested-call version.
-
-Use a small B3 wrapper at FFDD instead. Replace E030's `LCALL A8CA` at E043 with `LCALL FFDD`. The 23-byte B3:FFDD wrapper is:
+B3:FFDD contains a 31-byte wrapper. It saves ACC, PSW, R0, DPL and DPH; calls the B8 helper through common 025E; restores the original direct-call context; then uses a same-bank `LJMP A8CA`. This preserves E030's original return frame and avoids a nested B8 -> B3 selector call.
 
 ```asm
 PUSH ACC
 PUSH PSW
 MOV A,R0
 PUSH ACC
+PUSH DPL
+PUSH DPH
 MOV DPTR,#0x8000
-LCALL 0x025E       ; call bank8 pre-A8CA helper and return here
-POP ACC            ; original R0 value
-POP PSW            ; restore original register-bank selection and flags
+LCALL 0x025E
+POP DPH
+POP DPL
+POP ACC
+POP PSW
 MOV R0,A
-POP ACC            ; restore original ACC
-LJMP 0xA8CA        ; direct same-bank call target, using E030's original return frame
+POP ACC
+LJMP 0xA8CA
 ```
 
-Byte sequence:
+The exact assembled bytes are asserted by the tests. The wrapper fits in the erased B3:FFDD..FFFF run of 35 bytes, leaving four bytes unused.
 
-```
-C0 E0 C0 D0 E8 C0 E0 90 80 00 12 02 5E D0 E0 D0 D0 F8 D0 E0 02 A8 CA
-```
+B8:8000 is a pre-A8CA mutator only. It:
+1. clears DDF8 on every input refresh;
+2. checks DA15/DA16 = 0x0A00 and DA21/DA22 = 0x05A0;
+3. only on an exact match writes DA15/DA16 = 0x0780 and sets DDF8=1;
+4. otherwise leaves dimensions unchanged;
+5. uses only ACC and DPTR, without changing R0-R7, B, or PSW.
 
-The helper is called with `LCALL 025E`, not `LJMP 025E`, so the bank-8 return trampoline returns to FFDD after the helper. FFDD then restores the context items clobbered by the common bank dispatcher (ACC, PSW, R0) and tail-jumps directly to the original A8CA. All other general registers are untouched by the small helper. A8CA then returns through the original E030 call frame, and the original E030 tail executes.
+The helper does not call A8CA. The wrapper restores the original ACC/PSW/R0/DPL/DPH and tail-jumps to the original native A8CA body.
 
-The bank-8 helper itself should therefore be a small **pre-A8CA mutator only**: clear DDF8 on every input refresh; match DA15/16=0x0A00 and DA21/22=0x05A0; on exact WQHD match write DA15/16=0x0780 and DDF8=1; otherwise leave the input dimensions untouched. It must use only ACC/DPTR and not alter R0-R7/B. The FFDD wrapper restores ACC/PSW/R0 after its bank8 call.
+### Stage B — B5:FEF4 at the existing 04AA hook
 
-### A8E6 entry context at the existing 04AA hook
+The existing D 04AA hook is retained as the entry to B5:FEF4. The new helper:
+1. enters with the native selector context;
+2. sets DPTR=FFFF and calls original A8E6 exactly once;
+3. saves A8E6's complete return context;
+4. if DDF8 is set, adds 0x0140 (320) to the HStart produced by A8E6;
+5. synchronizes D88A/D88B, DCF5, and live VGIP 0x0014/0x0015;
+6. clears DDF8 after the update;
+7. restores A8E6's return context and RETs through the B3 restore path 1F30.
 
-The 04AA hook enters B5:FEF4 through the bank-5 dispatcher. The post-A8E6 helper is in the same bank as A8E6, so it can use a direct `LCALL A8E6`; set DPTR to A8E6 first to reproduce the original target DPTR. It must keep the dispatcher-provided ACC/R0 entry values as-is. After A8E6 returns, preserve its return context while checking/clearing DDF8 and applying the HStart offset. The helper then returns through the existing 1F50 bank-5 restore path.
+DA15/DA16 are not modified by Stage B. No vertical registers are written. The Stage-B code and register packing are covered by instruction-level tests, but the actual A8E6 body and physical scaler register effects are not emulated.
 
-This refinement avoids a nested bank8 -> bank3 call for A8CA and preserves the original direct A8CA entry semantics. It supersedes the earlier Stage A description of calling A8CA through common 0x0204.
+## 5. Source files and current implementation state
 
-### Updated required tests
+Source assembly:
+- `patchset_D_E030_native_crop_v1/source/pre_a8ca_width_helper.asm`
+- `patchset_D_E030_native_crop_v1/source/ffdd_pre_a8ca_wrapper.asm`
+- `patchset_D_E030_native_crop_v1/source/post_a8e6_hstart_wrapper.asm`
 
-Add a byte-accurate test for the 23-byte FFDD wrapper using the actual D common 0x025E/0x1F80 dispatch bytes. Verify that the bank-8 helper sees the WQHD dimensions, that the direct A8CA stub sees the original ACC, PSW, and R0, that R1-R7/B remain unchanged, and that the original E030 return frame and stack depth are preserved. Then add the E030 tail and 04AA/A8E6 post-wrapper sequence tests.
+Tests:
+- `tests/test_D_E030_native_crop_v1.py`
+
+The test suite executes:
+- actual D common selector/restore bytes;
+- the exact D E030 body, with only its E043 callsite redirected to FFDD;
+- the actual 116-byte D A8CA body, with hardware-facing subroutines stubbed;
+- the Stage-B helper with an A8E6 stub that records its entry context and returns distinctive register values.
+
+The test stubs are explicit:
+- 13B4 input-timing refresh is stubbed to supply known DA15/DA16 and DA21/DA22 values. The live input timing acquisition path is therefore not validated.
+- A8CA's 1829, DA52, 7C5B, 7C18, 7C19, 7BAA, and 1937 subroutines are stubbed. A8CA's own native control flow, dimension extraction, DA52 arguments, and E030 return/tail path are executed.
+- A8E6 is stubbed for Stage B. The common 0228/1F50/1F30 dispatch path and wrapper's entry/return context are executed.
+
+Latest recorded CI result before this documentation update: 50 tests passed. The test suite is software emulation only; it does not prove physical scaler behavior or display output.
+
+## 6. Candidate sector map and readback requirements
+
+Expected code locations:
+- B3:E043 callsite: flash sector 0x3E000;
+- B3:FFDD wrapper: flash sector 0x3F000;
+- B5:FEF4 helper: flash sector 0x5F000;
+- B8:8000 helper: flash sector 0x88000.
+
+No EDID sector is involved. No OSD/output-hook sector is required for the first 16:9 C-only experiment.
+
+The current saved D readback includes sectors 0x00000, 0x5F000, 0x28000, 0x87000, and 0x88000. It does not include 0x3E000 or 0x3F000. Both 0x3E000 and 0x3F000 must be freshly read from the current physical D board before any flashable ORIG/NEW sector pair can be generated. Do not infer their current contents from an older dump.
+
+## 7. Required next work
+
+1. Independently review the assembled source and test assumptions.
+2. Build a non-flashable preview and verify exact code lengths, addresses, and branch ranges.
+3. Finish the 0x3E000/0x3F000 preflight plan, including unchanged-byte checks and rollback.
+4. Only after all static audits pass, request fresh physical readback of the two missing sectors.
+5. Generate sector pairs from that readback, run independent byte/hash/diff audits, and keep the candidate unflashed until explicitly authorized.
+
+## 8. Safety state
+
+- No flash write was performed in this implementation branch.
+- No flashable sector pairs have been generated.
+- No flash authorization exists.
+- The old v4/v4.1 and 5:4 candidates remain separate historical work and are not equivalent to this design.
+- The first hardware experiment, when eventually authorized, is only WQHD 2560x1440 -> centered 1920x1440 16:9 C.
