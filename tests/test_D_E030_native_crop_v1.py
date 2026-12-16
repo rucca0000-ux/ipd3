@@ -165,6 +165,22 @@ def capture_a8ca_dimensions_stub() -> bytes:
     )
 
 
+def capture_da8e_pre_helper_stub() -> bytes:
+    # The B0:13B4 operation reaches B3:DA8E for hardware-facing register
+    # programming. Stub only that callback; capture the freshly copied
+    # timing dimensions before the Stage-A width mutator runs.
+    return bytes.fromhex(
+        "C0 E0 C0 D0 C0 82 C0 83 "
+        "90 DA 15 E0 90 F3 10 F0 "
+        "90 DA 16 E0 90 F3 11 F0 "
+        "90 DA 21 E0 90 F3 12 F0 "
+        "90 DA 22 E0 90 F3 13 F0 "
+        "90 F3 14 E0 04 F0 "
+        "D0 83 D0 82 D0 D0 D0 E0 "
+        "22"
+    )
+
+
 def seed_source_timing(x: dict[int, int], width: int, height: int) -> list[int]:
     # E030's real B0:13B4 call copies 0x17 bytes from DA77 to DA10.
     # DA15/16 are source-buffer offsets 5/6; DA21/22 are offsets 17/18.
@@ -197,6 +213,7 @@ def run_real_e030_refresh(width: int, height: int, cpu=None):
         raise AssertionError("unexpected D E030 A8CA callsite")
     e030[0x13:0x16] = bytes.fromhex("12 FF DD")
     code[0xE030:0xE030 + len(e030)] = e030
+    code[0xDA8E:0xDA8E + len(capture_da8e_pre_helper_stub())] = capture_da8e_pre_helper_stub()
 
     pre = assembled("pre_a8ca_width_helper.asm", 0x8000)
     wrapper = assembled("ffdd_pre_a8ca_wrapper.asm", 0xFFDD)
@@ -323,6 +340,11 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
             [0x07, 0x80, 0x05, 0xA0],
         )
         self.assertEqual(cpu.x[0xF304], 1)
+        self.assertEqual(
+            [cpu.x[0xF310 + i] for i in range(4)],
+            [0x0A, 0x00, 0x05, 0xA0],
+        )
+        self.assertEqual(cpu.x[0xF314], 1)
         self.assertEqual(cpu.x[0xDDF8], 0)  # consumed by the real 04AA path
         self.assertEqual(get16(cpu.x, 0xD88A), 0x0374)
         self.assertEqual(cpu.x[0xDCF5], 0x73)
@@ -348,6 +370,11 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
             [0x07, 0x80, 0x05, 0xA0],
         )
         self.assertEqual(cpu.x[0xF304], 2)
+        self.assertEqual(
+            [cpu.x[0xF310 + i] for i in range(4)],
+            [0x07, 0x80, 0x05, 0xA0],
+        )
+        self.assertEqual(cpu.x[0xF314], 2)
         self.assertEqual(cpu.x[0xDDF8], 0)
         self.assertEqual(get16(cpu.x, 0xD88A), 0x0234)  # no second +320
         self.assertEqual(cpu.x[0xDCF5], 0x70)
