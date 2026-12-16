@@ -11,10 +11,13 @@ OUT = ROOT / "patchset_D_aspect_horizontal_v4" / "build" / "geometry_input_helpe
 OUTPUT_SRC = ROOT / "patchset_D_aspect_horizontal_v3" / "source" / "aspect_output_hooks_v3.asm"
 OUTPUT_BIN = ROOT / "patchset_D_aspect_horizontal_v4" / "build" / "aspect_output_hooks_v3.bin"
 OUTPUT_SHA256 = "9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837"
-INPUT_REFRESH_SRC = ROOT / "patchset_D_aspect_horizontal_v4" / "source" / "input_refresh_entry_v4.asm"
-INPUT_REFRESH_BIN = ROOT / "patchset_D_aspect_horizontal_v4" / "build" / "input_refresh_entry_v4.bin"
-INPUT_REFRESH_BASE = 0x79DC
-INPUT_REFRESH_EXPECTED = bytes.fromhex("90 DD F8 74 01 F0 02 80 00")
+ENTRY_WRAPPERS_SRC = ROOT / "patchset_D_aspect_horizontal_v4" / "source" / "entry_wrappers_v4_1.asm"
+ENTRY_WRAPPERS_BIN = ROOT / "patchset_D_aspect_horizontal_v4" / "build" / "entry_wrappers_v4_1.bin"
+ENTRY_WRAPPERS_BASE = 0x79DC
+ENTRY_WRAPPERS_EXPECTED = bytes.fromhex(
+    "C0 E0 C0 D0 90 DD F8 74 01 F0 D0 D0 D0 E0 90 A8 E6 02 80 00 "
+    "90 FE FB 02 80 00"
+)
 BASE = 0x8000
 EXPECTED_LENGTH = 864
 HELPER_SHA256 = "b24c96cc21c305650f01fbadf4435dedd9626cf978d054b7ee74f170e1578c1a"
@@ -28,15 +31,15 @@ def main() -> None:
     output_digest = hashlib.sha256(output).hexdigest()
     if len(output) != 178 or output_digest != OUTPUT_SHA256:
         raise SystemExit(f"FAIL: output handler {len(output)} bytes SHA256={output_digest}")
-    input_refresh, _ = assemble(INPUT_REFRESH_SRC.read_text(encoding="utf-8"), INPUT_REFRESH_BASE)
-    if input_refresh != INPUT_REFRESH_EXPECTED:
-        raise SystemExit(f"FAIL: input-refresh wrapper bytes {input_refresh.hex(' ')}")
+    entry_wrappers, _ = assemble(ENTRY_WRAPPERS_SRC.read_text(encoding="utf-8"), ENTRY_WRAPPERS_BASE)
+    if entry_wrappers != ENTRY_WRAPPERS_EXPECTED:
+        raise SystemExit(f"FAIL: entry wrapper bytes {entry_wrappers.hex(' ')}")
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_bytes(code)
     OUTPUT_BIN.write_bytes(output)
-    INPUT_REFRESH_BIN.write_bytes(input_refresh)
+    ENTRY_WRAPPERS_BIN.write_bytes(entry_wrappers)
     print(f"PASS: output handler {len(output)} bytes at bank8:7700 SHA256={output_digest}")
-    print(f"PASS: input-refresh wrapper {len(input_refresh)} bytes at bank8:{INPUT_REFRESH_BASE:04X}")
+    print(f"PASS: entry wrappers {len(entry_wrappers)} bytes at bank8:{ENTRY_WRAPPERS_BASE:04X} (04AA=79DC, 0DFE=79F0)")
     print(f"PASS: {len(code)} bytes at bank8:{BASE:04X}")
     print(f"SHA256: {digest}")
     for name in ("GEOM_ENTRY", "CHECK_DIM", "APPLY_CROP", "SAVE_TIMING", "ADD_OFFSET", "RETURN_HELPER"):
