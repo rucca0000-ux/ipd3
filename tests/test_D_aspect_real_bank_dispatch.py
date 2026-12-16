@@ -19,12 +19,25 @@ from test_D_aspect_input_helper_v4 import CPUCarryPSW, build_code, get16, initia
 
 
 class TestDAspectRealBankDispatch(unittest.TestCase):
-    def test_wqhd_da52_and_a8e6_use_real_common_dispatch_and_restore(self):
+    def test_wqhd_a8ca_and_a8e6_use_real_common_dispatch_and_restore(self):
         dump_path = ROOT / "dumps" / "board_D" / "D_before_WQHD_1.bin"
         dump = dump_path.read_bytes()
         self.assertEqual(len(dump), 0x100000)
         bank0 = dump[:0x10000]
         bank3 = dump[0x30000:0x40000]
+
+        # Pin the real A8CA pre-DA52 sequence from the D firmware: three
+        # inline four-byte zero copies, width/height argument loads, then DA52.
+        native_a8ca_prefix = bytes.fromhex(
+            "90 D8 7C 12 18 29 00 00 00 00 "
+            "90 D8 80 12 18 29 00 00 00 00 "
+            "90 D8 84 12 18 29 00 00 00 00 "
+            "90 DA 15 E0 FE A3 E0 FF "
+            "90 DA 21 E0 FC A3 E0 FD "
+            "12 DA 52 12 7C 5B"
+        )
+        self.assertEqual(bank3[0xA8CA:0xA8CA + len(native_a8ca_prefix)],
+                         native_a8ca_prefix)
 
         # Pin the exact D-dump dispatcher and bank-selection bytes. The
         # earlier test used dev_b0.bin; these common bytes were byte-identical,
