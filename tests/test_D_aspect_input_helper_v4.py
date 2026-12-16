@@ -124,17 +124,30 @@ class TestDAspectInputHelperV4(unittest.TestCase):
         self.assertEqual(get16(x, 0xDA29), 1364)
         self.assertEqual(get16(x, 0xDA2B), 684)
 
-    def test_wqhd_to_5_4_restores_original_input_width(self):
+    def test_wqhd_to_5_4_restores_then_crops_to_1800(self):
         x = run_helper(initial_xdata(mode=1))
         x[0xD9D4] = 4
         x = run_helper(x)
-        self.assertEqual(get16(x, 0xDA15), 2560)
-        self.assertEqual(x[0xDCF5], 0xA0)
-        self.assertEqual(x[0xDCF5], 0xA0)
-        self.assertEqual(x[0xDDE0], 0)
-        self.assertEqual(x[0xDDE1], 0)
+        self.assertEqual(get16(x, 0xDA15), 1800)
+        self.assertEqual(get16(x, 0xDA21), 1440)
+        self.assertEqual(get16(x, 0xD88A), 0x0184)  # 380 px crop + 8 px A8E6 baseline
+        self.assertEqual(x[0xDCF5], 0x71)
+        self.assertEqual(x[0xDDE0], 0xA5)
+        self.assertEqual(x[0xDDE1], 0x0A)
         self.assertEqual(get16(x, 0xDA29), 64)
         self.assertEqual(get16(x, 0xDA2B), 1920)
+
+    def test_5_4_to_4_3_restores_full_source_width(self):
+        x = run_helper(initial_xdata(mode=4))
+        self.assertEqual(get16(x, 0xDA15), 1800)
+        x[0xD9D4] = 0
+        x = run_helper(x)
+        self.assertEqual(get16(x, 0xDA15), 2560)
+        self.assertEqual(get16(x, 0xDA21), 1440)
+        self.assertEqual(x[0xDDE0], 0)
+        self.assertEqual(x[0xDDE1], 0)
+        self.assertEqual(get16(x, 0xDA29), 0)
+        self.assertEqual(get16(x, 0xDA2B), 2048)
 
     def test_native_1920x1440_same_fingerprint_is_not_restored_on_input_refresh(self):
         # Native 1920x1440 matches the cropped WQHD C dimensions. Keep the
@@ -179,6 +192,8 @@ class TestDAspectInputHelperV4(unittest.TestCase):
             (1280, 720,  1, 960,  0x00A8, 0x30),
             (1280, 720,  2, 320,  0x0008, 0x10),
             (1280, 720,  3, 960,  0x0148, 0x31),
+            (1920, 1080, 4, 1350, 0x0125, 0x51),
+            (1280, 720,  4, 900,  0x00C6, 0x30),
         )
         for width, height, mode, cropped_width, hstart, packed_value in cases:
             with self.subTest(width=width, height=height, mode=mode):
