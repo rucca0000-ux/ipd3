@@ -44,3 +44,12 @@ headless analysis finds almost nothing in a banked 8051 image.
 Function names: match against a compiled reference build of the Realtek scaler SDK that has a Keil map file.
 No SDK or reference build is included or linked here. The RL6432 reference builds only name shared kernel/MCU
 code reliably on the RL6492-family chip used on this board.
+
+## Current D WQHD horizontal-crop audit
+
+The active investigation and safety record is maintained in:
+
+- `D_WQHD_v2_hardware_failure_v4_1_recovery_audit_2026-12-16.md` — v2 hardware failure, v4 recovery path, current v2 rollback baseline, and next validation gates.
+- `D_WQHD_DA52_banked_call_audit_2026-12-16.md` — B0 selector entries, B3:A8CA -> B3:DA52 call path, DPTR/bank selector convention, and R4-R7 argument contract.
+
+The current working branch is `d-wqhd-v2-hardware-audit-v4.2`. GitHub Actions run 219 passed all 37 tests, including the DA52 dispatch-contract test and preview-builder/rollback-baseline test. This is static/emulator validation only. D remains physically on the v2 firmware; no further write is authorized. The stage1 rollback reference is the v2 sector 0x5F000 SHA256 `9fe3a094c60a8dde47d69f286358719505a02876aa79e4be8d0fc57af2116300`. Fresh readback of all five affected sectors remains mandatory before preparing patch pairs.
