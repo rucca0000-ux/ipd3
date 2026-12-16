@@ -20,13 +20,27 @@ from test_D_aspect_input_helper_v4 import CPUCarryPSW, build_code, get16, initia
 
 class TestDAspectRealBankDispatch(unittest.TestCase):
     def test_wqhd_da52_and_a8e6_use_real_common_dispatch_and_restore(self):
-        bank0_path = ROOT / "docs" / "analysis" / "banks" / "dev_b0.bin"
-        bank0 = bank0_path.read_bytes()
-        self.assertEqual(len(bank0), 0x10000)
+        dump_path = ROOT / "dumps" / "board_D" / "D_before_WQHD_1.bin"
+        dump = dump_path.read_bytes()
+        self.assertEqual(len(dump), 0x100000)
+        bank0 = dump[:0x10000]
+
+        # Pin the exact D-dump dispatcher and bank-selection bytes. The
+        # earlier test used dev_b0.bin; these common bytes were byte-identical,
+        # but using the D dump directly removes that provenance ambiguity.
+        expected = {
+            0x0204: bytes.fromhex("E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 30"),
+            0x0228: bytes.fromhex("E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 50"),
+            0x1F30: bytes.fromhex("F8 74 03 90 FF FF F5 4C F0 E8 22"),
+            0x1F50: bytes.fromhex("F8 74 05 90 FF FF F5 4C F0 E8 22"),
+            0x1F80: bytes.fromhex("F8 74 08 90 FF FF F5 4C F0 E8 22"),
+        }
+        for address, sequence in expected.items():
+            self.assertEqual(bank0[address:address + len(sequence)], sequence,
+                             f"D dump dispatcher mismatch at {address:04X}")
 
         code = build_code()
-        # The common region contains the actual wrappers at 0204/0228 and
-        # the bank-selection/restore trampolines at 1F30..1F80.
+        # Execute the actual D-dump common dispatcher and bank selector code.
         code[:0x26E1] = bank0[:0x26E1]
 
         # DA52's first four decompiled stores, with its register arguments:
