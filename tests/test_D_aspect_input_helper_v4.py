@@ -44,13 +44,17 @@ def build_code():
     helper, _ = assemble(source, 0x8000)
     output_source = (ROOT / "patchset_D_aspect_horizontal_v3" / "source" / "aspect_output_hooks_v3.asm").read_text()
     output, _ = assemble(output_source, 0x7700)
-    refresh_source = (ROOT / "patchset_D_aspect_horizontal_v4" / "source" / "input_refresh_entry_v4.asm").read_text()
-    refresh, _ = assemble(refresh_source, 0x79DC)
+    wrapper_source = (ROOT / "patchset_D_aspect_horizontal_v4" / "source" / "entry_wrappers_v4_1.asm").read_text()
+    entry_wrappers, _ = assemble(wrapper_source, 0x79DC)
     code = bytearray(0x10000)
     code[0x7700:0x7700 + len(output)] = output
-    code[0x79DC:0x79DC + len(refresh)] = refresh
+    code[0x79DC:0x79DC + len(entry_wrappers)] = entry_wrappers
     assert len(helper) == 864, len(helper)
-    assert refresh == bytes.fromhex("90 DD F8 74 01 F0 02 80 00"), refresh.hex()
+    expected_wrappers = bytes.fromhex(
+        "C0 E0 C0 D0 90 DD F8 74 01 F0 D0 D0 D0 E0 90 A8 E6 02 80 00 "
+        "90 FE FB 02 80 00"
+    )
+    assert entry_wrappers == expected_wrappers, entry_wrappers.hex()
     assert helper[:2] == bytes.fromhex("C0 E0"), helper[:16].hex()
     code[0x8000:0x8000 + len(helper)] = helper
     assert code[0x8000:0x8002] == bytes.fromhex("C0 E0"), code[0x8000:0x8010].hex()
@@ -74,11 +78,11 @@ def run_helper(x):
     assert cpu.sp == 0x60, f"stack imbalance: SP={cpu.sp:#x}"
     return cpu.x
 
-def run_hook(x, hook_address):
+def run_hook(x, hook_address, with_cpu=False):
     code = build_code()
     # 04AA enters the one-shot input-refresh wrapper; 0DFE enters the
     # normal OSD reapply path directly.
-    target = 0x79DC if hook_address == 0x04AA else 0x8000
+    target = 0x79DC if hook_address == 0x04AA else 0x79F0
     hook = bytes((0x90, (target >> 8) & 0xFF, target & 0xFF, 0x02, 0x02, 0x5E))
     code[hook_address:hook_address + 6] = hook
     code[0x025E:0x0261] = bytes((0x02, (target >> 8) & 0xFF, target & 0xFF))
