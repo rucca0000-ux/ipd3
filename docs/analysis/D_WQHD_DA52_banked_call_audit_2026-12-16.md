@@ -169,3 +169,26 @@ void FUN_CODE_181d(undefined1 *param_1, undefined1 param_2,
 This is consistent with DA52's final write of four bytes at D8B8 and does not itself terminate execution. Independently, B3:A8CA's decompiled control flow continues after its call to B3:DA52 (it next calls 7C5B and branches), so the normal native DA52 path is expected to return to A8CA. The non-returning annotation is therefore not a reason to reject the v4 helper's DA52-then-A8E6 ordering; it is a decompiler/cross-bank annotation that must be interpreted against the common helper body and caller continuation.
 
 This remains static call-graph evidence. The test harness models DA52 as a returning stub and does not emulate the complete hardware programming performed by 1829/E4B5/181D.
+
+
+## 8. Raw common-dispatch bytes and emulator confirmation
+
+The checked-in raw D bank-0 image `docs/analysis/banks/dev_b0.bin` confirms the common dispatch wrappers directly. The relevant byte sequences are:
+
+```text
+B0:0204  E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 30
+B0:0228  E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 50
+B0:1F30  F8 74 03 90 FF FF F5 4C F0 E8 22
+B0:1F50  F8 74 05 90 FF FF F5 4C F0 E8 22
+B0:1F80  F8 74 08 90 FF FF F5 4C F0 E8 22
+```
+
+Interpretation:
+- 0x0204 saves the prior bank selector and DPTR target on the stack, then enters 0x1F30.
+- 0x1F30 selects bank 3 in direct selector 0x4C and XDATA 0xFFFF; its RET transfers control to the DPTR target.
+- When the target returns, the stacked 0x1Fxx return address enters the prior-bank restore trampoline. For the helper running in bank 8, that is 0x1F80, which restores selector 8 and returns to the helper.
+- 0x0228 follows the same sequence through 0x1F50, selecting bank 5 for A8E6.
+
+A new test, `tests/test_D_aspect_real_bank_dispatch.py`, copies the real common region from `dev_b0.bin` into the 8051 test memory and executes these actual dispatch and restore instructions. It uses stub target bodies at B3:DA52 and B5:A8E6, so it validates the common software dispatch/return path and the expected DA52 argument registers, but it does not emulate banked code-memory mapping or the complete scaler routines.
+
+GitHub Actions run 243 passed all 38 tests. This strengthens the static call/return evidence; it is still not physical display validation and does not authorize flashing.
