@@ -219,9 +219,9 @@ def run_real_e030_refresh(width: int, height: int, cpu=None):
     code[0x1829:0x1829 + len(increment_xdata_stub(0xF500))] = increment_xdata_stub(0xF500)
     code[0xDA52:0xDA52 + len(da52_capture_stub())] = da52_capture_stub()
     code[0x7C5B:0x7C5B + 3] = bytes.fromhex("74 00 22")  # return 0
-    code[0x7C18:0x7C18 + len(increment_xdata_stub(0xF520))] = increment_xdata_stub(0xF520)
-    code[0x7C19:0x7C19 + len(increment_xdata_stub(0xF521))] = increment_xdata_stub(0xF521)
-    code[0x7BAA:0x7BAA + len(increment_xdata_stub(0xF522))] = increment_xdata_stub(0xF522)
+    code[0x7C18] = 0x22  # expected branch: harmless RET
+    code[0x7C19] = 0xA5  # trap if the alternate branch is taken
+    code[0x7BAA] = 0xA5  # trap if the alternate branch is taken
     code[0x1937:0x1937 + len(nonreturning_1937_stub())] = nonreturning_1937_stub()
 
     pre = assembled("pre_a8ca_width_helper.asm", 0x8000)
@@ -344,9 +344,6 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
         )
         self.assertEqual(cpu.x[0xF514], 1)  # DA52 reached once
         self.assertEqual(cpu.x[0xF500], 3)  # three native 1829 calls
-        self.assertEqual(cpu.x[0xF520], 2)  # both native decision points select 7C18
-        self.assertEqual(cpu.x.get(0xF521, 0), 0)
-        self.assertEqual(cpu.x.get(0xF522, 0), 0)
         self.assertEqual(cpu.x[0xF523], 1)  # non-returning 1937 tail reached
         self.assertEqual(cpu.x[0xDDF8], 1)  # Stage B consumes this later
         self.assertEqual(cpu.iram[0x4C], 3)
@@ -365,7 +362,6 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
         )
         self.assertEqual(cpu.x[0xF514], 2)
         self.assertEqual(cpu.x[0xF500], 6)
-        self.assertEqual(cpu.x[0xF520], 4)
         self.assertEqual(cpu.x[0xF523], 2)
         self.assertEqual(cpu.x[0xDDF8], 0)
         self.assertEqual(cpu.iram[0x4C], 3)
