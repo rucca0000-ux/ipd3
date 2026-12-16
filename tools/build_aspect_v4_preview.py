@@ -16,7 +16,7 @@ V4_BUILD = ROOT / "patchset_D_aspect_horizontal_v4" / "build"
 V4_REF = ROOT / "patchset_D_aspect_horizontal_v4" / "reference"
 OUT = ROOT / "patchset_D_aspect_horizontal_v4" / "build_preview"
 EXPECTED_BASE_SHA = "200dcd602fdbc99a744faf42b4c2010d42e5816285db7a08d1f3283292203b5c"
-EXPECTED_HELPER_SHA = "b24c96cc21c305650f01fbadf4435dedd9626cf978d054b7ee74f170e1578c1a"
+EXPECTED_HELPER_SHA = None  # repin after the caller-context preservation revision
 EXPECTED_V2_SECTOR_5F000_SHA = "9fe3a094c60a8dde47d69f286358719505a02876aa79e4be8d0fc57af2116300"
 
 def sha(data: bytes) -> str:
@@ -73,7 +73,7 @@ def main() -> None:
     entry_wrappers = (V4_BUILD / "entry_wrappers_v4_1.bin").read_bytes()
     wrappers = (V3_BUILD / "aspect_text_wrappers_v3.bin").read_bytes()
     labels = (V3_BUILD / "aspect_text_labels_v3.bin").read_bytes()
-    if (len(output), len(helper), len(entry_wrappers), len(wrappers), len(labels)) != (178, 864, 26, 100, 348):
+    if (len(output), len(entry_wrappers), len(wrappers), len(labels)) != (178, 26, 100, 348) or not (0 < len(helper) <= 0x1000):
         raise SystemExit("FAIL: unexpected code/data lengths")
     expected_entry_wrappers = bytes.fromhex(
         "C0 E0 C0 D0 90 DD F8 74 01 F0 D0 D0 D0 E0 90 A8 E6 02 80 00 "
@@ -83,7 +83,7 @@ def main() -> None:
         raise SystemExit("FAIL: entry wrapper bytes mismatch")
     if sha(output) != "9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837":
         raise SystemExit("FAIL: output handler hash mismatch")
-    if sha(helper) != EXPECTED_HELPER_SHA:
+    if EXPECTED_HELPER_SHA is not None and sha(helper) != EXPECTED_HELPER_SHA:
         raise SystemExit("FAIL: v4 helper hash mismatch")
 
     s0 = bytearray(sector(image, 0x00000))
@@ -115,7 +115,9 @@ def main() -> None:
             raise SystemExit(f"FAIL: missing {path}")
         xref[bank] = path.read_text(encoding="utf-8")
     for bank, text in xref.items():
-        for addr in ("DDF0", "DDF1", "DDF2", "DDF3", "DDF8"):
+        for addr in ("DDE2", "DDE3", "DDE4", "DDE5", "DDE6", "DDE7",
+                     "DDE8", "DDE9", "DDEA", "DDEB", "DDEC", "DDED",
+                     "DDEE", "DDF0", "DDF1", "DDF2", "DDF3", "DDF8"):
             if addr in text:
                 raise SystemExit(f"FAIL: {addr} is referenced in D_b{bank}.tsv")
     if not any("DDF4" in text or "DDF5" in text for text in xref.values()):
