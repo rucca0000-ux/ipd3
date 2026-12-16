@@ -1,0 +1,703 @@
+ubuntu@ubuntu:~/pcb800869-rtd2556vd$ cd ~/pcb800869-rtd2556vd
+
+BUILD="$HOME/pcb800869-rtd2556vd-v4-build"
+READBACK="$HOME/pcb800869-rtd2556vd/readback_D_aspect_v4_20261216_095426"
+OUT="$BUILD/patchset_D_aspect_horizontal_v4/prepared_from_D_readback_20261216"
+
+echo "===== CREATE ISOLATED V4 WORKTREE ====="
+
+if [ -e "$BUILD" ]; then
+  echo "STOP: build directory already exists: $BUILD"
+  exit 1
+fi
+
+git worktree add --detach "$BUILD" FETCH_HEAD || exit 1
+
+echo
+echo "===== VERIFY COMMIT ====="
+git -C "$BUILD" show -s --format='%H %s'
+
+echo
+echo "===== BUILD V4 PREVIEW ====="
+cd "$BUILD"
+python3 tools/build_aspect_v4_preview.py || exit 1
+
+echo
+echo "===== RUN TESTS ====="
+python3 -m unittest discover -s tests -v || exit 1
+
+echo
+echo "===== PREPARE PATCHSET PAIRS (NO FLASH) ====="
+python3 tools/prepare_aspect_v4_patchsets.py \
+  --current-dir "$READBACK" \
+  --output-dir "$OUT" || exit 1
+
+echo
+echo "===== PREPARED FILES ====="
+find "$OUT" -maxdepth 2 -type f -printf '%P %s bytes\n' | sort
+===== CREATE ISOLATED V4 WORKTREE =====
+Preparing worktree (detached HEAD 6291827)
+Updating files: 100% (549/549), done.
+HEAD is now at 6291827 Clarify A8E6 test-stub provenance
+
+===== VERIFY COMMIT =====
+62918272f4b62efa20d826af1084ba2265d093e0 Clarify A8E6 test-stub provenance
+
+===== BUILD V4 PREVIEW =====
+PASS aspect_output_hooks_v3.asm: 178 bytes SHA256=9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837
+  ENTRY_7400=0x7700
+  EARLY_7400=0x770A
+  ENTRY_75C3=0x770D
+  APPLY_WINDOW=0x7713
+  WRITE_WINDOW=0x775B
+  NOT_L=0x777F
+  FULL=0x7795
+  VFULL=0x77A3
+PASS aspect_text_wrappers_v3.asm: 100 bytes SHA256=742f863b2d48c9a6fc335071f1f6037088b997a2700f49ba0534a984fd48a4d4
+  TEXT_4_3=0x7800
+  TEXT_16_9_C=0x7814
+  TEXT_16_9_L=0x7828
+  TEXT_16_9_R=0x783C
+  TEXT_5_4=0x7850
+PASS geometry_input_helper_v3.asm: 746 bytes SHA256=883a6dca4eee3efe19d62ffee19fccd2d9ca9507880d3dbbee97754be954b359
+  GEOM_ENTRY=0x8000
+  NOT_MARKER_NEAR=0x802D
+  MARKER_PRESENT=0x8030
+  CODE_2=0x803A
+  CODE_3=0x8040
+  CODE_4=0x8046
+  CODE_5=0x804C
+  CODE_6=0x8052
+  CODE_7=0x8058
+  CODE_8=0x805E
+  CODE_9=0x8064
+  UNKNOWN_NEAR=0x806A
+  CHECK_WQHD_3Q=0x806D
+  CHECK_WQHD_1Q=0x807F
+  CHECK_1080_3Q=0x8091
+  CHECK_1080_1Q=0x80A3
+  CHECK_720_3Q=0x80B5
+  CHECK_720_1Q=0x80C7
+  CHECK_DIM=0x80D9
+  DIM_NO_MATCH=0x80F9
+  MARKER_UNKNOWN=0x8103
+  NO_MARKER=0x810F
+  MODE_READ=0x8111
+  MODE_2=0x811E
+  MODE_3=0x8124
+  NO_CROP_MODE=0x812A
+  NO_CROP_RESTORE=0x8130
+  DETECT_TIMING=0x8139
+  TRY_1080=0x815B
+  TRY_720=0x816E
+  TRY_720_FAIL=0x8180
+  WQHD=0x8183
+  WQHD_MODE2=0x8193
+  WQHD_MODE3=0x81A3
+  HD1080=0x81B0
+  HD1080_MODE2=0x81C0
+  HD1080_MODE3=0x81D0
+  HD720=0x81DD
+  HD720_MODE2=0x81ED
+  HD720_MODE3=0x81FD
+  UNSUPPORTED=0x820A
+  UNSUPPORTED_RESTORE=0x8210
+  APPLY_CROP=0x8219
+  SET_GEOMETRY=0x8236
+  CALL_DA52=0x824A
+  CALL_A8E6=0x8250
+  ADD_OFFSET=0x8256
+  OFF_2=0x8263
+  OFF_3=0x826C
+  OFF_4=0x8275
+  OFF_5=0x827E
+  OFF_6=0x8287
+  OFF_7=0x8290
+  OFF_8=0x8299
+  OFF_9=0x82A2
+  DO_ADD=0x82A6
+  RETURN_HELPER=0x82C7
+PASS text labels: 348 bytes SHA256=3b0d03e5f6baaecdce1e0e6d18b5dc2fa9144ee83369445bdf03cc63b5d61dbd
+No flashable sector patchsets are created by this builder.
+PASS: output handler 178 bytes at bank8:7700 SHA256=9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837
+PASS: 842 bytes at bank8:8000
+SHA256: af6128f0dae8d56f1196437853723d6529966c30c8a4dffc37c5851d1d36f4f7
+GEOM_ENTRY: 0x8000
+CHECK_DIM: 0x80D9
+APPLY_CROP: 0x8247
+SAVE_TIMING: 0x829F
+ADD_OFFSET: 0x82BE
+RETURN_HELPER: 0x8324
+No flashable patchset files are created.
+PASS: D aspect v4 stage1/stage2 preview sectors generated; no flashable patchset files created.
+stage1 [('0x00000', 2), ('0x5F000', 120), ('0x87000', 565), ('0x88000', 837), ('0x28000', 30)]
+stage2 [('0x00000', 6), ('0x87000', 5)]
+
+===== RUN TESTS =====
+test_1080p_and_720p_c_l_r_crop_geometry (test_D_aspect_input_helper_v4.TestDAspectInputHelperV4.test_1080p_and_720p_c_l_r_crop_geometry) ... ok
+test_both_entry_paths_in_either_order_do_not_accumulate_offset (test_D_aspect_input_helper_v4.TestDAspectInputHelperV4.test_both_entry_paths_in_either_order_do_not_accumulate_offset) ... ok
+test_common_stub_04aa_entry_returns_to_original_caller (test_D_aspect_input_helper_v4.TestDAspectInputHelperV4.test_common_stub_04aa_entry_returns_to_original_caller) ... ok
+test_common_stub_0dfe_entry_returns_to_original_caller (test_D_aspect_input_helper_v4.TestDAspectInputHelperV4.test_common_stub_0dfe_entry_returns_to_original_caller) ... ok
+test_mode_change_wqhd_c_to_l (test_D_aspect_input_helper_v4.TestDAspectInputHelperV4.test_mode_change_wqhd_c_to_l) ... ok
+test_native_1920x1440_does_not_masquerade_as_wqhd_crop (test_D_aspect_input_helper_v4.TestDAspectInputHelperV4.test_native_1920x1440_does_not_masquerade_as_wqhd_crop) ... ok
+test_wqhd_c_and_repeated_call_do_not_accumulate (test_D_aspect_input_helper_v4.TestDAspectInputHelperV4.test_wqhd_c_and_repeated_call_do_not_accumulate) ... ok
+test_wqhd_refresh_timing_change_reapplies_crop_when_new_width_is_present (test_D_aspect_input_helper_v4.TestDAspectInputHelperV4.test_wqhd_refresh_timing_change_reapplies_crop_when_new_width_is_present) ... ok
+test_wqhd_to_5_4_restores_original_input_width (test_D_aspect_input_helper_v4.TestDAspectInputHelperV4.test_wqhd_to_5_4_restores_original_input_width) ... ok
+test_apply_window_preserves_registers_and_flags (test_D_aspect_output_hooks_v3.TestDAspectOutputHooksV3.test_apply_window_preserves_registers_and_flags) ... PASS APPLY_WINDOW: ACC, R0-R7, B, DPTR, CY and stack preserved
+ok
+test_hook_a_both_carry_paths (test_D_aspect_output_hooks_v3.TestDAspectOutputHooksV3.test_hook_a_both_carry_paths) ... PASS hook A carry=0: stack balanced, registers restored, L window applied
+PASS hook A carry=1: stack balanced, registers restored, L window applied
+ok
+test_real_d_bank8_modes (test_D_aspect_output_hooks_v3.TestDAspectOutputHooksV3.test_real_d_bank8_modes) ... PASS real D bank8 4:3: window=(0, 2048, 0, 1536), steps=3571
+PASS real D bank8 16:9 C: window=(0, 2048, 0, 1536), steps=3573
+PASS real D bank8 16:9 L: window=(1364, 684, 0, 1536), steps=3083
+PASS real D bank8 16:9 L fallback: window=(0, 2048, 0, 1536), steps=5125
+PASS real D bank8 16:9 R: window=(0, 2048, 0, 1536), steps=3077
+PASS real D bank8 5:4: window=(64, 1920, 0, 1536), steps=3131
+ok
+PASS aspect_output_hooks_v3.asm: 178 bytes SHA256=9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837
+  ENTRY_7400=0x7700
+  EARLY_7400=0x770A
+  ENTRY_75C3=0x770D
+  APPLY_WINDOW=0x7713
+  WRITE_WINDOW=0x775B
+  NOT_L=0x777F
+  FULL=0x7795
+  VFULL=0x77A3
+PASS aspect_text_wrappers_v3.asm: 100 bytes SHA256=742f863b2d48c9a6fc335071f1f6037088b997a2700f49ba0534a984fd48a4d4
+  TEXT_4_3=0x7800
+  TEXT_16_9_C=0x7814
+  TEXT_16_9_L=0x7828
+  TEXT_16_9_R=0x783C
+  TEXT_5_4=0x7850
+PASS geometry_input_helper_v3.asm: 746 bytes SHA256=883a6dca4eee3efe19d62ffee19fccd2d9ca9507880d3dbbee97754be954b359
+  GEOM_ENTRY=0x8000
+  NOT_MARKER_NEAR=0x802D
+  MARKER_PRESENT=0x8030
+  CODE_2=0x803A
+  CODE_3=0x8040
+  CODE_4=0x8046
+  CODE_5=0x804C
+  CODE_6=0x8052
+  CODE_7=0x8058
+  CODE_8=0x805E
+  CODE_9=0x8064
+  UNKNOWN_NEAR=0x806A
+  CHECK_WQHD_3Q=0x806D
+  CHECK_WQHD_1Q=0x807F
+  CHECK_1080_3Q=0x8091
+  CHECK_1080_1Q=0x80A3
+  CHECK_720_3Q=0x80B5
+  CHECK_720_1Q=0x80C7
+  CHECK_DIM=0x80D9
+  DIM_NO_MATCH=0x80F9
+  MARKER_UNKNOWN=0x8103
+  NO_MARKER=0x810F
+  MODE_READ=0x8111
+  MODE_2=0x811E
+  MODE_3=0x8124
+  NO_CROP_MODE=0x812A
+  NO_CROP_RESTORE=0x8130
+  DETECT_TIMING=0x8139
+  TRY_1080=0x815B
+  TRY_720=0x816E
+  TRY_720_FAIL=0x8180
+  WQHD=0x8183
+  WQHD_MODE2=0x8193
+  WQHD_MODE3=0x81A3
+  HD1080=0x81B0
+  HD1080_MODE2=0x81C0
+  HD1080_MODE3=0x81D0
+  HD720=0x81DD
+  HD720_MODE2=0x81ED
+  HD720_MODE3=0x81FD
+  UNSUPPORTED=0x820A
+  UNSUPPORTED_RESTORE=0x8210
+  APPLY_CROP=0x8219
+  SET_GEOMETRY=0x8236
+  CALL_DA52=0x824A
+  CALL_A8E6=0x8250
+  ADD_OFFSET=0x8256
+  OFF_2=0x8263
+  OFF_3=0x826C
+  OFF_4=0x8275
+  OFF_5=0x827E
+  OFF_6=0x8287
+  OFF_7=0x8290
+  OFF_8=0x8299
+  OFF_9=0x82A2
+  DO_ADD=0x82A6
+  RETURN_HELPER=0x82C7
+PASS text labels: 348 bytes SHA256=3b0d03e5f6baaecdce1e0e6d18b5dc2fa9144ee83369445bdf03cc63b5d61dbd
+No flashable sector patchsets are created by this builder.
+test_text_data (test_D_aspect_text_v3.TestDAspectTextV3.test_text_data) ... PASS text data 4:3: 48 bytes / 12 language copies
+PASS text data 16:9 C: 84 bytes / 12 language copies
+PASS text data 16:9 L: 84 bytes / 12 language copies
+PASS text data 16:9 R: 84 bytes / 12 language copies
+PASS text data 5:4: 48 bytes / 12 language copies
+ok
+test_wrappers (test_D_aspect_text_v3.TestDAspectTextV3.test_wrappers) ... PASS TEXT_4_3: D8C0:C1:C2=(8, 120, 128)
+PASS TEXT_16_9_C: D8C0:C1:C2=(8, 120, 176)
+PASS TEXT_16_9_L: D8C0:C1:C2=(8, 121, 4)
+PASS TEXT_16_9_R: D8C0:C1:C2=(8, 121, 88)
+PASS TEXT_5_4: D8C0:C1:C2=(8, 121, 172)
+ok
+test_builder_reproduces_both_code_blobs (test_D_aspect_v4_build.TestDAspectV4Build.test_builder_reproduces_both_code_blobs) ... PASS: output handler 178 bytes at bank8:7700 SHA256=9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837
+PASS: 842 bytes at bank8:8000
+SHA256: af6128f0dae8d56f1196437853723d6529966c30c8a4dffc37c5851d1d36f4f7
+GEOM_ENTRY: 0x8000
+CHECK_DIM: 0x80D9
+APPLY_CROP: 0x8247
+SAVE_TIMING: 0x829F
+ADD_OFFSET: 0x82BE
+RETURN_HELPER: 0x8324
+No flashable patchset files are created.
+ok
+PASS aspect_output_hooks_v3.asm: 178 bytes SHA256=9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837
+  ENTRY_7400=0x7700
+  EARLY_7400=0x770A
+  ENTRY_75C3=0x770D
+  APPLY_WINDOW=0x7713
+  WRITE_WINDOW=0x775B
+  NOT_L=0x777F
+  FULL=0x7795
+  VFULL=0x77A3
+PASS aspect_text_wrappers_v3.asm: 100 bytes SHA256=742f863b2d48c9a6fc335071f1f6037088b997a2700f49ba0534a984fd48a4d4
+  TEXT_4_3=0x7800
+  TEXT_16_9_C=0x7814
+  TEXT_16_9_L=0x7828
+  TEXT_16_9_R=0x783C
+  TEXT_5_4=0x7850
+PASS geometry_input_helper_v3.asm: 746 bytes SHA256=883a6dca4eee3efe19d62ffee19fccd2d9ca9507880d3dbbee97754be954b359
+  GEOM_ENTRY=0x8000
+  NOT_MARKER_NEAR=0x802D
+  MARKER_PRESENT=0x8030
+  CODE_2=0x803A
+  CODE_3=0x8040
+  CODE_4=0x8046
+  CODE_5=0x804C
+  CODE_6=0x8052
+  CODE_7=0x8058
+  CODE_8=0x805E
+  CODE_9=0x8064
+  UNKNOWN_NEAR=0x806A
+  CHECK_WQHD_3Q=0x806D
+  CHECK_WQHD_1Q=0x807F
+  CHECK_1080_3Q=0x8091
+  CHECK_1080_1Q=0x80A3
+  CHECK_720_3Q=0x80B5
+  CHECK_720_1Q=0x80C7
+  CHECK_DIM=0x80D9
+  DIM_NO_MATCH=0x80F9
+  MARKER_UNKNOWN=0x8103
+  NO_MARKER=0x810F
+  MODE_READ=0x8111
+  MODE_2=0x811E
+  MODE_3=0x8124
+  NO_CROP_MODE=0x812A
+  NO_CROP_RESTORE=0x8130
+  DETECT_TIMING=0x8139
+  TRY_1080=0x815B
+  TRY_720=0x816E
+  TRY_720_FAIL=0x8180
+  WQHD=0x8183
+  WQHD_MODE2=0x8193
+  WQHD_MODE3=0x81A3
+  HD1080=0x81B0
+  HD1080_MODE2=0x81C0
+  HD1080_MODE3=0x81D0
+  HD720=0x81DD
+  HD720_MODE2=0x81ED
+  HD720_MODE3=0x81FD
+  UNSUPPORTED=0x820A
+  UNSUPPORTED_RESTORE=0x8210
+  APPLY_CROP=0x8219
+  SET_GEOMETRY=0x8236
+  CALL_DA52=0x824A
+  CALL_A8E6=0x8250
+  ADD_OFFSET=0x8256
+  OFF_2=0x8263
+  OFF_3=0x826C
+  OFF_4=0x8275
+  OFF_5=0x827E
+  OFF_6=0x8287
+  OFF_7=0x8290
+  OFF_8=0x8299
+  OFF_9=0x82A2
+  DO_ADD=0x82A6
+  RETURN_HELPER=0x82C7
+PASS text labels: 348 bytes SHA256=3b0d03e5f6baaecdce1e0e6d18b5dc2fa9144ee83369445bdf03cc63b5d61dbd
+No flashable sector patchsets are created by this builder.
+PASS: output handler 178 bytes at bank8:7700 SHA256=9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837
+PASS: 842 bytes at bank8:8000
+SHA256: af6128f0dae8d56f1196437853723d6529966c30c8a4dffc37c5851d1d36f4f7
+GEOM_ENTRY: 0x8000
+CHECK_DIM: 0x80D9
+APPLY_CROP: 0x8247
+SAVE_TIMING: 0x829F
+ADD_OFFSET: 0x82BE
+RETURN_HELPER: 0x8324
+No flashable patchset files are created.
+PASS: D aspect v4 stage1/stage2 preview sectors generated; no flashable patchset files created.
+stage1 [('0x00000', 2), ('0x5F000', 120), ('0x87000', 565), ('0x88000', 837), ('0x28000', 30)]
+stage2 [('0x00000', 6), ('0x87000', 5)]
+test_exact_readback_prepares_two_stages (test_D_aspect_v4_prepare.TestDAspectV4Prepare.test_exact_readback_prepares_two_stages) ... PASS: exact fresh readback matched all five expected sectors.
+Prepared stage1 (5 sectors) and stage2 (2 sectors). NO FLASH WAS WRITTEN.
+Output: /tmp/tmp_vd44cwz/prepared
+ok
+test_mismatched_readback_refuses_to_create_any_patchset (test_D_aspect_v4_prepare.TestDAspectV4Prepare.test_mismatched_readback_refuses_to_create_any_patchset) ... ok
+test_preview_only_sector_set_and_hooks (test_D_aspect_v4_preview.TestDAspectV4Preview.test_preview_only_sector_set_and_hooks) ... PASS aspect_output_hooks_v3.asm: 178 bytes SHA256=9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837
+  ENTRY_7400=0x7700
+  EARLY_7400=0x770A
+  ENTRY_75C3=0x770D
+  APPLY_WINDOW=0x7713
+  WRITE_WINDOW=0x775B
+  NOT_L=0x777F
+  FULL=0x7795
+  VFULL=0x77A3
+PASS aspect_text_wrappers_v3.asm: 100 bytes SHA256=742f863b2d48c9a6fc335071f1f6037088b997a2700f49ba0534a984fd48a4d4
+  TEXT_4_3=0x7800
+  TEXT_16_9_C=0x7814
+  TEXT_16_9_L=0x7828
+  TEXT_16_9_R=0x783C
+  TEXT_5_4=0x7850
+PASS geometry_input_helper_v3.asm: 746 bytes SHA256=883a6dca4eee3efe19d62ffee19fccd2d9ca9507880d3dbbee97754be954b359
+  GEOM_ENTRY=0x8000
+  NOT_MARKER_NEAR=0x802D
+  MARKER_PRESENT=0x8030
+  CODE_2=0x803A
+  CODE_3=0x8040
+  CODE_4=0x8046
+  CODE_5=0x804C
+  CODE_6=0x8052
+  CODE_7=0x8058
+  CODE_8=0x805E
+  CODE_9=0x8064
+  UNKNOWN_NEAR=0x806A
+  CHECK_WQHD_3Q=0x806D
+  CHECK_WQHD_1Q=0x807F
+  CHECK_1080_3Q=0x8091
+  CHECK_1080_1Q=0x80A3
+  CHECK_720_3Q=0x80B5
+  CHECK_720_1Q=0x80C7
+  CHECK_DIM=0x80D9
+  DIM_NO_MATCH=0x80F9
+  MARKER_UNKNOWN=0x8103
+  NO_MARKER=0x810F
+  MODE_READ=0x8111
+  MODE_2=0x811E
+  MODE_3=0x8124
+  NO_CROP_MODE=0x812A
+  NO_CROP_RESTORE=0x8130
+  DETECT_TIMING=0x8139
+  TRY_1080=0x815B
+  TRY_720=0x816E
+  TRY_720_FAIL=0x8180
+  WQHD=0x8183
+  WQHD_MODE2=0x8193
+  WQHD_MODE3=0x81A3
+  HD1080=0x81B0
+  HD1080_MODE2=0x81C0
+  HD1080_MODE3=0x81D0
+  HD720=0x81DD
+  HD720_MODE2=0x81ED
+  HD720_MODE3=0x81FD
+  UNSUPPORTED=0x820A
+  UNSUPPORTED_RESTORE=0x8210
+  APPLY_CROP=0x8219
+  SET_GEOMETRY=0x8236
+  CALL_DA52=0x824A
+  CALL_A8E6=0x8250
+  ADD_OFFSET=0x8256
+  OFF_2=0x8263
+  OFF_3=0x826C
+  OFF_4=0x8275
+  OFF_5=0x827E
+  OFF_6=0x8287
+  OFF_7=0x8290
+  OFF_8=0x8299
+  OFF_9=0x82A2
+  DO_ADD=0x82A6
+  RETURN_HELPER=0x82C7
+PASS text labels: 348 bytes SHA256=3b0d03e5f6baaecdce1e0e6d18b5dc2fa9144ee83369445bdf03cc63b5d61dbd
+No flashable sector patchsets are created by this builder.
+PASS: output handler 178 bytes at bank8:7700 SHA256=9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837
+PASS: 842 bytes at bank8:8000
+SHA256: af6128f0dae8d56f1196437853723d6529966c30c8a4dffc37c5851d1d36f4f7
+GEOM_ENTRY: 0x8000
+CHECK_DIM: 0x80D9
+APPLY_CROP: 0x8247
+SAVE_TIMING: 0x829F
+ADD_OFFSET: 0x82BE
+RETURN_HELPER: 0x8324
+No flashable patchset files are created.
+PASS: D aspect v4 stage1/stage2 preview sectors generated; no flashable patchset files created.
+stage1 [('0x00000', 2), ('0x5F000', 120), ('0x87000', 565), ('0x88000', 837), ('0x28000', 30)]
+stage2 [('0x00000', 6), ('0x87000', 5)]
+ok
+test_all_written (test_tools.IspWrite.test_all_written) ... ok
+test_error_mid_set_rolls_back (test_tools.IspWrite.test_error_mid_set_rolls_back) ... ok
+test_fill_only_sectors_first (test_tools.IspWrite.test_fill_only_sectors_first) ... ok
+test_interrupted_sector_is_recognised (test_tools.IspWrite.test_interrupted_sector_is_recognised) ... ok
+test_main_needs_a_folder (test_tools.IspWrite.test_main_needs_a_folder) ... ok
+test_main_resumes_after_rollback (test_tools.IspWrite.test_main_resumes_after_rollback) ... /home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpy1iaymi1/sector_00000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpy1iaymi1/sector_00000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpy1iaymi1/sector_01000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpy1iaymi1/sector_01000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpy1iaymi1/sector_02000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpy1iaymi1/sector_02000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpy1iaymi1/sector_00000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpy1iaymi1/sector_00000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpy1iaymi1/sector_01000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpy1iaymi1/sector_01000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpy1iaymi1/sector_02000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpy1iaymi1/sector_02000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_main_stays_in_isp_when_a_sector_is_lost (test_tools.IspWrite.test_main_stays_in_isp_when_a_sector_is_lost) ... /home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp1nangn2k/sector_00000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp1nangn2k/sector_00000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp1nangn2k/sector_01000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp1nangn2k/sector_01000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp1nangn2k/sector_02000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp1nangn2k/sector_02000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp1nangn2k/sector_00000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp1nangn2k/sector_00000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp1nangn2k/sector_01000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp1nangn2k/sector_01000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp1nangn2k/sector_02000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp1nangn2k/sector_02000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpfufc8fql/sector_00000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpfufc8fql/sector_00000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpfufc8fql/sector_01000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpfufc8fql/sector_01000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpfufc8fql/sector_02000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpfufc8fql/sector_02000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpfufc8fql/sector_00000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpfufc8fql/sector_00000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpfufc8fql/sector_01000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpfufc8fql/sector_01000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpfufc8fql/sector_02000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpfufc8fql/sector_02000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_restore_failure_keeps_isp (test_tools.IspWrite.test_restore_failure_keeps_isp) ... ok
+test_unknown_flash_gets_no_35h_and_is_refused (test_tools.IspWrite.test_unknown_flash_gets_no_35h_and_is_refused) ... /home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp2ii127n_/sector_00000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp2ii127n_/sector_00000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp2ii127n_/sector_01000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp2ii127n_/sector_01000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp2ii127n_/sector_02000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp2ii127n_/sector_02000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp2ii127n_/sector_00000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp2ii127n_/sector_00000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp2ii127n_/sector_01000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp2ii127n_/sector_01000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp2ii127n_/sector_02000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp2ii127n_/sector_02000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_build_refuses_a_used_outdir (test_tools.Patcher.test_build_refuses_a_used_outdir) ... /home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/test_tools.py:88: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpusv1em59/backup.bin'>
+  bk = os.path.join(d, 'backup.bin'); open(bk, 'wb').write(BASE)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_patcher.py:89: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpusv1em59/backup.bin'>
+  data = open(path, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_patcher.py:159: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpusv1em59/out/patched.bin'>
+  open(os.path.join(outdir, 'patched.bin'), 'wb').write(img)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_patcher.py:164: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpusv1em59/out/sectors/sector_00000_new.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_new.bin' % s), 'wb').write(img[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_patcher.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpusv1em59/out/sectors/sector_00000_orig.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_orig.bin' % s), 'wb').write(base[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_patcher.py:164: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpusv1em59/out/sectors/sector_02000_new.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_new.bin' % s), 'wb').write(img[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_patcher.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpusv1em59/out/sectors/sector_02000_orig.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_orig.bin' % s), 'wb').write(base[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_patcher.py:164: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpusv1em59/out/sectors/sector_03000_new.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_new.bin' % s), 'wb').write(img[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_patcher.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpusv1em59/out/sectors/sector_03000_orig.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_orig.bin' % s), 'wb').write(base[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_patcher.py:174: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpusv1em59/out/README.txt' mode='w' encoding='UTF-8'>
+  open(os.path.join(outdir, 'README.txt'), 'w').write('\n'.join(lines) + '\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_patcher.py:159: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpusv1em59/out2/patched.bin'>
+  open(os.path.join(outdir, 'patched.bin'), 'wb').write(img)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_patcher.py:164: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpusv1em59/out2/sectors/sector_00000_new.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_new.bin' % s), 'wb').write(img[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_patcher.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpusv1em59/out2/sectors/sector_00000_orig.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_orig.bin' % s), 'wb').write(base[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_patcher.py:164: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpusv1em59/out2/sectors/sector_02000_new.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_new.bin' % s), 'wb').write(img[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_patcher.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpusv1em59/out2/sectors/sector_02000_orig.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_orig.bin' % s), 'wb').write(base[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_patcher.py:174: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpusv1em59/out2/README.txt' mode='w' encoding='UTF-8'>
+  open(os.path.join(outdir, 'README.txt'), 'w').write('\n'.join(lines) + '\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_build_warns_for_a_different_build (test_tools.Patcher.test_build_warns_for_a_different_build) ... /home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/test_tools.py:101: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpdkbnok_i/backup.bin'>
+  bk = os.path.join(d, 'backup.bin'); open(bk, 'wb').write(other)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_patcher.py:89: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpdkbnok_i/backup.bin'>
+  data = open(path, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_patcher.py:159: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpdkbnok_i/out/patched.bin'>
+  open(os.path.join(outdir, 'patched.bin'), 'wb').write(img)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_patcher.py:164: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpdkbnok_i/out/sectors/sector_00000_new.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_new.bin' % s), 'wb').write(img[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_patcher.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpdkbnok_i/out/sectors/sector_00000_orig.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_orig.bin' % s), 'wb').write(base[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_patcher.py:164: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpdkbnok_i/out/sectors/sector_02000_new.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_new.bin' % s), 'wb').write(img[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_patcher.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpdkbnok_i/out/sectors/sector_02000_orig.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_orig.bin' % s), 'wb').write(base[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_patcher.py:164: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpdkbnok_i/out/sectors/sector_03000_new.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_new.bin' % s), 'wb').write(img[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_patcher.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpdkbnok_i/out/sectors/sector_03000_orig.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_orig.bin' % s), 'wb').write(base[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/ubuntu/pcb800869-rtd2556vd-v4-build/tests/../tools/rtd_patcher.py:174: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpdkbnok_i/out/README.txt' mode='w' encoding='UTF-8'>
+  open(os.path.join(outdir, 'README.txt'), 'w').write('\n'.join(lines) + '\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_exclusion_and_requirements (test_tools.Patcher.test_exclusion_and_requirements) ... ok
+test_fully_patched_backup_is_done (test_tools.Patcher.test_fully_patched_backup_is_done) ... ok
+test_overlap_checks_bytes_outside_the_later_edit (test_tools.Patcher.test_overlap_checks_bytes_outside_the_later_edit) ... ok
+test_partly_patched_backup (test_tools.Patcher.test_partly_patched_backup) ... ok
+test_stock_gives_full (test_tools.Patcher.test_stock_gives_full) ... ok
+
+----------------------------------------------------------------------
+Ran 34 tests in 0.408s
+
+OK
+
+===== PREPARE PATCHSET PAIRS (NO FLASH) =====
+PASS: exact fresh readback matched all five expected sectors.
+Prepared stage1 (5 sectors) and stage2 (2 sectors). NO FLASH WAS WRITTEN.
+Output: /home/ubuntu/pcb800869-rtd2556vd-v4-build/patchset_D_aspect_horizontal_v4/prepared_from_D_readback_20261216
+
+===== PREPARED FILES =====
+PREPARED_NOT_FLASHED.txt 561 bytes
+stage1/sector_00000_new.bin 4096 bytes
+stage1/sector_00000_orig.bin 4096 bytes
+stage1/sector_28000_new.bin 4096 bytes
+stage1/sector_28000_orig.bin 4096 bytes
+stage1/sector_5F000_new.bin 4096 bytes
+stage1/sector_5F000_orig.bin 4096 bytes
+stage1/sector_87000_new.bin 4096 bytes
+stage1/sector_87000_orig.bin 4096 bytes
+stage1/sector_88000_new.bin 4096 bytes
+stage1/sector_88000_orig.bin 4096 bytes
+stage2/sector_00000_new.bin 4096 bytes
+stage2/sector_00000_orig.bin 4096 bytes
+stage2/sector_87000_new.bin 4096 bytes
+stage2/sector_87000_orig.bin 4096 bytes
+ubuntu@ubuntu:~/pcb800869-rtd2556vd-v4-build$
