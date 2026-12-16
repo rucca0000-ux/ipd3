@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the D aspect v4 preview builder remains fail-closed and non-flashable."""
+"""Verify the D aspect v4.1 preview builder remains fail-closed and non-flashable."""
 from __future__ import annotations
 import json
 import subprocess
@@ -15,7 +15,7 @@ class TestDAspectV4Preview(unittest.TestCase):
         subprocess.run([sys.executable, str(ROOT / "tools" / "build_aspect_v4_preview.py")], check=True)
         manifest = json.loads((OUT / "manifest.preview.json").read_text())
         self.assertEqual(manifest["status"], "PREVIEW_ONLY_NOT_FLASHABLE")
-        self.assertEqual(manifest["helper_sha256"], "af6128f0dae8d56f1196437853723d6529966c30c8a4dffc37c5851d1d36f4f7")
+        self.assertEqual(manifest["helper_sha256"], "b24c96cc21c305650f01fbadf4435dedd9626cf978d054b7ee74f170e1578c1a")
         self.assertNotIn("0x25000", [e["address"] for s in manifest["stages"].values() for e in s])
         self.assertEqual([e["address"] for e in manifest["stages"]["stage1"]],
                          ["0x00000", "0x5F000", "0x87000", "0x88000", "0x28000"])
@@ -24,7 +24,7 @@ class TestDAspectV4Preview(unittest.TestCase):
         s1 = (OUT / "stage1" / "sector_00000_target.preview.bin").read_bytes()
         s2 = (OUT / "stage2" / "sector_00000_target.preview.bin").read_bytes()
         self.assertEqual(s1[0x4AA:0x4B0], bytes.fromhex("90 A8 E6 02 02 28"))
-        self.assertEqual(s2[0x4AA:0x4B0], bytes.fromhex("90 80 00 02 02 5E"))
+        self.assertEqual(s2[0x4AA:0x4B0], bytes.fromhex("90 79 DC 02 02 5E"))
         self.assertEqual(s2[0xDFE:0xE04], bytes.fromhex("90 80 00 02 02 5E"))
         self.assertTrue((OUT / "DO_NOT_FLASH.txt").exists())
         self.assertFalse(list(OUT.rglob("sector_*_orig.bin")))
