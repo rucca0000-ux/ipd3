@@ -1,0 +1,13 @@
+DO NOT FLASH — STATIC REVIEW IS INCOMPLETE
+
+This candidate was generated from the exact audited five-sector D readback and its stage1/stage2 rollback pairs passed the preparation checks.
+
+It is not approved for hardware writing.
+
+Unresolved item:
+- The v4 helper adds each crop offset to the HStart produced by the real A8E6/EAD6 path.
+- The current CPU tests use a simplified A8E6 stub. The original stub used a synthetic 8-pixel baseline; a new variable-baseline test verifies only the offset-addition arithmetic.
+- The exact real A8E6/EAD6 baseline for the hooked input-refresh context has not yet been reconstructed for WQHD, 1080p, and 720p.
+- CI success is not hardware validation.
+
+Do not write Stage 1 or Stage 2 until the remaining static audit is complete and the user explicitly authorizes a hardware write.
