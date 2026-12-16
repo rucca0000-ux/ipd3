@@ -1,0 +1,54 @@
+{
+  "name": "D WQHD 2560x1440 center crop order-fix v2",
+  "board": "D",
+  "status": "STATIC_CANDIDATE_NOT_FLASHED",
+  "base_branch": "d-aspect-horizontal-v4.1-input-refresh",
+  "base_commit": "0d9d8347fdd0ad65bb53814b232bcf2939c737d3",
+  "base_readback_session": "readback_D_aspect_v4_20261216_095426",
+  "changed_sectors": [
+    "0x5F000"
+  ],
+  "sector_5F000_orig_sha256": "140a91313211f3a903c05548b0cb03790e450a4ba897c75ffbc53773c0dbb6e1",
+  "sector_5F000_new_sha256": "9fe3a094c60a8dde47d69f286358719505a02876aa79e4be8d0fc57af2116300",
+  "sector_00000_preflight_sha256": "e185e74830ebcbd45c30fe323aa444bb7ff8e1b7142ad844304a9f1e2d4886d6",
+  "v1_helper_sha256": "cdaa2d258b541702e2813c977b91248f507e444bd7e657fe535c35bf0768658a",
+  "existing_hook": {
+    "flash_offset": "0x0004AA",
+    "bytes": "90 FE F4 02 02 28",
+    "meaning": "MOV DPTR,#0xFEF4; LJMP 0x0228; dispatches to B5:FEF4"
+  },
+  "helper": {
+    "bank": "B5",
+    "address": "0xFEF4",
+    "flash_offset": "0x05FEF4",
+    "length": 137,
+    "sha256": "68821056f61c662da4e18a1680848ea6a296d7b3f6bf96ede8cb8b07bc4b4e0b"
+  },
+  "match": {
+    "DA15_DA16": "0x0A00",
+    "DA21_DA22": "0x05A0"
+  },
+  "crop": {
+    "DA15_DA16_before_A8E6": "0x0780",
+    "HStart_add": "0x0140",
+    "HWidth": "0x0780",
+    "vertical_height_unchanged": true
+  },
+  "operation_order": [
+    "match current WQHD dimensions",
+    "write DA15/16=0x0780 before A8E6",
+    "call original A8E6",
+    "add 0x0140 to D88A/B",
+    "update DCF5 low nibble and XDATA 0x0014/0x0015"
+  ],
+  "unchanged": [
+    "hook sector 0x00000",
+    "EDID sector 0x25000",
+    "DA21/DA22",
+    "DA33-DA36",
+    "sectors 0x87000 and 0x88000"
+  ],
+  "rollback": "patch-set --revert restores the flashed v1 sector 0x5F000, not factory firmware",
+  "hardware_write_authorized": false,
+  "test_scope": "A8E6 stub models AA45/E94E/EAD6 ordering and relevant register effects; not full firmware emulation or hardware validation"
+}
