@@ -11,7 +11,7 @@ orig=PATCH/"sector_5F000_orig.bin";new=PATCH/"sector_5F000_new.bin";pre=PATCH/"s
 old=PATCH/"helper_b5_fef4_v1_reference.bin";helper=PATCH/"helper_b5_fef4_v2.bin";source=PATCH/"helper_b5_fef4_v2.asm"
 assert all(p.stat().st_size==4096 for p in (orig,new,pre))
 assert sha(orig)==m["sector_5F000_orig_sha256"] and sha(new)==m["sector_5F000_new_sha256"]
-assert sha(pre)==m["sector_00000_preflight_sha256"] and sha(old)==m["v1_helper_sha256"] and sha(helper)==m["helper_sha256"]
+assert sha(pre)==m["sector_00000_preflight_sha256"] and sha(old)==m["v1_helper_sha256"] and sha(helper)==m["helper"]["sha256"]
 ob=orig.read_bytes();nb=new.read_bytes();pb=pre.read_bytes();oh=old.read_bytes();hb=helper.read_bytes()
 assert pb[0x04AA:0x04B0]==bytes.fromhex("90 FE F4 02 02 28")
 assert ob[0x0EF4:0x0EF4+len(oh)]==oh
