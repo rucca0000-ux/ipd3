@@ -65,8 +65,8 @@ def main() -> None:
         raise SystemExit("FAIL: expected v1 helper reference at B5:FEF4 not found")
     if sha(ref5_v2) != EXPECTED_V2_SECTOR_5F000_SHA:
         raise SystemExit("FAIL: exact flashed v2 sector 0x5F000 reference hash mismatch")
-    if ref5_v2[0xEF4:0xEF4 + 137] == ref5_v1[0xEF4:0xEF4 + 123]:
-        raise SystemExit("FAIL: v2 sector unexpectedly matches the old v1 helper bytes")
+    if sha(ref5_v2[0xEF4:0xEF4 + 137]) != "68821056f61c662da4e18a1680848ea6a296d7b3f6bf96ede8cb8b07bc4b4e0b":
+        raise SystemExit("FAIL: expected flashed v2 helper bytes not found at B5:FEF4")
 
     output = (V4_BUILD / "aspect_output_hooks_v3.bin").read_bytes()
     helper = (V4_BUILD / "geometry_input_helper_v4.bin").read_bytes()
