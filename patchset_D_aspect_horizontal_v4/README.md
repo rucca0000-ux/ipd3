@@ -75,3 +75,8 @@ The tool creates output only after all five hashes and every touched-byte precon
 ## Latest HStart audit (2026-12-16)
 
 The helper adds each crop offset to the HStart actually produced by A8E6; it does not set a fixed 8-pixel baseline. The earlier A8E6 test stub used 8 only as a synthetic baseline. A variable-baseline regression test now checks the addition arithmetic, and the bank-dispatch test now sources common dispatch bytes from the exact D dump. See [D v4 A8E6 HStart baseline audit](../../docs/analysis/D_v4_A8E6_HStart_baseline_audit_2026-12-16.md). The real A8E6/EAD6 baseline for each source timing is still under static investigation. This branch remains NOT FLASHABLE / NO WRITE AUTHORIZATION.
+
+
+## Native input-path parity blocker (2026-12-16)
+
+The 5:4 arithmetic is not the current blocker. Static comparison against B3:E030 / A8CA and B5:A8E6 found that the helper's direct DA52 call bypasses native follow-on work. In particular, E030 reconciles DA23:DA24 and aligns DA15:DA16 after A8CA, while A8E6 later reads DA23:DA24 for its FC18 geometry calculation. The helper does not yet reproduce this sequence. Also, A8CA's three FUN_CODE_1829 calls are not yet proven equivalent to the helper's twelve direct zero stores, and A8CA has additional post-DA52 calls which remain under investigation. These are shared-path concerns affecting every crop mode, not a 5:4-specific problem. See [D v4 native input-path parity audit](../../docs/analysis/D_v4_native_input_path_parity_audit_2026-12-16.md). The 5:4-fix candidate remains DO NOT FLASH; no hardware write is authorized.
