@@ -31,14 +31,18 @@ def put16(x, address, value):
 def get16(x, address):
     return (x.get(address, 0) << 8) | x.get(address + 1, 0)
 
-def initial_xdata(mode=1, width=2560, height=1440, hfp=0x1234, vfp=0x0465):
+def initial_xdata(mode=1, width=2560, height=1440, hfp=0x1234, vfp=None):
+    # DA1D:DA1E is the total vertical range used by native E030's tail.
+    # Choose realistic totals for the three modeled timing families.
+    if vfp is None:
+        vfp = {1440: 0x05DC, 1080: 0x0465, 720: 0x02EE}.get(height, height + 45)
     x = {0xD9D4: mode, 0xDCF5: ((width >> 8) & 0x0F) << 4}
     put16(x, 0xDA15, width)
     put16(x, 0xDA21, height)
     put16(x, 0xDA11, hfp)
     put16(x, 0xDA1D, vfp)
-    # Seed the native A8CA pre-DA52 scratch block with stale values. The
-    # helper must reproduce the native three inline-zero copies every time.
+    put16(x, 0xDA23, 0xFFFF)  # native E030 clamps this auxiliary range
+    # Seed A8CA's native inline-copy destinations with stale values.
     for address in range(0xD87C, 0xD888):
         x[address] = 0x5A
     return x
@@ -62,10 +66,65 @@ def build_code(hstart=8):
     assert helper[0] == 0x12, helper[:16].hex()
     code[0x8000:0x8000 + len(helper)] = helper
     assert code[0x8000] == 0x12, code[0x8000:0x8010].hex()
-    # Test bank dispatchers: 0x0204 -> DA52 stub; 0x0228 -> A8E6 stub.
+    # Test bank dispatchers: 0x0204 -> native-A8CA-equivalent stub;
+    # 0x0228 -> A8E6 stub. The A8CA stub performs its inline-zero copies
+    # and records the DA52 argument order (cropped width, then full height).
     code[0x0204:0x0207] = bytes.fromhex("02 03 00")
     code[0x0228:0x022B] = bytes.fromhex("02 04 00")
-    code[0x0300] = 0x22
+    a8ca_stub_source = """
+        MOV DPTR,#0xD87C
+        CLR A
+        MOVX @DPTR,A
+        INC DPTR
+        MOVX @DPTR,A
+        INC DPTR
+        MOVX @DPTR,A
+        INC DPTR
+        MOVX @DPTR,A
+        INC DPTR
+        MOVX @DPTR,A
+        INC DPTR
+        MOVX @DPTR,A
+        INC DPTR
+        MOVX @DPTR,A
+        INC DPTR
+        MOVX @DPTR,A
+        INC DPTR
+        MOVX @DPTR,A
+        INC DPTR
+        MOVX @DPTR,A
+        INC DPTR
+        MOVX @DPTR,A
+        INC DPTR
+        MOVX @DPTR,A
+        MOV DPTR,#0xDA15
+        MOVX A,@DPTR
+        MOV R6,A
+        INC DPTR
+        MOVX A,@DPTR
+        MOV R7,A
+        MOV DPTR,#0xDA21
+        MOVX A,@DPTR
+        MOV R4,A
+        INC DPTR
+        MOVX A,@DPTR
+        MOV R5,A
+        MOV DPTR,#0xD8B4
+        MOV A,R6
+        MOVX @DPTR,A
+        INC DPTR
+        MOV A,R7
+        MOVX @DPTR,A
+        INC DPTR
+        MOV A,R4
+        MOVX @DPTR,A
+        INC DPTR
+        MOV A,R5
+        MOVX @DPTR,A
+        RET
+    """
+    a8ca_stub, _ = assemble(a8ca_stub_source, 0x0300)
+    code[0x0300:0x0300 + len(a8ca_stub)] = a8ca_stub
     # A8E6/EAD6 baseline: HStart=8. It preserves DCF5's width nibble
     # (set by the preceding input-width setup path) and refreshes only HStart[11:8].
     hstart_hi = (hstart >> 8) & 0xFF
@@ -111,6 +170,7 @@ class TestDAspectInputHelperV4(unittest.TestCase):
         self.assertEqual(get16(x, 0xDA15), 1920)
         self.assertTrue(all(x[a] == 0 for a in range(0xD87C, 0xD888)))
         self.assertEqual(get16(x, 0xDA21), 1440)
+        self.assertEqual(get16(x, 0xDA23), 60)
         self.assertEqual(get16(x, 0xD88A), 0x0374)  # 0x0234 + 320
         self.assertEqual(x[0xDCF5], 0x73)
         self.assertEqual(x[0x0014], 0x73)
@@ -120,10 +180,19 @@ class TestDAspectInputHelperV4(unittest.TestCase):
         self.assertEqual(get16(x, 0xDA15), 1800)
         self.assertTrue(all(x[a] == 0 for a in range(0xD87C, 0xD888)))
         self.assertEqual(get16(x, 0xDA21), 1440)
+        self.assertEqual(get16(x, 0xDA23), 60)
         self.assertEqual(get16(x, 0xD88A), 0x03B0)  # 0x0234 + 380
         self.assertEqual(x[0xDCF5], 0x73)
         self.assertEqual(x[0x0014], 0x73)
         self.assertEqual(x[0x0015], 0xB0)
+
+    def test_e030_tail_preserves_a_smaller_existing_auxiliary_range(self):
+        x = initial_xdata(mode=1)
+        put16(x, 0xDA23, 30)
+        x = run_helper(x)
+        self.assertEqual(get16(x, 0xDA23), 30)
+        self.assertEqual(get16(x, 0xDA21), 1440)
+        self.assertEqual(get16(x, 0xDA15), 1920)
 
     def test_wqhd_c_and_repeated_call_do_not_accumulate(self):
         x = initial_xdata(mode=1)
@@ -138,7 +207,7 @@ class TestDAspectInputHelperV4(unittest.TestCase):
         self.assertEqual(get16(x, 0xDA2B), 2048)
         self.assertEqual(get16(x, 0xDA35), 1536)
         self.assertEqual(get16(x, 0xDDF0), 0x1234)
-        self.assertEqual(get16(x, 0xDDF2), 0x0465)
+        self.assertEqual(get16(x, 0xDDF2), 0x05DC)
         x = run_helper(x)
         self.assertEqual(get16(x, 0xDA15), 1920)
         self.assertEqual(get16(x, 0xD88A), 0x0148)
