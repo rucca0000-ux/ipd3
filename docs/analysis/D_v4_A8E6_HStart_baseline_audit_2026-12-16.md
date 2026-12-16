@@ -57,3 +57,10 @@ These tests establish the helper's offset-addition behavior with a variable synt
 - EDID sector 0x25000 is excluded.
 - No new firmware write is authorized.
 - Do not treat CI success as hardware validation.
+
+
+## 6. DA52 test fidelity improvement
+
+The bank-dispatch regression test was further strengthened after this audit was written. It now copies the first 14 instruction bytes of the actual B3:DA52 routine from `D_before_WQHD_1.bin`, executes those instructions to store R6/R7/R4/R5 into D8B4..D8B7, then appends a synthetic RET so the actual common 1F80 bank-restore trampoline can be exercised.
+
+This is stronger than the previous all-synthetic DA52 stub for validating the target entry's argument stores. The remainder of DA52, its downstream calls, real banked code-memory mapping, and scaler side effects are still not emulated. GitHub Actions Run 286 passed all 41 tests.
