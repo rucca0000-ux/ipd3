@@ -1,5 +1,5 @@
 {
-  "status": "PREPARED_NOT_FLASHED",
+  "status": "SUPERSEDED_NOT_FOR_FLASHING",
   "readback_sha256": {
     "0x00000": "e185e74830ebcbd45c30fe323aa444bb7ff8e1b7142ad844304a9f1e2d4886d6",
     "0x5F000": "9fe3a094c60a8dde47d69f286358719505a02876aa79e4be8d0fc57af2116300",
@@ -53,5 +53,7 @@
     }
   },
   "edid_sector_0x25000": "excluded",
-  "flash_performed": false
+  "flash_performed": false,
+  "superseded_by": "d-v4-5x4-horizontal-crop-fix",
+  "superseded_reason": "The 987-byte helper was replaced by a 1140-byte helper adding 5:4 horizontal input crops."
 }
