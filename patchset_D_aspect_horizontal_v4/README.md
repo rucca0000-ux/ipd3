@@ -12,9 +12,9 @@ A full scan of D_b0.tsv through D_b8.tsv found no direct XDATA references to DDF
 
 The two hooks have distinct roles and a confirmed order in the D input-update path:
 
-- common stub 04AA is reached from B3:F15F -> EFaf -> FCEA after the input-timing processing. It now dispatches to bank8:79DC, a 9-byte wrapper. The wrapper sets one-shot flag DDF8 and tail-jumps to bank8:8000.
+- common stub 04AA is reached from B3:F15F -> EFaf -> FCEA after the input-timing processing. It now dispatches to bank8:79DC, the 20-byte input-refresh wrapper. That wrapper preserves ACC/PSW, sets one-shot flag DDF8, restores DPTR=A8E6 (the original target DPTR), then tail-jumps to bank8:8000.
 - The helper consumes and clears DDF8. For this fresh-input path it invalidates DDE0/DDE1 (the previous crop marker) and sets its internal rebuild flag before examining the current DA15/DA16 and DA21/DA22 values. This prevents a new native 1920x1440 source from being mistaken for the 1920x1440 dimensions left by a previous WQHD 3/4 crop, even when DA11:12 and DA1D:1E happen to match.
-- common stub 0DFE is reached through B2:FEA4 -> 0DF8 -> B5:C1AB -> 0DFE -> B7:FEFB. B7:FEFB begins with RET. The helper replaces that return and runs after C1AB has processed the OSD aspect selection. This path dispatches directly to bank8:8000 and uses the normal marker/fingerprint restore-and-reapply logic.
+- common stub 0DFE is reached through B2:FEA4 -> 0DF8 -> B5:C1AB -> 0DFE -> B7:FEFB. B7:FEFB begins with RET. The helper replaces that return and runs after C1AB has processed the OSD aspect selection. This path dispatches to bank8:79F0, a 6-byte OSD wrapper that restores DPTR=FEFB (the original RET target), then tail-jumps to bank8:8000. The helper uses the normal marker/fingerprint restore-and-reapply logic.
 
 In the normal B3:F15F input-update sequence, 04AA runs before F8C0, which reaches 0DFE. Thus the sequence is input-refresh/rebuild first, then post-C1AB re-evaluation. An OSD-only change can enter through 0DFE without a fresh-input flag. The four-byte DDF0..DDF3 fingerprint remains a guard for that OSD-only path; a timing change that somehow bypasses 04AA while retaining identical fingerprint and cropped dimensions remains an unresolved edge case.
 
@@ -34,7 +34,7 @@ python3 -m unittest discover -s tests -v
 
 The tests emulate the helper with DA52/A8E6 stubs and the actual v3 output-window handler. They cover repeated calls, C→L, WQHD→5:4, native 1920x1440 same-fingerprint collision on the 04AA input-refresh path, timing changes, both common-stub tail-call entries, output-window reapplication, full DCF5 width/HStart shadow recomputation, and 1080p/720p C/L/R crops. The preview builder creates only `.preview.bin` sector files and an explicit `DO_NOT_FLASH.txt` marker.
 
-The helper is 864 bytes at bank8:8000 (SHA256 `b24c96cc21c305650f01fbadf4435dedd9626cf978d054b7ee74f170e1578c1a`). The input-refresh wrapper is 9 bytes at bank8:79DC. These tests validate the helper's software state transitions, packed-register shadow updates, and call/return behavior.
+The helper is 864 bytes at bank8:8000 (SHA256 `b24c96cc21c305650f01fbadf4435dedd9626cf978d054b7ee74f170e1578c1a`). The combined entry-wrapper block is 26 bytes at bank8:79DC: input-refresh wrapper at 79DC (20 bytes), OSD reapply wrapper at 79F0 (6 bytes). These tests validate the helper's software state transitions, packed-register shadow updates, and call/return behavior.
 
 Raw D bank5 evidence: A8E6 reaches EAD6, which calls F7B2 to update only DCF5's HStart nibble while preserving its width nibble. The helper therefore rebuilds both DCF5 nibbles from DA15 and D88A after crop application and restoration. GitHub Actions run 140 passed all 34 tests; this is still emulator/static evidence, not hardware validation.
 
