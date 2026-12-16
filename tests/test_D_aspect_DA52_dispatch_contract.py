@@ -74,6 +74,7 @@ class TestDAspectDA52DispatchContract(unittest.TestCase):
             "A3 EC F0 A3 ED F0 A3 EE F0 A3 EF F0 "  # F102..F105 = R4..R7
             "75 4C 03 "                      # DAT_INTMEM_4c = 3
             "90 FF FF 74 03 F0 "              # XDATA FFFF = bank 3
+            "90 F1 14 74 03 F0 "              # retain bank-3 selector observation
             "90 F1 10 74 01 F0 "              # DA52-entry marker
             "90 D8 B4 EE F0 A3 EF F0 A3 EC F0 A3 ED F0 "
             "22"
@@ -83,7 +84,12 @@ class TestDAspectDA52DispatchContract(unittest.TestCase):
         # The 0x0228 test dispatcher records that A8E6 was entered after
         # DA52, then jumps to the existing simplified A8E6/EAD6 stub.
         code[0x0228:0x022B] = bytes.fromhex("02 04 00")
-        a8e6_marker = bytes.fromhex("90 F1 11 74 02 F0 02 04 10")
+        a8e6_marker = bytes.fromhex(
+            "A9 83 A8 82 "                    # R1=DPH, R0=DPL
+            "90 F1 12 E9 F0 A3 E8 F0 "        # F112..F113 = A8E6 target
+            "75 4C 05 90 FF FF 74 05 F0 "     # model bank-5 selector
+            "90 F1 11 74 02 F0 02 04 10"
+        )
         a8e6_stub = bytes.fromhex(
             "90 D8 8A E4 F0 A3 74 08 F0 "
             "90 DC F5 E0 54 F0 90 DC F5 F0 "
@@ -106,8 +112,11 @@ class TestDAspectDA52DispatchContract(unittest.TestCase):
         )
 
         # Selector state and DA52's decompiled argument stores.
-        self.assertEqual(cpu.iram[0x4C], 3)
-        self.assertEqual(cpu.x[0xFFFF], 3)
+        self.assertEqual(cpu.x[0xF114], 3)  # DA52 selected bank 3
+        self.assertEqual(cpu.iram[0x4C], 5)  # A8E6 then selected bank 5
+        self.assertEqual(cpu.x[0xFFFF], 5)
+        self.assertEqual(cpu.x[0xF112], 0xA8)
+        self.assertEqual(cpu.x[0xF113], 0xE6)
         self.assertEqual(
             [cpu.x[0xD8B4 + i] for i in range(4)],
             [0x07, 0x80, 0x05, 0xA0],
