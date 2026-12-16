@@ -89,3 +89,26 @@ The repository contains `docs/analysis/banks/dev_b3.bin`, which is a development
 4. Prototype 16:9 C only; do not include 5:4 logic and do not rewrite the existing output-window mode.
 5. Rework tests so native A8CA/E030 control flow is modeled from D-derived bytes, not only a DA52 stub.
 6. Keep the current v4 / 5:4 candidate unflashed and do not write hardware without fresh review and explicit approval.
+
+
+## Critical correction — 2026-12-16 follow-up
+
+The earlier interpretation of the three calls in A8CA was wrong and must not be used:
+
+```
+FUN_CODE_1829(0xd87c)
+FUN_CODE_1829(0xd880)
+FUN_CODE_1829(0xd884)
+```
+
+These are **not** three four-byte zero-initializations of XDATA D87C..D887. Bank0 code at 0x1829 is a banked-call/dispatch trampoline. The corresponding addresses D87C, D880, and D884 are code-space entry points in B3. The B3 bytes at those addresses confirm executable instructions, not data stores. The previous inference that A8CA performs a 12-byte clear was therefore false.
+
+Consequences:
+
+- The 12-byte XDATA clear currently present in `geometry_input_helper_v4.asm` is not a reproduction of A8CA's three calls.
+- The assertion in `tests/test_D_aspect_input_helper_v4.py` that these calls are equivalent to zeroing D87C..D887 is invalid and must be removed/replaced after the called code routines are understood.
+- The XDATA addresses D87C..D887 are also used as scratch/state by B5 A8E6, so forcibly clearing them may change behavior and cannot be assumed safe.
+- A8CA calls DA52 and then B3:7C5B. The raw B3 bytes at 7C5B are `84 12 18 1D 90 D8 84 22`: DIV AB; LCALL 181D; MOV DPTR,#D884; RET. B0:181D stores R4, R5, R6, R7 consecutively to the XDATA address in DPTR. Thus 7C5B writes R4..R7 to XDATA D884..D887; it is not a zero-clear. The subsequent conditional and common 1937 call still require tracing.
+- B3:DA52 stores its four input bytes into D8B4..D8B7, calls the banked routines at D8B8 and D8BC, then calls E4B5. E4B5 invokes common routine 1937 with DA7A, DA7B, DA7C, DA7D, and bank0 R2/R3 as part of its argument set. These state inputs must be preserved/validated when comparing the helper with native E030/A8CA execution.
+
+This correction supersedes the earlier statements in this document that A8CA's three 1829 calls initialize D87C..D887 to zero. No flash candidate is approved. Continue by disassembling/understanding the B3 code-space entry points D87C, D880, D884, tracing their state/register effects, and establishing the full DA52 → 7C5B → conditional → 1937 sequence. Only then revise the 16:9 C-only helper and its tests.
