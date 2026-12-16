@@ -52,3 +52,40 @@ The common B0 function at 181D writes four consecutive bytes to the supplied XDA
 - The D board currently has the physically tested v2 firmware state.
 - The v4 / 5:4-fixed patchsets are prepared from the exact audited fresh readback but have not been flashed.
 - No new firmware write is authorized by this audit note.
+
+
+
+## Follow-up: native A8CA is the preferred direction, with a control-flow caveat
+
+The user's proposal to call the board's original A8CA after changing DA15/16 is better than continuing to hand-reimplement DA52's surrounding logic.
+
+The decompilation of D B3 A8CA shows this sequence:
+
+1. Four-byte zero-initializations at D87C, D880, D884.
+2. Native DA52 call with (DA21, DA22, DA15, DA16).
+3. Native post-DA52 branch:
+   - call 7C5B and inspect its result;
+   - if zero, inspect bit 4 of XDATA 4007 and call 7BAA or 7C18;
+   - otherwise call 7C19.
+4. Transfer to common entry 1937 with arguments (0, 100, DA21, DA22).
+
+This confirms A8CA is not merely a wrapper around DA52. The current helper bypasses several native steps, so the next prototype should first investigate using the native A8CA path.
+
+### Important control-flow uncertainty
+
+The decompiler marks the final 1937 call as non-returning, while E030's decompiled pseudocode shows DA23/DA24 adjustment and DA15/DA16 even-alignment code after the A8CA call. We must not assume those E030 statements actually execute after A8CA. A banked common dispatcher / tail-transfer can confuse decompiler return analysis. The actual D firmware bytes and caller path must settle this before deciding whether the E030 tail must be replicated.
+
+Therefore the next best design investigation is to find a hook point **before the original E030/A8CA geometry update**, alter only DA15/DA16 for the target timing, and allow the original native flow to continue. If that cannot be done safely, compare a direct A8CA invocation with the actual native return/handoff behavior before adding any E030 tail manually.
+
+### Evidence hygiene
+
+The repository contains `docs/analysis/banks/dev_b3.bin`, which is a development-firmware bank image and must not be treated as the D-board B3 binary. Use the D-derived `docs/analysis/c/D_b3.c` for current decompilation evidence, and obtain/inspect the exact D binary bytes before making byte-level control-flow claims. This distinction matters because a spot-check of the development bank image is not valid proof of D-board A8CA bytes.
+
+## Updated next steps
+
+1. Trace E030's caller (decompiler lists EFaf) and the actual call/return path around E030 → A8CA → common entry 1937.
+2. Resolve whether the E030 post-A8CA DA23/DA24 and even-alignment statements are reachable on the real D firmware path.
+3. Find the earliest safe point to change DA15/DA16 before native A8CA, preserving DA21/DA22 and all vertical state.
+4. Prototype 16:9 C only; do not include 5:4 logic and do not rewrite the existing output-window mode.
+5. Rework tests so native A8CA/E030 control flow is modeled from D-derived bytes, not only a DA52 stub.
+6. Keep the current v4 / 5:4 candidate unflashed and do not write hardware without fresh review and explicit approval.
