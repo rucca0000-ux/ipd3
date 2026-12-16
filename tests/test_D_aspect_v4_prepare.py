@@ -45,6 +45,17 @@ class TestDAspectV4Prepare(unittest.TestCase):
             self.assertEqual(len(list((output / "stage1").glob("sector_*_new.bin"))), 5)
             self.assertEqual(len(list((output / "stage2").glob("sector_*_new.bin"))), 2)
             self.assertTrue((output / "PREPARED_NOT_FLASHED.txt").exists())
+            v2_baseline = base64.b64decode(
+                V2_REF.joinpath("sector_5f000_v2_current.b64").read_text().strip()
+            )
+            self.assertEqual(
+                (output / "stage1" / "sector_05F000_orig.bin").read_bytes(),
+                v2_baseline,
+            )
+            self.assertIn(
+                "v2 B5:FEF4 helper",
+                (output / "PREPARED_NOT_FLASHED.txt").read_text(encoding="utf-8"),
+            )
             self.assertEqual(
                 (output / "stage2" / "sector_00000_orig.bin").read_bytes(),
                 (output / "stage1" / "sector_00000_new.bin").read_bytes()
