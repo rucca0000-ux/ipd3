@@ -205,4 +205,4 @@ This refinement avoids a nested bank8 -> bank3 call for A8CA and preserves the o
 
 ### Updated required tests
 
-Add a byte-accurate test for the 23-byte FFDD wrapper using the actual D common 0x025E/0x1F70/0x1F80 dispatch bytes. Verify that the bank-8 helper sees the WQHD dimensions, that the direct A8CA stub sees the original ACC, PSW, and R0, that R1-R7/B remain unchanged, and that the original E030 return frame and stack depth are preserved. Then add the E030 tail and 04AA/A8E6 post-wrapper sequence tests.
+Add a byte-accurate test for the 23-byte FFDD wrapper using the actual D common 0x025E/0x1F80 dispatch bytes. Verify that the bank-8 helper sees the WQHD dimensions, that the direct A8CA stub sees the original ACC, PSW, and R0, that R1-R7/B remain unchanged, and that the original E030 return frame and stack depth are preserved. Then add the E030 tail and 04AA/A8E6 post-wrapper sequence tests.
