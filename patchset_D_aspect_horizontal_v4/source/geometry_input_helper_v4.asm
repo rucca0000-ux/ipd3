@@ -595,9 +595,9 @@ SAVE_ENTRY_CONTEXT:
     PUSH ACC
     MOV DPTR,#0xDDE3
     MOVX A,@DPTR
-    MOV DPH,A
-    POP ACC
-    MOV DPL,A
+    PUSH ACC
+    POP DPH
+    POP DPL
     POP ACC
     RET
 
@@ -606,7 +606,8 @@ SAVE_ENTRY_CONTEXT:
 RESTORE_ENTRY_CONTEXT:
     MOV DPTR,#0xDDE2
     MOVX A,@DPTR
-    MOV PSW,A
+    PUSH ACC
+    POP PSW
     MOV DPTR,#0xDDE6
     MOVX A,@DPTR
     MOV R7,A
@@ -633,7 +634,8 @@ RESTORE_ENTRY_CONTEXT:
     MOV R0,A
     MOV DPTR,#0xDDE5
     MOVX A,@DPTR
-    MOV B,A
+    PUSH ACC
+    POP B
 
     ; Preserve ACC while restoring the original DPTR.
     MOV DPTR,#0xDDEE
@@ -644,8 +646,8 @@ RESTORE_ENTRY_CONTEXT:
     PUSH ACC
     MOV DPTR,#0xDDE3
     MOVX A,@DPTR
-    MOV DPH,A
-    POP ACC
-    MOV DPL,A
+    PUSH ACC
+    POP DPH
+    POP DPL
     POP ACC
     RET
