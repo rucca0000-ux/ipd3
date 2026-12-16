@@ -30,6 +30,25 @@ GEOM_ENTRY:
     PUSH DPH
     PUSH PSW
 
+    ; DDF8 is a one-shot flag set only by the B3:FCEA input-refresh wrapper.
+    ; A fresh input-timing event discards stale crop state and forces a
+    ; geometry rebuild even when the new source mode is not crop-supported.
+    MOV DPTR,#0xDDF8
+    MOVX A,@DPTR
+    MOV R7,A
+    CLR A
+    MOVX @DPTR,A
+    MOV A,R7
+    JZ NORMAL_MARKER_CHECK
+    MOV DPTR,#0xDDE0
+    CLR A
+    MOVX @DPTR,A
+    INC DPTR
+    MOVX @DPTR,A
+    MOV R7,#0x01
+    LJMP MODE_READ
+
+NORMAL_MARKER_CHECK:
     MOV R7,#0x00
     MOV DPTR,#0xDDE0
     MOVX A,@DPTR
