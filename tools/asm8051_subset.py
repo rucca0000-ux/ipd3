@@ -55,7 +55,9 @@ def size(op: str, arg: str) -> int:
         return 3
     if op in ("JC", "JNC", "JNZ", "JZ", "SJMP"):
         return 2
-    if op in ("INC", "CLR", "RET"):
+    if op in ("INC", "RET") or (op == "CLR" and u in ("A", "C")) or (op == "SETB" and u == "C"):
+        return 1
+    if op == "SUBB" and re.fullmatch(r"A,R[0-7]", u):
         return 1
     if op == "SWAP" and u == "A":
         return 1
@@ -129,6 +131,12 @@ def assemble(source: str, base: int) -> tuple[bytes, dict[str, int]]:
             code.append(0xA3)
         elif op == "CLR" and u == "A":
             code.append(0xE4)
+        elif op == "CLR" and u == "C":
+            code.append(0xC3)
+        elif op == "SETB" and u == "C":
+            code.append(0xD3)
+        elif op == "SUBB" and re.fullmatch(r"A,R[0-7]", u):
+            code.append(0x98 + int(u[-1]))
         elif op == "SWAP" and u == "A":
             code.append(0xC4)
         elif op in ("LCALL", "LJMP"):
