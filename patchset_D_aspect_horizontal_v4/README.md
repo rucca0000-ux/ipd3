@@ -22,6 +22,21 @@ The helper also calls bank8:7713 (the v3 output handler's APPLY_WINDOW routine) 
 
 DDF8 has no direct XDATA references in the checked-in D_b0.tsv through D_b8.tsv tables and is now reserved as this one-shot flag. DDF4..DDF7 remain untouched.
 
+## A-board experimental evidence and vertical scaling
+
+The A-board single-mode experiment `A_input_crop_1920x1080_v1` is directly relevant evidence, not a transferable patch. Its recorded operation is:
+
+- Detect source `DA15/16=1920`, `DA21/22=1080`.
+- Change only the horizontal input window: HStart += 240 and HWidth = 1440.
+- Leave the vertical input window unchanged.
+- Update the width shadow/XDATA used by subsequent scaler calculations.
+
+The user validated this on physical board A: a 1920x1080 PC image was shown without aspect distortion and filled the 2048x1536 panel. This is strong evidence that the RTD2556VD scaler naturally maps the unchanged 1080-line vertical input to the full panel height while the horizontal input window is reduced to a 4:3 ratio. It does not require a vertical input crop.
+
+The D output-window handler explicitly writes vertical output start=0 and output height=1536 (`DA33..DA36`) for every mode, while the input helper leaves `DA21/DA22` unchanged. Its emulator tests verify the full-height output window for 4:3, 16:9 C/L/R, fallback, and 5:4. Thus the current D design's intended behavior is: preserve the source's full vertical active area, crop only horizontally, and let the scaler fill the panel's 1536-line output window.
+
+A's patch is not copied byte-for-byte: A and D have different firmware call sites and addresses. The transferable evidence is the register-level method and the physical result. The D implementation still needs hardware validation, especially the DA52/A8E6 geometry rebuild sequence and the HStart/width shadow.
+
 ## Build and tests
 
 From the repository root:
