@@ -212,3 +212,22 @@ The revised helper is 987 bytes at bank8:8000, SHA256 `9544cdc09adbd6779871198e2
 
 
 The suite also includes `tests/test_D_aspect_real_bank_dispatch.py`, which copies the actual common bank-0 dispatch/restore bytes from `dev_b0.bin` at 0x0204/0x0228 and 0x1F30..0x1F80 into the flat emulator. It verifies bank-3 DA52 and bank-5 A8E6 dispatch and return to bank 8. Only the DA52 and A8E6 target bodies are stubs; banked code-memory mapping and hardware scaler behavior remain outside this emulator.
+
+
+## 6. Follow-up: exact D-dump instruction confirmation
+
+A later pass checked the actual `dumps/board_D/D_before_WQHD_1.bin`, rather than relying only on the decompiler and the separate `dev_b*.bin` files.
+
+The D dump confirms the native B3 call sequence:
+
+- B3:E030 loads DA15/16 into R6/R7 and DA21/22 into R4/R5, then calls B3:A8CA.
+- B3:A8CA performs its preceding setup calls, then executes `LCALL 0xDA52`.
+- B3:DA52 stores R6/R7 into D8B4/D8B5 and R4/R5 into D8B6/D8B7 before continuing with its register-programming sequence.
+
+Thus the DA52 argument register assignment and ordering used by the v4 helper are confirmed by the actual D firmware bytes:
+- R4/R5 = vertical active size DA21/22.
+- R6/R7 = horizontal active size DA15/16.
+
+The common bank-0 dispatch sequences at 0204, 0228, 1F30, 1F50, and 1F80 were also compared byte-for-byte between the D dump and the previously used `dev_b0.bin`; all tested instruction sequences match. The dispatch regression test was then changed to read the exact D dump directly, eliminating that external-image dependency.
+
+This resolves the earlier uncertainty about the DA52 argument register convention and the common dispatch bytes. It does not validate the full DA52 target body or scaler hardware. The DA52 body remains a stub in the flat CPU test, so its downstream register programming and real banked memory mapping are not emulated end-to-end.
