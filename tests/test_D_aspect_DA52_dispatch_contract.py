@@ -69,10 +69,12 @@ class TestDAspectDA52DispatchContract(unittest.TestCase):
         # - model the first four DA52 writes to D8B4..D8B7;
         # - return to the helper's LCALL continuation.
         da52_stub = bytes.fromhex(
-            "C0 82 C0 83 "                    # preserve target DPTR
+            "C0 E0 C0 82 C0 83 C0 D0 "        # save ACC, DPTR, PSW
+            "D0 E0 90 F1 2B F0 "              # capture entry PSW
+            "D0 E0 90 F1 00 F0 A3 D0 E0 F0 "  # capture target DPTR high/low
+            "D0 E0 90 F1 2A F0 "              # capture entry ACC
             "90 F1 16 E8 F0 A3 E9 F0 A3 EA F0 A3 EB F0 "  # capture original R0-R3
             "90 F1 02 EC F0 A3 ED F0 A3 EE F0 A3 EF F0 "  # capture DA52 args
-            "90 F1 00 D0 E0 F0 A3 D0 E0 F0 "  # capture target DPTR high/low
             "75 4C 03 "                      # DAT_INTMEM_4c = 3
             "90 FF FF 74 03 F0 "              # XDATA FFFF = bank 3
             "90 F1 14 74 03 F0 "              # retain bank-3 selector observation
@@ -86,12 +88,19 @@ class TestDAspectDA52DispatchContract(unittest.TestCase):
         # DA52, then jumps to the existing simplified A8E6/EAD6 stub.
         code[0x0228:0x022B] = bytes.fromhex("02 04 00")
         a8e6_marker = bytes.fromhex(
-            "C0 82 C0 83 "                    # preserve target DPTR
+            "C0 E0 C0 82 C0 83 C0 D0 "        # save ACC, DPTR, PSW
+            "D0 E0 90 F1 27 F0 "              # capture entry PSW
+            "D0 E0 90 F1 12 F0 A3 D0 E0 F0 "  # capture target DPTR high/low
+            "D0 E0 90 F1 26 F0 "              # capture entry ACC
             "90 F1 1E E8 F0 A3 E9 F0 A3 EA F0 A3 EB F0 "
             "A3 EC F0 A3 ED F0 A3 EE F0 A3 EF F0 "  # capture original R0-R7
-            "90 F1 12 D0 E0 F0 A3 D0 E0 F0 "  # capture A8E6 target DPTR
             "75 4C 05 90 FF FF 74 05 F0 "     # model bank-5 selector
-            "90 F1 11 74 02 F0 02 04 80"
+            "90 F1 11 74 02 F0 "              # A8E6-entry marker
+            "90 F1 26 E0 C0 E0 "              # save original ACC
+            "90 F1 13 E0 C0 E0 "              # save original DPL
+            "90 F1 12 E0 C0 E0 "              # save original DPH
+            "D0 83 D0 82 D0 E0 "              # restore DPTR and ACC
+            "02 05 00"
         )
         a8e6_stub = bytes.fromhex(
             "90 D8 8A E4 F0 A3 74 08 F0 "
@@ -99,7 +108,7 @@ class TestDAspectDA52DispatchContract(unittest.TestCase):
             "90 00 14 F0 A3 74 08 F0 22"
         )
         code[0x0400:0x0400 + len(a8e6_marker)] = a8e6_marker
-        code[0x0480:0x0480 + len(a8e6_stub)] = a8e6_stub
+        code[0x0500:0x0500 + len(a8e6_stub)] = a8e6_stub
 
         cpu = CPUCarryPSW(code, 0, initial_xdata(mode=1))
         cpu.A = 0x22
@@ -115,6 +124,8 @@ class TestDAspectDA52DispatchContract(unittest.TestCase):
         # R6/R7 = horizontal DA15/DA16 = 1920.
         self.assertEqual(cpu.x[0xF100], 0xDA)
         self.assertEqual(cpu.x[0xF101], 0x52)
+        self.assertEqual(cpu.x[0xF12A], 0x22)  # DA52 receives original ACC
+        self.assertEqual(cpu.x[0xF12B], 0x80)  # DA52 receives original PSW
         self.assertEqual(
             [cpu.x[0xF102 + i] for i in range(4)],
             [0x05, 0xA0, 0x07, 0x80],
@@ -130,6 +141,8 @@ class TestDAspectDA52DispatchContract(unittest.TestCase):
         self.assertEqual(cpu.x[0xFFFF], 5)
         self.assertEqual(cpu.x[0xF112], 0xA8)
         self.assertEqual(cpu.x[0xF113], 0xE6)
+        self.assertEqual(cpu.x[0xF126], 0x22)  # A8E6 receives original ACC
+        self.assertEqual(cpu.x[0xF127], 0x80)  # A8E6 receives original PSW
         self.assertEqual(
             [cpu.x[0xD8B4 + i] for i in range(4)],
             [0x07, 0x80, 0x05, 0xA0],
