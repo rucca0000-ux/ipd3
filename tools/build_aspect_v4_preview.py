@@ -13,9 +13,11 @@ BASE = ROOT / "dumps" / "board_D" / "D_before_WQHD_1.bin"
 REF = ROOT / "patchset_D_aspect_horizontal_v3" / "reference"
 V3_BUILD = ROOT / "patchset_D_aspect_horizontal_v3" / "build_preview"
 V4_BUILD = ROOT / "patchset_D_aspect_horizontal_v4" / "build"
+V4_REF = ROOT / "patchset_D_aspect_horizontal_v4" / "reference"
 OUT = ROOT / "patchset_D_aspect_horizontal_v4" / "build_preview"
 EXPECTED_BASE_SHA = "200dcd602fdbc99a744faf42b4c2010d42e5816285db7a08d1f3283292203b5c"
 EXPECTED_HELPER_SHA = "b24c96cc21c305650f01fbadf4435dedd9626cf978d054b7ee74f170e1578c1a"
+EXPECTED_V2_SECTOR_5F000_SHA = "9fe3a094c60a8dde47d69f286358719505a02876aa79e4be8d0fc57af2116300"
 
 def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -49,16 +51,22 @@ def main() -> None:
     ref0_v1 = load_b64(REF / "sector_00000_new.b64")
     ref5_orig = load_b64(REF / "sector_5f000_orig.b64")
     ref5_v1 = load_b64(REF / "sector_5f000_new.b64")
+    ref5_v2 = load_b64(V4_REF / "sector_5f000_v2_current.b64")
     for name, data in (("0x00000 original", ref0_orig), ("0x00000 v1", ref0_v1),
-                       ("0x5F000 original", ref5_orig), ("0x5F000 v1", ref5_v1)):
+                       ("0x5F000 original", ref5_orig), ("0x5F000 v1", ref5_v1),
+                       ("0x5F000 current v2", ref5_v2)):
         if len(data) != 0x1000:
             raise SystemExit(f"FAIL: {name} is not one 4 KiB sector")
     if ref0_orig != sector(image, 0x00000) or ref5_orig != sector(image, 0x5F000):
         raise SystemExit("FAIL: v1 reference sectors do not match the archived D base dump")
     if ref0_v1[0x4AA:0x4B0] != bytes.fromhex("90 FE F4 02 02 28"):
-        raise SystemExit("FAIL: expected v1 04AA hook not found")
+        raise SystemExit("FAIL: expected existing 04AA hook not found")
     if ref5_v1[0xEF4:0xEF7] != bytes.fromhex("12 A8 E6"):
-        raise SystemExit("FAIL: expected v1 helper at B5:FEF4 not found")
+        raise SystemExit("FAIL: expected v1 helper reference at B5:FEF4 not found")
+    if sha(ref5_v2) != EXPECTED_V2_SECTOR_5F000_SHA:
+        raise SystemExit("FAIL: exact flashed v2 sector 0x5F000 reference hash mismatch")
+    if ref5_v2[0xEF4:0xEF4 + 137] == ref5_v1[0xEF4:0xEF4 + 123]:
+        raise SystemExit("FAIL: v2 sector unexpectedly matches the old v1 helper bytes")
 
     output = (V4_BUILD / "aspect_output_hooks_v3.bin").read_bytes()
     helper = (V4_BUILD / "geometry_input_helper_v4.bin").read_bytes()
@@ -154,7 +162,7 @@ def main() -> None:
 
     stage1 = {
         0x00000: (ref0_v1, bytes(s0)),
-        0x5F000: (ref5_v1, bytes(s5)),
+        0x5F000: (ref5_v2, bytes(s5)),
         0x87000: (sector(image, 0x87000), bytes(s87)),
         0x88000: (sector(image, 0x88000), bytes(s88)),
         0x28000: (sector(image, 0x28000), bytes(s28)),
@@ -186,9 +194,10 @@ def main() -> None:
         "helper_sha256": sha(helper),
         "entry_wrappers_sha256": sha(entry_wrappers),
         "output_handler_sha256": sha(output),
-        "v1_current_sector_sources": {
+        "current_v2_sector_sources": {
             "0x00000": sha(ref0_v1),
-            "0x5F000": sha(ref5_v1),
+            "0x5F000": sha(ref5_v2),
+            "0x5F000_source": "patchset_D_wqhd_input_crop_2560x1440_v2_orderfix/sector_5F000_new.bin",
             "fresh_hardware_readback_required": True
         },
         "input_helper_entry_hooks": {
