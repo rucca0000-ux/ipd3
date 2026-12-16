@@ -1,6 +1,6 @@
 # A input crop 1920x1080 -> 4:3 test v1
 
-**A基板専用。D/B/Cへ適用禁止。未フラッシュのオフライン候補です。**
+**A基板専用。D/B/Cへ適用禁止。2026-12-15にA基板へ書き込み、実機確認済み。**
 
 ## 変更内容
 - Base: A Aspect v3 candidate SHA256 `c47ee52e4f1bac90c2673c1325f633d5fc5e11fdbf8a0197037d0a741e1a6f81`
@@ -11,14 +11,14 @@
 - Other modes pass through unchanged.
 
 ## Caution
-The 0x14-0x1B input-window interpretation matches the A firmware's exact writes and a related Realtek RTD2660 register header. It is strongly supported, but the RTD2556VD-specific behavior still needs hardware validation. This is not a finished general-purpose crop feature.
+The 0x14-0x1B input-window interpretation matches the A firmware's exact writes and a related Realtek RTD2660 register header. The A-board RTD2556VD behavior has now been validated on hardware for the 1920x1080 case. This remains a single-mode A-board implementation, not a general-purpose crop feature and not transferable to D/B/C as a patch.
 
-## Test
-1. Use A board only, currently running A Aspect v3.
-2. Set OSD Aspect to **Full**.
-3. Set PC input to 1920x1080@60 and display a circle/grid/test pattern.
-4. Confirm circles remain circular, the image fills 4:3, and left/right crop is symmetric.
-5. If sync is lost, image shifts, or display is abnormal, power down and rollback.
+## Hardware validation (2026-12-15)
+- A board only; candidate sector 0x03F000 was written and readback verification passed.
+- PC 1920x1080 source: user confirmed correct 4:3 aspect with no distortion; the horizontal crop is centered.
+- iPad Pro 12.9-inch (3rd generation) over HDMI: source negotiated 1920x1080 and the full content was visible without aspect distortion.
+- Nintendo Switch over HDMI: aspect was correct, but only the central part of the image was visible (expected limitation of this single-mode crop implementation).
+- These results validate the A-board 1920x1080 horizontal-window operation only. They do not validate other input timings or D/B/C firmware.
 
 Flash from repository root:
 ```bash
