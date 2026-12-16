@@ -1,0 +1,57 @@
+{
+  "status": "PREPARED_NOT_FLASHED",
+  "readback_sha256": {
+    "0x00000": "e185e74830ebcbd45c30fe323aa444bb7ff8e1b7142ad844304a9f1e2d4886d6",
+    "0x5F000": "9fe3a094c60a8dde47d69f286358719505a02876aa79e4be8d0fc57af2116300",
+    "0x28000": "e85a021a6fc601bddb9b03fb91677c000c683ebd7b50adc3436dd249273cbc90",
+    "0x87000": "6809126d6e456d31a4d7a051edfb9011371985e053ee113fa6a0d315bf8603b4",
+    "0x88000": "f47a8ec3e9aff2318d896942282ad4fe37d6391c82914f54a5da8a37de1300c6"
+  },
+  "stage1_target_sha256": {
+    "0x00000": "75a0c23219affd3ffe6ca28668689b13c3583f2e5a20aff6523b1657de5f21a2",
+    "0x5F000": "c752b0dc7701b0840c4182e44e92b6b1d3f5c41a6b102874068c80e358a3a709",
+    "0x28000": "c7f2180a5fcee038d4a077e3ef11f23e43793293fb64b27f17d094a88b1dbfb5",
+    "0x87000": "396f5b88cb4c63d44490aaae0688fd5acbf3d371185c3c42c366a2dd782d2063",
+    "0x88000": "a0c574c775e4413633206a150bbe0580931b7140375a0bdf3c88b2abdb9abe50"
+  },
+  "stage2_target_sha256": {
+    "0x00000": "ba31a9b08eb339884b411a6ef837bc2f73363d6051ed799f55b12a78d9c4b4ec",
+    "0x87000": "205fcd8747955629ba44d84e737b98fbf9f6e93e49619b91ba187e8a8bca45fa"
+  },
+  "delta_report": {
+    "stage1": {
+      "0x00000": {
+        "patched_bytes": 2,
+        "unrelated_readback_differences_preserved": 0
+      },
+      "0x5F000": {
+        "patched_bytes": 134,
+        "unrelated_readback_differences_preserved": 0
+      },
+      "0x28000": {
+        "patched_bytes": 30,
+        "unrelated_readback_differences_preserved": 0
+      },
+      "0x87000": {
+        "patched_bytes": 591,
+        "unrelated_readback_differences_preserved": 0
+      },
+      "0x88000": {
+        "patched_bytes": 980,
+        "unrelated_readback_differences_preserved": 0
+      }
+    },
+    "stage2": {
+      "0x00000": {
+        "patched_bytes": 6,
+        "unrelated_readback_differences_preserved": 0
+      },
+      "0x87000": {
+        "patched_bytes": 5,
+        "unrelated_readback_differences_preserved": 0
+      }
+    }
+  },
+  "edid_sector_0x25000": "excluded",
+  "flash_performed": false
+}
