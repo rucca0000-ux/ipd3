@@ -17,12 +17,12 @@ INPUT_REFRESH_BASE = 0x79DC
 INPUT_REFRESH_EXPECTED = bytes.fromhex("90 DD F8 74 01 F0 02 80 00")
 BASE = 0x8000
 EXPECTED_LENGTH = 864
-HELPER_SHA256 = ""  # populated after the candidate assembler run
+HELPER_SHA256 = "b24c96cc21c305650f01fbadf4435dedd9626cf978d054b7ee74f170e1578c1a"
 
 def main() -> None:
     code, labels = assemble(SRC.read_text(encoding="utf-8"), BASE)
     digest = hashlib.sha256(code).hexdigest()
-    if len(code) != EXPECTED_LENGTH or (HELPER_SHA256 and digest != HELPER_SHA256):
+    if len(code) != EXPECTED_LENGTH or digest != HELPER_SHA256:
         raise SystemExit(f"FAIL: helper length {len(code)} SHA256={digest}; expected {EXPECTED_LENGTH} bytes / {HELPER_SHA256}")
     output, _ = assemble(OUTPUT_SRC.read_text(encoding="utf-8"), 0x7700)
     output_digest = hashlib.sha256(output).hexdigest()
