@@ -53,13 +53,13 @@ The helper is 864 bytes at bank8:8000 (SHA256 `b24c96cc21c305650f01fbadf4435dedd
 
 Raw D bank5 evidence: A8E6 reaches EAD6, which calls F7B2 to update only DCF5's HStart nibble while preserving its width nibble. The helper therefore rebuilds both DCF5 nibbles from DA15 and D88A after crop application and restoration. GitHub Actions run 140 passed all 34 tests; this is still emulator/static evidence, not hardware validation.
 
-After a fresh readback of exactly five sectors has been reviewed, local stage1/stage2 patchset pairs can be prepared with:
+The preview builder's stage1 expected-current reference now uses the recorded v2 sector 0x5F000 SHA256 `9fe3a094c60a8dde47d69f286358719505a02876aa79e4be8d0fc57af2116300`; sector 0x00000 remains the existing hook state. The other three/four affected sectors still require fresh readback checks. After a fresh readback of exactly five sectors has been reviewed, local stage1/stage2 patchset pairs can be prepared with:
 
 ```bash
 python3 tools/prepare_aspect_v4_patchsets.py --current-dir <readback-directory> --output-dir patchset_D_aspect_horizontal_v4/flashable
 ```
 
-The preparation tool refuses any sector hash mismatch and creates no files until all five readbacks match. It does not flash. The stage1 rollback returns to the currently flashed v1 state; stage2 rollback returns to stage1. The EDID sector 0x25000 is not part of either stage. They do not prove the complete D signal-acquisition path, bank dispatchers, scaler hardware, panel output, or two-panel seam.
+The preparation tool refuses any sector hash mismatch and creates no files until all five readbacks match. It does not flash. The stage1 rollback returns to the currently flashed D v2 state (existing 0x00000 hook plus v2 0x5F000 sector); stage2 rollback returns to stage1. The EDID sector 0x25000 is not part of either stage. They do not prove the complete D signal-acquisition path, bank dispatchers, scaler hardware, panel output, or two-panel seam.
 
 ## Safety
 
