@@ -24,6 +24,7 @@ class TestDAspectRealBankDispatch(unittest.TestCase):
         dump = dump_path.read_bytes()
         self.assertEqual(len(dump), 0x100000)
         bank0 = dump[:0x10000]
+        bank3 = dump[0x30000:0x40000]
 
         # Pin the exact D-dump dispatcher and bank-selection bytes. The
         # earlier test used dev_b0.bin; these common bytes were byte-identical,
@@ -43,12 +44,16 @@ class TestDAspectRealBankDispatch(unittest.TestCase):
         # Execute the actual D-dump common dispatcher and bank selector code.
         code[:0x26E1] = bank0[:0x26E1]
 
-        # DA52's first four decompiled stores, with its register arguments:
-        # param1/2=R4/R5 (vertical), param3/4=R6/R7 (horizontal).
-        da52_stub = bytes.fromhex(
-            "90 D8 B4 EE F0 A3 EF F0 A3 EC F0 A3 ED F0 22"
-        )
-        code[0xDA52:0xDA52 + len(da52_stub)] = da52_stub
+        # Execute the actual D firmware DA52 prologue through its four
+        # argument stores. Append a synthetic RET immediately after the
+        # prologue so the real common 1F80 return trampoline is exercised;
+        # the remainder of DA52 and scaler side effects are intentionally
+        # outside this test.
+        da52_prefix = bank3[0xDA52:0xDA52 + 14]
+        self.assertEqual(da52_prefix, bytes.fromhex(
+            "90 D8 B4 EE F0 A3 EF F0 A3 EC F0 A3 ED F0"
+        ))
+        code[0xDA52:0xDA52 + 15] = da52_prefix + bytes((0x22,))
 
         # A8E6 is still a simplified downstream-geometry stub. Its body
         # refreshes the baseline HStart and packed shadow exactly as the
