@@ -22,5 +22,5 @@
     "VStart": "unchanged",
     "VHeight": "unchanged"
   },
-  "note": "Offline single-mode test only. Register mapping is supported by firmware access patterns and a related RTD2660 register definition; exact RTD2556VD behavior requires A-board validation. No flash write has occurred."
+  "note": "A-board-only 1920x1080 horizontal crop. Written to board A and hardware-validated on 2026-12-15: PC 1920x1080 displayed with correct 4:3 aspect and no distortion; iPad Pro 12.9-inch (3rd gen) over HDMI negotiated 1920x1080 and displayed full content without aspect distortion; Nintendo Switch retained correct aspect but showed only the central portion. Not transferable to D/B/C; no validation of other timings."
 }
