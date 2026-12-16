@@ -15,7 +15,7 @@ V3_BUILD = ROOT / "patchset_D_aspect_horizontal_v3" / "build_preview"
 V4_BUILD = ROOT / "patchset_D_aspect_horizontal_v4" / "build"
 OUT = ROOT / "patchset_D_aspect_horizontal_v4" / "build_preview"
 EXPECTED_BASE_SHA = "200dcd602fdbc99a744faf42b4c2010d42e5816285db7a08d1f3283292203b5c"
-EXPECTED_HELPER_SHA = "af6128f0dae8d56f1196437853723d6529966c30c8a4dffc37c5851d1d36f4f7"
+EXPECTED_HELPER_SHA = "b24c96cc21c305650f01fbadf4435dedd9626cf978d054b7ee74f170e1578c1a"
 
 def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -161,7 +161,7 @@ def main() -> None:
     s87_2 = bytearray(s87)
     input_refresh_hook = bytes.fromhex("90 79 DC 02 02 5E")
     helper_hook = bytes.fromhex("90 80 00 02 02 5E")
-    put(s0_2, 0x4AA, input_refresh_hook)  # B3:FCEA -> bank8:79DC marker-clear wrapper -> helper
+    put(s0_2, 0x4AA, input_refresh_hook)  # B3:FCEA -> bank8:79DC one-shot input-refresh flag wrapper -> helper
     put(s0_2, 0xDFE, helper_hook)          # B2:FEA4 -> B5:C1AB -> B7:FEFB RET -> helper
     put(s87_2, 0x41A, bytes.fromhex("02 77 00"))
     put(s87_2, 0x5C3, bytes.fromhex("02 77 0D"))
@@ -188,7 +188,7 @@ def main() -> None:
             "fresh_hardware_readback_required": True
         },
         "input_helper_entry_hooks": {
-            "0x04AA": "B3:FCEA input timing refresh -> bank8:79DC marker-clear wrapper -> bank8:8000 helper",
+            "0x04AA": "B3:FCEA input timing refresh -> bank8:79DC one-shot flag wrapper -> bank8:8000 helper",
             "0x0DFE": "B2:FEA4 -> B5:C1AB aspect selection -> B7:FEFB RET -> bank8:8000 helper"
         },
         "edid_sector_0x25000": "excluded; must remain untouched",
