@@ -16,7 +16,7 @@ class TestDAspectV4Preview(unittest.TestCase):
         subprocess.run([sys.executable, str(ROOT / "tools" / "build_aspect_v4_preview.py")], check=True)
         manifest = json.loads((OUT / "manifest.preview.json").read_text())
         self.assertEqual(manifest["status"], "PREVIEW_ONLY_NOT_FLASHABLE")
-        self.assertEqual(manifest["helper_sha256"], "b24c96cc21c305650f01fbadf4435dedd9626cf978d054b7ee74f170e1578c1a")
+        self.assertEqual(manifest["helper_sha256"], "9544cdc09adbd6779871198e265c222c3a33d8587368df76ad87a8c02d26bb26")
         self.assertNotIn("0x25000", [e["address"] for s in manifest["stages"].values() for e in s])
         self.assertEqual([e["address"] for e in manifest["stages"]["stage1"]],
                          ["0x00000", "0x5F000", "0x87000", "0x88000", "0x28000"])
