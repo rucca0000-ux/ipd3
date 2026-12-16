@@ -44,9 +44,13 @@ def build_code():
     helper, _ = assemble(source, 0x8000)
     output_source = (ROOT / "patchset_D_aspect_horizontal_v3" / "source" / "aspect_output_hooks_v3.asm").read_text()
     output, _ = assemble(output_source, 0x7700)
+    refresh_source = (ROOT / "patchset_D_aspect_horizontal_v4" / "source" / "input_refresh_entry_v4.asm").read_text()
+    refresh, _ = assemble(refresh_source, 0x79DC)
     code = bytearray(0x10000)
     code[0x7700:0x7700 + len(output)] = output
-    assert len(helper) == 842, len(helper)
+    code[0x79DC:0x79DC + len(refresh)] = refresh
+    assert len(helper) == 864, len(helper)
+    assert refresh == bytes.fromhex("90 DD F8 74 01 F0 02 80 00"), refresh.hex()
     assert helper[:2] == bytes.fromhex("C0 E0"), helper[:16].hex()
     code[0x8000:0x8000 + len(helper)] = helper
     assert code[0x8000:0x8002] == bytes.fromhex("C0 E0"), code[0x8000:0x8010].hex()
@@ -72,9 +76,12 @@ def run_helper(x):
 
 def run_hook(x, hook_address):
     code = build_code()
-    # Both common stubs tail-dispatch to bank8:8000.
-    code[hook_address:hook_address + 6] = bytes.fromhex("90 80 00 02 02 5E")
-    code[0x025E:0x0261] = bytes.fromhex("02 80 00")
+    # 04AA enters the one-shot input-refresh wrapper; 0DFE enters the
+    # normal OSD reapply path directly.
+    target = 0x79DC if hook_address == 0x04AA else 0x8000
+    hook = bytes((0x90, (target >> 8) & 0xFF, target & 0xFF, 0x02, 0x02, 0x5E))
+    code[hook_address:hook_address + 6] = hook
+    code[0x025E:0x0261] = bytes((0x02, (target >> 8) & 0xFF, target & 0xFF))
     code[0x0100:0x0104] = bytes((0x12, (hook_address >> 8) & 0xFF, hook_address & 0xFF, 0x22))
     cpu = CPUCarryPSW(code, 0, x)
     cpu.run(0x0100)
@@ -125,15 +132,14 @@ class TestDAspectInputHelperV4(unittest.TestCase):
         self.assertEqual(get16(x, 0xDA29), 64)
         self.assertEqual(get16(x, 0xDA2B), 1920)
 
-    def test_native_1920x1440_does_not_masquerade_as_wqhd_crop(self):
-        # 1920x1440 equals the *cropped* WQHD C width/height. A changed
-        # input timing fingerprint must prevent restoring it to 2560.
+    def test_native_1920x1440_same_fingerprint_is_not_restored_on_input_refresh(self):
+        # Native 1920x1440 matches the cropped WQHD C dimensions. Keep the
+        # HFreq/VTotal fingerprint identical to expose the collision; the
+        # real B3:FCEA input-refresh entry must invalidate stale crop state.
         x = run_helper(initial_xdata(mode=1))
         x[0xDA15], x[0xDA16] = 0x07, 0x80
         x[0xDA21], x[0xDA22] = 0x05, 0xA0
-        put16(x, 0xDA11, 0x1111)
-        put16(x, 0xDA1D, 0x05DC)
-        x = run_helper(x)
+        x = run_hook(x, 0x04AA)
         self.assertEqual(get16(x, 0xDA15), 1920)
         self.assertEqual(get16(x, 0xDA21), 1440)
         self.assertEqual(x[0xDDE0], 0)
@@ -175,24 +181,24 @@ class TestDAspectInputHelperV4(unittest.TestCase):
                 self.assertEqual(x[0xDCF5], packed_value)
                 self.assertEqual(x[0xDDE0], 0xA5)
 
-    def test_both_entry_paths_in_either_order_do_not_accumulate_offset(self):
-        for first, second in ((0x04AA, 0x0DFE), (0x0DFE, 0x04AA)):
-            with self.subTest(first=hex(first), second=hex(second)):
-                x = initial_xdata(mode=1)
-                x = run_hook(x, first)
-                self.assertEqual(get16(x, 0xD88A), 0x0148)
-                x = run_hook(x, second)
-                self.assertEqual(get16(x, 0xDA15), 1920)
-                self.assertEqual(get16(x, 0xD88A), 0x0148)
-                self.assertEqual(x[0xDCF5], 0x71)
-                self.assertEqual(x[0xDDE0], 0xA5)
+    def test_input_refresh_then_osd_reapply_does_not_accumulate_offset(self):
+        # This is the real B3:FCEA -> F8C0 call order in the D input-update path.
+        x = initial_xdata(mode=1)
+        x = run_hook(x, 0x04AA)
+        self.assertEqual(get16(x, 0xD88A), 0x0148)
+        x = run_hook(x, 0x0DFE)
+        self.assertEqual(get16(x, 0xDA15), 1920)
+        self.assertEqual(get16(x, 0xD88A), 0x0148)
+        self.assertEqual(x[0xDCF5], 0x71)
+        self.assertEqual(x[0xDDE0], 0xA5)
 
     def test_wqhd_refresh_timing_change_reapplies_crop_when_new_width_is_present(self):
         x = run_helper(initial_xdata(mode=1))
         put16(x, 0xDA15, 2560)
         put16(x, 0xDA21, 1440)
         put16(x, 0xDA11, 0x1235)
-        x = run_helper(x)
+        x = run_hook(x, 0x04AA)
+        x = run_hook(x, 0x0DFE)
         self.assertEqual(get16(x, 0xDA15), 1920)
         self.assertEqual(get16(x, 0xD88A), 0x0148)
         self.assertEqual(x[0xDDE0], 0xA5)
