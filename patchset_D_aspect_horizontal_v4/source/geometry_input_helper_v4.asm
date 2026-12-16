@@ -261,6 +261,7 @@ NO_CROP_MODE:
     LJMP RETURN_HELPER
 NO_CROP_RESTORE:
     LCALL SET_GEOMETRY
+    LCALL RECONCILE_E030_TAIL
     LCALL CALL_A8E6
     LCALL SYNC_HSTART_SHADOW
     LJMP RETURN_HELPER
@@ -418,6 +419,7 @@ UNSUPPORTED:
     LJMP RETURN_HELPER
 UNSUPPORTED_RESTORE:
     LCALL SET_GEOMETRY
+    LCALL RECONCILE_E030_TAIL
     LCALL CALL_A8E6
     LCALL SYNC_HSTART_SHADOW
     LJMP RETURN_HELPER
@@ -437,63 +439,70 @@ APPLY_CROP:
     MOV A,R4
     MOVX @DPTR,A
     LCALL SET_GEOMETRY
+    LCALL RECONCILE_E030_TAIL
     LCALL CALL_A8E6
     LCALL SAVE_TIMING
     LCALL ADD_OFFSET
     LJMP RETURN_HELPER
 
 SET_GEOMETRY:
-    ; Restore the original caller context first. The native B3:A8CA path
-    ; clears D87C..D887 via three 4-byte inline-zero copies before DA52.
-    ; Repeat that initialization on every rebuild, including OSD reapply,
-    ; because the preceding A8E6 pass may have repopulated these fields.
+    ; Call the native B3:A8CA geometry path. Do not re-enter E030:
+    ; E030's 13B4 pre-copy would restore the uncropped DA10..DA27 timing block.
+    ; A8CA performs the native inline-zero copies, DA52 setup, and its
+    ; post-DA52 geometry follow-up calls using the cropped DA15/DA16.
     LCALL RESTORE_ENTRY_CONTEXT
-    MOV DPTR,#0xD87C
-    CLR A
-    MOVX @DPTR,A
-    INC DPTR
-    MOVX @DPTR,A
-    INC DPTR
-    MOVX @DPTR,A
-    INC DPTR
-    MOVX @DPTR,A
-    INC DPTR
-    MOVX @DPTR,A
-    INC DPTR
-    MOVX @DPTR,A
-    INC DPTR
-    MOVX @DPTR,A
-    INC DPTR
-    MOVX @DPTR,A
-    INC DPTR
-    MOVX @DPTR,A
-    INC DPTR
-    MOVX @DPTR,A
-    INC DPTR
-    MOVX @DPTR,A
-    INC DPTR
-    MOVX @DPTR,A
+    MOV DPTR,#0xA8CA
+    LJMP 0x0204
+
+RECONCILE_E030_TAIL:
+    ; Reproduce the post-A8CA tail of native B3:E030.
+    ; new_range = DA1D:DA1E - DA21:DA22.
+    ; If new_range <= old DA23:DA24, clamp DA23:DA24 to new_range.
     MOV DPTR,#0xDA21
-    MOVX A,@DPTR
-    MOV R4,A
-    INC DPTR
-    MOVX A,@DPTR
-    MOV R5,A
-    MOV DPTR,#0xDA15
     MOVX A,@DPTR
     MOV R6,A
     INC DPTR
     MOVX A,@DPTR
     MOV R7,A
-    ; Restore original ACC after loading the four arguments.
-    MOV DPTR,#0xDDEE
+    CLR C
+    MOV DPTR,#0xDA1E
     MOVX A,@DPTR
-    LCALL CALL_DA52
-    RET
+    SUBB A,R7
+    MOV R7,A
+    MOV DPTR,#0xDA1D
+    MOVX A,@DPTR
+    SUBB A,R6
+    MOV R6,A
 
-CALL_DA52:
-    MOV DPTR,#0xDA52
-    LJMP 0x0204
+    SETB C
+    MOV DPTR,#0xDA24
+    MOVX A,@DPTR
+    SUBB A,R7
+    MOV DPTR,#0xDA23
+    MOVX A,@DPTR
+    SUBB A,R6
+    JC E030_ALIGN_WIDTH
+    MOV DPTR,#0xDA23
+    MOV A,R6
+    MOVX @DPTR,A
+    INC DPTR
+    MOV A,R7
+    MOVX @DPTR,A
+
+E030_ALIGN_WIDTH:
+    ; Native E030 rounds an odd horizontal active width up to even.
+    MOV DPTR,#0xDA16
+    MOVX A,@DPTR
+    JNB ACC.0,E030_TAIL_DONE
+    INC A
+    MOVX @DPTR,A
+    JNZ E030_TAIL_DONE
+    MOV DPTR,#0xDA15
+    MOVX A,@DPTR
+    INC A
+    MOVX @DPTR,A
+E030_TAIL_DONE:
+    RET
 
 CALL_A8E6:
     ; DA52 and the helper's calculations may clobber registers used by A8E6.
