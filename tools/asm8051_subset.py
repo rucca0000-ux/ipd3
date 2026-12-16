@@ -39,6 +39,8 @@ def size(op: str, arg: str) -> int:
     if op == "MOV":
         if re.fullmatch(r"A,R[0-7]|R[0-7],A", u):
             return 1
+        if re.fullmatch(r"(?:ACC|B|DPL|DPH|PSW),A", u):
+            return 2
         if re.fullmatch(r"R[0-7],#(?:0X[0-9A-F]+|[0-9]+)", u):
             return 2
         if u.startswith("DPTR,#"):
@@ -86,6 +88,8 @@ def assemble(source: str, base: int) -> tuple[bytes, dict[str, int]]:
             code.extend((0xC0, DIRECT[u]))
         elif op == "POP":
             code.extend((0xD0, DIRECT[u]))
+        elif op == "MOV" and re.fullmatch(r"(?:ACC|B|DPL|DPH|PSW),A", u):
+            code.extend((0xF5, DIRECT[u.split(",", 1)[0]]))
         elif op == "MOV" and re.fullmatch(r"A,R[0-7]", u):
             code.append(0xE8 + int(u[-1]))
         elif op == "MOV" and re.fullmatch(r"R[0-7],A", u):
