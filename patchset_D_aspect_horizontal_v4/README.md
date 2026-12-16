@@ -51,7 +51,7 @@ The tests emulate the helper with simplified DA52/A8E6 bodies and the actual v3 
 
 The helper is 864 bytes at bank8:8000 (SHA256 `b24c96cc21c305650f01fbadf4435dedd9626cf978d054b7ee74f170e1578c1a`). The combined entry-wrapper block is 26 bytes at bank8:79DC: input-refresh wrapper at 79DC (20 bytes), OSD reapply wrapper at 79F0 (6 bytes). These tests validate the helper's software state transitions, packed-register shadow updates, and call/return behavior.
 
-Raw D bank5 evidence: A8E6 reaches EAD6, which calls F7B2 to update only DCF5's HStart nibble while preserving its width nibble. The helper therefore rebuilds both DCF5 nibbles from DA15 and D88A after crop application and restoration. GitHub Actions run 219 passed all 37 tests after the DA52 dispatch-contract and v2 rollback-baseline checks; this remains emulator/static evidence, not hardware validation.
+Raw D bank5 evidence: A8E6 reaches EAD6, which calls F7B2 to update only DCF5's HStart nibble while preserving its width nibble. The helper therefore rebuilds both DCF5 nibbles from DA15 and D88A after crop application and restoration. GitHub Actions run 224 passed all 37 tests after the DA52 dispatch-contract and v2 rollback-baseline checks; this remains emulator/static evidence, not hardware validation.
 
 The preview builder's stage1 expected-current reference now uses the recorded v2 sector 0x5F000 SHA256 `9fe3a094c60a8dde47d69f286358719505a02876aa79e4be8d0fc57af2116300`; sector 0x00000 remains the existing hook state. The other three/four affected sectors still require fresh readback checks. After a fresh readback of exactly five sectors has been reviewed, local stage1/stage2 patchset pairs can be prepared with:
 
