@@ -85,3 +85,10 @@ The 5:4 arithmetic is not the current blocker. Static comparison against B3:E030
 ### Follow-up: inline-copy semantics resolved, native E030 entry identified
 
 The three A8CA calls to FUN_CODE_1829 are now understood from the raw D bank3 bytes: each call copies the four inline zero bytes following it into D87C, D880, or D884. The helper's twelve direct zero stores therefore match those resulting XDATA values. However, A8CA also performs post-DA52 calls (7C5B, conditional 7C19 / 7BAA / 7C18, and 1937) that the helper still bypasses. E030 is the full native entry: it sets its own working registers, calls 13B4, calls A8CA, reconciles DA23:DA24, aligns DA15:DA16, then returns. Reusing E030 through selector 0x0204 is now the leading architecture candidate, subject to tracing 13B4 side effects and confirming safe re-entry after the normal E030 call. The helper still calls DA52 directly today and is not flash-ready.
+
+
+### E030 re-entry rejected; A8CA is the preferred native subpath
+
+Raw B3:13B4 analysis shows that E030's pre-A8CA call selects B3:1387 with R0=0x10, R1=0x77, R2=0xDA, R3=1, R4=0xDA, R5=1, R6=0, R7=0x17. The selected loop is consistent with copying 24 bytes from XDATA DA77..DA8E into DA10..DA27, which includes DA15/DA16. Re-entering E030 after changing DA15 would therefore likely overwrite the crop with the original timing block. Do not dispatch to E030 from the helper.
+
+The leading design is to dispatch directly to native B3:A8CA after changing DA15/DA16. This preserves its inline-zero initialization, DA52 geometry call, and post-DA52 operations. Then reproduce E030's post-A8CA DA23/DA24 reconciliation and even-width alignment before calling A8E6. This remains under emulator/static verification; no hardware write is authorized.
