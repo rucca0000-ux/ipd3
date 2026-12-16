@@ -451,6 +451,7 @@ SET_GEOMETRY:
     ; A8CA performs the native inline-zero copies, DA52 setup, and its
     ; post-DA52 geometry follow-up calls using the cropped DA15/DA16.
     LCALL RESTORE_ENTRY_CONTEXT
+CALL_A8CA:
     MOV DPTR,#0xA8CA
     LJMP 0x0204
 
@@ -508,7 +509,7 @@ E030_TAIL_DONE:
     RET
 
 CALL_A8E6:
-    ; DA52 and the helper's calculations may clobber registers used by A8E6.
+    ; A8CA and the E030 tail may clobber registers used by A8E6.
     ; Restore the original entry context before dispatching A8E6.
     LCALL RESTORE_ENTRY_CONTEXT
     MOV DPTR,#0xA8E6
@@ -719,7 +720,7 @@ SAVE_ENTRY_CONTEXT:
     POP ACC
     RET
 
-; Restore the original caller context. This is called before DA52 argument
+; Restore the original caller context. This is called before the native A8CA
 ; loading, before A8E6, and by the final tail return.
 RESTORE_ENTRY_CONTEXT:
     MOV DPTR,#0xDDE2
