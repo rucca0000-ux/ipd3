@@ -47,7 +47,7 @@ def capture_a8ca_stub() -> bytes:
     return bytes.fromhex(
         "C0 E0 C0 82 C0 83 "
         "90 F1 00 "
-        "D0 83 F0 A3 D0 82 F0 A3 D0 E0 F0 A3 "
+        "D0 E0 F0 A3 D0 E0 F0 A3 D0 E0 F0 A3 "
         "E5 D0 F0 A3 "
         "E8 F0 A3 E9 F0 A3 EA F0 A3 EB F0 "
         "A3 EC F0 A3 ED F0 A3 EE F0 A3 EF F0 A3 "
@@ -64,7 +64,7 @@ def capture_and_run_a8e6_stub() -> bytes:
     return bytes.fromhex(
         "C0 E0 C0 82 C0 83 "
         "90 A8 E6 "
-        "D0 83 F0 A3 D0 82 F0 A3 D0 E0 F0 A3 "
+        "D0 E0 F0 A3 D0 E0 F0 A3 D0 E0 F0 A3 "
         "E5 D0 F0 A3 "
         "E8 F0 A3 E9 F0 A3 EA F0 A3 EB F0 "
         "A3 EC F0 A3 ED F0 A3 EE F0 A3 EF F0 A3 "
@@ -256,7 +256,7 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
         self.assertEqual(
             ffdd,
             bytes.fromhex(
-                "C0 E0 C0 D0 E8 C0 C0 82 C0 83 "
+                "C0 E0 C0 D0 E8 C0 E0 C0 82 C0 83 "
                 "90 80 00 12 02 5E "
                 "D0 83 D0 82 D0 E0 D0 D0 F8 D0 E0 02 A8 CA"
             ),
