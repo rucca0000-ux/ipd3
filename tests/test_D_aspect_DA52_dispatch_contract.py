@@ -73,6 +73,7 @@ class TestDAspectDA52DispatchContract(unittest.TestCase):
             "D0 E0 90 F1 2B F0 "              # capture entry PSW
             "D0 E0 90 F1 00 F0 A3 D0 E0 F0 "  # capture target DPTR high/low
             "D0 E0 90 F1 2A F0 "              # capture entry ACC
+            "C0 F0 D0 E0 90 F1 2C F0 "     # capture entry B
             "90 F1 16 E8 F0 A3 E9 F0 A3 EA F0 A3 EB F0 "  # capture original R0-R3
             "90 F1 02 EC F0 A3 ED F0 A3 EE F0 A3 EF F0 "  # capture DA52 args
             "75 4C 03 "                      # DAT_INTMEM_4c = 3
@@ -80,7 +81,8 @@ class TestDAspectDA52DispatchContract(unittest.TestCase):
             "90 F1 14 74 03 F0 "              # retain bank-3 selector observation
             "90 F1 10 74 01 F0 "              # DA52-entry marker
             "90 D8 B4 EE F0 A3 EF F0 A3 EC F0 A3 ED F0 "
-            "22"
+            "78 EE 79 EE 7A EE 7B EE 7C EE 7D EE 7E EE 7F EE "
+            "74 EE 75 F0 EE 75 D0 00 22"
         )
         code[0x0300:0x0300 + len(da52_stub)] = da52_stub
 
@@ -92,6 +94,7 @@ class TestDAspectDA52DispatchContract(unittest.TestCase):
             "D0 E0 90 F1 27 F0 "              # capture entry PSW
             "D0 E0 90 F1 12 F0 A3 D0 E0 F0 "  # capture target DPTR high/low
             "D0 E0 90 F1 26 F0 "              # capture entry ACC
+            "C0 F0 D0 E0 90 F1 28 F0 "     # capture entry B
             "90 F1 1E E8 F0 A3 E9 F0 A3 EA F0 A3 EB F0 "
             "A3 EC F0 A3 ED F0 A3 EE F0 A3 EF F0 "  # capture original R0-R7
             "75 4C 05 90 FF FF 74 05 F0 "     # model bank-5 selector
@@ -126,6 +129,7 @@ class TestDAspectDA52DispatchContract(unittest.TestCase):
         self.assertEqual(cpu.x[0xF101], 0x52)
         self.assertEqual(cpu.x[0xF12A], 0x22)  # DA52 receives original ACC
         self.assertEqual(cpu.x[0xF12B], 0x80)  # DA52 receives original PSW
+        self.assertEqual(cpu.x[0xF12C], 0x66)  # DA52 receives original B
         self.assertEqual(
             [cpu.x[0xF102 + i] for i in range(4)],
             [0x05, 0xA0, 0x07, 0x80],
@@ -143,6 +147,7 @@ class TestDAspectDA52DispatchContract(unittest.TestCase):
         self.assertEqual(cpu.x[0xF113], 0xE6)
         self.assertEqual(cpu.x[0xF126], 0x22)  # A8E6 receives original ACC
         self.assertEqual(cpu.x[0xF127], 0x80)  # A8E6 receives original PSW
+        self.assertEqual(cpu.x[0xF128], 0x66)  # A8E6 receives original B
         self.assertEqual(
             [cpu.x[0xD8B4 + i] for i in range(4)],
             [0x07, 0x80, 0x05, 0xA0],
