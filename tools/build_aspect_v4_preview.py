@@ -16,7 +16,7 @@ V4_BUILD = ROOT / "patchset_D_aspect_horizontal_v4" / "build"
 V4_REF = ROOT / "patchset_D_aspect_horizontal_v4" / "reference"
 OUT = ROOT / "patchset_D_aspect_horizontal_v4" / "build_preview"
 EXPECTED_BASE_SHA = "200dcd602fdbc99a744faf42b4c2010d42e5816285db7a08d1f3283292203b5c"
-EXPECTED_HELPER_SHA = None  # repin after the caller-context preservation revision
+EXPECTED_HELPER_SHA = "9544cdc09adbd6779871198e265c222c3a33d8587368df76ad87a8c02d26bb26"
 EXPECTED_V2_SECTOR_5F000_SHA = "9fe3a094c60a8dde47d69f286358719505a02876aa79e4be8d0fc57af2116300"
 
 def sha(data: bytes) -> str:
