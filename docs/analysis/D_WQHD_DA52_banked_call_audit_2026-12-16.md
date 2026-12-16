@@ -209,3 +209,6 @@ The helper source has now been revised:
 The DA52 test stub now deliberately clobbers R0-R7, ACC, B, and PSW after its modeled D8B4..D8B7 stores. The test then verifies that A8E6 receives the original R0-R7, ACC, PSW, and B, and that the helper's final return restores R0-R7, ACC, PSW, B, DPTR, and SP. The tests also verify the bank-3 DA52 target/arguments and the bank-5 A8E6 target. This remains an abstract dispatch/body stub, not a complete hardware bank-switch or scaler emulator.
 
 The revised helper is 987 bytes at bank8:8000, SHA256 `9544cdc09adbd6779871198e265c222c3a33d8587368df76ad87a8c02d26bb26`. GitHub Actions run 247 passed all 38 tests. No hardware write has been performed after v2.
+
+
+The suite also includes `tests/test_D_aspect_real_bank_dispatch.py`, which copies the actual common bank-0 dispatch/restore bytes from `dev_b0.bin` at 0x0204/0x0228 and 0x1F30..0x1F80 into the flat emulator. It verifies bank-3 DA52 and bank-5 A8E6 dispatch and return to bank 8. Only the DA52 and A8E6 target bodies are stubs; banked code-memory mapping and hardware scaler behavior remain outside this emulator.
