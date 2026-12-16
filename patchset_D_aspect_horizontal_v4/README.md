@@ -34,7 +34,7 @@ python3 -m unittest discover -s tests -v
 
 The tests emulate the helper with DA52/A8E6 stubs and the actual v3 output-window handler. They cover repeated calls, C→L, WQHD→5:4, native 1920x1440 same-fingerprint collision on the 04AA input-refresh path, timing changes, both common-stub tail-call entries, output-window reapplication, full DCF5 width/HStart shadow recomputation, and 1080p/720p C/L/R crops. The preview builder creates only `.preview.bin` sector files and an explicit `DO_NOT_FLASH.txt` marker.
 
-The helper is 864 bytes at bank8:8000; its SHA256 is pending the v4.1 assembler/CI verification. These tests validate the helper's software state transitions, packed-register shadow updates, and call/return behavior.
+The helper is 864 bytes at bank8:8000 (SHA256 `b24c96cc21c305650f01fbadf4435dedd9626cf978d054b7ee74f170e1578c1a`). The input-refresh wrapper is 9 bytes at bank8:79DC. These tests validate the helper's software state transitions, packed-register shadow updates, and call/return behavior.
 
 Raw D bank5 evidence: A8E6 reaches EAD6, which calls F7B2 to update only DCF5's HStart nibble while preserving its width nibble. The helper therefore rebuilds both DCF5 nibbles from DA15 and D88A after crop application and restoration. GitHub Actions run 140 passed all 34 tests; this is still emulator/static evidence, not hardware validation.
 
