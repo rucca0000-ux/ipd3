@@ -62,10 +62,13 @@ def main() -> None:
 
     output = (V4_BUILD / "aspect_output_hooks_v3.bin").read_bytes()
     helper = (V4_BUILD / "geometry_input_helper_v4.bin").read_bytes()
+    input_refresh = (V4_BUILD / "input_refresh_entry_v4.bin").read_bytes()
     wrappers = (V3_BUILD / "aspect_text_wrappers_v3.bin").read_bytes()
     labels = (V3_BUILD / "aspect_text_labels_v3.bin").read_bytes()
-    if (len(output), len(helper), len(wrappers), len(labels)) != (178, 842, 100, 348):
+    if (len(output), len(helper), len(input_refresh), len(wrappers), len(labels)) != (178, 842, 10, 100, 348):
         raise SystemExit("FAIL: unexpected code/data lengths")
+    if input_refresh != bytes.fromhex("90 DD E0 E4 F0 A3 F0 02 80 00"):
+        raise SystemExit("FAIL: input-refresh wrapper bytes mismatch")
     if sha(output) != "9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837":
         raise SystemExit("FAIL: output handler hash mismatch")
     if sha(helper) != EXPECTED_HELPER_SHA:
@@ -86,8 +89,8 @@ def main() -> None:
         raise SystemExit("FAIL: unexpected original 741A bytes")
     if s87[0x5C3:0x5C6] != bytes.fromhex("02 71 2C"):
         raise SystemExit("FAIL: unexpected original 75C3 bytes")
-    if not all(b == 0xFF for b in s87[0x700:0x9DC]):
-        raise SystemExit("FAIL: bank8:7700..79DB is not an erased code/data cave")
+    if not all(b == 0xFF for b in s87[0x700:0x9E6]):
+        raise SystemExit("FAIL: bank8:7700..79E5 is not an erased code/data cave")
     if not all(b == 0xFF for b in s88[:len(helper)]):
         raise SystemExit("FAIL: bank8:8000 helper region is not erased")
 
@@ -127,6 +130,7 @@ def main() -> None:
     put(s87, 0x700, output)
     put(s87, 0x800, wrappers)
     put(s87, 0x880, labels)
+    put(s87, 0x9DC, input_refresh)
     put(s88, 0x000, helper)
 
     lookup_hooks = [
@@ -155,9 +159,10 @@ def main() -> None:
     # Stage 2 activates both the input-timing and OSD aspect-selection entry paths.
     s0_2 = bytearray(s0)
     s87_2 = bytearray(s87)
+    input_refresh_hook = bytes.fromhex("90 79 DC 02 02 5E")
     helper_hook = bytes.fromhex("90 80 00 02 02 5E")
-    put(s0_2, 0x4AA, helper_hook)  # input geometry path B3:FCEA -> 04AA
-    put(s0_2, 0xDFE, helper_hook)  # post-C1AB aspect path B2:FEA4 -> 0DFE
+    put(s0_2, 0x4AA, input_refresh_hook)  # B3:FCEA -> bank8:79DC marker-clear wrapper -> helper
+    put(s0_2, 0xDFE, helper_hook)          # B2:FEA4 -> B5:C1AB -> B7:FEFB RET -> helper
     put(s87_2, 0x41A, bytes.fromhex("02 77 00"))
     put(s87_2, 0x5C3, bytes.fromhex("02 77 0D"))
     if changed(s0, bytes(s0_2)) != 6 or changed(s87, bytes(s87_2)) != 5:
@@ -175,6 +180,7 @@ def main() -> None:
         "base_dump": str(BASE.relative_to(ROOT)),
         "base_dump_sha256": EXPECTED_BASE_SHA,
         "helper_sha256": sha(helper),
+        "input_refresh_wrapper_sha256": sha(input_refresh),
         "output_handler_sha256": sha(output),
         "v1_current_sector_sources": {
             "0x00000": sha(ref0_v1),
@@ -182,8 +188,8 @@ def main() -> None:
             "fresh_hardware_readback_required": True
         },
         "input_helper_entry_hooks": {
-            "0x04AA": "B3:FCEA input geometry path",
-            "0x0DFE": "B2:FEA4 post-C1AB aspect selection path"
+            "0x04AA": "B3:FCEA input timing refresh -> bank8:79DC marker-clear wrapper -> bank8:8000 helper",
+            "0x0DFE": "B2:FEA4 -> B5:C1AB aspect selection -> B7:FEFB RET -> bank8:8000 helper"
         },
         "edid_sector_0x25000": "excluded; must remain untouched",
         "stages": {}
