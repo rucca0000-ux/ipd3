@@ -19,8 +19,8 @@ ENTRY_WRAPPERS_EXPECTED = bytes.fromhex(
     "90 FE FB 02 80 00"
 )
 BASE = 0x8000
-EXPECTED_LENGTH = None
-HELPER_SHA256 = None
+EXPECTED_LENGTH = 1140
+HELPER_SHA256 = "a74fe06545058edf1b6e672ab803df0a11761533460e234a697b60db2c5e7040"
 
 def main() -> None:
     code, labels = assemble(SRC.read_text(encoding="utf-8"), BASE)
