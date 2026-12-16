@@ -1,0 +1,69 @@
+# D native bank-dispatch entry/return context audit
+
+Date: 2026-12-17
+Base: `d-e030-native-a8ca-pre-crop-v1`
+Status: independent byte-level review; implementation tests pending; no patch sectors generated; not flash authorized.
+
+## Exact D common-code sequences
+
+The exact `D_before_WQHD_1.bin` common-code bytes are:
+
+- `0204`: `E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 30`
+- `0228`: `E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 50`
+- `025E`: same selector sequence, ending `02 1F 80`
+- `1F30`: `F8 74 03 90 FF FF F5 4C F0 E8 22`
+- `1F50`: `F8 74 05 90 FF FF F5 4C F0 E8 22`
+- `1F80`: `F8 74 08 90 FF FF F5 4C F0 E8 22`
+
+The selector entry pushes the old bank selector (high nibble after SWAP), then `1F`, then the DPTR target. The first `RET` in the selected 1Fxx routine transfers to the target. The target's eventual `RET` returns to `1F(old-bank)`, which restores the caller bank and returns to the original caller.
+
+## Consequences for this project
+
+Both patched entry points are reached from B3:
+
+- B3:E043 calls FFDD; FFDD calls common 025E to enter B8:8000.
+- B3:FCEA tail-dispatches through common 04AA/0228 to B5:FEF4.
+
+Therefore, when the old selector is bank 3, the target returns to B3 through **1F30** in both cases. 1F80 selects bank 8 for the first target entry; 1F50 selects bank 5 for the second target entry. Neither is the restore trampoline for these B3 callers. The previous design wording that called 1F80/1F50 the return paths was imprecise and is superseded here.
+
+The 1Fxx code writes DPTR=FFFF before its first RET to the selected target. Thus the original B5:A8E6 entry through 04AA/0228 sees DPTR=FFFF, not A8E6. ACC and R0 are also set to 1F by the selector trampoline. The Stage-B helper must not change those entry values before invoking A8E6. It may explicitly set DPTR=FFFF, but must not set DPTR=A8E6.
+
+The Stage-A FFDD wrapper must preserve the original B3 caller's ACC, PSW, R0, DPL and DPH across its nested common 025E call. The 23-byte proposal saved ACC/PSW/R0 but not DPTR. Use the 31-byte form below; it fits in the 35-byte FFDD..FFFF erased run:
+
+```asm
+PUSH ACC
+PUSH PSW
+MOV A,R0
+PUSH ACC
+PUSH DPL
+PUSH DPH
+MOV DPTR,#0x8000
+LCALL 0x025E
+POP DPH
+POP DPL
+POP ACC
+POP PSW
+MOV R0,A
+POP ACC
+LJMP 0xA8CA
+```
+
+The Stage-A bank-8 helper itself uses only ACC and DPTR, then RETs. The wrapper restores all saved caller context before the direct same-bank jump to B3:A8CA. This avoids a nested B8-to-B3 selector call and preserves A8CA's original direct-call context, including DPTR.
+
+The Stage-B helper is in B5 with A8E6. It must leave dispatcher-provided ACC/R0 untouched, call A8E6 with DPTR=FFFF, preserve A8E6's return context around the HStart arithmetic, then RET through the B3 restore path 1F30.
+
+## Required emulator assertions
+
+Use the actual D common bytes and start with old selector 3. Verify:
+- 025E enters B8:8000 and returns through 1F30 to FFDD.
+- 0228 enters B5:FEF4 and returns through 1F30 to its B3 caller.
+- target-entry DPTR is FFFF; target-entry ACC/R0 are the selector values.
+- FFDD restores original ACC/PSW/R0/DPL/DPH before A8CA.
+- Stage-B calls A8E6 with the same ACC/PSW/R0..R7/B/DPTR context as the original 04AA -> 0228 path.
+- stack depth and bank selector return to their original values.
+
+These are software-dispatch/context tests only. They do not emulate complete scaler hardware effects or validate a physical display.
+
+## Safety
+
+No ORIG/NEW sector pairs have been created. The 0x3E000 and 0x3F000 sectors still require fresh readback from the current physical D board before any flashable candidate can be prepared. EDID sector 0x25000 remains excluded. No flash write is authorized.
