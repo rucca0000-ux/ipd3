@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Contract tests for the D v4 bank-3 DA52 dispatch stub.
+
+The test models the DPTR + common bank-selector call idiom and DA52's
+register-to-XDATA argument transfer. It is not a full bank-switch or scaler
+emulator and does not claim hardware validation.
+"""
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tests"))
+sys.path.insert(0, str(ROOT / "patches"))
+
+from test_D_aspect_input_helper_v4 import (  # noqa: E402
+    CPUCarryPSW,
+    build_code,
+    get16,
+    initial_xdata,
+)
+
+
+class TestDAspectDA52DispatchContract(unittest.TestCase):
+    def test_wqhd_c_dispatch_target_and_register_arguments(self):
+        code = build_code()
+
+        # Abstract bank-3 dispatch stub:
+        # - preserve DPTR target and R4-R7 arguments for assertions;
+        # - model the common 0x0204 selector values (bank 3);
+        # - model the first four DA52 writes to D8B4..D8B7;
+        # - return to the helper's LCALL continuation.
+        da52_stub = bytes.fromhex(
+            "E5 82 F8 E5 83 F9 "              # R0=DPL, R1=DPH
+            "90 F1 00 E8 F0 A3 E9 F0 "        # F100..F101 = target
+            "A3 EC F0 A3 ED F0 A3 EE F0 A3 EF F0 "  # F102..F105 = R4..R7
+            "75 4C 03 "                      # DAT_INTMEM_4c = 3
+            "90 FF FF 74 03 F0 "              # XDATA FFFF = bank 3
+            "90 F1 10 74 01 F0 "              # DA52-entry marker
+            "90 D8 B4 EE F0 A3 EF F0 A3 EC F0 A3 ED F0 "
+            "22"
+        )
+        code[0x0300:0x0300 + len(da52_stub)] = da52_stub
+
+        # The 0x0228 test dispatcher records that A8E6 was entered after
+        # DA52, then jumps to the existing simplified A8E6/EAD6 stub.
+        code[0x0228:0x022B] = bytes.fromhex("02 04 00")
+        a8e6_marker = bytes.fromhex("90 F1 11 74 02 F0 02 04 10")
+        a8e6_stub = bytes.fromhex(
+            "90 D8 8A E4 F0 A3 74 08 F0 "
+            "90 DC F5 E0 54 F0 90 DC F5 F0 "
+            "90 00 14 F0 A3 74 08 F0 22"
+        )
+        code[0x0400:0x0400 + len(a8e6_marker)] = a8e6_marker
+        code[0x0410:0x0410 + len(a8e6_stub)] = a8e6_stub
+
+        cpu = CPUCarryPSW(code, 0, initial_xdata(mode=1))
+        cpu.run(0x8000)
+
+        # DPTR target and R4-R7 calling convention:
+        # R4/R5 = vertical DA21/DA22 = 1440;
+        # R6/R7 = horizontal DA15/DA16 = 1920.
+        self.assertEqual(cpu.x[0xF100], 0xDA)
+        self.assertEqual(cpu.x[0xF101], 0x52)
+        self.assertEqual(
+            [cpu.x[0xF102 + i] for i in range(4)],
+            [0x05, 0xA0, 0x07, 0x80],
+        )
+
+        # Selector state and DA52's decompiled argument stores.
+        self.assertEqual(cpu.iram[0x4C], 3)
+        self.assertEqual(cpu.x[0xFFFF], 3)
+        self.assertEqual(
+            [cpu.x[0xD8B4 + i] for i in range(4)],
+            [0x07, 0x80, 0x05, 0xA0],
+        )
+
+        # Both stubs ran; source order is DA52 before A8E6.
+        self.assertEqual(cpu.x[0xF110], 1)
+        self.assertEqual(cpu.x[0xF111], 2)
+
+        # Target geometry remains horizontal-only.
+        self.assertEqual(get16(cpu.x, 0xDA15), 1920)
+        self.assertEqual(get16(cpu.x, 0xDA21), 1440)
+        self.assertEqual(get16(cpu.x, 0xD88A), 0x0148)
+        self.assertEqual(cpu.x[0xDCF5], 0x71)
+        self.assertEqual(cpu.x[0x0014], 0x71)
+        self.assertEqual(cpu.sp, 0x60)
+
+    def test_non_wqhd_input_does_not_enter_da52_stub(self):
+        code = build_code()
+        code[0x0300:0x0301] = b"\x22"
+        cpu = CPUCarryPSW(code, 0, initial_xdata(mode=1, width=1920, height=1080))
+        cpu.run(0x8000)
+        self.assertNotIn(0xF110, cpu.x)
+        self.assertEqual(get16(cpu.x, 0xDA15), 1920)
+        self.assertEqual(get16(cpu.x, 0xDA21), 1080)
+        self.assertEqual(cpu.sp, 0x60)
+
+
+if __name__ == "__main__":
+    unittest.main()
