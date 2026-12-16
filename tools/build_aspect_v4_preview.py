@@ -65,9 +65,9 @@ def main() -> None:
     input_refresh = (V4_BUILD / "input_refresh_entry_v4.bin").read_bytes()
     wrappers = (V3_BUILD / "aspect_text_wrappers_v3.bin").read_bytes()
     labels = (V3_BUILD / "aspect_text_labels_v3.bin").read_bytes()
-    if (len(output), len(helper), len(input_refresh), len(wrappers), len(labels)) != (178, 842, 10, 100, 348):
+    if (len(output), len(helper), len(input_refresh), len(wrappers), len(labels)) != (178, 864, 9, 100, 348):
         raise SystemExit("FAIL: unexpected code/data lengths")
-    if input_refresh != bytes.fromhex("90 DD E0 E4 F0 A3 F0 02 80 00"):
+    if input_refresh != bytes.fromhex("90 DD F8 74 01 F0 02 80 00"):
         raise SystemExit("FAIL: input-refresh wrapper bytes mismatch")
     if sha(output) != "9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837":
         raise SystemExit("FAIL: output handler hash mismatch")
@@ -103,7 +103,7 @@ def main() -> None:
             raise SystemExit(f"FAIL: missing {path}")
         xref[bank] = path.read_text(encoding="utf-8")
     for bank, text in xref.items():
-        for addr in ("DDF0", "DDF1", "DDF2", "DDF3"):
+        for addr in ("DDF0", "DDF1", "DDF2", "DDF3", "DDF8"):
             if addr in text:
                 raise SystemExit(f"FAIL: {addr} is referenced in D_b{bank}.tsv")
     if not any("DDF4" in text or "DDF5" in text for text in xref.values()):
