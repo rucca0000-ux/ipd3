@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the reproducible D aspect v4.1 code builder and verify its outputs."""
+"""Run the reproducible D aspect v4 code builder and verify its outputs."""
 from __future__ import annotations
 import hashlib
 import subprocess
