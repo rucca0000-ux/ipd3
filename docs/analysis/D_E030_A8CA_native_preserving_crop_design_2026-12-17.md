@@ -165,3 +165,44 @@ The fresh D readback saved in GitHub currently pins sectors 0x00000, 0x5F000, 0x
 - The existing D v1 helper and v4/v4.1/v5:4 candidates remain historical/unflashed or physically tested states as separately documented; none of those candidate binaries may be assumed equivalent to this design.
 - The first hardware experiment, after implementation, tests only WQHD 2560x1440 -> centered 1920x1440 16:9 C.
 - Do not ask the user for new readbacks until the code path, tests, and candidate sector map are ready.
+
+
+## 7. Dispatch-context refinement — supersedes Stage A steps 5–7 above
+
+A further byte-level review of the common 0x0204/0x025E selector sequence shows that the selector/restore trampoline uses R0 while preserving ACC and changes the accumulator during dispatch. Therefore, having the bank-8 helper call B3:A8CA directly through common 0x0204 would not be proven to reproduce the original direct B3:E030 `LCALL A8CA` entry context. Do not implement that nested-call version.
+
+Use a small B3 wrapper at FFDD instead. Replace E030's `LCALL A8CA` at E043 with `LCALL FFDD`. The 23-byte B3:FFDD wrapper is:
+
+```asm
+PUSH ACC
+PUSH PSW
+MOV A,R0
+PUSH ACC
+MOV DPTR,#0x8000
+LCALL 0x025E       ; call bank8 pre-A8CA helper and return here
+POP ACC            ; original R0 value
+POP PSW            ; restore original register-bank selection and flags
+MOV R0,A
+POP ACC            ; restore original ACC
+LJMP 0xA8CA        ; direct same-bank call target, using E030's original return frame
+```
+
+Byte sequence:
+
+```
+C0 E0 C0 D0 E8 C0 E0 90 80 00 12 02 5E D0 E0 D0 D0 F8 D0 E0 02 A8 CA
+```
+
+The helper is called with `LCALL 025E`, not `LJMP 025E`, so the bank-8 return trampoline returns to FFDD after the helper. FFDD then restores the context items clobbered by the common bank dispatcher (ACC, PSW, R0) and tail-jumps directly to the original A8CA. All other general registers are untouched by the small helper. A8CA then returns through the original E030 call frame, and the original E030 tail executes.
+
+The bank-8 helper itself should therefore be a small **pre-A8CA mutator only**: clear DDF8 on every input refresh; match DA15/16=0x0A00 and DA21/22=0x05A0; on exact WQHD match write DA15/16=0x0780 and DDF8=1; otherwise leave the input dimensions untouched. It must use only ACC/DPTR and not alter R0-R7/B. The FFDD wrapper restores ACC/PSW/R0 after its bank8 call.
+
+### A8E6 entry context at the existing 04AA hook
+
+The 04AA hook enters B5:FEF4 through the bank-5 dispatcher. The post-A8E6 helper is in the same bank as A8E6, so it can use a direct `LCALL A8E6`; set DPTR to A8E6 first to reproduce the original target DPTR. It must keep the dispatcher-provided ACC/R0 entry values as-is. After A8E6 returns, preserve its return context while checking/clearing DDF8 and applying the HStart offset. The helper then returns through the existing 1F50 bank-5 restore path.
+
+This refinement avoids a nested bank8 -> bank3 call for A8CA and preserves the original direct A8CA entry semantics. It supersedes the earlier Stage A description of calling A8CA through common 0x0204.
+
+### Updated required tests
+
+Add a byte-accurate test for the 23-byte FFDD wrapper using the actual D common 0x025E/0x1F70/0x1F80 dispatch bytes. Verify that the bank-8 helper sees the WQHD dimensions, that the direct A8CA stub sees the original ACC, PSW, and R0, that R1-R7/B remain unchanged, and that the original E030 return frame and stack depth are preserved. Then add the E030 tail and 04AA/A8E6 post-wrapper sequence tests.
