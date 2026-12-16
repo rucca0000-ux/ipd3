@@ -10,6 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 V1_REF = ROOT / "patchset_D_aspect_horizontal_v3" / "reference"
+V2_REF = ROOT / "patchset_D_aspect_horizontal_v4" / "reference"
 BASE = ROOT / "dumps" / "board_D" / "D_before_WQHD_1.bin"
 PREVIEW = ROOT / "patchset_D_aspect_horizontal_v4" / "build_preview"
 
@@ -26,7 +27,7 @@ class TestDAspectV4Prepare(unittest.TestCase):
         (directory / "sector_00000.bin").write_bytes(
             base64.b64decode(V1_REF.joinpath("sector_00000_new.b64").read_text().strip()))
         (directory / "sector_5F000.bin").write_bytes(
-            base64.b64decode(V1_REF.joinpath("sector_5f000_new.b64").read_text().strip()))
+            base64.b64decode(V2_REF.joinpath("sector_5f000_v2_current.b64").read_text().strip()))
         for address in (0x28000, 0x87000, 0x88000):
             (directory / f"sector_{address:05X}.bin").write_bytes(sector(image, address))
 
