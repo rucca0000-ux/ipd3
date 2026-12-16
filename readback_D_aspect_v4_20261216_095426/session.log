@@ -1,0 +1,30 @@
+===== D ASPECT V4 READBACK =====
+Output: readback_D_aspect_v4_20261216_095426
+
+===== Reading sector 00000 =====
+4096/4096 bytes
+JEDEC ID: 5e 60 14
+read 4096 bytes in 0.6s -> readback_D_aspect_v4_20261216_095426/sector_00000.bin
+===== Reading sector 5F000 =====
+4096/4096 bytes
+JEDEC ID: 5e 60 14
+read 4096 bytes in 0.6s -> readback_D_aspect_v4_20261216_095426/sector_5F000.bin
+Traceback (most recent call last):
+  File "/home/ubuntu/pcb800869-rtd2556vd/tools/rtd_isp_read.py", line 134, in <module>
+    main()
+    ~~~~^^
+  File "/home/ubuntu/pcb800869-rtd2556vd/tools/rtd_isp_read.py", line 130, in main
+    resume(b)
+    ~~~~~~^^^
+  File "/home/ubuntu/pcb800869-rtd2556vd/tools/rtd_isp_read.py", line 75, in resume
+    b.w(0xEE, 0x02)
+    ~~~^^^^^^^^^^^^
+  File "/home/ubuntu/pcb800869-rtd2556vd/tools/rtd_isp_read.py", line 50, in w
+    return self.xfer(ISP, [sub, *vals])
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/pcb800869-rtd2556vd/tools/rtd_isp_read.py", line 44, in xfer
+    fcntl.ioctl(self.fd, I2C_RDWR, data)
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 5] Input/output error
+ERROR: sector 5F000 failed (exit 1)
+===== READBACK FAILED =====
