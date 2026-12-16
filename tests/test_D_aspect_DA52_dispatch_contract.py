@@ -70,7 +70,7 @@ class TestDAspectDA52DispatchContract(unittest.TestCase):
         # - return to the helper's LCALL continuation.
         da52_stub = bytes.fromhex(
             "C0 82 C0 83 "                    # preserve target DPTR
-            "90 F1 16 E8 F0 A3 E9 F0 A3 EA F0 EB F0 "  # capture original R0-R3
+            "90 F1 16 E8 F0 A3 E9 F0 A3 EA F0 A3 EB F0 "  # capture original R0-R3
             "90 F1 02 EC F0 A3 ED F0 A3 EE F0 A3 EF F0 "  # capture DA52 args
             "90 F1 00 D0 E0 F0 A3 D0 E0 F0 "  # capture target DPTR high/low
             "75 4C 03 "                      # DAT_INTMEM_4c = 3
