@@ -121,7 +121,7 @@ def main() -> None:
         raise SystemExit("FAIL: stage1 activated the output hook too early")
     if stage1_targets[0x87000][0x5C3:0x5C6] != bytes.fromhex("02 71 2C"):
         raise SystemExit("FAIL: stage1 activated the second output hook too early")
-    if stage1_targets[0x88000][:987] != (ROOT / "patchset_D_aspect_horizontal_v4" / "build" / "geometry_input_helper_v4.bin").read_bytes():
+    if stage1_targets[0x88000][:len((ROOT / 'patchset_D_aspect_horizontal_v4' / 'build' / 'geometry_input_helper_v4.bin').read_bytes())] != (ROOT / "patchset_D_aspect_horizontal_v4" / "build" / "geometry_input_helper_v4.bin").read_bytes():
         raise SystemExit("FAIL: stage1 helper bytes differ from the pinned v4 helper")
 
     # Stage 2: apply only the activation-hook delta to the merged stage1 sectors.
