@@ -85,6 +85,12 @@ class CPU:
                 addr = (0x20 + (bit >> 3)) if bit < 0x80 else (bit & 0xF8)
                 mask = 1 << (bit & 7)
                 pc += 3 + (rel(b2) if not (self.rd(addr) & mask) else 0)
+            elif op == 0xA2:
+                bit = b1
+                addr = (0x20 + (bit >> 3)) if bit < 0x80 else (bit & 0xF8)
+                mask = 1 << (bit & 7)
+                self.cy = 1 if (self.rd(addr) & mask) else 0
+                pc += 2
             elif op == 0xC5:
                 v = self.A; self.A = self.rd(b1); self.wr(b1, v); pc += 2
             elif 0xC8 <= op <= 0xCF:
