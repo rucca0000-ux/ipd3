@@ -3,32 +3,12 @@
 ;   DDE0=A5 means input width is currently cropped.
 ;   DDE1 mode/timing code: 1..9 (C/L/R for WQHD, 1080p, 720p).
 ; Timing fingerprint is stored separately in DDF0..DDF3 (DA11:12, DA1D:1E).
-; DDE2..DDEC and DDF4..DDF7 are not used by this helper.
+; DDE2..DDEE hold a saved caller context; raw XDATA xrefs show no original-firmware references there. DDF4..DDF7 remain untouched.
 ; A8E6 establishes baseline D88A/B and refreshes the HStart nibble in DCF5.
 ; SYNC_HSTART_SHADOW rebuilds both packed nibbles from DA15 and D88A.
 
 GEOM_ENTRY:
-    PUSH ACC
-    MOV A,R0
-    PUSH ACC
-    MOV A,R1
-    PUSH ACC
-    MOV A,R2
-    PUSH ACC
-    MOV A,R3
-    PUSH ACC
-    MOV A,R4
-    PUSH ACC
-    MOV A,R5
-    PUSH ACC
-    MOV A,R6
-    PUSH ACC
-    MOV A,R7
-    PUSH ACC
-    PUSH B
-    PUSH DPL
-    PUSH DPH
-    PUSH PSW
+    LCALL SAVE_ENTRY_CONTEXT
 
     ; DDF8 is a one-shot flag set only by the B3:FCEA input-refresh wrapper.
     ; A fresh input-timing event discards stale crop state and forces a
@@ -398,18 +378,25 @@ APPLY_CROP:
     LJMP RETURN_HELPER
 
 SET_GEOMETRY:
-    MOV DPTR,#0xDA15
-    MOVX A,@DPTR
-    MOV R6,A
-    INC DPTR
-    MOVX A,@DPTR
-    MOV R7,A
+    ; Restore the original caller context first. DA52 receives only its
+    ; documented width/height arguments in R4-R7; R0-R3, ACC, PSW and B
+    ; remain the original caller values.
+    LCALL RESTORE_ENTRY_CONTEXT
     MOV DPTR,#0xDA21
     MOVX A,@DPTR
     MOV R4,A
     INC DPTR
     MOVX A,@DPTR
     MOV R5,A
+    MOV DPTR,#0xDA15
+    MOVX A,@DPTR
+    MOV R6,A
+    INC DPTR
+    MOVX A,@DPTR
+    MOV R7,A
+    ; Restore original ACC after loading the four arguments.
+    MOV DPTR,#0xDDEE
+    MOVX A,@DPTR
     LCALL CALL_DA52
     RET
 
@@ -418,6 +405,9 @@ CALL_DA52:
     LJMP 0x0204
 
 CALL_A8E6:
+    ; DA52 and the helper's calculations may clobber registers used by A8E6.
+    ; Restore the original entry context before dispatching A8E6.
+    LCALL RESTORE_ENTRY_CONTEXT
     MOV DPTR,#0xA8E6
     LJMP 0x0228
 
@@ -530,25 +520,132 @@ DO_ADD:
 RETURN_HELPER:
     ; Reapply the final output window after input geometry is rebuilt.
     LCALL 0x7713
-    POP PSW
-    POP DPH
-    POP DPL
-    POP B
+    LJMP RESTORE_ENTRY_CONTEXT
+
+; Save the complete original bank-call context to unused XDATA DDE2..DDEE.
+; The temporary stack copy is removed before returning; all later helper
+; work may use R0-R7 without losing the caller's original values.
+SAVE_ENTRY_CONTEXT:
+    PUSH ACC
+    MOV A,R0
+    PUSH ACC
+    MOV A,R1
+    PUSH ACC
+    MOV A,R2
+    PUSH ACC
+    MOV A,R3
+    PUSH ACC
+    MOV A,R4
+    PUSH ACC
+    MOV A,R5
+    PUSH ACC
+    MOV A,R6
+    PUSH ACC
+    MOV A,R7
+    PUSH ACC
+    PUSH B
+    PUSH DPL
+    PUSH DPH
+    PUSH PSW
+
     POP ACC
+    MOV DPTR,#0xDDE2
+    MOVX @DPTR,A
+    INC DPTR
+    POP ACC
+    MOVX @DPTR,A
+    INC DPTR
+    POP ACC
+    MOVX @DPTR,A
+    INC DPTR
+    POP ACC
+    MOVX @DPTR,A
+    INC DPTR
+    POP ACC
+    MOVX @DPTR,A
+    INC DPTR
+    POP ACC
+    MOVX @DPTR,A
+    INC DPTR
+    POP ACC
+    MOVX @DPTR,A
+    INC DPTR
+    POP ACC
+    MOVX @DPTR,A
+    INC DPTR
+    POP ACC
+    MOVX @DPTR,A
+    INC DPTR
+    POP ACC
+    MOVX @DPTR,A
+    INC DPTR
+    POP ACC
+    MOVX @DPTR,A
+    INC DPTR
+    POP ACC
+    MOVX @DPTR,A
+    INC DPTR
+    POP ACC
+    MOVX @DPTR,A
+    PUSH ACC
+
+    ; Restore original DPTR and ACC; PSW and R0-R7 were never changed.
+    MOV DPTR,#0xDDE4
+    MOVX A,@DPTR
+    PUSH ACC
+    MOV DPTR,#0xDDE3
+    MOVX A,@DPTR
+    MOV DPH,A
+    POP ACC
+    MOV DPL,A
+    POP ACC
+    RET
+
+; Restore the original caller context. This is called before DA52 argument
+; loading, before A8E6, and by the final tail return.
+RESTORE_ENTRY_CONTEXT:
+    MOV DPTR,#0xDDE2
+    MOVX A,@DPTR
+    MOV PSW,A
+    MOV DPTR,#0xDDE6
+    MOVX A,@DPTR
     MOV R7,A
-    POP ACC
+    INC DPTR
+    MOVX A,@DPTR
     MOV R6,A
-    POP ACC
+    INC DPTR
+    MOVX A,@DPTR
     MOV R5,A
-    POP ACC
+    INC DPTR
+    MOVX A,@DPTR
     MOV R4,A
-    POP ACC
+    INC DPTR
+    MOVX A,@DPTR
     MOV R3,A
-    POP ACC
+    INC DPTR
+    MOVX A,@DPTR
     MOV R2,A
-    POP ACC
+    INC DPTR
+    MOVX A,@DPTR
     MOV R1,A
-    POP ACC
+    INC DPTR
+    MOVX A,@DPTR
     MOV R0,A
+    MOV DPTR,#0xDDE5
+    MOVX A,@DPTR
+    MOV B,A
+
+    ; Preserve ACC while restoring the original DPTR.
+    MOV DPTR,#0xDDEE
+    MOVX A,@DPTR
+    PUSH ACC
+    MOV DPTR,#0xDDE4
+    MOVX A,@DPTR
+    PUSH ACC
+    MOV DPTR,#0xDDE3
+    MOVX A,@DPTR
+    MOV DPH,A
+    POP ACC
+    MOV DPL,A
     POP ACC
     RET
