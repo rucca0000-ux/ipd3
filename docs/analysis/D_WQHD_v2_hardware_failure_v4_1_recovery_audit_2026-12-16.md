@@ -116,3 +116,25 @@ D v2 is now the current flashed state, not v1.
 ## 8. Safety
 
 No firmware write is performed by this audit. The D v2 firmware remains installed. The v4.1 candidate remains preview-only and is not approved for flashing. EDID and all vertical dimensions remain unchanged.
+
+
+## 9. Follow-up static work — banked DA52 call and v2 rollback baseline (2026-12-16)
+
+A subsequent source audit identified the real B3:DA52 routine and refined the interpretation of common dispatcher 0x0204. See `D_WQHD_DA52_banked_call_audit_2026-12-16.md` for the full evidence.
+
+- B0:0204 sets bank selector 3; B3:DA52 is the actual geometry routine reached in the normal B3:E030 -> B3:A8CA -> B3:DA52 path.
+- The original common 04AA sequence `MOV DPTR,#A8E6; LJMP 0228` establishes the DPTR-plus-bank-selector convention. Thus v4.1's `MOV DPTR,#DA52; LJMP 0204` follows the same dispatch pattern.
+- B3:DA52's decompiled argument stores match the helper's R4/R5=DA21/22 (vertical height), R6/R7=DA15/16 (horizontal width) arrangement.
+- A new dispatch-contract test records target DPTR, selector 3, R4-R7, DA52's D8B4..D8B7 argument stores, and DA52-before-A8E6 order. The stubs remain simplified and do not emulate the scaler.
+- GitHub Actions run 216 passed all 37 tests.
+
+The v4 preview and preparation path was also corrected to use the actually flashed v2 sector as stage1's current-state/rollback baseline:
+
+- Current sector 0x5F000 SHA256: `9fe3a094c60a8dde47d69f286358719505a02876aa79e4be8d0fc57af2116300`.
+- The 137-byte v2 helper at B5:FEF4 is hash-checked as `68821056f61c662da4e18a1680848ea6a296d7b3f6bf96ede8cb8b07bc4b4e0b`.
+- Sector 0x00000 retains the existing 04AA hook and is not assumed to have been changed by the v2 write.
+- The preparation test fixture now supplies the v2 0x5F000 sector, not the obsolete v1 sector.
+- The preview builder is run inside the test suite and verifies the v2 baseline before generating PREVIEW-ONLY stage1/stage2 sectors.
+- Stage1 rollback therefore returns to the current v2 state, not v1 or factory firmware.
+
+This remains a preview and test improvement only. The preparation tool still requires exact fresh readbacks of 0x00000, 0x5F000, 0x28000, 0x87000, and 0x88000 before it can create sector pairs. No D firmware write has occurred after v2, and no new write is authorized.
