@@ -12,7 +12,7 @@ The current D readback from 2026-12-16 exactly matches the v1 patch state:
 - sector 0x5F000 helper at B5:FEF4: exact match to the 123-byte v1 helper
 - all bytes after the old helper through the end of sector 0x5F000 are FF
 
-The v1 helper calls A8E6 first and only then changes DA15/16 from 0x0A00 to 0x0780. But D A8E6 calls AA45, which calls E94E; E94E reads DA15/16 and updates DCF5, DCF4, XDATA 0x0014/0x0016/0x0017. A8E6 also performs the downstream geometry calculations using the input dimensions. Therefore v1 changes the width too late for A8E6's calculations.
+The v1 helper calls A8E6 first and only then changes DA15/16 from 0x0A00 to 0x0780. D A8E6 calls AA45 before its downstream setup work; AA45 calls E94E, which reads DA15/16 and updates DCF5, DCF4, XDATA 0x0014/0x0016/0x0017. The v1 helper changes DA15/16 only after A8E6 has returned, so the native width synchronization and the following A8E6 processing ran with the un-cropped 2560-pixel width.
 
 ## v2 sequence
 

@@ -25,7 +25,7 @@ Static D decompilation shows:
 - B5:E94E synchronizes DA15/16 into DCF5, DCF4, XDATA 0x0014, 0x0016 and 0x0017.
 - B5:A8E6 also calls B5:EAD6 to update D88A/B and XDATA 0x0014/0x0015.
 
-A8E6 is therefore not just a passive post-setup call: its native width synchronization and geometry calculations consume DA15/16. The v1 helper's ordering (A8E6 first, DA15/16 crop afterwards) leaves those calculations based on 2560 pixels.
+A8E6 is not a passive post-setup call: it begins by running AA45 -> E94E, which consumes DA15/16 and updates the packed width shadows before the rest of A8E6 proceeds. The v1 helper's ordering (A8E6 first, DA15/16 crop afterwards) therefore leaves that native setup pass operating with the un-cropped 2560-pixel width.
 
 ## Minimal order-fix
 
@@ -34,7 +34,7 @@ The v2 helper keeps the existing hook and helper address:
 - Existing hook: common 0x04AA -> B5:FEF4.
 - Existing helper address: B5:FEF4.
 - Before A8E6: only when DA15/16=0x0A00 and DA21/22=0x05A0, set DA15/16=0x0780.
-- Then call original A8E6. Its own AA45/E94E path now synchronizes the 1920-pixel width and calculates geometry from that width.
+- Then call original A8E6. Its own AA45/E94E path now synchronizes the 1920-pixel packed width before the remaining A8E6 setup runs.
 - After A8E6: add 0x0140 to D88A/B, then update the DCF5 low nibble and XDATA 0x0014/0x0015 to reflect the shifted horizontal start.
 - Do not manually rewrite DCF4/0x0016/0x0017 after A8E6: the native E94E path has already produced them from the cropped DA15/16.
 - Non-WQHD timings restore the original entry registers and call A8E6 unchanged.
