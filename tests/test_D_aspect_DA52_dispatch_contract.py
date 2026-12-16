@@ -7,6 +7,9 @@ emulator and does not claim hardware validation.
 """
 from __future__ import annotations
 
+import base64
+import hashlib
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -24,6 +27,39 @@ from test_D_aspect_input_helper_v4 import (  # noqa: E402
 
 
 class TestDAspectDA52DispatchContract(unittest.TestCase):
+    def test_v4_preview_builder_uses_flashed_v2_sector_as_rollback_baseline(self):
+        baseline_path = (
+            ROOT / "patchset_D_aspect_horizontal_v4" / "reference"
+            / "sector_5f000_v2_current.b64"
+        )
+        encoded = "".join(baseline_path.read_text(encoding="ascii").split())
+        baseline = base64.b64decode(encoded)
+        self.assertEqual(len(baseline), 0x1000)
+        self.assertEqual(
+            hashlib.sha256(baseline).hexdigest(),
+            "9fe3a094c60a8dde47d69f286358719505a02876aa79e4be8d0fc57af2116300",
+        )
+        self.assertEqual(
+            hashlib.sha256(baseline[0xEF4:0xEF4 + 137]).hexdigest(),
+            "68821056f61c662da4e18a1680848ea6a296d7b3f6bf96ede8cb8b07bc4b4e0b",
+        )
+        subprocess.run(
+            [sys.executable, str(ROOT / "tools" / "build_aspect_v4_preview.py")],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        manifest = (
+            ROOT / "patchset_D_aspect_horizontal_v4" / "build_preview"
+            / "manifest.preview.json"
+        ).read_text(encoding="utf-8")
+        self.assertIn('"current_v2_sector_sources"', manifest)
+        self.assertIn(
+            "9fe3a094c60a8dde47d69f286358719505a02876aa79e4be8d0fc57af2116300",
+            manifest,
+        )
+
     def test_wqhd_c_dispatch_target_and_register_arguments(self):
         code = build_code()
 
