@@ -40,7 +40,8 @@ class CPU:
             c = self.code; o = pc - self.org
             op = c[o]; b1 = c[o + 1] if o + 1 < len(c) else 0; b2 = c[o + 2] if o + 2 < len(c) else 0
             rel = lambda b: b - 256 if b > 127 else b
-            if op == 0x90: self.dptr = b1 << 8 | b2; pc += 3
+            if op == 0x00: pc += 1
+            elif op == 0x90: self.dptr = b1 << 8 | b2; pc += 3
             elif op == 0xE5: self.A = self.rd(b1); pc += 2
             elif op == 0xE0: self.A = self.x.get(self.dptr, 0); pc += 1
             elif op == 0xF0: self.x[self.dptr] = self.A; pc += 1
