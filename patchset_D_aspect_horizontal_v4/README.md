@@ -71,3 +71,7 @@ The tool creates output only after all five hashes and every touched-byte precon
 - v1 is obsolete; v2 output-hook strategy is withdrawn. v3 output handler remains the output-window implementation used by v4.
 - No firmware writes are authorized by this branch.
 - Before any hardware test, build complete preview sectors from a fresh D readback, verify all current-sector hashes, and include rollback sectors.
+
+## Latest HStart audit (2026-12-16)
+
+The helper adds each crop offset to the HStart actually produced by A8E6; it does not set a fixed 8-pixel baseline. The earlier A8E6 test stub used 8 only as a synthetic baseline. A variable-baseline regression test now checks the addition arithmetic, and the bank-dispatch test now sources common dispatch bytes from the exact D dump. See [D v4 A8E6 HStart baseline audit](../../docs/analysis/D_v4_A8E6_HStart_baseline_audit_2026-12-16.md). The real A8E6/EAD6 baseline for each source timing is still under static investigation. This branch remains NOT FLASHABLE / NO WRITE AUTHORIZATION.
