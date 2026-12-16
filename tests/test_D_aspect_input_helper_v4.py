@@ -184,6 +184,9 @@ class TestDAspectInputHelperV4(unittest.TestCase):
             with self.subTest(width=width, height=height, mode=mode):
                 x = run_helper(initial_xdata(mode=mode, width=width, height=height))
                 self.assertEqual(get16(x, 0xDA15), cropped_width)
+                self.assertEqual(get16(x, 0xDA21), height)  # source vertical active area is never cropped
+                self.assertEqual(get16(x, 0xDA33), 0)       # scaler output starts at panel row 0
+                self.assertEqual(get16(x, 0xDA35), 1536)    # scaler output always fills panel height
                 self.assertEqual(get16(x, 0xD88A), hstart)
                 self.assertEqual(x[0xDCF5], packed_value)
                 self.assertEqual(x[0xDDE0], 0xA5)
