@@ -22,7 +22,7 @@ For exactly WQHD input:
 2. Set DA15/16 = 0x0780 **before** calling the original A8E6.
 3. Restore the incoming ACC/PSW/DPTR context and call A8E6.
 4. A8E6's native AA45/E94E path now synchronizes DCF5, DCF4, XDATA 0x0014/0x0016/0x0017 and performs its geometry calculations using width 1920.
-5. After A8E6 returns, add 0x0140 (320 pixels) to D88A/B and update only the DCF5 low nibble plus XDATA 0x0014/0x0015.
+5. A8E6's EAD6 path establishes the baseline D88A/B from its arguments; EAD6 itself does not read DA15/16. After A8E6 returns, add 0x0140 (320 pixels) to D88A/B and update only the DCF5 low nibble plus XDATA 0x0014/0x0015. The explicit offset therefore remains a separate single operation.
 
 For other timings, the helper restores the entry context, calls the original A8E6 unchanged, and returns without crop writes.
 

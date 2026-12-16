@@ -29,6 +29,8 @@ A8E6 is not a passive post-setup call: it begins by running AA45 -> E94E, which 
 
 ## Minimal order-fix
 
+The EAD6 function body writes D88A/B from its arguments and synchronizes XDATA 0x0014/0x0015; it does not read DA15/16. In A8E6's negative branch, the EAD6 arguments are derived from DA7E/DA7F and the incoming parameters; the helper restores the incoming register context before calling A8E6. Thus moving the DA15/16 width update before A8E6 does not itself add a second 320-pixel HStart shift. The explicit +0x0140 after A8E6 remains a separate, single offset, matching the existing v1 horizontal-start strategy.
+
 The v2 helper keeps the existing hook and helper address:
 
 - Existing hook: common 0x04AA -> B5:FEF4.
