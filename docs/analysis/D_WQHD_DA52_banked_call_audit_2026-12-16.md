@@ -107,3 +107,43 @@ The user-confirmed target remains unchanged:
 - Derive the 4:3 horizontal active width from vertical height: 1440 x 4 / 3 = 1920.
 - Select horizontal range [320, 2240), width 1920.
 - No vertical crop, scaling, letterbox, or framebuffer reconstruction.
+
+
+## 6. Refinement: 0x0204 is the banked-call selector half, not a standalone call body
+
+The initial observation that 0x0204 only writes selector 3 must be interpreted together with the established native call idiom.
+
+The original D common stub at 0x04AA contains the sequence:
+
+```asm
+MOV DPTR,#0xA8E6
+LJMP 0x0228
+```
+
+The common 0x0228 entry sets selector 5 (`DAT_INTMEM_4c=5`, `uEXTMEMffff=5`). This is the original firmware's established way to dispatch the DPTR target into bank 5. The v4 helper's `MOV DPTR,#0xA8E6; LJMP 0x0228` therefore follows the original native convention.
+
+By the same convention, `MOV DPTR,#0xDA52; LJMP 0x0204` is consistent with a bank-3 call to B3:DA52. The common selector body does not contain DA52's implementation, but the DPTR-plus-bank-selector pair is the relevant call operation. The previous section's warning should therefore not be read as proof that the candidate cannot call DA52; the cross-bank dispatch convention is now strongly supported by the untouched original 04AA -> 0228 path.
+
+The four-register argument placement is also internally consistent with the decompiled B3:DA52 signature:
+- R4/R5 = param1/param2 = DA21/DA22 (vertical active height).
+- R6/R7 = param3/param4 = DA15/DA16 (horizontal active width).
+
+This is consistent with the helper's SET_GEOMETRY preparation. The decompiled signature and native caller order support the mapping, though the final instruction-level confirmation should still be taken from the raw B3 call site.
+
+### Test-harness implication
+
+The current emulator's 0x0204 stub that immediately RETs is not an adequate model of this banked-call convention. It must:
+1. record the selected bank ID (3);
+2. capture DPTR as the target address (0xDA52);
+3. capture R4-R7 as the four argument bytes;
+4. dispatch execution to a modeled B3:DA52 entry (or a clearly labeled DA52 stub);
+5. return through the original call frame with the correct bank/selector restoration semantics.
+
+The 0x0228/A8E6 stub should use the same dispatch abstraction with bank ID 5 and target A8E6. Tests should distinguish the verified bank-call convention from the still-simplified DA52/A8E6 function bodies. They must not claim full scaler emulation.
+
+### Updated conclusion
+
+- The selector function alone is not the target routine.
+- The pair DPTR=target + common selector entry is the native cross-bank dispatch pattern, evidenced by the original 04AA -> 0228 -> bank5:A8E6 path.
+- The v4.1 DA52 call syntax is consistent with that pattern and its R4-R7 argument arrangement matches the decompiled DA52 signature.
+- The next task is to reproduce and test the banked dispatch/return semantics, not to discard the DA52 call architecture.
