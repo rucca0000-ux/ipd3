@@ -37,6 +37,10 @@ def initial_xdata(mode=1, width=2560, height=1440, hfp=0x1234, vfp=0x0465):
     put16(x, 0xDA21, height)
     put16(x, 0xDA11, hfp)
     put16(x, 0xDA1D, vfp)
+    # Seed the native A8CA pre-DA52 scratch block with stale values. The
+    # helper must reproduce the native three inline-zero copies every time.
+    for address in range(0xD87C, 0xD888):
+        x[address] = 0x5A
     return x
 
 def build_code(hstart=8):
@@ -105,6 +109,7 @@ class TestDAspectInputHelperV4(unittest.TestCase):
         # the selected horizontal crop offset.
         x = run_helper(initial_xdata(mode=1), hstart=0x0234)
         self.assertEqual(get16(x, 0xDA15), 1920)
+        self.assertTrue(all(x[a] == 0 for a in range(0xD87C, 0xD888)))
         self.assertEqual(get16(x, 0xDA21), 1440)
         self.assertEqual(get16(x, 0xD88A), 0x0374)  # 0x0234 + 320
         self.assertEqual(x[0xDCF5], 0x73)
@@ -113,6 +118,7 @@ class TestDAspectInputHelperV4(unittest.TestCase):
 
         x = run_helper(initial_xdata(mode=4), hstart=0x0234)
         self.assertEqual(get16(x, 0xDA15), 1800)
+        self.assertTrue(all(x[a] == 0 for a in range(0xD87C, 0xD888)))
         self.assertEqual(get16(x, 0xDA21), 1440)
         self.assertEqual(get16(x, 0xD88A), 0x03B0)  # 0x0234 + 380
         self.assertEqual(x[0xDCF5], 0x73)
