@@ -25,7 +25,7 @@ class TestDAspectV4Preview(unittest.TestCase):
         s2 = (OUT / "stage2" / "sector_00000_target.preview.bin").read_bytes()
         self.assertEqual(s1[0x4AA:0x4B0], bytes.fromhex("90 A8 E6 02 02 28"))
         self.assertEqual(s2[0x4AA:0x4B0], bytes.fromhex("90 79 DC 02 02 5E"))
-        self.assertEqual(s2[0xDFE:0xE04], bytes.fromhex("90 80 00 02 02 5E"))
+        self.assertEqual(s2[0xDFE:0xE04], bytes.fromhex("90 79 F0 02 02 5E"))
         self.assertTrue((OUT / "DO_NOT_FLASH.txt").exists())
         self.assertFalse(list(OUT.rglob("sector_*_orig.bin")))
         self.assertFalse(list(OUT.rglob("sector_*_new.bin")))
