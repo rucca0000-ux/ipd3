@@ -231,3 +231,8 @@ Thus the DA52 argument register assignment and ordering used by the v4 helper ar
 The common bank-0 dispatch sequences at 0204, 0228, 1F30, 1F50, and 1F80 were also compared byte-for-byte between the D dump and the previously used `dev_b0.bin`; all tested instruction sequences match. The dispatch regression test was then changed to read the exact D dump directly, eliminating that external-image dependency.
 
 This resolves the earlier uncertainty about the DA52 argument register convention and the common dispatch bytes. It does not validate the full DA52 target body or scaler hardware. The DA52 body remains a stub in the flat CPU test, so its downstream register programming and real banked memory mapping are not emulated end-to-end.
+
+
+## 7. DA52 test now executes its actual argument-store prologue
+
+The dispatch test now copies the first 14 bytes of B3:DA52 from the exact D dump and executes those instructions, then appends a synthetic RET to test the common 1F80 bank-restore path. It verifies the actual D firmware stores R6/R7/R4/R5 into D8B4..D8B7. The remainder of DA52 and its hardware-facing calls remain outside the flat-emulator test. Run 286 passed all 41 tests.
