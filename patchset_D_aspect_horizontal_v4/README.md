@@ -10,14 +10,17 @@ A full scan of D_b0.tsv through D_b8.tsv found no direct XDATA references to DDF
 
 ## Two input-helper entry paths
 
-The same bank8:8000 helper is intended to be reached from two tail-call hooks:
+The two hooks have distinct roles and a confirmed order in the D input-update path:
 
-- common stub 04AA: the input geometry path ending at B3:FCED. This replaces the original A8E6 tail dispatch; the helper explicitly calls DA52 and A8E6 in the corrected order.
-- common stub 0DFE: the post-C1AB aspect-selection path from B2:FEA4. This allows an OSD mode change to re-evaluate the selected crop.
+- common stub 04AA is reached from B3:F15F -> EFaf -> FCEA after the input-timing processing. It now dispatches to bank8:79DC, a 9-byte wrapper. The wrapper sets one-shot flag DDF8 and tail-jumps to bank8:8000.
+- The helper consumes and clears DDF8. For this fresh-input path it invalidates DDE0/DDE1 (the previous crop marker) and sets its internal rebuild flag before examining the current DA15/DA16 and DA21/DA22 values. This prevents a new native 1920x1440 source from being mistaken for the 1920x1440 dimensions left by a previous WQHD 3/4 crop, even when DA11:12 and DA1D:1E happen to match.
+- common stub 0DFE is reached through B2:FEA4 -> 0DF8 -> B5:C1AB -> 0DFE -> B7:FEFB. B7:FEFB begins with RET. The helper replaces that return and runs after C1AB has processed the OSD aspect selection. This path dispatches directly to bank8:8000 and uses the normal marker/fingerprint restore-and-reapply logic.
 
-Both stubs dispatch to bank8:8000 and the helper returns with RET. The helper also calls bank8:7713 (the v3 output handler's APPLY_WINDOW routine) before returning, so an A8E6 geometry rebuild cannot leave the selected L/5:4 output window unapplied. After rebuilding geometry, it recomputes both DCF5 nibbles from the cropped DA15 width and D88A HStart, then mirrors the packed value to live VGIP register 0x0014. This is necessary because A8E6's internal EAD6 path only refreshes the HStart nibble; the width nibble otherwise remains stale from the preceding A8B0/AA0F path.
+In the normal B3:F15F input-update sequence, 04AA runs before F8C0, which reaches 0DFE. Thus the sequence is input-refresh/rebuild first, then post-C1AB re-evaluation. An OSD-only change can enter through 0DFE without a fresh-input flag. The four-byte DDF0..DDF3 fingerprint remains a guard for that OSD-only path; a timing change that somehow bypasses 04AA while retaining identical fingerprint and cropped dimensions remains an unresolved edge case.
 
-The two entry paths may both occur during one display update. The helper's restore/reapply sequence is designed to be idempotent, but this interaction remains a hardware/integrated-firmware unknown.
+The helper also calls bank8:7713 (the v3 output handler's APPLY_WINDOW routine) before returning, so an A8E6 geometry rebuild cannot leave the selected L/5:4 output window unapplied. After rebuilding geometry, it recomputes both DCF5 nibbles from the cropped DA15 width and D88A HStart, then mirrors the packed value to live VGIP register 0x0014. This is necessary because A8E6's internal EAD6 path only refreshes the HStart nibble; the width nibble otherwise remains stale from the preceding A8B0/AA0F path.
+
+DDF8 has no direct XDATA references in the checked-in D_b0.tsv through D_b8.tsv tables and is now reserved as this one-shot flag. DDF4..DDF7 remain untouched.
 
 ## Build and tests
 
@@ -29,9 +32,9 @@ python3 tools/build_aspect_v4_preview.py
 python3 -m unittest discover -s tests -v
 ```
 
-The tests emulate the helper with DA52/A8E6 stubs and the actual v3 output-window handler. They cover repeated calls, C→L, WQHD→5:4, native 1920x1440 collision, timing changes, both common-stub tail-call entries, output-window reapplication, full DCF5 width/HStart shadow recomputation, and 1080p/720p C/L/R crops. The preview builder creates only `.preview.bin` sector files and an explicit `DO_NOT_FLASH.txt` marker.
+The tests emulate the helper with DA52/A8E6 stubs and the actual v3 output-window handler. They cover repeated calls, C→L, WQHD→5:4, native 1920x1440 same-fingerprint collision on the 04AA input-refresh path, timing changes, both common-stub tail-call entries, output-window reapplication, full DCF5 width/HStart shadow recomputation, and 1080p/720p C/L/R crops. The preview builder creates only `.preview.bin` sector files and an explicit `DO_NOT_FLASH.txt` marker.
 
-The helper is 842 bytes at bank8:8000 (SHA256 `af6128f0dae8d56f1196437853723d6529966c30c8a4dffc37c5851d1d36f4f7`). These tests validate the helper's software state transitions, packed-register shadow updates, and call/return behavior.
+The helper is 864 bytes at bank8:8000; its SHA256 is pending the v4.1 assembler/CI verification. These tests validate the helper's software state transitions, packed-register shadow updates, and call/return behavior.
 
 Raw D bank5 evidence: A8E6 reaches EAD6, which calls F7B2 to update only DCF5's HStart nibble while preserving its width nibble. The helper therefore rebuilds both DCF5 nibbles from DA15 and D88A after crop application and restoration. GitHub Actions run 140 passed all 34 tests; this is still emulator/static evidence, not hardware validation.
 
