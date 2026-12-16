@@ -88,7 +88,7 @@ class TestDAspectDA52DispatchContract(unittest.TestCase):
             "A9 83 A8 82 "                    # R1=DPH, R0=DPL
             "90 F1 12 E9 F0 A3 E8 F0 "        # F112..F113 = A8E6 target
             "75 4C 05 90 FF FF 74 05 F0 "     # model bank-5 selector
-            "90 F1 11 74 02 F0 02 04 10"
+            "90 F1 11 74 02 F0 02 04 20"
         )
         a8e6_stub = bytes.fromhex(
             "90 D8 8A E4 F0 A3 74 08 F0 "
@@ -96,7 +96,7 @@ class TestDAspectDA52DispatchContract(unittest.TestCase):
             "90 00 14 F0 A3 74 08 F0 22"
         )
         code[0x0400:0x0400 + len(a8e6_marker)] = a8e6_marker
-        code[0x0410:0x0410 + len(a8e6_stub)] = a8e6_stub
+        code[0x0420:0x0420 + len(a8e6_stub)] = a8e6_stub
 
         cpu = CPUCarryPSW(code, 0, initial_xdata(mode=1))
         cpu.run(0x8000)
