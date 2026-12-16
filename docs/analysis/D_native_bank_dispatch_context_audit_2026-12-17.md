@@ -67,3 +67,20 @@ These are software-dispatch/context tests only. They do not emulate complete sca
 ## Safety
 
 No ORIG/NEW sector pairs have been created. The 0x3E000 and 0x3F000 sectors still require fresh readback from the current physical D board before any flashable candidate can be prepared. EDID sector 0x25000 remains excluded. No flash write is authorized.
+
+
+## 2026-12-17 implementation verification update
+
+The source-only implementation is now present in `patchset_D_E030_native_crop_v1/source/`. The 31-byte FFDD wrapper is assembled and asserted byte-for-byte. The implementation does not use the earlier 23-byte wrapper proposal.
+
+The D-specific emulator tests now execute:
+- the exact common 025E/0228 selector bytes and the real 1F30/1F50/1F80 selector code;
+- the exact 79-byte E030 body, with only E043 redirected from A8CA to FFDD;
+- the actual 116-byte A8CA body, with its hardware-facing subroutines stubbed;
+- the Stage-B wrapper with an A8E6 stub, comparing the wrapper's A8E6 entry context against the original 04AA -> 0228 path.
+
+The test stubs are explicit: 13B4 input timing refresh, A8CA's 1829/DA52/7C5B/7C18/7C19/7BAA/1937 subroutines, and A8E6. Therefore the tests validate call ordering, native A8CA dimension extraction and DA52 arguments, wrapper register/stack behavior, marker logic, and HStart arithmetic, but do not validate live timing acquisition, actual hardware register side effects, or physical display output.
+
+A CI run recorded 50 passing tests before the final emulator cleanup/documentation commits. A fresh CI run is required against the current branch head before this source-only state is considered stable.
+
+No sector pairs have been generated. No 0x3E000/0x3F000 current-board readback has been requested. No flash write or flash authorization exists.
