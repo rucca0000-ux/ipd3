@@ -90,7 +90,7 @@ def run_hook(x, hook_address, with_cpu=False):
     cpu = CPUCarryPSW(code, 0, x)
     cpu.run(0x0100)
     assert cpu.sp == 0x60, f"hook stack imbalance: SP={cpu.sp:#x}"
-    return cpu.x
+    return cpu if with_cpu else cpu.x
 
 class TestDAspectInputHelperV4(unittest.TestCase):
     def test_wqhd_c_and_repeated_call_do_not_accumulate(self):
@@ -152,21 +152,23 @@ class TestDAspectInputHelperV4(unittest.TestCase):
         self.assertEqual(get16(x, 0xDA29), 0)
         self.assertEqual(get16(x, 0xDA2B), 2048)
 
-    def test_common_stub_04aa_entry_returns_to_original_caller(self):
-        x = initial_xdata(mode=2)
-        x = run_hook(x, 0x04AA)
+    def test_common_stub_04aa_entry_preserves_original_target_dptr(self):
+        cpu = run_hook(initial_xdata(mode=2), 0x04AA, with_cpu=True)
+        x = cpu.x
         self.assertEqual(get16(x, 0xDA15), 640)
         self.assertEqual(get16(x, 0xDA29), 1364)
         self.assertEqual(get16(x, 0xDA2B), 684)
+        self.assertEqual((cpu.rd(0x83) << 8) | cpu.rd(0x82), 0xA8E6)
 
-    def test_common_stub_0dfe_entry_returns_to_original_caller(self):
-        x = initial_xdata(mode=3)
-        x = run_hook(x, 0x0DFE)
+    def test_common_stub_0dfe_entry_preserves_original_target_dptr(self):
+        cpu = run_hook(initial_xdata(mode=3), 0x0DFE, with_cpu=True)
+        x = cpu.x
         self.assertEqual(get16(x, 0xDA15), 1920)
         self.assertEqual(get16(x, 0xD88A), 0x0288)
         self.assertEqual(x[0xDCF5], 0x72)
         self.assertEqual(get16(x, 0xDA29), 0)
         self.assertEqual(get16(x, 0xDA2B), 2048)
+        self.assertEqual((cpu.rd(0x83) << 8) | cpu.rd(0x82), 0xFEFB)
 
     def test_1080p_and_720p_c_l_r_crop_geometry(self):
         cases = (
