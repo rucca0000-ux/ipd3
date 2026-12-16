@@ -33,8 +33,8 @@ class TestDAspectDA52DispatchContract(unittest.TestCase):
         # - model the first four DA52 writes to D8B4..D8B7;
         # - return to the helper's LCALL continuation.
         da52_stub = bytes.fromhex(
-            "A8 82 A9 83 "                    # R0=DPL, R1=DPH
-            "90 F1 00 E8 F0 A3 E9 F0 "        # F100..F101 = target
+            "A9 83 A8 82 "                    # R1=DPH, R0=DPL
+            "90 F1 00 E9 F0 A3 E8 F0 "        # F100..F101 = target
             "A3 EC F0 A3 ED F0 A3 EE F0 A3 EF F0 "  # F102..F105 = R4..R7
             "75 4C 03 "                      # DAT_INTMEM_4c = 3
             "90 FF FF 74 03 F0 "              # XDATA FFFF = bank 3
