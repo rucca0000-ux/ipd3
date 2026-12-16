@@ -15,8 +15,8 @@ class TestDAspectV4Build(unittest.TestCase):
         helper = (ROOT / "patchset_D_aspect_horizontal_v4" / "build" / "geometry_input_helper_v4.bin").read_bytes()
         output = (ROOT / "patchset_D_aspect_horizontal_v4" / "build" / "aspect_output_hooks_v3.bin").read_bytes()
         entry_wrappers = (ROOT / "patchset_D_aspect_horizontal_v4" / "build" / "entry_wrappers_v4_1.bin").read_bytes()
-        self.assertEqual(len(helper), 1140)
-        self.assertEqual(hashlib.sha256(helper).hexdigest(), "a74fe06545058edf1b6e672ab803df0a11761533460e234a697b60db2c5e7040")
+        self.assertEqual(len(helper), 1167)
+        self.assertEqual(hashlib.sha256(helper).hexdigest(), "13295cd9a17d345cc172232ce642a28250b77903ebdb9150204b490030376fbe")
         self.assertEqual(len(output), 178)
         self.assertEqual(len(entry_wrappers), 26)
         self.assertEqual(entry_wrappers, bytes.fromhex(
