@@ -112,3 +112,25 @@ Consequences:
 - B3:DA52 stores its four input bytes into D8B4..D8B7, calls the banked routines at D8B8 and D8BC, then calls E4B5. E4B5 invokes common routine 1937 with DA7A, DA7B, DA7C, DA7D, and bank0 R2/R3 as part of its argument set. These state inputs must be preserved/validated when comparing the helper with native E030/A8CA execution.
 
 This correction supersedes the earlier statements in this document that A8CA's three 1829 calls initialize D87C..D887 to zero. No flash candidate is approved. Continue by disassembling/understanding the B3 code-space entry points D87C, D880, D884, tracing their state/register effects, and establishing the full DA52 → 7C5B → conditional → 1937 sequence. Only then revise the 16:9 C-only helper and its tests.
+
+
+## Follow-up — 2026-12-17: conditional branch and four-byte-store audit
+
+B3:7BAA (FUN_CODE_7baa) calls FUN_CODE_1657(0,0,0, XDATA[0x4007] & 0x0f, 0,5,0x5a,0x47). Thus the branch selected by bit 4 of XDATA 0x4007 emits an operation parameterized by the low nibble of 0x4007.
+
+B3:7C18 (FUN_CODE_7c18) returns zero; B3:7C19 (FUN_CODE_7c19) is a no-op in the decompilation.
+
+B0:181D (FUN_CODE_181d) is a generic four-byte XDATA store: it writes its four byte arguments consecutively at the supplied pointer. B3:7C5B decompiles as a call to B0:181D with pointer 0xD87C. B3:7C8F and B3:7C99 similarly call B0:181D with pointers 0xD884 and 0xD880. These are distinct four-byte store call sites, not evidence of a single 12-byte zero-fill.
+
+### Unresolved discrepancy — do not implement from the decompiler alone
+
+The earlier raw-byte note for B3:7C5B records bytes 84 12 18 1D 90 D8 84 22, decoding as DIV AB; LCALL 181D; MOV DPTR,#D884; RET. That sequence does not straightforwardly agree with the decompiler's inferred FUN_CODE_181d(0xd87c) argument. The 8051 DPTR and register state at the call boundary must be resolved from the exact D-derived B3 bytes and the caller's preceding instructions. Until then, do not assert which XDATA address receives R4..R7 at this call, and do not reuse the older D884..D887 interpretation as established fact.
+
+### Consequence for the 16:9 C helper
+
+- Remove the unsupported 12-byte clear from the design; do not replace it with another guessed initialization.
+- Preserve the original native A8CA call sequence, including post-DA52 calls, unless a byte-level control-flow trace proves a narrower safe path.
+- The 7BAA path depends on XDATA 0x4007 low nibble and may have side effects beyond scaler geometry. Do not synthesize or skip it without proving the exact state and intended branch.
+- Next analysis: inspect exact D-derived B3 bytes around A8CA, 7C5B, 7C8F, and 7C99 together with DPTR/register setup at each call; then trace the conditional jump around XDATA 0x4007 bit 4. No candidate patch is ready.
+
+This follow-up is static-analysis evidence only. D hardware remains on the physically tested v2 firmware; no flash operation was performed or authorized.
