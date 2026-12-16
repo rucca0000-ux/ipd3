@@ -443,10 +443,36 @@ APPLY_CROP:
     LJMP RETURN_HELPER
 
 SET_GEOMETRY:
-    ; Restore the original caller context first. DA52 receives only its
-    ; documented width/height arguments in R4-R7; R0-R3, ACC, PSW and B
-    ; remain the original caller values.
+    ; Restore the original caller context first. The native B3:A8CA path
+    ; clears D87C..D887 via three 4-byte inline-zero copies before DA52.
+    ; Repeat that initialization on every rebuild, including OSD reapply,
+    ; because the preceding A8E6 pass may have repopulated these fields.
     LCALL RESTORE_ENTRY_CONTEXT
+    MOV DPTR,#0xD87C
+    CLR A
+    MOVX @DPTR,A
+    INC DPTR
+    MOVX @DPTR,A
+    INC DPTR
+    MOVX @DPTR,A
+    INC DPTR
+    MOVX @DPTR,A
+    INC DPTR
+    MOVX @DPTR,A
+    INC DPTR
+    MOVX @DPTR,A
+    INC DPTR
+    MOVX @DPTR,A
+    INC DPTR
+    MOVX @DPTR,A
+    INC DPTR
+    MOVX @DPTR,A
+    INC DPTR
+    MOVX @DPTR,A
+    INC DPTR
+    MOVX @DPTR,A
+    INC DPTR
+    MOVX @DPTR,A
     MOV DPTR,#0xDA21
     MOVX A,@DPTR
     MOV R4,A
