@@ -1,7 +1,7 @@
-PATCHSET PAIRS PREPARED FROM THE EXACT AUDITED FRESH READBACK — NOT FLASHED.
-Stage1 replaces the v2 04AA hook and v2 B5:FEF4 helper with the inactive v4 assets.
-Stage1 rollback restores the exact five-sector readback state (including v2).
-Stage2 activates common hooks 04AA and 0DFE plus bank8 output hooks.
-Stage2 rollback restores the exact stage1 state.
-Only preview byte deltas are applied; unrelated readback differences are preserved.
-EDID sector 0x25000 is excluded. This script does not flash or authorize flashing.
+SUPERSEDED — DO NOT FLASH THESE 2026-12-16 CANDIDATE FILES.
+
+This package contains the earlier 987-byte helper and predates the 5:4 horizontal input-crop correction.
+The current source helper is 1140 bytes, SHA256 a74fe06545058edf1b6e672ab803df0a11761533460e234a697b60db2c5e7040.
+Use branch d-v4-5x4-horizontal-crop-fix and regenerate preview/prepared pairs from the audited readback before any further review.
+These files remain archived only to preserve the preparation audit trail.
+No firmware write was performed.
