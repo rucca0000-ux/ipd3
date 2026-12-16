@@ -11,6 +11,10 @@ OUT = ROOT / "patchset_D_aspect_horizontal_v4" / "build" / "geometry_input_helpe
 OUTPUT_SRC = ROOT / "patchset_D_aspect_horizontal_v3" / "source" / "aspect_output_hooks_v3.asm"
 OUTPUT_BIN = ROOT / "patchset_D_aspect_horizontal_v4" / "build" / "aspect_output_hooks_v3.bin"
 OUTPUT_SHA256 = "9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837"
+INPUT_REFRESH_SRC = ROOT / "patchset_D_aspect_horizontal_v4" / "source" / "input_refresh_entry_v4.asm"
+INPUT_REFRESH_BIN = ROOT / "patchset_D_aspect_horizontal_v4" / "build" / "input_refresh_entry_v4.bin"
+INPUT_REFRESH_BASE = 0x79DC
+INPUT_REFRESH_EXPECTED = bytes.fromhex("90 DD E0 E4 F0 A3 F0 02 80 00")
 BASE = 0x8000
 EXPECTED_LENGTH = 842
 HELPER_SHA256 = "af6128f0dae8d56f1196437853723d6529966c30c8a4dffc37c5851d1d36f4f7"
@@ -24,10 +28,15 @@ def main() -> None:
     output_digest = hashlib.sha256(output).hexdigest()
     if len(output) != 178 or output_digest != OUTPUT_SHA256:
         raise SystemExit(f"FAIL: output handler {len(output)} bytes SHA256={output_digest}")
+    input_refresh, _ = assemble(INPUT_REFRESH_SRC.read_text(encoding="utf-8"), INPUT_REFRESH_BASE)
+    if input_refresh != INPUT_REFRESH_EXPECTED:
+        raise SystemExit(f"FAIL: input-refresh wrapper bytes {input_refresh.hex(' ')}")
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_bytes(code)
     OUTPUT_BIN.write_bytes(output)
+    INPUT_REFRESH_BIN.write_bytes(input_refresh)
     print(f"PASS: output handler {len(output)} bytes at bank8:7700 SHA256={output_digest}")
+    print(f"PASS: input-refresh wrapper {len(input_refresh)} bytes at bank8:{INPUT_REFRESH_BASE:04X}")
     print(f"PASS: {len(code)} bytes at bank8:{BASE:04X}")
     print(f"SHA256: {digest}")
     for name in ("GEOM_ENTRY", "CHECK_DIM", "APPLY_CROP", "SAVE_TIMING", "ADD_OFFSET", "RETURN_HELPER"):
