@@ -46,7 +46,6 @@ class CPU:
             elif op == 0xE0: self.A = self.x.get(self.dptr, 0); pc += 1
             elif op == 0xF0: self.x[self.dptr] = self.A; pc += 1
             elif op == 0x04: self.A = (self.A + 1) & 0xFF; pc += 1
-            elif op == 0x23: self.A = ((self.A << 1) | (self.A >> 7)) & 0xFF; pc += 1
             elif op == 0xA3: self.dptr = (self.dptr + 1) & 0xFFFF; pc += 1
             elif op == 0x54: self.A &= b1; pc += 2
             elif op == 0x64: self.A ^= b1; pc += 2
@@ -79,7 +78,6 @@ class CPU:
             elif 0xA8 <= op <= 0xAF: self.setR(op - 0xA8, self.rd(b1)); pc += 2
             elif 0x08 <= op <= 0x0F: self.setR(op - 0x08, self.R(op - 0x08) + 1); pc += 1
             elif op == 0x75: self.wr(b1, b2); pc += 3
-            elif 0x88 <= op <= 0x8F: self.wr(b1, self.R(op - 0x88)); pc += 2
             elif op == 0xF5: self.wr(b1, self.A); pc += 2
             elif op == 0x30:
                 bit = b1
@@ -92,13 +90,7 @@ class CPU:
                 mask = 1 << (bit & 7)
                 self.cy = 1 if (self.rd(addr) & mask) else 0
                 pc += 2
-            elif op == 0xC5:
-                v = self.A; self.A = self.rd(b1); self.wr(b1, v); pc += 2
-            elif 0xC8 <= op <= 0xCF:
-                n = op - 0xC8; v = self.A; self.A = self.R(n); self.setR(n, v); pc += 1
             elif op == 0xC0: self.push(self.rd(b1)); pc += 2
-            elif 0xD8 <= op <= 0xDF:
-                n = op - 0xD8; v = (self.R(n) - 1) & 0xFF; self.setR(n, v); pc += 2 + (rel(b1) if v else 0)
             elif op == 0xD0: self.wr(b1, self.pop()); pc += 2
             elif op == 0x12: r = pc + 3; self.push(r & 0xFF); self.push(r >> 8); pc = b1 << 8 | b2
             elif op == 0x02: pc = b1 << 8 | b2
