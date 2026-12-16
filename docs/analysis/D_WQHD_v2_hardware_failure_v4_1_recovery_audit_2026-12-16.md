@@ -126,7 +126,7 @@ A subsequent source audit identified the real B3:DA52 routine and refined the in
 - The original common 04AA sequence `MOV DPTR,#A8E6; LJMP 0228` establishes the DPTR-plus-bank-selector convention. Thus v4.1's `MOV DPTR,#DA52; LJMP 0204` follows the same dispatch pattern.
 - B3:DA52's decompiled argument stores match the helper's R4/R5=DA21/22 (vertical height), R6/R7=DA15/16 (horizontal width) arrangement.
 - A new dispatch-contract test records target DPTR, selector 3, R4-R7, DA52's D8B4..D8B7 argument stores, and DA52-before-A8E6 order. The stubs remain simplified and do not emulate the scaler.
-- GitHub Actions run 216 passed all 37 tests.
+- GitHub Actions run 224 passed all 37 tests.
 
 The v4 preview and preparation path was also corrected to use the actually flashed v2 sector as stage1's current-state/rollback baseline:
 
