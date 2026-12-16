@@ -33,7 +33,7 @@ class TestDAspectDA52DispatchContract(unittest.TestCase):
         # - model the first four DA52 writes to D8B4..D8B7;
         # - return to the helper's LCALL continuation.
         da52_stub = bytes.fromhex(
-            "E5 82 F8 E5 83 F9 "              # R0=DPL, R1=DPH
+            "A8 82 A9 83 "                    # R0=DPL, R1=DPH
             "90 F1 00 E8 F0 A3 E9 F0 "        # F100..F101 = target
             "A3 EC F0 A3 ED F0 A3 EE F0 A3 EF F0 "  # F102..F105 = R4..R7
             "75 4C 03 "                      # DAT_INTMEM_4c = 3
@@ -92,11 +92,11 @@ class TestDAspectDA52DispatchContract(unittest.TestCase):
     def test_non_wqhd_input_does_not_enter_da52_stub(self):
         code = build_code()
         code[0x0300:0x0301] = b"\x22"
-        cpu = CPUCarryPSW(code, 0, initial_xdata(mode=1, width=1920, height=1080))
+        cpu = CPUCarryPSW(code, 0, initial_xdata(mode=1, width=1920, height=1440))
         cpu.run(0x8000)
         self.assertNotIn(0xF110, cpu.x)
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
-        self.assertEqual(get16(cpu.x, 0xDA21), 1080)
+        self.assertEqual(get16(cpu.x, 0xDA21), 1440)
         self.assertEqual(cpu.sp, 0x60)
 
 
