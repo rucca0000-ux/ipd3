@@ -344,7 +344,7 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
         )
         self.assertEqual(cpu.x[0xF514], 1)  # DA52 reached once
         self.assertEqual(cpu.x[0xF500], 3)  # three native 1829 calls
-        self.assertEqual(cpu.x[0xF520], 1)  # 7C18 branch selected
+        self.assertEqual(cpu.x[0xF520], 2)  # both native decision points select 7C18
         self.assertEqual(cpu.x.get(0xF521, 0), 0)
         self.assertEqual(cpu.x.get(0xF522, 0), 0)
         self.assertEqual(cpu.x[0xF523], 1)  # non-returning 1937 tail reached
@@ -365,7 +365,7 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
         )
         self.assertEqual(cpu.x[0xF514], 2)
         self.assertEqual(cpu.x[0xF500], 6)
-        self.assertEqual(cpu.x[0xF520], 2)
+        self.assertEqual(cpu.x[0xF520], 4)
         self.assertEqual(cpu.x[0xF523], 2)
         self.assertEqual(cpu.x[0xDDF8], 0)
         self.assertEqual(cpu.iram[0x4C], 3)
