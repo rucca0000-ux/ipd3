@@ -39,7 +39,7 @@ def initial_xdata(mode=1, width=2560, height=1440, hfp=0x1234, vfp=0x0465):
     put16(x, 0xDA1D, vfp)
     return x
 
-def build_code():
+def build_code(hstart=8):
     source = (ROOT / "patchset_D_aspect_horizontal_v4" / "source" / "geometry_input_helper_v4.asm").read_text()
     helper, _ = assemble(source, 0x8000)
     output_source = (ROOT / "patchset_D_aspect_horizontal_v3" / "source" / "aspect_output_hooks_v3.asm").read_text()
@@ -64,16 +64,21 @@ def build_code():
     code[0x0300] = 0x22
     # A8E6/EAD6 baseline: HStart=8. It preserves DCF5's width nibble
     # (set by the preceding input-width setup path) and refreshes only HStart[11:8].
-    a8e6_stub = bytes.fromhex(
-        "90 D8 8A E4 F0 A3 74 08 F0 "
-        "90 DC F5 E0 54 F0 90 DC F5 F0 "
-        "90 00 14 F0 A3 74 08 F0 22"
+    hstart_hi = (hstart >> 8) & 0xFF
+    hstart_lo = hstart & 0xFF
+    a8e6_stub = (
+        bytes.fromhex("90 D8 8A")
+        + bytes((0x74, hstart_hi, 0xF0, 0xA3, 0x74, hstart_lo, 0xF0))
+        + bytes.fromhex("90 DC F5 E0 54 F0")
+        + bytes((0x44, hstart_hi & 0x0F))
+        + bytes.fromhex("90 DC F5 F0 90 00 14 F0 A3")
+        + bytes((0x74, hstart_lo, 0xF0, 0x22))
     )
     code[0x0400:0x0400 + len(a8e6_stub)] = a8e6_stub
     return code
 
-def run_helper(x):
-    cpu = CPUCarryPSW(build_code(), 0, x)
+def run_helper(x, hstart=8):
+    cpu = CPUCarryPSW(build_code(hstart), 0, x)
     cpu.run(0x8000)
     assert cpu.sp == 0x60, f"stack imbalance: SP={cpu.sp:#x}"
     return cpu.x
@@ -93,6 +98,27 @@ def run_hook(x, hook_address, with_cpu=False):
     return cpu if with_cpu else cpu.x
 
 class TestDAspectInputHelperV4(unittest.TestCase):
+    def test_offsets_are_added_to_dynamic_a8e6_hstart_baseline(self):
+        # A8E6's real EAD6 path computes D88A/B from live entry state; it is
+        # not established to produce a constant 8-pixel baseline. Exercise
+        # the helper with a non-8 synthetic baseline and verify it adds only
+        # the selected horizontal crop offset.
+        x = run_helper(initial_xdata(mode=1), hstart=0x0234)
+        self.assertEqual(get16(x, 0xDA15), 1920)
+        self.assertEqual(get16(x, 0xDA21), 1440)
+        self.assertEqual(get16(x, 0xD88A), 0x0374)  # 0x0234 + 320
+        self.assertEqual(x[0xDCF5], 0x73)
+        self.assertEqual(x[0x0014], 0x73)
+        self.assertEqual(x[0x0015], 0x74)
+
+        x = run_helper(initial_xdata(mode=4), hstart=0x0234)
+        self.assertEqual(get16(x, 0xDA15), 1800)
+        self.assertEqual(get16(x, 0xDA21), 1440)
+        self.assertEqual(get16(x, 0xD88A), 0x03B0)  # 0x0234 + 380
+        self.assertEqual(x[0xDCF5], 0x73)
+        self.assertEqual(x[0x0014], 0x73)
+        self.assertEqual(x[0x0015], 0xB0)
+
     def test_wqhd_c_and_repeated_call_do_not_accumulate(self):
         x = initial_xdata(mode=1)
         x = run_helper(x)
