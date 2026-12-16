@@ -186,7 +186,7 @@ def da52_capture_stub() -> bytes:
 def nonreturning_1937_stub() -> bytes:
     # A8CA tail-calls 1937. Discard the LCALL return frame and return directly
     # to E030, matching the native non-returning completion path.
-    return bytes.fromhex("90 F5 23 E0 04 F0 D0 E0 D0 E0 22")
+    return bytes.fromhex("90 F5 23 E0 04 F0 D0 E0 D0 E0 D0 07 D0 06 D0 05 D0 04 22")
 
 
 def run_real_e030_refresh(width: int, height: int, cpu=None):
