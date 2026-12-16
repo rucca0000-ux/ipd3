@@ -74,6 +74,7 @@ class TestDAspectRealBankDispatch(unittest.TestCase):
 
         self.assertEqual([cpu.x[0xD8B4 + i] for i in range(4)],
                          [0x07, 0x80, 0x05, 0xA0])
+        self.assertTrue(all(cpu.x[0xD87C + i] == 0 for i in range(12)))
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
         self.assertEqual(get16(cpu.x, 0xDA21), 1440)
         self.assertEqual(get16(cpu.x, 0xD88A), 0x0148)
