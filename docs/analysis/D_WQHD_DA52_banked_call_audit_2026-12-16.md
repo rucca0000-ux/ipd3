@@ -147,3 +147,25 @@ The 0x0228/A8E6 stub should use the same dispatch abstraction with bank ID 5 and
 - The pair DPTR=target + common selector entry is the native cross-bank dispatch pattern, evidenced by the original 04AA -> 0228 -> bank5:A8E6 path.
 - The v4.1 DA52 call syntax is consistent with that pattern and its R4-R7 argument arrangement matches the decompiled DA52 signature.
 - The next task is to reproduce and test the banked dispatch/return semantics, not to discard the DA52 call architecture.
+
+
+## 7. DA52 return-path clarification
+
+The decompiler annotated the final `FUN_CODE_181D(0xD8B8)` call in B3:DA52 as non-returning. The common B0:181D body is present in `docs/analysis/c/D_b0.c` and is an ordinary four-byte store helper:
+
+```c
+void FUN_CODE_181d(undefined1 *param_1, undefined1 param_2,
+                   undefined1 param_3, undefined1 param_4,
+                   undefined1 param_5)
+{
+    *param_1 = param_2;
+    param_1[1] = param_3;
+    param_1[2] = param_4;
+    param_1[3] = param_5;
+    return;
+}
+```
+
+This is consistent with DA52's final write of four bytes at D8B8 and does not itself terminate execution. Independently, B3:A8CA's decompiled control flow continues after its call to B3:DA52 (it next calls 7C5B and branches), so the normal native DA52 path is expected to return to A8CA. The non-returning annotation is therefore not a reason to reject the v4 helper's DA52-then-A8E6 ordering; it is a decompiler/cross-bank annotation that must be interpreted against the common helper body and caller continuation.
+
+This remains static call-graph evidence. The test harness models DA52 as a returning stub and does not emulate the complete hardware programming performed by 1829/E4B5/181D.
