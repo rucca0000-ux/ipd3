@@ -493,7 +493,10 @@ E030_ALIGN_WIDTH:
     ; Native E030 rounds an odd horizontal active width up to even.
     MOV DPTR,#0xDA16
     MOVX A,@DPTR
-    JNB ACC.0,E030_TAIL_DONE
+    ANL A,#0x01
+    JZ E030_TAIL_DONE
+    MOV DPTR,#0xDA16
+    MOVX A,@DPTR
     INC A
     MOVX @DPTR,A
     JNZ E030_TAIL_DONE
