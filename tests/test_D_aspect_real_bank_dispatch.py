@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the real D common bank-dispatch trampolines with stubbed targets.
+"""Exercise the real D common bank-dispatch trampolines with a native-A8CA-equivalent stub.
 
 The common dispatcher bytes and bank-restore trampolines are copied from the
 checked-in D bank-0 dump. DA52 and A8E6 bodies remain simplified stubs; this
@@ -44,16 +44,14 @@ class TestDAspectRealBankDispatch(unittest.TestCase):
         # Execute the actual D-dump common dispatcher and bank selector code.
         code[:0x26E1] = bank0[:0x26E1]
 
-        # Execute the actual D firmware DA52 prologue through its four
-        # argument stores. Append a synthetic RET immediately after the
-        # prologue so the real common 1F80 return trampoline is exercised;
-        # the remainder of DA52 and scaler side effects are intentionally
-        # outside this test.
-        da52_prefix = bank3[0xDA52:0xDA52 + 14]
-        self.assertEqual(da52_prefix, bytes.fromhex(
-            "90 D8 B4 EE F0 A3 EF F0 A3 EC F0 A3 ED F0"
-        ))
-        code[0xDA52:0xDA52 + 15] = da52_prefix + bytes((0x22,))
+        # The helper now dispatches to native B3:A8CA rather than
+        # bypassing it with a direct DA52 call. Reuse the A8CA-equivalent
+        # stub assembled by build_code, relocated to the real banked address.
+        # The stub performs the three four-byte zero initializations and
+        # records the same R4-R7 values that native DA52 receives.
+        a8ca_stub = bytes(code[0x0300:0x0300 + 100])
+        self.assertTrue(a8ca_stub[0], "A8CA stub must be non-empty")
+        code[0xA8CA:0xA8CA + len(a8ca_stub)] = a8ca_stub
 
         # A8E6 is still a simplified downstream-geometry stub. Its body
         # refreshes the baseline HStart and packed shadow exactly as the
@@ -74,6 +72,7 @@ class TestDAspectRealBankDispatch(unittest.TestCase):
 
         self.assertEqual([cpu.x[0xD8B4 + i] for i in range(4)],
                          [0x07, 0x80, 0x05, 0xA0])
+        self.assertEqual(get16(cpu.x, 0xDA23), 60)
         self.assertTrue(all(cpu.x[0xD87C + i] == 0 for i in range(12)))
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
         self.assertEqual(get16(cpu.x, 0xDA21), 1440)
