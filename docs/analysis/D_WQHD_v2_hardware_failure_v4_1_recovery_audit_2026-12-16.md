@@ -126,7 +126,7 @@ A subsequent source audit identified the real B3:DA52 routine and refined the in
 - The original common 04AA sequence `MOV DPTR,#A8E6; LJMP 0228` establishes the DPTR-plus-bank-selector convention. Thus v4.1's `MOV DPTR,#DA52; LJMP 0204` follows the same dispatch pattern.
 - B3:DA52's decompiled argument stores match the helper's R4/R5=DA21/22 (vertical height), R6/R7=DA15/16 (horizontal width) arrangement.
 - A new dispatch-contract test records target DPTR, selector 3, R4-R7, DA52's D8B4..D8B7 argument stores, and DA52-before-A8E6 order. The stubs remain simplified and do not emulate the scaler.
-- GitHub Actions run 224 passed all 37 tests.
+- GitHub Actions run 247 passed all 38 tests.
 
 The v4 preview and preparation path was also corrected to use the actually flashed v2 sector as stage1's current-state/rollback baseline:
 
@@ -138,3 +138,8 @@ The v4 preview and preparation path was also corrected to use the actually flash
 - Stage1 rollback therefore returns to the current v2 state, not v1 or factory firmware.
 
 This remains a preview and test improvement only. The preparation tool still requires exact fresh readbacks of 0x00000, 0x5F000, 0x28000, 0x87000, and 0x88000 before it can create sector pairs. No D firmware write has occurred after v2, and no new write is authorized.
+
+
+### Caller-context preservation revision
+
+The v4 helper was further revised after auditing B5:A8E6's use of incoming parameters and BANK0_R4/R5. It now saves the original caller context in XDATA DDE2..DDEE (verified unreferenced by raw xrefs in D banks 0..8), restores it before DA52 argument setup, restores it again before A8E6, and restores it on final return. The DA52 stub intentionally clobbers the working registers/ACC/B/PSW to test that A8E6 still receives the original context. The helper is now 987 bytes, SHA256 `9544cdc09adbd6779871198e265c222c3a33d8587368df76ad87a8c02d26bb26`. GitHub Actions run 247 passed all 38 tests. This is still static/emulator evidence only.
