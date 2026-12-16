@@ -30,23 +30,39 @@ D_b5.c, B5:A8E6 reads DA23 and DA24 and uses them to calculate arguments passed 
 
 DA21:DA22 remains the source vertical active size. DA23:DA24 is a separate auxiliary range used by the original geometry logic. Reproducing the native DA23:DA24 reconciliation does not mean cropping or scaling the source's vertical active area. The invariant remains: do not alter DA21:DA22 or the full-height output window.
 
-### 3. The current D helper's claimed D87C..D887 initialization is not yet proven equivalent
+### 3. The D87C..D887 initialization is now confirmed
 
-The current assembly comment says the native A8CA path clears D87C..D887 through three four-byte inline-zero copies. However, the checked decompilation shows three calls:
+The raw D bank3 bytes resolve the FUN_CODE_1829 uncertainty:
 
-- FUN_CODE_1829(0xD87C)
-- FUN_CODE_1829(0xD880)
-- FUN_CODE_1829(0xD884)
+- B3:1829 is a 23-byte inline-data copy trampoline.
+- B3:1840 is a 26-byte helper used by that trampoline.
+- The A8CA call sites each have four zero bytes immediately after the LCALL 1829 instruction. Those four bytes are inline data, not executable NOP padding.
+- The trampoline copies those four inline bytes to the XDATA address supplied in DPTR, then resumes after the four data bytes.
 
-with four NOPs after each call. The implementation/semantics of FUN_CODE_1829 have not yet been established from its machine code. It is therefore premature to assert that these calls are equivalent to the helper's twelve direct zero stores. The emulator currently asserts the helper's direct zeroing, not equivalence to the native routine.
+Thus A8CA really does write four zero bytes at D87C, D880, and D884. The helper's twelve direct zero stores reproduce the resulting XDATA values. This part of the helper is not the current blocker.
 
-### 4. A8CA does more than call DA52
+### 4. A8CA does more than call DA52 — confirmed native follow-on path
 
-D_b3.c, B3:A8CA shows that after the three FUN_CODE_1829 calls and DA52, it invokes FUN_CODE_7C5B and conditionally FUN_CODE_7BAA / FUN_CODE_7C18 / FUN_CODE_7C19, then enters FUN_CODE_1937. The current helper bypasses this whole A8CA wrapper and invokes DA52 directly. The side effects and relevance of these follow-on calls to scaler geometry must be traced before selecting a replacement call path.
+The raw D bank3 A8CA body is 116 bytes. After the three inline-data zero copies and DA52 call, it executes:
 
-### 5. E030 has a pre-A8CA call too
+- FUN_CODE_7C5B
+- a conditional path through FUN_CODE_7C19 or FUN_CODE_7BAA / FUN_CODE_7C18
+- saves/restores R4..R7 around the final calculation
+- FUN_CODE_1937 with the unchanged DA21:DA22 values
 
-B3:E030 calls FUN_CODE_13B4 with eight apparent arguments before A8CA. The corresponding common-code routine is a dispatch/table helper; its exact role in this E030 setup context must be established. Replacing direct DA52 with a call to E030 may be a promising way to reuse native behavior, but must not be assumed safe until its entry-register/PSW requirements and call context are traced. The 04AA hook is reached after the normal E030 processing, so re-entering E030 from the helper would execute that setup a second time.
+The current helper bypasses this whole A8CA wrapper and invokes DA52 directly. These follow-on operations are part of the normal scaler-geometry path and cannot be silently omitted. Their exact hardware effects still need to be traced.
+
+### 5. E030 is the full native geometry-update entry and a promising replacement
+
+The raw D bank3 function table records E030 as a 79-byte function and A8CA as a 116-byte function; E030 is A8CA's caller. The E030 machine code confirms this order:
+
+1. Loads its own R0..R7 arguments and calls B3:13B4.
+2. Calls A8CA.
+3. Reconciles DA23:DA24 against DA1D:DA1E minus DA21:DA22.
+4. Aligns DA15:DA16 to an even value.
+5. Returns.
+
+This suggests a cleaner architecture than reimplementing A8CA and E030 fragments: after applying the horizontal crop width, dispatch to the native B3:E030 entry (DPTR=E030 through common selector 0x0204), then call A8E6. E030 sets its own working registers before its 13B4 call, so the helper's saved entry registers are not used as those 13B4 arguments. However, the 13B4 dispatch target and any hardware side effects must still be traced, and re-entering E030 after its normal invocation must be reviewed for idempotence/reentrancy before adopting this design. The 04AA hook runs after the normal E030 path, so this would deliberately execute the geometry-update entry a second time with the cropped DA15 value.
 
 ## What this means for the 5:4 question
 
