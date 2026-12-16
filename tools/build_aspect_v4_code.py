@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble and hash-check the D aspect v4.1 helper and entry wrappers; no flash patchset is produced."""
+"""Assemble and hash-check the D aspect v4 helper and entry wrappers; no flash patchset is produced."""
 from __future__ import annotations
 import hashlib
 from pathlib import Path
