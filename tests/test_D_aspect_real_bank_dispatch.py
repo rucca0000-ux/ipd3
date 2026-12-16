@@ -51,7 +51,8 @@ class TestDAspectRealBankDispatch(unittest.TestCase):
         # records the same R4-R7 values that native DA52 receives.
         a8ca_stub = bytes(code[0x0300:0x0300 + 100])
         self.assertTrue(a8ca_stub[0], "A8CA stub must be non-empty")
-        code[0xA8CA:0xA8CA + len(a8ca_stub)] = a8ca_stub
+        code[0x0500:0x0500 + len(a8ca_stub)] = a8ca_stub
+        code[0xA8CA:0xA8CD] = bytes.fromhex("02 05 00")  # LJMP test stub
 
         # A8E6 is still a simplified downstream-geometry stub. Its body
         # refreshes the baseline HStart and packed shadow exactly as the
