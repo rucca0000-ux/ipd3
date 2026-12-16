@@ -49,7 +49,7 @@ class TestDAspectV4Prepare(unittest.TestCase):
                 V2_REF.joinpath("sector_5f000_v2_current.b64").read_text().strip()
             )
             self.assertEqual(
-                (output / "stage1" / "sector_05F000_orig.bin").read_bytes(),
+                (output / "stage1" / "sector_5F000_orig.bin").read_bytes(),
                 v2_baseline,
             )
             self.assertIn(
