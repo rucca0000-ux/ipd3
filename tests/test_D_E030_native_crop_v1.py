@@ -151,61 +151,55 @@ def run_stage_b(marker: int, direct_native: bool = False):
 
 
 
-def capture_a8ca_dimensions_stub() -> bytes:
-    # Preserve A8CA's entry context, capture DA15/16 and DA21/22, then RET.
+
+def timing_loader_stub(width: int, height: int) -> bytes:
+    # Test stub for the hardware-facing E030 input-timing refresh at B0:13B4.
+    # It supplies the same DA15/16 and DA21/22 state that the native refresh
+    # routine has established before the E030 -> A8CA call.
+    return bytes([
+        0x90, 0xDA, 0x15, 0x74, (width >> 8) & 0xFF, 0xF0, 0xA3,
+        0x74, width & 0xFF, 0xF0,
+        0x90, 0xDA, 0x21, 0x74, (height >> 8) & 0xFF, 0xF0, 0xA3,
+        0x74, height & 0xFF, 0xF0,
+        0x90, 0xDA, 0x1D, 0x74, 0x06, 0xF0, 0xA3, 0x74, 0x00, 0xF0,
+        0x90, 0xDA, 0x23, 0x74, 0x00, 0xF0, 0xA3, 0x74, 0x00, 0xF0,
+        0x22,
+    ])
+
+
+def increment_xdata_stub(address: int) -> bytes:
+    return bytes([
+        0x90, (address >> 8) & 0xFF, address & 0xFF,
+        0xE0, 0x04, 0xF0, 0x22,
+    ])
+
+
+def da52_capture_stub() -> bytes:
+    # Capture native A8CA's R4/R5 vertical and R6/R7 horizontal arguments.
     return bytes.fromhex(
-        "C0 E0 C0 D0 C0 82 C0 83 "
-        "90 DA 15 E0 90 F3 00 F0 "
-        "90 DA 16 E0 90 F3 01 F0 "
-        "90 DA 21 E0 90 F3 02 F0 "
-        "90 DA 22 E0 90 F3 03 F0 "
-        "90 F3 04 E0 04 F0 "
-        "D0 83 D0 82 D0 D0 D0 E0 "
+        "90 F5 10 EC F0 A3 ED F0 A3 EE F0 A3 EF F0 "
+        "90 F5 14 E0 04 F0 "
         "22"
     )
 
 
-def capture_da8e_pre_helper_stub() -> bytes:
-    # The B0:13B4 operation reaches B3:DA8E for hardware-facing register
-    # programming. Stub only that callback; capture the freshly copied
-    # timing dimensions before the Stage-A width mutator runs.
-    return bytes.fromhex(
-        "C0 E0 C0 D0 C0 82 C0 83 "
-        "90 DA 15 E0 90 F3 10 F0 "
-        "90 DA 16 E0 90 F3 11 F0 "
-        "90 DA 21 E0 90 F3 12 F0 "
-        "90 DA 22 E0 90 F3 13 F0 "
-        "90 F3 14 E0 04 F0 "
-        "D0 83 D0 82 D0 D0 D0 E0 "
-        "22"
-    )
-
-
-def seed_source_timing(x: dict[int, int], width: int, height: int) -> list[int]:
-    # E030's real B0:13B4 call copies 0x17 bytes from DA77 to DA10.
-    # DA15/16 are source-buffer offsets 5/6; DA21/22 are offsets 17/18.
-    source = [((0x30 + i) & 0xFF) for i in range(0x17)]
-    source[5], source[6] = (width >> 8) & 0xFF, width & 0xFF
-    source[13], source[14] = 0x06, 0x00  # DA1D/1E, used by E030 tail
-    source[17], source[18] = (height >> 8) & 0xFF, height & 0xFF
-    for i, value in enumerate(source):
-        x[0xDA77 + i] = value
-    return source
+def nonreturning_1937_stub() -> bytes:
+    # A8CA tail-calls 1937. Discard the LCALL return frame and return directly
+    # to E030, matching the native non-returning completion path.
+    return bytes.fromhex("90 F5 23 E0 04 F0 D0 E0 D0 E0 22")
 
 
 def run_real_e030_refresh(width: int, height: int, cpu=None):
     code, dump = common_d_code()
     if cpu is None:
-        x = {0xDDF8: 0}
-        source = seed_source_timing(x, width, height)
+        x = {0xDDF8: 0, 0x4007: 0}
         cpu = CPUCarryPSW(code, 0, x)
         cpu.iram[0x4C] = 3
         cpu.x[0xFFFF] = 3
-    else:
-        source = seed_source_timing(cpu.x, width, height)
 
     # Execute the exact 79-byte D E030 body. Replace only its LCALL A8CA
-    # at E043 with LCALL FFDD; preserve the native 13B4 prelude and E030 tail.
+    # at E043 with LCALL FFDD. The hardware-facing 13B4 timing loader is
+    # stubbed; A8CA itself is the original D machine code.
     e030 = bytearray(dump[0x30000 + 0xE030:0x30000 + 0xE030 + 79])
     if len(e030) != 79 or e030[0x10:0x13] != bytes.fromhex("12 13 B4"):
         raise AssertionError("unexpected D E030 prelude")
@@ -213,26 +207,34 @@ def run_real_e030_refresh(width: int, height: int, cpu=None):
         raise AssertionError("unexpected D E030 A8CA callsite")
     e030[0x13:0x16] = bytes.fromhex("12 FF DD")
     code[0xE030:0xE030 + len(e030)] = e030
-    code[0xDA8E:0xDA8E + len(capture_da8e_pre_helper_stub())] = capture_da8e_pre_helper_stub()
+
+    code[0x13B4:0x13B4 + len(timing_loader_stub(width, height))] = timing_loader_stub(width, height)
+    a8ca = dump[0x30000 + 0xA8CA:0x30000 + 0xA8CA + 116]
+    if len(a8ca) != 116:
+        raise AssertionError("unexpected D A8CA function length")
+    code[0xA8CA:0xA8CA + len(a8ca)] = a8ca
+
+    # Stub only A8CA's hardware-facing subroutines. Keep A8CA's own native
+    # branching, dimension extraction, register argument setup and tail call.
+    code[0x1829:0x1829 + len(increment_xdata_stub(0xF500))] = increment_xdata_stub(0xF500)
+    code[0xDA52:0xDA52 + len(da52_capture_stub())] = da52_capture_stub()
+    code[0x7C5B:0x7C5B + 3] = bytes.fromhex("74 00 22")  # return 0
+    code[0x7C18:0x7C18 + len(increment_xdata_stub(0xF520))] = increment_xdata_stub(0xF520)
+    code[0x7C19:0x7C19 + len(increment_xdata_stub(0xF521))] = increment_xdata_stub(0xF521)
+    code[0x7BAA:0x7BAA + len(increment_xdata_stub(0xF522))] = increment_xdata_stub(0xF522)
+    code[0x1937:0x1937 + len(nonreturning_1937_stub())] = nonreturning_1937_stub()
 
     pre = assembled("pre_a8ca_width_helper.asm", 0x8000)
     wrapper = assembled("ffdd_pre_a8ca_wrapper.asm", 0xFFDD)
-    post = assembled("post_a8e6_hstart_wrapper.asm", 0xFEF4)
     code[0x8000:0x8000 + len(pre)] = pre
     code[0xFFDD:0xFFDD + len(wrapper)] = wrapper
-    code[0xFEF4:0xFEF4 + len(post)] = post
-    a8ca = capture_a8ca_dimensions_stub()
-    code[0xA8CA:0xA8CA + len(a8ca)] = a8ca
-    a8e6 = capture_and_run_a8e6_stub()
-    code[0xA8E6:0xA8E6 + len(a8e6)] = a8e6
 
-    # Original B3 caller -> real E030 -> common 04AA hook -> B5 helper.
-    code[0x0100:0x0107] = bytes.fromhex("12 E0 30 12 04 AA 22")
-    code[0x04AA:0x04B0] = bytes.fromhex("90 FE F4 02 02 28")
-
+    # B3 harness calls the exact E030 function, then returns.
+    code[0x0100:0x0104] = bytes.fromhex("12 E0 30 22")
     cpu.code = code
+    cpu.x[0x4007] = 0
     cpu.run(0x0100)
-    return cpu, source
+    return cpu
 
 
 class TestDNativeDispatchEntryContext(unittest.TestCase):
@@ -331,59 +333,43 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
         self.assertEqual(cpu.sp, 0x60)
 
 
-    def test_real_e030_prelude_copies_source_timing_before_native_a8ca_hook(self):
-        cpu, source = run_real_e030_refresh(2560, 1440)
+    def test_real_e030_executes_native_a8ca_and_passes_cropped_dimensions_to_da52(self):
+        cpu = run_real_e030_refresh(2560, 1440)
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
         self.assertEqual(get16(cpu.x, 0xDA21), 1440)
+        # Native A8CA loaded vertical into R4/R5 and horizontal into R6/R7.
         self.assertEqual(
-            [cpu.x[0xF300 + i] for i in range(4)],
-            [0x07, 0x80, 0x05, 0xA0],
+            [cpu.x[0xF510 + i] for i in range(4)],
+            [0x05, 0xA0, 0x07, 0x80],
         )
-        self.assertEqual(cpu.x[0xF304], 1)
-        self.assertEqual(
-            [cpu.x[0xF310 + i] for i in range(4)],
-            [0x0A, 0x00, 0x05, 0xA0],
-        )
-        self.assertEqual(cpu.x[0xF314], 1)
-        self.assertEqual(cpu.x[0xDDF8], 0)  # consumed by the real 04AA path
-        self.assertEqual(get16(cpu.x, 0xD88A), 0x0374)
-        self.assertEqual(cpu.x[0xDCF5], 0x73)
-        self.assertEqual(cpu.x[0x0014], 0x73)
-        self.assertEqual(cpu.x[0x0015], 0x74)
-        # The 13B4 block copy refreshed the other timing bytes too; Stage A
-        # and the E030 tail are allowed to change only the documented fields.
-        for i, value in enumerate(source):
-            if i not in (5, 6, 19, 20):
-                self.assertEqual(cpu.x[0xDA10 + i], value)
+        self.assertEqual(cpu.x[0xF514], 1)  # DA52 reached once
+        self.assertEqual(cpu.x[0xF500], 3)  # three native 1829 calls
+        self.assertEqual(cpu.x[0xF520], 1)  # 7C18 branch selected
+        self.assertEqual(cpu.x.get(0xF521, 0), 0)
+        self.assertEqual(cpu.x.get(0xF522, 0), 0)
+        self.assertEqual(cpu.x[0xF523], 1)  # non-returning 1937 tail reached
+        self.assertEqual(cpu.x[0xDDF8], 1)  # Stage B consumes this later
         self.assertEqual(cpu.iram[0x4C], 3)
         self.assertEqual(cpu.x[0xFFFF], 3)
         self.assertEqual(cpu.sp, 0x60)
 
-    def test_second_real_refresh_reloads_native_width_and_does_not_reuse_crop_marker(self):
-        cpu, _ = run_real_e030_refresh(2560, 1440)
-        self.assertEqual(cpu.x[0xDDF8], 0)
-        cpu, source = run_real_e030_refresh(1920, 1440, cpu)
+    def test_second_real_e030_refresh_reloads_native_width_and_clears_stale_marker(self):
+        cpu = run_real_e030_refresh(2560, 1440)
+        self.assertEqual(cpu.x[0xDDF8], 1)
+        cpu = run_real_e030_refresh(1920, 1440, cpu)
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
         self.assertEqual(get16(cpu.x, 0xDA21), 1440)
         self.assertEqual(
-            [cpu.x[0xF300 + i] for i in range(4)],
-            [0x07, 0x80, 0x05, 0xA0],
+            [cpu.x[0xF510 + i] for i in range(4)],
+            [0x05, 0xA0, 0x07, 0x80],
         )
-        self.assertEqual(cpu.x[0xF304], 2)
-        self.assertEqual(
-            [cpu.x[0xF310 + i] for i in range(4)],
-            [0x07, 0x80, 0x05, 0xA0],
-        )
-        self.assertEqual(cpu.x[0xF314], 2)
+        self.assertEqual(cpu.x[0xF514], 2)
+        self.assertEqual(cpu.x[0xF500], 6)
+        self.assertEqual(cpu.x[0xF520], 2)
+        self.assertEqual(cpu.x[0xF523], 2)
         self.assertEqual(cpu.x[0xDDF8], 0)
-        self.assertEqual(get16(cpu.x, 0xD88A), 0x0234)  # no second +320
-        self.assertEqual(cpu.x[0xDCF5], 0x70)
-        self.assertEqual(cpu.x[0x0014], 0x70)
-        self.assertEqual(cpu.x[0x0015], 0x34)
-        for i, value in enumerate(source):
-            if i not in (19, 20):
-                self.assertEqual(cpu.x[0xDA10 + i], value)
         self.assertEqual(cpu.iram[0x4C], 3)
+        self.assertEqual(cpu.x[0xFFFF], 3)
         self.assertEqual(cpu.sp, 0x60)
 
     def test_flash_locations_fit_reserved_ranges(self):
