@@ -192,7 +192,10 @@ class TestFullBankedF15FPath(unittest.TestCase):
         # caller in bank 4 after Stage B itself has restored bank 3.
         self.assertEqual(cpu.iram[0x4C], 4)
         self.assertEqual(cpu.x[0xFFFF], 4)
-        self.assertEqual(cpu.sp, 0x60)
+        # Direct F15F entry omits its real 921E caller, which owns a 12-byte
+        # caller frame. The helper/Stage-B subpath itself is separately tested
+        # to return with SP=0x60 before F15F post-refresh calls.
+        self.assertEqual(cpu.sp, 0x6C)
 
     def test_current_f15f_1920x1080_keeps_native_geometry(self):
         cpu = build_banked_current_f15f_cpu(1920, 1080)
@@ -208,7 +211,7 @@ class TestFullBankedF15FPath(unittest.TestCase):
         self.assertEqual(cpu.x[0x0015], 0x34)
         self.assertEqual(cpu.iram[0x4C], 4)
         self.assertEqual(cpu.x[0xFFFF], 4)
-        self.assertEqual(cpu.sp, 0x60)
+        self.assertEqual(cpu.sp, 0x6C)
 
 
 if __name__ == "__main__":
