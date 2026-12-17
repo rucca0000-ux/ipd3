@@ -56,6 +56,20 @@ class CPU:
     def R(self, n): return self.iram[n]
     def setR(self, n, v): self.iram[n] = v & 0xFF
 
+    def bit_location(self, bit):
+        bit &= 0xFF
+        addr = (0x20 + (bit >> 3)) if bit < 0x80 else (bit & 0xF8)
+        return addr, 1 << (bit & 7)
+
+    def read_bit(self, bit):
+        addr, mask = self.bit_location(bit)
+        return 1 if (self.rd(addr) & mask) else 0
+
+    def write_bit(self, bit, value):
+        addr, mask = self.bit_location(bit)
+        current = self.rd(addr)
+        self.wr(addr, (current | mask) if value else (current & ~mask))
+
     def push(self, v): self.sp += 1; self.iram[self.sp] = v & 0xFF
     def pop(self): v = self.iram[self.sp]; self.sp -= 1; return v
 
@@ -108,17 +122,25 @@ class CPU:
             elif 0x08 <= op <= 0x0F: self.setR(op - 0x08, self.R(op - 0x08) + 1); pc += 1
             elif op == 0x75: self.wr(b1, b2); pc += 3
             elif op == 0xF5: self.wr(b1, self.A); pc += 2
-            elif op == 0x30:
+            elif op == 0x10:  # JBC bit,rel
                 bit = b1
-                addr = (0x20 + (bit >> 3)) if bit < 0x80 else (bit & 0xF8)
-                mask = 1 << (bit & 7)
-                pc += 3 + (rel(b2) if not (self.rd(addr) & mask) else 0)
-            elif op == 0xA2:
-                bit = b1
-                addr = (0x20 + (bit >> 3)) if bit < 0x80 else (bit & 0xF8)
-                mask = 1 << (bit & 7)
-                self.cy = 1 if (self.rd(addr) & mask) else 0
-                pc += 2
+                take = self.read_bit(bit)
+                if take: self.write_bit(bit, 0)
+                pc += 3 + (rel(b2) if take else 0)
+            elif op == 0x20:  # JB bit,rel
+                pc += 3 + (rel(b2) if self.read_bit(b1) else 0)
+            elif op == 0x30:  # JNB bit,rel
+                pc += 3 + (rel(b2) if not self.read_bit(b1) else 0)
+            elif op == 0x92:  # MOV bit,C
+                self.write_bit(b1, self.cy); pc += 2
+            elif op == 0xA2:  # MOV C,bit
+                self.cy = self.read_bit(b1); pc += 2
+            elif op == 0xB2:  # CPL bit
+                self.write_bit(b1, 0 if self.read_bit(b1) else 1); pc += 2
+            elif op == 0xC2:  # CLR bit
+                self.write_bit(b1, 0); pc += 2
+            elif op == 0xD2:  # SETB bit
+                self.write_bit(b1, 1); pc += 2
             elif op == 0xC0: self.push(self.rd(b1)); pc += 2
             elif op == 0xD0: self.wr(b1, self.pop()); pc += 2
             elif op == 0x12: r = pc + 3; self.push(r & 0xFF); self.push(r >> 8); pc = b1 << 8 | b2
