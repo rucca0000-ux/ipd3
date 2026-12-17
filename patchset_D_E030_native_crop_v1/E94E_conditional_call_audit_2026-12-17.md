@@ -241,3 +241,14 @@ The current physical B3 sector 0x30000 has now been read. Its B3:04A4/04AA bytes
 B3:04AA's `MOV DPTR,#A8E6; LJMP 0228` uses the B3:0228 -> B3:1F50 selector to enter B5:A8E6. It does not reach B5:FEF4. The B5:FEF4 wrapper therefore needs an explicit B3:04AA redirection. The revised candidate builder now adds sector 0x30000 and changes B3:04AA to `MOV DPTR,#FEF4; LJMP 0228`, preserving the preceding 04A4 helper.
 
 This corrects the caller identity only. The A8E6 -> FEE9 CLR C -> JNC analysis and the need for an explicit marker-gated E94E call remain as previously documented. No flash write is authorized.
+
+
+## Current B3 caller-path integration update (2026-12-17)
+
+The current B3:04A4 path has now been resolved through its bank selector: B3:01F2 -> B3:1F20 selects bank 2, then DPTR=FE9E enters B2:FE9E. The current B2:FE9E stub calls B2:0DEC and tail-dispatches through B2:0DF2. These reach B7:FEFA (RET) and B5:D64E respectively. B5:D64E calls B5:0BA6 -> B7:F5E1 and other B5 helpers already represented in current 5A000/5F000 readbacks.
+
+The current continuous Stage-A/Stage-B emulator still bypasses this B2 helper chain by entering B3:04AA directly. It therefore does not yet prove DDF8 survives the actual pre-Stage-B helper execution. The remaining current physical sectors needed to pin and execute the chain are 0x21000 (B2 selectors), 0x50000 (B5:024C and 0BA6), and 0x51000 (B5:1F70). The old `out_D_test` sector copies are historical baseline evidence only.
+
+A byte scan of the currently available relevant B2/B5/B7 code sectors found no direct `MOV DPTR,#0xDDF8` immediate. Computed or indirect writes are not excluded. Do not treat the marker-preservation gate as closed until the three current sectors are read, the real B2 helper path is included in the same-state emulator, and DDF8 is asserted across that path.
+
+No flash write or authorization exists.
