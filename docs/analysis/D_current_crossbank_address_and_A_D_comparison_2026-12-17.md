@@ -258,14 +258,15 @@ Examples:
 - A call made while bank 7 is active returns through current common 1F70.
 
 These selector/return routines are present in the fixed B0 sector 01000; current
-sectors 21000 and 31000 are byte-identical copies. The full FE9E test executes the nested
-bank-7 and bank-5 calls, returns to bank 3, and asserts both SFR 4C=3 and
-the original stack pointer. This is why no additional 02000/03000 sector
-readback is required for these return trampolines.
+sectors 21000 and 31000 are byte-identical physical copies. The FE9E helper
+subpath executes the nested bank-7 and bank-5 calls, returns to bank 3, and
+restores the original stack pointer before Stage B returns to FCEA. The full
+F15F root then executes its native F8C0/ECB7 post-refresh helpers and finishes
+in bank 4; the direct harness does not include the real 921E caller frame.
 
-The integration test is a flat logical-code overlay for this one call path:
-it places the simultaneously used high-window target functions at their
-logical addresses because they do not collide during this path. It exercises
-the real current selector bytes and 8051 stack/RET sequence, but it is not a
-general dynamic bank-fetch model for arbitrary bank collisions. Hardware
-bank mapping remains unmeasured; this limitation must remain explicit.
+The integration test now uses bank-aware code fetch: addresses in
+0x1000..0x1FFF come from the fixed B0 selector window, while other addresses
+come from the bank selected by SFR 0x4C. This resolves the simultaneous
+logical overlap between B7:FEFA and B5:FEF4 and ensures B3:04AA is fetched
+from bank 3. It is a firmware-informed emulator model, not a hardware
+measurement or a universal proof of every controller mapping edge case.
