@@ -20,6 +20,7 @@ from asm8051_subset import assemble  # noqa: E402
 EXPECTED_SHA256 = {
     0x00000: "e185e74830ebcbd45c30fe323aa444bb7ff8e1b7142ad844304a9f1e2d4886d6",
     0x01000: "38dfe9335307e6c369a42365bcd434e74578b9cf23e7a5e9cb43037d84bdfbab",
+    0x2F000: "ed5a497b5b501f80910e87a509c5dc1ef35c2450d83d0d1c26b71d6d327b3f87",
     0x30000: "75a0c23219affd3ffe6ca28668689b13c3583f2e5a20aff6523b1657de5f21a2",
     0x31000: "38dfe9335307e6c369a42365bcd434e74578b9cf23e7a5e9cb43037d84bdfbab",
     0x3A000: "351df4cf34c96ba602b99dd0ed69f2963f1fced1cb045c6487959338ad80fb03",
@@ -52,6 +53,7 @@ def build_candidate(preflight_dir: Path, baseline_dir: Path, output_dir: Path) -
     locations = {
         0x00000: baseline_dir / "sector_00000.bin",
         0x01000: preflight_dir / "sector_01000.bin",
+        0x2F000: preflight_dir / "sector_2F000.bin",
         0x30000: preflight_dir / "sector_30000.bin",
         0x31000: preflight_dir / "sector_31000.bin",
         0x3A000: preflight_dir / "sector_3A000.bin",
@@ -79,6 +81,7 @@ def build_candidate(preflight_dir: Path, baseline_dir: Path, output_dir: Path) -
     # The candidate must redirect the B3 copy to the B5:FEF4 Stage-B wrapper.
     s0, s1 = current[0x00000], current[0x01000]
     s3b = current[0x30000]
+    s2f = current[0x2F000]
     if current[0x01000] != current[0x31000]:
         raise SystemExit("FAIL: current sectors 01000 and 31000 are no longer identical")
     if s3b[0x4A4:0x4AA] != bytes.fromhex("90 FE 9E 02 01 F2"):
@@ -87,10 +90,12 @@ def build_candidate(preflight_dir: Path, baseline_dir: Path, output_dir: Path) -
         raise SystemExit("FAIL: current B3:04AA native A8E6 target changed")
     if s3b[0x228:0x23A] != bytes.fromhex("E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 50"):
         raise SystemExit("FAIL: current B3:0228 bank-5 selector entry changed")
-    if s3b[0x1F2:0x1F5] != bytes.fromhex("02 3A 90"):
-        raise SystemExit("FAIL: current B3:01F2 no longer dispatches to B3:3A90")
-    if s3a[0xA90:0xA93] != bytes.fromhex("64 40 70"):
-        raise SystemExit("FAIL: current B3:3A90 helper entry changed")
+    if s3b[0x1F2:0x204] != bytes.fromhex("E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 20"):
+        raise SystemExit("FAIL: current B3:01F2 banked-call trampoline changed")
+    if s1[0xF20:0xF2B] != bytes.fromhex("F8 74 02 90 FF FF F5 4C F0 E8 22"):
+        raise SystemExit("FAIL: current B3:1F20 bank-2 selector changed")
+    if s2f[0xE9E:0xEA9] != bytes.fromhex("12 0D EC 02 0D F2 12 0D F8 02 0D FE"):
+        raise SystemExit("FAIL: current B2:FE9E dispatch entry changed")
     if s1[0xF50:0xF5B] != bytes.fromhex("F8 74 05 90 FF FF F5 4C F0 E8 22"):
         raise SystemExit("FAIL: current bank-5 selector 1F50 changed")
 
@@ -242,7 +247,7 @@ def main() -> None:
     )
     args = parser.parse_args()
     manifest = build_candidate(args.preflight_dir, args.baseline_dir, args.output_dir)
-    print("PASS: all eleven exact current-D readback hashes matched.")
+    print("PASS: all twelve exact current-D readback hashes matched.")
     print("PASS: current B3 dispatch, E030/A8CA/A8E6/E94E and insertion-space preconditions matched.")
     print("PASS: only the five declared sector regions were modified.")
     print("Prepared five orig/new sector pairs. NOT FLASHED; NO AUTHORIZATION.")
