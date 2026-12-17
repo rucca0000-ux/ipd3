@@ -30,6 +30,8 @@ class TestDE030CandidateBuilder(unittest.TestCase):
                 "0x30000", "0x3E000", "0x3F000", "0x5F000", "0x88000"
             })
             self.assertEqual(manifest["edid_sector_0x25000"], "excluded")
+            self.assertIn("0x5D000", manifest["readback_sha256"])
+            self.assertIn("0x7F000", manifest["readback_sha256"])
 
             for address in (0x30000, 0x3E000, 0x3F000, 0x5F000, 0x88000):
                 stem = f"sector_{address:05X}"
@@ -63,6 +65,7 @@ class TestDE030CandidateBuilder(unittest.TestCase):
             baseline.mkdir()
             for name in (
                 "sector_01000.bin", "sector_2F000.bin", "sector_30000.bin", "sector_31000.bin", "sector_3A000.bin",
+                "sector_5D000.bin", "sector_7F000.bin",
                 "sector_3E000.bin", "sector_3F000.bin", "sector_5A000.bin",
                 "sector_5E000.bin",
             ):
