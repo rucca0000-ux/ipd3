@@ -29,6 +29,8 @@ The 04A4 hook is separate and must remain unchanged.
 
 The current physical sector 0x5F000 contains an existing helper at B5:FEF4. Its code occupies FEF4..FF6E (123 bytes); FF6F..FFFF is a contiguous erased run of 145 bytes.
 
+The exact 123-byte body is also preserved as `patchset_D_E030_native_crop_v1/reference/helper_b5_fef4_v1_reference.hex` and compared byte-for-byte with the current readback by CI. Its source reference is `helper_b5_fef4_v1_reference.bin` from `d-wqhd-crop-v2-orderfix` (Git blob SHA `e42d1747d674ec7f8fa281cef5f74eee79cb7eec`).
+
 A new emulator baseline test executes the actual current helper bytes with only A8E6 stubbed:
 - A8E6 is called first, with the native 04AA dispatcher context (DPTR=FFFF, ACC=1F, R0=1F).
 - only after A8E6 returns does the helper test DA15/16=0x0A00 and DA21/22=0x05A0;
