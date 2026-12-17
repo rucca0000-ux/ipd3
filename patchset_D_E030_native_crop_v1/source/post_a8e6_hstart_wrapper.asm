@@ -46,6 +46,18 @@ POST_A8E6_HSTART_ENTRY:
     MOVX A,@DPTR
     JZ POST_A8E6_NO_CROP
 
+    ; The physical A8E6 body calls FEE9 (CLR C; RET) immediately before
+    ; JNC A94C, so its AA45/E94E width-shadow path is always skipped.
+    ; Reuse the native E94E routine explicitly for the crop case only.
+    ; AA45's native calling convention is R6/R7 = DA15/DA16.
+    MOV DPTR,#0xDA15
+    MOVX A,@DPTR
+    MOV R6,A
+    INC DPTR
+    MOVX A,@DPTR
+    MOV R7,A
+    LCALL 0xE94E
+
     ; Add 0x0140 (320 pixels) to the HStart actually produced by A8E6.
     MOV DPTR,#0xD88B
     MOVX A,@DPTR
