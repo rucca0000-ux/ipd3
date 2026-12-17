@@ -8,6 +8,7 @@ class CPU:
         self.dptr = 0
         self.code_banks = None
         self.fixed_code_ranges = ()
+        self.executed_pc_trace = []
 
     def set_code_banks(self, banks, fixed_ranges=((0x1000, 0x2000),)):
         """Enable bank-aware code fetch with explicit fixed/common ranges.
@@ -80,6 +81,14 @@ class CPU:
         while pc != 0xFFFF:
             self.steps += 1
             op = self.fetch_code(pc)
+            if self.code_banks is not None:
+                is_fixed = any(
+                    start <= (pc & 0xFFFF) < end
+                    for start, end in self.fixed_code_ranges
+                )
+                self.executed_pc_trace.append(
+                    (-1 if is_fixed else (self.iram[0x4C] & 0x0F), pc & 0xFFFF, op)
+                )
             trace.append((pc, op, self.iram[0x4C] & 0x0F))
             if len(trace) > 24: trace.pop(0)
             if self.steps > max_steps:
