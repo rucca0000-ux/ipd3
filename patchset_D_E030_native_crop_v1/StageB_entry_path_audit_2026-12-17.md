@@ -244,3 +244,26 @@ B3:FCEA
 The candidate redirects only the final B3:04AA target to B5:FEF4. The current B2:FE9E bytes are now an explicit builder precondition using the committed physical sector 0x2F000 readback. No B3:3A90 helper claim is used.
 
 No flash write has occurred. No flash authorization exists.
+
+
+## Remaining actual B3:04A4 runtime integration gate (2026-12-17)
+
+The 85-test CI suite now passes, including the corrected bank-selector assertions. However, `test_D_E030_continuous_dispatch_v1.py` still enters B3:04AA directly after Stage A. It pins B3:04A4 statically but does not execute that helper path. The actual route before Stage B is:
+
+- B3:04A4 -> B3:01F2 generic banked-call trampoline -> B3:1F20 selects bank 2 -> B2:FE9E.
+- B2:FE9E calls B2:0DEC, then tail-dispatches through B2:0DF2.
+- B2:0DEC dispatches to B7:FEFA (current body is RET).
+- B2:0DF2 dispatches to B5:D64E.
+- B5:D64E calls B5:0BA6, which dispatches to B7:F5E1; it also calls B5:ADA6, AD7A, FEC2 and AE4E, whose relevant bodies are in current 5A000/5F000 readbacks.
+- B7:F5E1 is a 38-byte current-readback function with no Ghidra-listed callees.
+
+Three bank-specific sectors needed to execute and pin this route are not yet in the current readback set:
+- 0x21000: B2:1F50 and B2:1F70 selector copies.
+- 0x50000: B5:024C and B5:0BA6 dispatch stub.
+- 0x51000: B5:1F70 bank-7 selector.
+
+The historical `out_D_test` sector originals contain plausible matching selector/stub bytes, but they are not substitutes for current D-board readbacks. A byte scan of the currently available B2/B5/B7 helper sectors found no direct `90 DD F8` immediate, but computed/indirect writes are not excluded.
+
+Next software gate: acquire current D sectors 0x21000, 0x50000 and 0x51000; pin them in the builder/tests; then extend the continuous emulator to execute the actual B3:04A4 -> B2:FE9E chain on the same Stage-A CPU/XDATA state and assert that DDF8 remains set until Stage B consumes it.
+
+The candidate remains review-only. No flash write or authorization exists.
