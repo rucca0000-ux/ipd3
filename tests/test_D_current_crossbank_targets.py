@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Pin current D cross-bank code and explicitly separate historical fallbacks.
+"""Pin current D cross-bank code and distinguish its split fetch windows.
 
-All addresses are bank-relative. For bank N, physical address is
-N*0x10000 + logical_address, including logical addresses below 0x8000.
+Working model: 0x1000..0x1FFF is the fixed B0 selector window; the lower
+0x0000..0x0FFF page and 0x2000..0xFFFF are selected by SFR 0x4C. This is
+firmware-informed emulator evidence, not an authoritative hardware spec.
 The historical D image is a reference only where current sectors are absent.
 """
 from pathlib import Path
@@ -117,9 +118,9 @@ class TestCurrentDCrossBankTargets(unittest.TestCase):
 
     def test_historical_bank_dispatchers_are_identical_but_not_all_currently_pinned(self):
         # The historical D image duplicates these selector bodies across
-        # banks 0,2,3,5,7,8. Current readbacks pin B0 and B2 entry bytes, but
-        # not every bank's 1Fxx return trampoline. Do not mistake this
-        # historical equality for a current readback of every bank.
+        # banks 0,2,3,5,7,8. The working map fetches 1Fxx from the fixed B0
+        # window; physical copies in other banks are not active fetch sources.
+        # Do not mistake historical equality for current physical readbacks.
         banks = (0, 2, 3, 5, 7, 8)
         selectors = {
             0x0228: 18, 0x024C: 18, 0x025E: 18,
@@ -166,8 +167,9 @@ class TestCurrentDCrossBankTargets(unittest.TestCase):
         b5 = self.sectors["50000"]
         b5_next = self.sectors["51000"]
 
-        # The common low-address dispatcher stubs are duplicated byte-for-byte
-        # in current sectors 00000/20000/30000/50000.
+        # These dispatch stubs are in the bank-selected lower 4 KiB. Their
+        # physical copies happen to be duplicated byte-for-byte across these
+        # banks; that does not make the lower page a common window.
         for address, length in (
             (0x0BA6, 6), (0x0228, 18), (0x024C, 18),
         ):
@@ -179,9 +181,18 @@ class TestCurrentDCrossBankTargets(unittest.TestCase):
         self.assertEqual(b0[0x0BA6:0x0BAC],
                          bytes.fromhex("90 F5 E1 02 02 4C"))
 
-        # The current B0 low-window helper at 1937 matches the historical
-        # D helper. The physical B5 sector copy at 51000:0937 is different;
-        # do not substitute it for the common low-address code.
+        # The lower 4 KiB is bank-selected: B0 and B3 have different 04AA
+        # targets, and the full bank-aware F15F test exercises the B3 copy.
+        self.assertEqual(
+            b0[0x04AA:0x04B0], bytes.fromhex("90 FE F4 02 02 28")
+        )
+        self.assertEqual(
+            b3[0x04AA:0x04B0], bytes.fromhex("90 A8 E6 02 02 28")
+        )
+
+        # 0x1937 is inside the fixed 0x1000..0x1FFF selector window. The
+        # active helper is B0:1937 and matches history; the physical B5 copy
+        # at 51000:0937 differs and is not fetched in the working map.
         self.assertEqual(
             b0_next[0x937:0x964],
             bytes.fromhex(
@@ -200,8 +211,8 @@ class TestCurrentDCrossBankTargets(unittest.TestCase):
         )
         self.assertNotEqual(b0_next[0x937:0x964], b5_next[0x937:0x964])
 
-        # The current B0/B2/B3 selector at logical 1F70 selects bank 7.
-        # The same physical offset in current sector 51000 is not that code.
+        # The fixed B0:1F70 selector selects bank 7. The physical B5 copy
+        # at the same offset is not fetched from the fixed selector window.
         selector7 = bytes.fromhex("F8 74 07 90 FF FF F5 4C F0 E8 22")
         self.assertEqual(b0_next[0xF70:0xF7B], selector7)
         self.assertEqual(b2_next[0xF70:0xF7B], selector7)
