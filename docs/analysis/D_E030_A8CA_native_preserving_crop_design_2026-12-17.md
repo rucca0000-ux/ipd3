@@ -144,3 +144,34 @@ The user successfully read all six requested 4 KiB sectors from the current D bo
 | 0x5A000 | sector_5A000.bin | e0e6952e6bdc602831960162645a8f65e15907d2c22bc5e01c51eeb7b1717f2b |
 
 **Important anomaly to resolve:** 0x01000 and 0x31000 report identical SHA-256 values. Since these are distinct flash sectors, do not assume they are equivalent until bytewise comparison and inspection of their address-mapped contents. The six binaries have not yet been imported into this repository branch, so hashes are user-reported and byte-level firmware audits remain pending. No patch candidate or hardware write is authorized by this readback.
+
+
+## 10. Current physical readback imported and inspected (2026-12-17)
+
+The six requested 4 KiB sectors were imported into this branch in commit `d395e6c` under `readback_D_E030_preflight_20261217/`. The GitHub file blobs and the user's SHA-256 values were verified:
+
+| Flash address | SHA-256 |
+|---|---|
+| 0x01000 | `38dfe9335307e6c369a42365bcd434e74578b9cf23e7a5e9cb43037d84bdfbab` |
+| 0x31000 | `38dfe9335307e6c369a42365bcd434e74578b9cf23e7a5e9cb43037d84bdfbab` |
+| 0x3A000 | `351df4cf34c96ba602b99dd0ed69f2963f1fced1cb045c6487959338ad80fb03` |
+| 0x3E000 | `f9a39836017cfeaf6fbe1b07fb926eb80748438da3ea262b429cde089943d9b8` |
+| 0x3F000 | `64850441aeb82f45edaac822088b3b4a10dfc03ea5dd5a7e5d4d777b1f979785` |
+| 0x5A000 | `e0e6952e6bdc602831960162645a8f65e15907d2c22bc5e01c51eeb7b1717f2b` |
+
+### 10.1 Byte-level confirmations
+
+- The complete 0x01000 and 0x31000 files are byte-identical. Their Git blob SHA is also identical (`0928e2018fd407294ee43f437bbc31ee8560f29b`). This is a confirmed duplicate/mirror content observation; its firmware-layout cause is not yet established.
+- Both copies contain the current 1F30/1F50/1F80 selector return trampolines at sector offset F30/F50/F80. The 1F30 restore sequence is `F8 74 03 90 FF FF F5 4C F0 E8 22`; 1F50 and 1F80 use bank values 05 and 08 respectively. The current B3 callers use old bank 3, so 1F30 is the return path.
+- Current 0x3E000 has E030's setup call `12 13 B4` followed at E043 by the original direct `LCALL A8CA` (`12 A8 CA`). The intended Stage-A replacement point is therefore confirmed on the current board.
+- Current 0x3F000 has FFDD..FFFF erased (`FF`), confirming the planned wrapper insertion span.
+- Current 0x3A000 contains A8CA at offset 8CA. Its current code reads DA15/16 and DA21/22 before calling the existing geometry subroutines.
+- Current 0x5A000 contains A8E6 at offset 8E6. The native A8E6 code calls AA45; its downstream timing-shadow update path must be audited before deciding whether Stage B needs to mirror DCF4 and live 0x0016/0x0017 itself.
+
+### 10.2 Remaining width-shadow audit gate
+
+The historical Ghidra xref export shows that bank-5 function E94E reads live 0x0014/0x0016 and writes DCF5, DCF4, 0x0014, 0x0016 and 0x0017; function AA45 is listed as a caller of E94E, and A8E6 calls AA45. This suggests that the normal A8E6 path may already regenerate the legacy helper's width shadows. However, that xref export is based on the historical analysis image, not a current physical readback of E94E.
+
+**Current physical sector 0x5E000 (bank-5 E000 region containing E94E) is still required.** Inspect the current E94E body and its data flow to determine whether it uses the pre-adjusted geometry created by A8CA. Until then, the Stage-B assumption about DCF4 and live 0x0016/0x0017 remains unverified.
+
+All six previously requested sectors are now present in the branch. The only newly identified readback requirement is sector 0x5E000 for this final shadow audit. No patch sector pairs have been generated, no flash write has been performed, and no flash authorization exists.
