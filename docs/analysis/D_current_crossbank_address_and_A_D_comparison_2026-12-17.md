@@ -132,15 +132,15 @@ The Ghidra D call graph and historical D bytes show the following next-level pat
 - B5:1937 is a direct B5 helper used by B5:C1AB.
 
 Current physical readback gaps:
-- B5:0BA6/0BAC/0BB2/0BB8 are in sector 50000; B5:1937 is in sector 51000. These bank-5 copies are not readback-pinned.
-- B7:EB55 and E75C/E768/E76E are in sector 7E000; B7:1580 is in sector 71000. These are not readback-pinned.
-- Bank-specific selector/return copies also need care: B2's 1F50/1F70 are in sector 21000; B7's 024C/025E and 1F70/1F80 are in sectors 70000/71000; B8's 1F80 return trampoline is in sector 81000. These sectors are not in the current readback set.
-
-The historical D image contains identical selector bodies at 0228/024C/025E and 1F20/1F30/1F50/1F70/1F80 across banks 0, 2, 3, 5, 7 and 8. Current B0 selector sectors and B2's current 0228/024C entries match that historical pattern. This is useful historical evidence, but it does not prove the un-read bank-specific copies are identical in the current flash.
+- B5:0BA6/0BAC/0BB2/0BB8 are in sector 50000 and are now pinned by the current D readback.
+- The physical B5:1937 copy is in sector 51000, but 0x1937 lies in the fixed selector window. The active helper is B0:1937 from sector 01000; the B5 physical copy is not fetched in the working mapping model.
+- B7:EB55 and E75C/E768/E76E are in sector 7E000; B7:1580 is in sector 71000. These remain unpinned, but the full F15F WQHD and 1920x1080 test cases do not execute them.
+- The 1F20/1F30/1F50/1F70/1F80 selector/return code is in the fixed 0x1000..0x1FFF window and is sourced from B0 sector 01000. Physical copies in sectors 21000/31000 match; the B5 copy in 51000 differs and is not active.
+- The 0228/024C/025E dispatch stubs are in the bank-selected low 4 KiB. Current B2/B3/B5 copies used by the FE9E path are pinned; unrelated B7 low-page copies remain unpinned.
 
 ### Development consequence
 
-The direct target code and several upper-bank callees are now pinned to current D readbacks. The complete B2:FE9E -> B5 -> B7 -> B8 helper chain is **not yet fully current-readback-pinned**. The next software step is a bank-aware emulator that overlays current D readbacks on the historical D image and explicitly labels the remaining historical fallback ranges. Do not describe that mixed-source emulation as a complete live-firmware proof.
+The optional bank-aware emulator now models the fixed selector window and bank-selected code elsewhere. The full current F15F root has executed successfully through Stage A, the FE9E/D64E/F5E1 helper path, Stage B and the native post-refresh helpers. A new executed-PC coverage test is being added so that every instruction fetched by these test cases must come from a current readback sector or an explicitly declared test/candidate stub. Do not describe historical fallback bytes as current hardware evidence.
 
 The A-board firmware remains comparison material only. Its code at matching offsets differs from D and must not be copied. A's successful crop remains relevant only as register-level hardware evidence.
 
