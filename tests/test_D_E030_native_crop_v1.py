@@ -434,7 +434,7 @@ class TestPhysicalE94EConditionalCall(unittest.TestCase):
             bytes.fromhex("AD 07 AC 06 90 00 14 E0"),
         )
 
-    def test_current_04aa_dispatch_preserves_incoming_carry(self):
+    def test_current_bank_selector_bytes_are_carry_neutral(self):
         sector0 = (
             ROOT / "readback_D_aspect_v4_20261216_095426" / "sector_00000.bin"
         ).read_bytes()
@@ -445,12 +445,12 @@ class TestPhysicalE94EConditionalCall(unittest.TestCase):
             ROOT / "readback_D_E030_preflight_20261217" / "sector_3F000.bin"
         ).read_bytes()
 
-        # Current FCE8 stub: LCALL 04A4; LJMP 04AA.
+        # Current FCEA stub: LCALL 04A4; LJMP 04AA.
         self.assertEqual(
             sector3f[0xCEA:0xCF0],
             bytes.fromhex("12 04 A4 02 04 AA"),
         )
-        # 04A4 selects the bank-1:FE9E helper; 04AA selects B5:FEF4.
+        # 04A4 selects bank-2:FE9E; 04AA selects bank-5:FEF4.
         self.assertEqual(
             sector0[0x4A4:0x4B0],
             bytes.fromhex("90 FE 9E 02 01 F2 90 FE F4 02 02 28"),
@@ -466,15 +466,16 @@ class TestPhysicalE94EConditionalCall(unittest.TestCase):
         # 04A4 dispatches through the bank-1 selector at 01F2/1F10.
         self.assertEqual(
             sector0[0x1F2:0x204],
-            bytes.fromhex("E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 10"),
+            bytes.fromhex("E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 20"),
         )
         self.assertEqual(
-            sector1[0xF10:0xF1B],
-            bytes.fromhex("F8 74 01 90 FF FF F5 4C F0 E8 22"),
+            sector1[0xF20:0xF2B],
+            bytes.fromhex("F8 74 02 90 FF FF F5 4C F0 E8 22"),
         )
         # The bank-selector stubs above contain no CY-changing instruction.
-        # The bank-1:FE9E target sector (0x1F000) is not in current readback,
-        # so the final carry effect of the 04A4 helper remains unverified.
+        # The bank-2:FE9E target sector (0x2F000), its 0x20000 dispatch table,
+        # and the bank-7 targets are not in current readback. Their final
+        # carry effect therefore remains unverified.
 
 
 if __name__ == "__main__":
