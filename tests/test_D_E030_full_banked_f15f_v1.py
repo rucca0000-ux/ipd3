@@ -65,6 +65,7 @@ def read_sector(directory, name):
 EXPECTED_REFERENCE_SECTOR_SHA256 = {
     # B4:8000..8FFF is in the saved full D image, but not among the 24
     # sectors freshly read from the physical board on 2026-12-17.
+    "45000": "7b55f5bb72cd66857f9c3c2b640d587bbc047f636c473935720f233ef22fd603",
     "47000": "79a5541dccab033355ada4e1ad6cc7db730a73286927917c72271663a8d02341",
     "48000": "679a7406db24e339aaddd113f1203f135204668beb722cb3862630bde1050378",
 }
@@ -173,6 +174,7 @@ def build_banked_current_f15f_cpu(width, height):
 
     # Bank 4: 8000 page comes from the saved D reference image, not a fresh
     # physical readback. It is emulator reference coverage, not a patch target.
+    banks[4][0x5000:0x6000] = read_reference_sector("45000")
     banks[4][0x7000:0x9000] = (
         read_reference_sector("47000") + read_reference_sector("48000")
     )
@@ -280,7 +282,7 @@ def current_readback_coverage_gaps(cpu):
             (0xA000, 0xB000), (0xD000, 0x10000),
         ),
         # B4:8000 is reference-image coverage, not current physical readback.
-        4: ((0x7000, 0x9000), (0xF000, 0x10000)),
+        4: ((0x5000, 0x6000), (0x7000, 0x9000), (0xF000, 0x10000)),
         5: (
             (0x0000, 0x1000), (0xA000, 0xB000),
             (0xC000, 0x10000),
