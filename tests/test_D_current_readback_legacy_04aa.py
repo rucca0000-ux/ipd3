@@ -31,8 +31,8 @@ def legacy_a8e6_stub() -> bytes:
         "D0 E0 F0 A3 D0 E0 F0 A3 D0 E0 F0 A3 D0 E0 F0 "
         "90 F6 04 E0 04 F0 "
         "90 D8 8A 74 02 F0 A3 74 34 F0 "
-        "90 DC F5 74 70 F0 "
-        "90 00 14 74 70 F0 "
+        "90 DC F5 74 72 F0 "
+        "90 00 14 74 72 F0 "
         "90 00 15 74 34 F0 "
         "7E 66 7F 77 75 F0 99 75 D0 80 "
         "90 12 34 74 5A "
@@ -95,7 +95,7 @@ class TestCurrentDLegacy04AAHelper(unittest.TestCase):
         sector5 = (READBACK / "sector_5F000.bin").read_bytes()
         self.assertEqual(sector0[0x4A4:0x4AA], bytes.fromhex("90 FE 9E 02 01 F2"))
         self.assertEqual(sector0[0x4AA:0x4B0], bytes.fromhex("90 FE F4 02 02 28"))
-        self.assertEqual(sector5[0xEF4:0xEF8], bytes.fromhex("C0 D0 C0 83"))
+        self.assertEqual(sector5[0xEF4:0xEF7], bytes.fromhex("12 A8 E6"))
         self.assertEqual(sector5[0xF6F:], b"\xFF" * (0x1000 - 0xF6F))
 
     def test_legacy_helper_matches_wqhd_and_crops_width_then_adds_320(self):
