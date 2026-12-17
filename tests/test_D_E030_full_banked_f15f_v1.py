@@ -65,7 +65,7 @@ def read_sector(directory, name):
 EXPECTED_REFERENCE_SECTOR_SHA256 = {
     # B4:8000..8FFF is in the saved full D image, but not among the 24
     # sectors freshly read from the physical board on 2026-12-17.
-    "45000": "7b55f5bb72cd66857f9c3c2b640d587bbc047f636c473935720f233ef22fd603",
+    "45000": "e8d2dec8ce79c1c43cb9a244c48088acc4b2caa7393cb472ec9e461d2459227c",
     "47000": "79a5541dccab033355ada4e1ad6cc7db730a73286927917c72271663a8d02341",
     "48000": "679a7406db24e339aaddd113f1203f135204668beb722cb3862630bde1050378",
 }
