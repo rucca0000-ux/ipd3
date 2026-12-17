@@ -85,6 +85,21 @@ class TestCurrentDLegacy04AAHelper(unittest.TestCase):
             with self.subTest(address=hex(address)):
                 self.assertEqual(sector0[address:address + 24], historical[address:address + 24])
 
+    def test_d_df8_marker_has_no_direct_absolute_xdata_xref(self):
+        # The existing Ghidra xref exports cover the analyzed D_b0..D_b8
+        # firmware banks. DDF8 is used as this patch's one-shot XDATA marker;
+        # fail if any existing instruction already names it directly.
+        for bank in range(9):
+            path = ROOT / "docs" / "analysis" / "out" / f"D_b{bank}.tsv"
+            self.assertTrue(path.is_file(), f"missing xref export: {path}")
+            for line in path.read_text(encoding="utf-8").splitlines():
+                fields = line.split("\\t")
+                if len(fields) >= 5 and fields[3] in ("R", "W"):
+                    self.assertNotEqual(
+                        fields[4].upper(), "DDF8",
+                        f"existing direct DDF8 XDATA reference in {path}: {line}",
+                    )
+
     def test_current_b8_8000_sector_is_erased(self):
         sector8 = (READBACK / "sector_88000.bin").read_bytes()
         self.assertEqual(len(sector8), 0x1000)
