@@ -188,8 +188,10 @@ class TestFullBankedF15FPath(unittest.TestCase):
         self.assertEqual(cpu.x[0xDCF5], 0x73)
         self.assertEqual(cpu.x[0x0014], 0x73)
         self.assertEqual(cpu.x[0x0015], 0x74)
-        self.assertEqual(cpu.iram[0x4C], 3)
-        self.assertEqual(cpu.x[0xFFFF], 3)
+        # F15F post-refresh helpers F8C0/ECB7 intentionally leave the
+        # caller in bank 4 after Stage B itself has restored bank 3.
+        self.assertEqual(cpu.iram[0x4C], 4)
+        self.assertEqual(cpu.x[0xFFFF], 4)
         self.assertEqual(cpu.sp, 0x60)
 
     def test_current_f15f_1920x1080_keeps_native_geometry(self):
@@ -201,10 +203,11 @@ class TestFullBankedF15FPath(unittest.TestCase):
         self.assertEqual(cpu.x[0xDDF8], 0)
         self.assertEqual(get16(cpu.x, 0xD88A), 0x0234)
         self.assertEqual(cpu.x[0xDCF5], 0x72)
-        self.assertEqual(cpu.x[0x0014], 0xA5)
-        self.assertEqual(cpu.x[0x0015], 0x5A)
-        self.assertEqual(cpu.iram[0x4C], 3)
-        self.assertEqual(cpu.x[0xFFFF], 3)
+        # F15F post helpers publish the native HStart baseline into VGIP.
+        self.assertEqual(cpu.x[0x0014], 0x72)
+        self.assertEqual(cpu.x[0x0015], 0x34)
+        self.assertEqual(cpu.iram[0x4C], 4)
+        self.assertEqual(cpu.x[0xFFFF], 4)
         self.assertEqual(cpu.sp, 0x60)
 
 
