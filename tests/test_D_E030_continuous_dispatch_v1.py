@@ -231,6 +231,10 @@ class TestCurrentB3FceaHelperIntegration(unittest.TestCase):
             ROOT / "readback_D_E030_preflight_20261217" / "sector_30000.bin"
         ).read_bytes()
         cpu.code[0xE000:0xF000] = sector5e
+        # As in the isolated Stage-B contract test, seed the two live VGIP
+        # width registers that the A8CA hardware-facing scaler stub does not model.
+        cpu.x[0x0016] = 0xA5
+        cpu.x[0x0017] = 0x5A
         cpu.code[0x04AA:0x04B0] = bytes.fromhex("90 FE F4 02 02 28")
         stage_b = assembled("post_a8e6_hstart_wrapper.asm", 0xFEF4)
         cpu.code[0xFEF4:0xFEF4 + len(stage_b)] = stage_b
