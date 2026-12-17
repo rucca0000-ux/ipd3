@@ -153,3 +153,16 @@ passed GitHub Actions run `50044175612` at commit
 `fcf9cd6eb3819d3691a85a4b11150e4959132f94` (2026-12-17). The run
 validates the readback-pinned entry bytes and Ghidra caller records; it is
 not a runtime execution of the B2 helper or hardware validation.
+
+
+### Next current-readback gate after inspecting sector 0x2F000
+
+The newly read B2:FE9E entry directly calls/tail-dispatches B2:0DEC,
+B2:0DF2, B2:0DF8 and B2:0DFE. Those targets are in physical sector
+`0x20000`. The same current 2F000 code contains call sites to B2:AF2E,
+whose code is in physical sector `0x2A000`; the Ghidra export identifies
+FEC3/FEBF as its callers. Therefore the next minimal physical acquisition
+is current D sectors `0x20000` and `0x2A000`. These are needed to inspect
+the actual helper targets and determine whether the historical bank-7
+sectors `0x7D000`/`0x7F000` are also required. Do not read those latter
+sectors yet; first resolve the direct current-bank-2 call path.
