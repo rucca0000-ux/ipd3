@@ -123,3 +123,8 @@ B4:57BF and B4:597D. These addresses are in physical sector 0x45000 from
 `e8d2dec8ce79c1c43cb9a244c48088acc4b2caa7393cb472ec9e461d2459227c`.
 The emulator now maps B4:5000..5FFF from that pinned reference sector too.
 This is not a current physical readback and is not a patch target.
+
+
+The next bank-4 reference-backed CI trace reached B4:58BA and exposed
+8051 `ADD A,direct` (`0x25`). This instruction is now implemented with
+accumulator and carry behavior and covered by a focused emulator regression.
