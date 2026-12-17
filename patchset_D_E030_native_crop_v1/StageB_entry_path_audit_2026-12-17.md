@@ -2,13 +2,13 @@
 
 ## Findings from available current and historical code
 
-The current D readback sector `0x3F000` contains the common B3 helper sequence at offsets `0xCEA..0xCEF`:
+The current D readback sector `0x3F000` contains the B3 helper sequence at offsets `0xCEA..0xCEF`:
 
 ```
 12 04 A4 02 04 AA
 ```
 
-This is `LCALL B3:04A4` followed by `LJMP B3:04AA`. Current common selectors route 04A4 to B2:FE9E and 04AA to B5:FEF4.
+This is `LCALL B3:04A4` followed by `LJMP B3:04AA`. Current B3:04A4 routes to B2:FE9E. Current B3:04AA is the native A8E6 entry (`90 A8 E6 02 02 28`); the candidate redirects this bank-3 low-page copy to B5:FEF4. B0:04AA is a separate bank-0 copy already pointing to FEF4 and is not the entry used by B3:FCEA in the working split-fetch model.
 
 The historical full D image `D_before_WQHD_1.bin` contains the `LCALL FCEA` instruction at physical flash offset `0x3F164`. This is the instruction address B3:F164 **inside the B3:F15F function**, not a separate B3:F164 function. The B3:F15F function first calls EF AF and then calls FCEA. The routine at B3:FCEA then executes the sequence above. A raw direct-call scan found:
 - one `LCALL FCEA` at physical flash offset `0x3F164` (B3:F164, within function B3:F15F);
@@ -267,3 +267,37 @@ The historical `out_D_test` sector originals contain plausible matching selector
 Next software gate: acquire current D sectors 0x21000, 0x50000 and 0x51000; pin them in the builder/tests; then extend the continuous emulator to execute the actual B3:04A4 -> B2:FE9E chain on the same Stage-A CPU/XDATA state and assert that DDF8 remains set until Stage B consumes it.
 
 The candidate remains review-only. No flash write or authorization exists.
+
+## Superseding result: full bank-aware F15F integration and remaining gaps (2026-12-17)
+
+The earlier status above saying full F15F runtime integration had not been
+performed is superseded. `tests/test_D_E030_full_banked_f15f_v1.py` now
+executes the actual current B3:F15F root using the bank-aware code-fetch
+model: fixed B0 selector window 0x1000..0x1FFF; bank-selected low page
+0x0000..0x0FFF and bank-selected code 0x2000..0xFFFF.
+
+CI run #528 passed the WQHD and 1920x1080 geometry cases; run #552 passed
+94 tests with explicit assertions for the remaining current-readback gaps.
+The B3:04AA candidate redirect is active in bank 3; B0:04AA is a separate
+bank-0 copy. The full F15F root executes Stage A, FE9E/D64E/F5E1 helper
+chain, Stage B, and the native F8C0/ECB7 post-refresh helpers.
+
+Current-readback coverage is not yet complete. The emulator uses historical
+D fallback bytes in these executed sectors:
+- WQHD 2560x1440: B3 sector 0x3D000.
+- 1920x1080: B3 sector 0x3D000, B4 sector 0x4F000, B7 sector 0x70000.
+
+Ghidra identifies B3:DBF3 (99 bytes, called by B3:F8C0) in 0x3D000,
+B4:FF00 (26 bytes, called by B4:FF30) in 0x4F000, and B7:025E (18-byte
+low-page dispatcher) in 0x70000. B3:DBF3 executes after Stage B and may
+still affect DDF8 for later work; its current bytes must be inspected.
+
+Required next read-only D-board operation: read sectors 0x3D000, 0x4F000,
+and 0x70000, then add their exact hashes to the candidate preflight and
+rerun the bank-aware coverage tests. The 921E caller frame remains a
+separate optional follow-up: current sector 0x39000 has not been read, so
+the direct F15F harness's 12-byte caller-frame convention is not yet
+confirmed against its real caller.
+
+Hardware/scaler validation remains unperformed. No flash write has occurred
+and no flash-write authorization exists.
