@@ -31,8 +31,13 @@ def common_d_code() -> tuple[bytearray, bytes]:
     if len(dump) != 0x100000:
         raise AssertionError(f"unexpected D dump size: {len(dump):#x}")
     code = bytearray(0x10000)
-    # The relevant common selector and 1Fxx routines are in the B0 image.
+    # Seed un-read common code from the historical image, then override
+    # both current physical B0 sectors used by the bank selector/trampolines.
     code[:0x26E1] = dump[:0x26E1]
+    sector0 = (ROOT / "readback_D_aspect_v4_20261216_095426" / "sector_00000.bin").read_bytes()
+    sector1 = (ROOT / "readback_D_E030_preflight_20261217" / "sector_01000.bin").read_bytes()
+    code[:0x1000] = sector0
+    code[0x1000:0x2000] = sector1
     return code, dump
 
 
@@ -199,7 +204,7 @@ def nonreturning_1937_stub() -> bytes:
     return bytes.fromhex("90 F5 23 E0 04 F0 D0 E0 D0 E0 D0 07 D0 06 D0 05 D0 04 22")
 
 
-def run_historical_e030_refresh(width: int, height: int, cpu=None):
+def run_current_e030_refresh(width: int, height: int, cpu=None):
     code, dump = common_d_code()
     # Current physical sector 00000 is authoritative for selector entry code.
     code[:0x1000] = (ROOT / "readback_D_aspect_v4_20261216_095426" / "sector_00000.bin").read_bytes()
@@ -209,10 +214,11 @@ def run_historical_e030_refresh(width: int, height: int, cpu=None):
         cpu.iram[0x4C] = 3
         cpu.x[0xFFFF] = 3
 
-    # Execute the historical D image's exact 79-byte E030 body. Replace only
+    # Execute the current physical D E030 body from sector 3E000. Replace only
     # its E043 LCALL A8CA with LCALL FFDD. The shared B3:13B4 setup/transfer
-    # routine is stubbed; A8CA is the historical D machine-code body.
-    e030 = bytearray(dump[0x30000 + 0xE030:0x30000 + 0xE030 + 79])
+    # routine is stubbed; A8CA below is also loaded from current sector 3A000.
+    sector3e = (ROOT / "readback_D_E030_preflight_20261217" / "sector_3E000.bin").read_bytes()
+    e030 = bytearray(sector3e[0x30:0x30 + 79])
     if len(e030) != 79 or e030[0x10:0x13] != bytes.fromhex("12 13 B4"):
         raise AssertionError("unexpected D E030 prelude")
     if e030[0x13:0x16] != bytes.fromhex("12 A8 CA"):
@@ -221,9 +227,10 @@ def run_historical_e030_refresh(width: int, height: int, cpu=None):
     code[0xE030:0xE030 + len(e030)] = e030
 
     code[0x13B4:0x13B4 + len(timing_loader_stub(width, height))] = timing_loader_stub(width, height)
-    a8ca = dump[0x30000 + 0xA8CA:0x30000 + 0xA8CA + 116]
+    sector3a = (ROOT / "readback_D_E030_preflight_20261217" / "sector_3A000.bin").read_bytes()
+    a8ca = sector3a[0x8CA:0x8CA + 116]
     if len(a8ca) != 116:
-        raise AssertionError("unexpected D A8CA function length")
+        raise AssertionError("unexpected current D A8CA function length")
     code[0xA8CA:0xA8CA + len(a8ca)] = a8ca
 
     # Stub only A8CA's hardware-facing subroutines. Keep A8CA's own native
@@ -354,8 +361,8 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
         self.assertEqual(cpu.sp, 0x60)
 
 
-    def test_historical_e030_and_a8ca_execute_with_current_selector_entry(self):
-        cpu = run_historical_e030_refresh(2560, 1440)
+    def test_current_e030_and_a8ca_execute_with_current_selector_entry(self):
+        cpu = run_current_e030_refresh(2560, 1440)
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
         self.assertEqual(get16(cpu.x, 0xDA21), 1440)
         # Native A8CA loaded vertical into R4/R5 and horizontal into R6/R7.
@@ -371,7 +378,7 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
         self.assertEqual(cpu.x[0xFFFF], 3)
         self.assertEqual(cpu.sp, 0x60)
 
-    def test_second_historical_refresh_reloads_native_width_and_clears_stale_marker(self):
+    def test_second_current_refresh_reloads_native_width_and_clears_stale_marker(self):
         cpu = run_historical_e030_refresh(2560, 1440)
         self.assertEqual(cpu.x[0xDDF8], 1)
         cpu = run_historical_e030_refresh(1920, 1440, cpu)
