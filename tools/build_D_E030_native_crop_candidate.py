@@ -27,6 +27,7 @@ EXPECTED_SHA256 = {
     0x3E000: "f9a39836017cfeaf6fbe1b07fb926eb80748438da3ea262b429cde089943d9b8",
     0x3F000: "64850441aeb82f45edaac822088b3b4a10dfc03ea5dd5a7e5d4d777b1f979785",
     0x5A000: "e0e6952e6bdc602831960162645a8f65e15907d2c22bc5e01c51eeb7b1717f2b",
+    0x5C000: "8b910b3121759370d2a06f39ae0204413167682d088c43022e8067712bd3c711",
     0x5D000: "617c37b310df3f0131845efa6d80578a6e53771c852bff919b6f503de8ba7438",
     0x5E000: "90dc78702e16a242d946bba3768fb9f24a1a756bc4fa8e49398935f1a14987d3",
     0x5F000: "140a91313211f3a903c05548b0cb03790e450a4ba897c75ffbc53773c0dbb6e1",
@@ -62,6 +63,7 @@ def build_candidate(preflight_dir: Path, baseline_dir: Path, output_dir: Path) -
         0x3E000: preflight_dir / "sector_3E000.bin",
         0x3F000: preflight_dir / "sector_3F000.bin",
         0x5A000: preflight_dir / "sector_5A000.bin",
+        0x5C000: preflight_dir / "sector_5C000.bin",
         0x5D000: preflight_dir / "sector_5D000.bin",
         0x5E000: preflight_dir / "sector_5E000.bin",
         0x5F000: baseline_dir / "sector_5F000.bin",
@@ -260,7 +262,7 @@ def main() -> None:
     )
     args = parser.parse_args()
     manifest = build_candidate(args.preflight_dir, args.baseline_dir, args.output_dir)
-    print("PASS: all fourteen exact current-D readback hashes matched.")
+    print("PASS: all fifteen exact current-D readback hashes matched.")
     print("PASS: current B3 dispatch, E030/A8CA/A8E6/E94E and insertion-space preconditions matched.")
     print("PASS: only the five declared sector regions were modified.")
     print("Prepared five orig/new sector pairs. NOT FLASHED; NO AUTHORIZATION.")
