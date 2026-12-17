@@ -42,7 +42,7 @@ class TestCurrentDB3Dispatch(unittest.TestCase):
             bytes.fromhex("F8 74 02 90 FF FF F5 4C F0 E8 22"),
         )
         self.assertEqual(
-            self.s2f[0xE9E:0xEA9],
+            self.s2f[0xE9E:0xEAA],
             bytes.fromhex("12 0D EC 02 0D F2 12 0D F8 02 0D FE"),
         )
 
