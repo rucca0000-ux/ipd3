@@ -119,3 +119,12 @@ Do not create candidate sector pairs from the historical D_before_WQHD_1 image. 
 5. Keep all candidates unflashed until explicitly authorized.
 
 No flashable sector pairs have been generated. No flash write was performed in this branch. No flash authorization exists.
+
+
+## 8. Additional Stage-B width-shadow audit (2026-12-17)
+
+The preserved 123-byte legacy helper also updates DCF4 and live VGIP 0x0016/0x0017, in addition to DCF5 and 0x0014/0x0015. The new Stage-B source intentionally updates only the HStart-related D88A/D88B, DCF5 and 0x0014/0x0015 fields. Its working assumption is that, because Stage A changes DA15/16 before native A8CA, the subsequent native A8E6 path will generate the correct 1920-wide DCF4 and 0x0016/0x0017 width shadows itself; Stage B must not repeat the legacy helper's late width rewrite.
+
+This assumption is **not yet verified against current physical D firmware**. The current B5:A8E6 body is in missing sector 0x5A000. On readback, inspect whether A8E6 derives and writes DCF4 and live 0x0016/0x0017 from the pre-adjusted DA15/16. If it does not, Stage B must be revised to synchronize the required width fields without reintroducing a late DA15/16 mutation. Do not treat the current emulator stub as evidence for this hardware behavior: it currently models only D88A/D88B, DCF5 and 0x0014/0x0015.
+
+This is now an explicit pre-candidate audit gate alongside verification of the current E030/A8CA and bank-return code.
