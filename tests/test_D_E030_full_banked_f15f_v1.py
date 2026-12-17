@@ -337,7 +337,7 @@ def run_with_f15f_failure_context(cpu):
         trace = cpu.executed_pc_trace
         first = next(
             (i for i, (bank, pc, _op) in enumerate(trace)
-             if bank == 4 and pc == 0xF000),
+             if bank == 4 and 0xF000 <= pc < 0x10000),
             None,
         )
         if first is None:
@@ -349,7 +349,7 @@ def run_with_f15f_failure_context(cpu):
             for bank, pc, op in trace[lo:hi]
         )
         raise RuntimeError(
-            f"{exc}; first B4:F000 entry context: {context}"
+            f"{exc}; first B4:F000-page entry context: {context}"
         ) from exc
 
 
