@@ -15,7 +15,7 @@ Exact 2560x1440 input -> centered 1920x1440 (16:9 C):
 Use `readback_D_aspect_v4_20261216_095426/` as the source of truth for the available physical sectors. Do not use `D_before_WQHD_1.bin` as a current-sector base: its 00000 and 5F000 sectors differ from the current readback.
 
 Current sector 00000 has:
-- 04A4 -> B5:FE9E (leave unchanged);
+- 04A4 -> bank-2:FE9E through selector 01F2 (leave unchanged);
 - 04AA -> B5:FEF4 through common 0228 (keep this hook).
 
 Current sector 5F000 already contains a 123-byte legacy helper at B5:FEF4 (ends at FF6E); FF6F..FFFF is erased (145 bytes). The helper calls A8E6 first, then—only for 2560x1440—adds 320 to the HStart produced by A8E6 and changes DA15/16 to 1920. Because it runs after E030/A8CA, both changes are too late to affect the native A8CA geometry. The new Stage A moves the width change before A8CA; the replacement Stage B retains only the post-A8E6 +320 correction.
@@ -28,7 +28,7 @@ The exact 123-byte original helper is preserved in `reference/helper_b5_fef4_v1_
 
 - `source/pre_a8ca_width_helper.asm`: B8:8000 pre-A8CA width mutator. Matches DA15/16=0x0A00 and DA21/22=0x05A0; writes DA15/16=0x0780 and one-shot DDF8=1. Clears DDF8 on every refresh.
 - `source/ffdd_pre_a8ca_wrapper.asm`: B3:FFDD 31-byte wrapper. Saves ACC, PSW, R0, DPL and DPH; calls common 025E; restores the original direct-call context; tail-jumps to native B3:A8CA.
-- `source/post_a8e6_hstart_wrapper.asm`: B5:FEF4 replacement for the existing helper. Calls A8E6 with DPTR=FFFF, preserves its return context, adds 0x0140 to HStart only when DDF8 is set, updates the existing packed/live horizontal registers, clears the marker, and returns.
+- `source/post_a8e6_hstart_wrapper.asm`: B5:FEF4 replacement for the existing helper. Calls A8E6 with DPTR=FFFF and preserves its return context. When DDF8 marks the 2560x1440 crop, it calls the real B5:E94E routine with R6/R7 = DA15/DA16 to synchronize DCF4/DCF5 and live VGIP 0x0014/0x0015/0x0016/0x0017, then adds 0x0140 to HStart and clears the marker.
 
 ## Flash locations (planning only)
 
@@ -47,7 +47,7 @@ Run from repository root:
 python3 -m unittest discover -s tests -v
 ```
 
-Tests include the current legacy 04AA helper using the actual current 5F000 readback (A8E6 stubbed), current selector-entry comparisons, the actual erased 88000 sector, and instruction-level Stage-A/Stage-B simulations. The E030/A8CA body currently comes from the historical D image because current sectors 31000/3A000/3E000 are not yet read back. The 1Fxx return trampolines are also historical until sector 01000 is read.
+Tests include the current legacy 04AA helper using the actual current 5F000 readback, the actual current 5E000 E94E routine executed by the Stage-B emulator, current 00000/01000 selector and return code, current E030/A8CA bodies from sectors 3E000/3A000, the actual erased 88000 sector, and instruction-level Stage-A/Stage-B simulations. The shared B3:13B4 timing loader and hardware-facing scaler subroutines remain stubbed where documented.
 
 These are software/emulator tests, not hardware/scaler/display validation.
 
@@ -59,9 +59,9 @@ These are software/emulator tests, not hardware/scaler/display validation.
 - Do not flash this source package.
 
 
-## Additional audit gate: A8E6 width shadows
+## Width-shadow audit status
 
-The legacy helper updates DCF4 and live VGIP 0x0016/0x0017 as well as DCF5 and 0x0014/0x0015. The new Stage-B helper intentionally leaves DCF4 and 0x0016/0x0017 to native A8E6, on the assumption that Stage A's earlier DA15/16=0x0780 change causes A8E6 to generate the correct 1920-wide values. This is not yet verified. Inspect current physical B5:A8E6 from sector 0x5A000 before generating candidates. If A8E6 does not generate those width shadows, revise Stage B to synchronize them. The emulator stub does not currently validate this behavior.
+The current physical A8E6 calls FEE9, whose bytes are CLR C; RET, immediately before JNC A94C. Therefore AA45/E94E is skipped on this A8E6 path. Stage B explicitly invokes the current physical E94E routine for the crop case and the emulator executes that routine from the 5E000 readback. This closes the static width-shadow implementation gap; it does not replace hardware/scaler validation.
 
 
 ## Current physical readback update (2026-12-17)
@@ -72,6 +72,6 @@ The six requested current-D sectors have now been imported under `readback_D_E03
 
 Current physical sector `0x5E000` was read and committed as `sector_5E000.bin` (SHA256 `90dc78702e16a242d946bba3768fb9f24a1a756bc4fa8e49398935f1a14987d3`). The bank-5 routine at E94E updates packed width fields in DCF5/DCF4 and live VGIP registers. Current sector `0x5A000` contains AA45 -> E94E at offset `0x0A50`. However, the current physical A8E6 body calls FEE9 at A8F2, and FEE9 is `C3 22` (CLR C; RET) at current sector-5F offset `0xEE9`. The following `JNC A94C` is therefore always taken, so AA45/E94E is skipped on this A8E6 path, regardless of incoming CY.
 
-Stage B now explicitly calls the real E94E routine only when the WQHD crop marker is set, using AA45's native argument convention (R6/R7 = DA15/DA16), then applies the +320 HStart offset. The emulator now loads the current physical 5E000 code and is being extended to execute E94E rather than stub it. See `E94E_conditional_call_audit_2026-12-17.md`. The separate B2:FE9E upstream helper path remains partly historical because sectors `0x2F000`, `0x20000`, `0x7F000` and `0x7D000` are not in the current readback set; this is a call-context audit, not a reason to leave the width-shadow update unimplemented. This is static analysis, not hardware/scaler validation.
+Stage B now explicitly calls the real E94E routine only when the WQHD crop marker is set, using AA45's native argument convention (R6/R7 = DA15/DA16), then applies the +320 HStart offset. The emulator loads and executes the current physical 5E000 E94E code and asserts DCF4/DCF5 plus live VGIP 0x0014/0x0015/0x0016/0x0017. See `E94E_conditional_call_audit_2026-12-17.md`. The separate B2:FE9E upstream helper path remains partly historical because sectors `0x2F000`, `0x20000`, `0x7F000` and `0x7D000` are not in the current readback set; this is a call-context audit, not a reason to leave the width-shadow update unimplemented. This is static analysis, not hardware/scaler validation.
 
 No patch sector pairs have been generated. No flash write has been performed. No flash authorization exists.
