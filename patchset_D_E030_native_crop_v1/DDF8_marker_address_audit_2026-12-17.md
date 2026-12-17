@@ -47,3 +47,18 @@ The repository test `tests/test_D_current_readback_legacy_04aa.py::test_d_df8_ma
 This test passed in the user's full local run (`Ran 62 tests ... OK`) on 2026-12-17. This is stronger than a raw byte-pattern scan for the analyzed firmware banks because it checks the exported resolved XDATA references, not only the `MOV DPTR,#imm16` opcode bytes.
 
 It still does not prove absence of indirect/computed references or accesses in firmware regions not represented by those analyzed exports. Keep the marker classified as statically unreferenced by known direct XDATA references, not mathematically reserved.
+
+## Additional current readbacks added after the initial scan (2026-12-17)
+
+Current D sectors 0x21000, 0x50000 and 0x51000 were committed after the
+initial ten-sector scan. Each was checked for the direct byte sequence
+90 DD F8; no occurrences were found.
+
+- 0x21000: no direct literal match (also byte-identical to current 0x01000).
+- 0x50000: no direct literal match.
+- 0x51000: no direct literal match.
+
+This expands the direct-literal scan coverage only. It does not resolve
+the indirect/computed-pointer limitation, and it does not prove that DDF8
+is unused by code operating on a base pointer or a register-indirect path.
+The marker remains provisional and is not a flash authorization.
