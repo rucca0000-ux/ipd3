@@ -105,6 +105,15 @@ class TestCurrentDLegacy04AAHelper(unittest.TestCase):
         self.assertEqual(len(sector8), 0x1000)
         self.assertEqual(sector8, b"\xFF" * 0x1000)
 
+    def test_current_123_byte_helper_matches_preserved_v1_reference(self):
+        sector5 = (READBACK / "sector_5F000.bin").read_bytes()
+        reference = (
+            ROOT / "patchset_D_E030_native_crop_v1" / "reference"
+            / "helper_b5_fef4_v1_reference.hex"
+        ).read_text(encoding="ascii").strip()
+        self.assertEqual(len(bytes.fromhex(reference)), 123)
+        self.assertEqual(sector5[0xEF4:0xF6F], bytes.fromhex(reference))
+
     def test_current_sector_baseline_has_existing_04aa_and_fef4_code(self):
         sector0 = (READBACK / "sector_00000.bin").read_bytes()
         sector5 = (READBACK / "sector_5F000.bin").read_bytes()
