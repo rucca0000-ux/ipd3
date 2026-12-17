@@ -146,3 +146,10 @@ No further board operation is needed until that audit establishes which
 additional physical sectors are truly required.
 
 The candidate remains review-only, not flashable, and not authorized.
+
+
+The new current-B2:FE9E regression and the complete repository test suite
+passed GitHub Actions run `50044175612` at commit
+`fcf9cd6eb3819d3691a85a4b11150e4959132f94` (2026-12-17). The run
+validates the readback-pinned entry bytes and Ghidra caller records; it is
+not a runtime execution of the B2 helper or hardware validation.
