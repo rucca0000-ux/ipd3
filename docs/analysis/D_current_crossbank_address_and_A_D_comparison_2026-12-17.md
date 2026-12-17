@@ -145,3 +145,12 @@ The direct target code and several upper-bank callees are now pinned to current 
 The A-board firmware remains comparison material only. Its code at matching offsets differs from D and must not be copied. A's successful crop remains relevant only as register-level hardware evidence.
 
 This audit does not authorize a flash write. The D E030 native-crop candidate remains review-only and unflashed.
+
+
+## B3:04A4 bank-selector resolution correction (2026-12-17)
+
+The current physical B3 sector readback supersedes the earlier interpretation that B3:01F2 jumps to B3:3A90. The bytes at B3:01F2 are the generic banked-call trampoline `E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 20`; it jumps to B3:1F20. The current B3:1F20 selector bytes are `F8 74 02 90 FF FF F5 4C F0 E8 22`, which select bank 2. Thus B3:04A4's DPTR=FE9E dispatches to **B2:FE9E**, pinned by current sector 0x2F000 at offset 0xE9E (`12 0D EC 02 0D F2 12 0D F8 02 0D FE`).
+
+The other dispatch is distinct: B3:04AA loads A8E6 and reaches B5:A8E6 through B3:0228 -> B3:1F50 (bank-5 selector). The review-only candidate redirects only B3:04AA to B5:FEF4.
+
+The test and candidate builder now pin the full B3:04A4 -> bank-2 selector -> B2:FE9E chain. The earlier B3:3A90 assertion is superseded. No flash write or authorization exists.
