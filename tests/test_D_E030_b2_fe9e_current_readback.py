@@ -33,7 +33,7 @@ class TestCurrentB2FE9EReadback(unittest.TestCase):
         path = ROOT / "docs" / "analysis" / "out" / "D_b2_funcs.tsv"
         rows = {}
         for line in path.read_text(encoding="utf-8").splitlines():
-            fields = line.split("\\t")
+            fields = line.split("\t")
             if len(fields) >= 4 and fields[1].startswith("CODE:"):
                 rows[fields[1][5:].lower()] = {
                     x.strip().lower().removeprefix("code:")
