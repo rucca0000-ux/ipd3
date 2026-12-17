@@ -9,7 +9,7 @@ Status: source and emulator tests only; no flashable sector pairs; NOT FLASH AUT
 
 The physical D-board baseline is the saved readback set:
 
-`readback_D_v4_preflight_20261216/`
+`readback_D_aspect_v4_20261216_095426/`
 
 Available current sectors are 0x00000, 0x28000, 0x5F000, 0x87000 and 0x88000.
 
