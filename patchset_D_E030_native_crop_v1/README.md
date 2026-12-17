@@ -63,7 +63,7 @@ It verifies ten exact current-D sector SHA256 hashes, the 01000/31000 identity, 
 
 The script fails closed on any hash or byte-precondition mismatch and refuses to overwrite an existing output directory. It does not create a combined flash image, does not include EDID sector 25000, does not write flash, and does not authorize flashing. The candidate is for review only; hardware validation and explicit separate authorization remain outstanding.
 
-The GitHub Actions suite currently passes all 61 tests, including execution of the current physical E94E routine and candidate-builder preflight in a temporary directory. No generated sector pairs have been committed.
+The user's local full suite passed all 62 tests on 2026-12-17 (`Ran 62 tests ... OK`), including execution of the current physical E94E routine and candidate-builder preflight in a temporary directory. The GitHub combined-status endpoint reported no status checks for commit `46ae964bf02430895c0776f2df9c37730f83f26a`; do not describe this as a GitHub Actions pass. No generated sector pairs have been committed.
 
 ## Safety
 
