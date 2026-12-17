@@ -191,3 +191,30 @@ Observed bytes:
 The current physical sector `0x30000` (B3 low-address region containing 04A4/04AA) has not been read back in this session. Therefore, the actual current B3:04AA target is unknown. It may be the FEF4 hook or the historical A8E6 path. The current B0:04AA hook and the synthetic B0:04AA entry used by the continuous Stage-A/Stage-B emulator test do not resolve this bank-specific question.
 
 **Required next read-only check:** acquire current D sector `0x30000` and inspect offset `0x4A4` through `0x4AF`. Until that is done, do not claim that the real B3:FCEA route reaches B5:FEF4, and do not treat the continuous synthetic B0 test as end-to-end proof of the actual B3 caller path. No flash write is authorized.
+
+
+## Superseding physical B3 readback correction (2026-12-17)
+
+The user acquired current D sector 0x30000. SHA256 reported by the terminal is `75a0c23219affd3ffe6ca28668689b13c3583f2e5a20aff6523b1657de5f21a2`, equal to the committed current D sector 0x20000 hash. The 12 bytes at B3:04A4..04AF are:
+
+```
+90 FE 9E 02 01 F2 90 A8 E6 02 02 28
+```
+
+The bank-relative decode is:
+- B3:04A4 loads DPTR=FE9E and jumps to B3:01F2.
+- Current B3:01F2 begins `02 3A 90`, i.e. LJMP B3:3A90. Current B3:3A90 is present in sector 0x3A000 at offset 0xA90. The DPTR value FE9E is consumed by this helper path; it is not sufficient evidence of a B2:FE9E code transfer.
+- B3:04AA loads DPTR=A8E6 and jumps to B3:0228. Current B3:0228 selects bank 5 through current B3:1F50, so the actual native target is B5:A8E6.
+- B3:FCEA calls B3:04A4, then jumps to B3:04AA.
+
+Thus the actual current route is B3:FCEA -> B3:04A4/B3:3A90 helper -> B3:04AA -> B5:A8E6. The earlier statement that this path reaches B2:FE9E was incorrect. The earlier statement that it reaches B5:FEF4 was also incorrect; that was inferred from B0:04AA and does not apply to B3:04AA.
+
+### Corrected Stage-B routing plan
+
+The existing Stage-B wrapper at B5:FEF4 is still suitable as a wrapper around native B5:A8E6, but the real B3 caller must be redirected. The candidate builder now adds sector 0x30000 and changes only B3:04AA at physical sector offset 0x4AA from `90 A8 E6 02 02 28` to `90 FE F4 02 02 28`. This preserves the B3:04A4 helper and reuses the current B3:0228 -> B3:1F50 -> B5 selector route.
+
+The current 0x30000 binary has not yet been committed as a distinct repository file. Its reported SHA256 matches the already committed 0x20000 sector byte-for-byte; that identical file may support interim analysis, but the physical 0x30000 acquisition must be added to the repository before the candidate builder can pass its full readback preflight.
+
+The previous continuous Stage-A/Stage-B test is invalid as an end-to-end test of the real B3 caller because it entered B0:04AA synthetically. It must be replaced with a test that overlays current B3 sectors, verifies the original B3:04AA target, applies the candidate B3:04AA redirection, and then enters the B3 selector path. The B3:04A4/B3:3A90 helper can be statically pinned separately; its full side-effect emulation remains a distinct task.
+
+No candidate has been rebuilt or flashed. No flash authorization exists.
