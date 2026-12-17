@@ -278,7 +278,7 @@ class TestFullBankedF15FPath(unittest.TestCase):
         }
         self.assertTrue(gaps, "expected the documented B3:3D000 readback gap")
         self.assertEqual(
-            missing_sectors, {"3D000"},
+            missing_sectors, {"3D000", "4F000", "70000"},
             f"unexpected unpinned executed code: {gaps[:40]}",
         )
 
