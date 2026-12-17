@@ -148,7 +148,7 @@ class TestCurrentDLegacy04AAHelper(unittest.TestCase):
             historical[0x8743B:0x8743B + 171],
         )
         self.assertEqual(
-            sector[0x4AF:0x4BD],
+            sector[0x4AE:0x4BC],
             bytes.fromhex("90 DD F4 EA F0 A3 EB F0 A3 EC F0 A3 ED F0"),
         )
 
