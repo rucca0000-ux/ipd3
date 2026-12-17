@@ -44,6 +44,6 @@ This adds current-readback evidence for the sectors actually available to the bu
 
 The repository test `tests/test_D_current_readback_legacy_04aa.py::test_d_df8_marker_has_no_direct_absolute_xdata_xref` also scans the analyzed Ghidra XDATA cross-reference exports `docs/analysis/out/D_b0.tsv` through `D_b8.tsv`. It rejects any read/write XDATA cross-reference whose resolved address field is exactly `DDF8`.
 
-This test passed in the user's full local run (`Ran 61 tests ... OK`). This is stronger than a raw byte-pattern scan for the analyzed firmware banks because it checks the exported resolved XDATA references, not only the `MOV DPTR,#imm16` opcode bytes.
+This test passed in the user's full local run (`Ran 62 tests ... OK`) on 2026-12-17. This is stronger than a raw byte-pattern scan for the analyzed firmware banks because it checks the exported resolved XDATA references, not only the `MOV DPTR,#imm16` opcode bytes.
 
 It still does not prove absence of indirect/computed references or accesses in firmware regions not represented by those analyzed exports. Keep the marker classified as statically unreferenced by known direct XDATA references, not mathematically reserved.
