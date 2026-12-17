@@ -12,21 +12,32 @@ class Test8051RegisterBanks(unittest.TestCase):
             self.assertEqual(cpu.R(1), 0x40 + bank)
             self.assertEqual(cpu.iram[bank * 8 + 1], 0x40 + bank)
 
-    def test_xch_a_r1_uses_selected_bank(self):
-        # XCH A,R1 ; RET
+    def test_xch_a_rn_uses_selected_bank(self):
+        # All eight XCH A,Rn opcodes across all four PSW-selected banks.
         for bank in range(4):
-            # Use a fresh CPU per bank so previous iterations cannot leave
-            # values in another register bank.
-            cpu = CPU(bytearray(bytes.fromhex("C9 22")).ljust(0x10000, b"\0"), 0, {})
-            cpu.wr(0xD0, bank << 3)
-            cpu.A = 0xA0 + bank
-            cpu.setR(1, 0x10 + bank)
-            cpu.run(0)
-            self.assertEqual(cpu.A, 0x10 + bank)
-            self.assertEqual(cpu.R(1), 0xA0 + bank)
-            for other in range(4):
-                if other != bank:
-                    self.assertEqual(cpu.iram[other * 8 + 1], 0)
+            for register in range(8):
+                opcode = 0xC8 + register
+                code = bytes((opcode, 0x22))  # XCH A,Rn ; RET
+                cpu = CPU(bytearray(code).ljust(0x10000, b"\0"), 0, {})
+                cpu.wr(0xD0, bank << 3)
+                cpu.A = 0xA0 + bank
+                cpu.setR(register, 0x10 + register)
+                cpu.run(0)
+                self.assertEqual(cpu.A, 0x10 + register)
+                self.assertEqual(cpu.R(register), 0xA0 + bank)
+                for other_bank in range(4):
+                    for other_register in range(8):
+                        expected = (
+                            0xA0 + bank
+                            if other_bank == bank and other_register == register
+                            else 0x10 + other_register
+                            if other_bank == bank
+                            else 0
+                        )
+                        self.assertEqual(
+                            cpu.iram[other_bank * 8 + other_register],
+                            expected,
+                        )
 
     def test_inc_direct_updates_internal_ram(self):
         code = bytes.fromhex("05 20 22")  # INC 20h ; RET
