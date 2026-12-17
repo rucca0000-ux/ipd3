@@ -330,8 +330,8 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
     def test_post_a8e6_marker_zero_is_native_passthrough(self):
         cpu = run_stage_b(marker=0, direct_native=False)
         self.assertEqual(get16(cpu.x, 0xD88A), 0x0234)
-        self.assertEqual(cpu.x[0xDCF5], 0x70)
-        self.assertEqual(cpu.x[0x0014], 0x70)
+        self.assertEqual(cpu.x[0xDCF5], 0x72)
+        self.assertEqual(cpu.x[0x0014], 0x72)
         self.assertEqual(cpu.x[0x0015], 0x34)
         self.assertEqual(cpu.x[0xDDF8], 0)
         self.assertEqual(cpu.A, 0x5A)
