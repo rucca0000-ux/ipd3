@@ -332,7 +332,7 @@ def current_readback_coverage_gaps(cpu):
 
 def run_with_f15f_failure_context(cpu):
     try:
-        run_with_f15f_failure_context(cpu)
+        cpu.run(0x1100)
     except RuntimeError as exc:
         trace = cpu.executed_pc_trace
         first = next(
@@ -356,7 +356,7 @@ def run_with_f15f_failure_context(cpu):
 class TestFullBankedF15FPath(unittest.TestCase):
     def test_current_f15f_runs_stage_a_fe9e_stage_b_and_post_helpers(self):
         cpu = build_banked_current_f15f_cpu(2560, 1440)
-        cpu.run(0x1100)
+        run_with_f15f_failure_context(cpu)
 
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
         self.assertEqual(get16(cpu.x, 0xDA21), 1440)
@@ -390,7 +390,7 @@ class TestFullBankedF15FPath(unittest.TestCase):
 
     def test_current_f15f_1920x1080_keeps_native_geometry(self):
         cpu = build_banked_current_f15f_cpu(1920, 1080)
-        cpu.run(0x1100)
+        run_with_f15f_failure_context(cpu)
 
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
         self.assertEqual(get16(cpu.x, 0xDA21), 1080)
