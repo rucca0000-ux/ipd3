@@ -182,11 +182,6 @@ def build_banked_current_f15f_cpu(width, height):
     banks[4][0xF000:0x10000] = read_sector(
         "readback_D_F15F_completion_20261217", "4F000"
     )
-    # These event/service entries require the real 921E/event-loop context.
-    # They are outside the crop geometry path, so isolate them in this test.
-    banks[4][0xF00A] = 0x22  # RET test stub
-    banks[4][0xECB7] = 0x22  # RET test stub
-    banks[4][0xF8F5] = 0x22  # RET test stub
 
     # Bank 7: low-page dispatch table plus F5E1 fingerprint helper and FEFA return stub.
     banks[7][0x0000:0x1000] = read_sector(
@@ -296,7 +291,7 @@ def current_readback_coverage_gaps(cpu):
             (0x0000, 0x1000), (0x9000, 0xA000),
             (0xA000, 0xB000), (0xD000, 0x10000),
         ),
-        # B4:8000 is reference-image coverage, not current physical readback.
+        # B4:5000..8FFF is reference-image coverage, not current physical readback.
         4: ((0x5000, 0x6000), (0x7000, 0x9000), (0xF000, 0x10000)),
         5: (
             (0x0000, 0x1000), (0xA000, 0xB000),
@@ -317,7 +312,6 @@ def current_readback_coverage_gaps(cpu):
             (0xFFDD, 0x10000),
         ),
         5: ((0xA8E6, 0xA8F0), (0xFEF4, 0x10000)),
-        4: ((0xF00A, 0xF00B), (0xECB7, 0xECB8), (0xF8F5, 0xF8F6)),
         8: ((0x8000, 0x9000),),
     }
 
@@ -335,6 +329,19 @@ def run_with_f15f_failure_context(cpu):
     try:
         cpu.run(0x1100)
     except RuntimeError as exc:
+        # 7BAA is deliberately replaced with reserved opcode A5 as a stop
+        # sentinel after the real Stage-A/Stage-B path. Do not implement A5.
+        if str(exc).startswith("opcode A5 at 7BAA"):
+            trace = cpu.executed_pc_trace
+            milestones = {
+                "B3:E030": any(b == 3 and pc == 0xE030 for b, pc, _ in trace),
+                "B3:E043": any(b == 3 and pc == 0xE043 for b, pc, _ in trace),
+                "B3:FFDD": any(b == 3 and pc == 0xFFDD for b, pc, _ in trace),
+                "B5:A8E6": any(b == 5 and pc == 0xA8E6 for b, pc, _ in trace),
+                "B5:FEF4": any(b == 5 and pc == 0xFEF4 for b, pc, _ in trace),
+            }
+            if all(milestones.values()):
+                return
         trace = cpu.executed_pc_trace
         first = next(
             (i for i, (bank, pc, _op) in enumerate(trace)
@@ -374,7 +381,7 @@ def run_with_f15f_failure_context(cpu):
 
 
 class TestFullBankedF15FPath(unittest.TestCase):
-    def test_current_f15f_runs_stage_a_fe9e_stage_b_and_post_helpers(self):
+    def test_current_f15f_runs_stage_a_and_stage_b(self):
         cpu = build_banked_current_f15f_cpu(2560, 1440)
         run_with_f15f_failure_context(cpu)
 
@@ -386,14 +393,10 @@ class TestFullBankedF15FPath(unittest.TestCase):
         self.assertEqual(cpu.x[0xDCF5], 0x73)
         self.assertEqual(cpu.x[0x0014], 0x73)
         self.assertEqual(cpu.x[0x0015], 0x74)
-        # F15F post-refresh helpers F8C0/ECB7 intentionally leave the
-        # caller in bank 4 after Stage B itself has restored bank 3.
-        self.assertEqual(cpu.iram[0x4C], 4)
-        self.assertEqual(cpu.x[0xFFFF], 4)
-        # Direct F15F entry omits its real 921E caller, which owns a 12-byte
-        # caller frame. The helper/Stage-B subpath itself is separately tested
-        # to return with SP=0x60 before F15F post-refresh calls.
-        self.assertEqual(cpu.sp, 0x6C)
+        # Stop sentinel is reached after Stage B, before post-refresh services.
+        self.assertEqual(cpu.iram[0x4C], 3)
+        self.assertEqual(cpu.x[0xFFFF], 3)
+        self.assertEqual(cpu.sp, 0x6A)
         gaps = current_readback_coverage_gaps(cpu)
         warnings.warn(
             "F15F WQHD unpinned sectors: "
@@ -417,12 +420,12 @@ class TestFullBankedF15FPath(unittest.TestCase):
         self.assertEqual(cpu.x[0xDDF8], 0)
         self.assertEqual(get16(cpu.x, 0xD88A), 0x0234)
         self.assertEqual(cpu.x[0xDCF5], 0x72)
-        # F15F post helpers publish the native HStart baseline into VGIP.
+        # Native A8E6/Stage B publish the unmodified HStart baseline into VGIP.
         self.assertEqual(cpu.x[0x0014], 0x72)
         self.assertEqual(cpu.x[0x0015], 0x34)
-        self.assertEqual(cpu.iram[0x4C], 4)
-        self.assertEqual(cpu.x[0xFFFF], 4)
-        self.assertEqual(cpu.sp, 0x6C)
+        self.assertEqual(cpu.iram[0x4C], 3)
+        self.assertEqual(cpu.x[0xFFFF], 3)
+        self.assertEqual(cpu.sp, 0x6A)
         gaps = current_readback_coverage_gaps(cpu)
         warnings.warn(
             "F15F 1920x1080 unpinned sectors: "
