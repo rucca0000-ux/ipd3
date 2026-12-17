@@ -94,7 +94,7 @@ def build_candidate(preflight_dir: Path, baseline_dir: Path, output_dir: Path) -
         raise SystemExit("FAIL: current B3:01F2 banked-call trampoline changed")
     if s1[0xF20:0xF2B] != bytes.fromhex("F8 74 02 90 FF FF F5 4C F0 E8 22"):
         raise SystemExit("FAIL: current B3:1F20 bank-2 selector changed")
-    if s2f[0xE9E:0xEA9] != bytes.fromhex("12 0D EC 02 0D F2 12 0D F8 02 0D FE"):
+    if s2f[0xE9E:0xEAA] != bytes.fromhex("12 0D EC 02 0D F2 12 0D F8 02 0D FE"):
         raise SystemExit("FAIL: current B2:FE9E dispatch entry changed")
     if s1[0xF50:0xF5B] != bytes.fromhex("F8 74 05 90 FF FF F5 4C F0 E8 22"):
         raise SystemExit("FAIL: current bank-5 selector 1F50 changed")
