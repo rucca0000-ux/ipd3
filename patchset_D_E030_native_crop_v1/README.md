@@ -123,3 +123,26 @@ The continuous emulator still stubs A8CA's hardware-facing scaler
 subroutines and seeds live VGIP 0x0016/0x0017. Therefore CI success does not
 validate physical scaler behavior or panel output. Candidate status remains
 review-only, not flashable, and not authorized for writing.
+
+
+## Current B2:FE9E readback update (2026-12-17)
+
+The previously missing current physical sector `0x2F000` has now been
+read and committed as `readback_D_E030_preflight_20261217/sector_2F000.bin`
+(4096 bytes; SHA256
+`ed5a497b5b501f80910e87a509c5dc1ef35c2450d83d0d1c26b71d6d327b3f87`).
+The B2:FE9E entry bytes are now pinned against this physical readback, and
+the B2 Ghidra export confirms the local call relationships for 0DEC/0DF2
+and FEA4's 0DF8/0DFE path. Regression:
+`tests/test_D_E030_b2_fe9e_current_readback.py`.
+
+This closes the missing 2F000 sector acquisition and current-byte
+confirmation. It does **not** close complete runtime emulation of 04A4:
+downstream bank-switch/dispatch targets historically resolve into sectors
+0x20000, 0x7F000 and 0x7D000, which are not current-readback-pinned. The
+next safe software gate is to audit those exact helper targets and their
+register/carry/stack effects before attempting the full F15F runtime path.
+No further board operation is needed until that audit establishes which
+additional physical sectors are truly required.
+
+The candidate remains review-only, not flashable, and not authorized.
