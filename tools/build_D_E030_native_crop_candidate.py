@@ -244,8 +244,8 @@ def main() -> None:
     manifest = build_candidate(args.preflight_dir, args.baseline_dir, args.output_dir)
     print("PASS: all eleven exact current-D readback hashes matched.")
     print("PASS: current B3 dispatch, E030/A8CA/A8E6/E94E and insertion-space preconditions matched.")
-    print("PASS: only the four declared sector regions were modified.")
-    print("Prepared four orig/new sector pairs. NOT FLASHED; NO AUTHORIZATION.")
+    print("PASS: only the five declared sector regions were modified.")
+    print("Prepared five orig/new sector pairs. NOT FLASHED; NO AUTHORIZATION.")
     print(f"Output: {args.output_dir}")
     print("Assembled lengths:", manifest["assembled_lengths"])
 
