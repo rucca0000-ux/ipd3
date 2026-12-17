@@ -125,3 +125,17 @@ A separate 1920x1080 non-match case kept DDF8 clear through the same current
 helper path and through Stage B; native HStart and width behavior remained
 unchanged. This narrows the candidate's marker-safety claim to the two
 tested refresh cases, not to every possible asynchronous or unrelated path.
+## New post-refresh code coverage gap (2026-12-17)
+
+The full bank-aware F15F trace reaches B3:DBF3 in physical sector 0x3D000
+through its caller B3:F8C0. This 99-byte function was not in the current
+readback set; the emulator currently falls back to historical D bytes there.
+It executes after FCEA/Stage B in the tested F15F sequence, so it cannot
+prevent Stage B from consuming the current frame's marker, but it could
+still write or leave DDF8 set for later work. The next current-D readback
+must include sector 0x3D000 before this can be ruled out.
+
+The 1920x1080 non-match path also executes B4:FF00 in sector 0x4F000 and
+B7:025E in sector 0x70000. Those sectors are not yet pinned to current D
+bytes. Read all three sectors 0x3D000, 0x4F000, and 0x70000 before treating
+the full F15F path as current-readback verified. No flash write is authorized.
