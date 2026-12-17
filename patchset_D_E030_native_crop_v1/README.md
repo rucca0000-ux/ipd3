@@ -22,6 +22,8 @@ Current sector 5F000 already contains a 123-byte legacy helper at B5:FEF4 (ends 
 
 Current sector 88000 is verified all 0xFF and is the intended location for the new B8:8000 Stage-A helper.
 
+The exact 123-byte original helper is preserved in `reference/helper_b5_fef4_v1_reference.hex`. CI compares it byte-for-byte against the current physical 0x5F000 readback slice before using that slice as the baseline.
+
 ## Source
 
 - `source/pre_a8ca_width_helper.asm`: B8:8000 pre-A8CA width mutator. Matches DA15/16=0x0A00 and DA21/22=0x05A0; writes DA15/16=0x0780 and one-shot DDF8=1. Clears DDF8 on every refresh.
