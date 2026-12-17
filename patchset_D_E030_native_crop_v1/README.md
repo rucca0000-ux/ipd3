@@ -284,7 +284,7 @@ computed accesses remain unexcluded, so DDF8 is still a provisional marker.
 AUTHORIZED. No flash write has been performed.**
 ## Latest verification update (2026-12-17, CI runs #507/#510/#512)
 
-- Candidate-builder preflight now validates fourteen exact current-D sector hashes,
+- Candidate-builder preflight now validates fifteen exact current-D sector hashes,
   including 5D000 (B5:D64E) and 7F000 (B7:F5E1/FEFA). CI run #507 passed.
 - The raw DDF8 literal scan covers all 20 available current D readback sectors.
 - Current B8:743B (171 bytes at physical 87000:043B) matches the historical D
@@ -314,5 +314,28 @@ scaler routines remain stubbed, so panel timing and actual pixel placement
 are still unvalidated. The DDF8 marker is path-validated but not globally
 proven unused because other historical indirect-writer paths remain unresolved.
 Do not flash the existing local candidate directory: regenerate it from the
-updated fourteen-sector builder after syncing the local branch, and only
+updated fifteen-sector builder after syncing the local branch, and only
 proceed to a board test after explicit authorization.
+## Full bank-aware F15F root integration (2026-12-17)
+
+A new optional bank-aware 8051 code-fetch mode models the current D mapping
+used by this call path: the 0x1000..0x1FFF selector/return window is fixed
+to the current B0 sector 01000, while the 0x0000..0x0FFF page and
+0x2000..0xFFFF code are selected by SFR 0x4C. The physical copies in
+sectors 21000/31000/51000 are retained as evidence but are not fetched
+for the fixed selector window.
+
+The full current B3:F15F root now runs through EFAF/E030, Stage A,
+FCEA/04A4, B2:FE9E, B5:D64E, B7:F5E1, B3:04AA, B5:FEF4 Stage B, and
+the native F15F post-refresh calls F8C0/ECB7. It confirms that the
+bank-3-specific 04AA copy is the active hook for this path; B0:04AA is
+a separate bank-0 copy. The B3:04AA redirect is therefore retained.
+
+The full root returns with bank 4 after its native post-refresh helpers.
+The direct test harness enters F15F without its real caller B3:921E, so
+it leaves a 12-byte caller frame (SP=0x6C); the crop/helper/Stage-B subpath
+itself returns balanced at SP=0x60. Do not confuse these two stack contexts.
+
+The full path also reaches current B5:C000 code, so sector 0x5C000 has
+been added to the candidate builder's exact-hash preflight. The builder
+now pins fifteen current-D sectors.
