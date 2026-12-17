@@ -62,3 +62,12 @@ These are software/emulator tests, not hardware/scaler/display validation.
 ## Additional audit gate: A8E6 width shadows
 
 The legacy helper updates DCF4 and live VGIP 0x0016/0x0017 as well as DCF5 and 0x0014/0x0015. The new Stage-B helper intentionally leaves DCF4 and 0x0016/0x0017 to native A8E6, on the assumption that Stage A's earlier DA15/16=0x0780 change causes A8E6 to generate the correct 1920-wide values. This is not yet verified. Inspect current physical B5:A8E6 from sector 0x5A000 before generating candidates. If A8E6 does not generate those width shadows, revise Stage B to synchronize them. The emulator stub does not currently validate this behavior.
+
+
+## Current physical readback update (2026-12-17)
+
+The six requested current-D sectors have now been imported under `readback_D_E030_preflight_20261217/` in commit `d395e6c`. The current E030 callsite (E043 -> A8CA), current A8CA, current A8E6, erased FFDD insertion span, and current 1Fxx bank-return trampolines have been confirmed from these binaries. Sectors 0x01000 and 0x31000 are byte-identical; the reason for the duplicate content is not yet established.
+
+One additional audit remains before candidate generation: read current sector 0x5E000 to inspect bank-5 function E94E, which updates DCF4 and live 0x0016/0x0017. Historical xrefs suggest A8E6 reaches E94E through AA45, but this must be checked against the current physical code.
+
+No patch sector pairs have been generated. No flash write has been performed. No flash authorization exists.
