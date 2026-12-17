@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build readback-pinned D E030 native horizontal-crop sector pairs.
 
-This creates four sector orig/new pairs for review only. It never writes flash,
+This creates five sector orig/new pairs for review only. It never writes flash,
 never creates a combined flash image, and does not authorize flashing.
 """
 from __future__ import annotations
