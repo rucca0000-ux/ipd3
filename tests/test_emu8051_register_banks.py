@@ -17,7 +17,7 @@ class Test8051RegisterBanks(unittest.TestCase):
         for bank in range(4):
             # Use a fresh CPU per bank so previous iterations cannot leave
             # values in another register bank.
-            cpu = CPU(bytearray(bytes.fromhex("C9 22")).ljust(0x10000, b"\\0"), 0, {})
+            cpu = CPU(bytearray(bytes.fromhex("C9 22")).ljust(0x10000, b"\0"), 0, {})
             cpu.wr(0xD0, bank << 3)
             cpu.A = 0xA0 + bank
             cpu.setR(1, 0x10 + bank)
@@ -27,6 +27,13 @@ class Test8051RegisterBanks(unittest.TestCase):
             for other in range(4):
                 if other != bank:
                     self.assertEqual(cpu.iram[other * 8 + 1], 0)
+
+    def test_inc_direct_updates_internal_ram(self):
+        code = bytes.fromhex("05 20 22")  # INC 20h ; RET
+        cpu = CPU(bytearray(code).ljust(0x10000, b"\0"), 0, {})
+        cpu.iram[0x20] = 0x7F
+        cpu.run(0)
+        self.assertEqual(cpu.iram[0x20], 0x80)
 
     def test_psw_bank_change_changes_register_window(self):
         # MOV PSW,#08 selects bank 1; MOV R1,#55; XCH A,R1; RET
