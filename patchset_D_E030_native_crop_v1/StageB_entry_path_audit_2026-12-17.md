@@ -138,3 +138,41 @@ dispatch not represented as ordinary callers, or code in unread/currently
 unanalyzed regions. B3:`921E` remains a root with no listed caller, not a
 proven unique hardware/event entry. The current physical sector containing
 B3:`921E` (flash sector 0x39000) is not in the current readback set.
+
+
+## Latest branch verification and remaining physical gap (2026-12-17)
+
+The branch head was advanced by the cross-bank direct-caller sweep to
+`6cc406ffb5a31d86d1d3fa59740edb4e22edf90a`. The GitHub Actions push run
+`50039909515` (run #447) completed successfully on this exact commit.
+The combined commit-status endpoint reports no separate status contexts;
+the Actions run itself is the positive CI evidence.
+
+The continuous same-state test now closes the narrower Stage-A/Stage-B
+marker-lifetime gap: Stage A runs through the current E030/A8CA path, then
+the same emulated CPU/XDATA object enters current 04AA -> 0228 -> B5:FEF4
+and executes current B5:E94E. The cross-bank regression additionally checks
+all nine Ghidra function-call exports and distinguishes B3:FCEA from the
+unrelated B5:FCEA helper.
+
+A more complete dynamic F15F test is still possible and is the next useful
+software gate. The current B3:F15F bytes in sector 0x3F000 call EF AF first
+and FCEA second. FCEA then calls 04A4 before jumping to 04AA. Current 04A4
+selects B2:FE9E through the bank-2 selector. The current physical sector
+0x2F000 (bank-2 FE9E code) is not in the committed readback set. The test
+can be built by entering current B3:F15F directly, using the already
+available current 3F000/3E000/5F000/5E000/01000 sectors, and adding a
+current 2F000 readback. This does not require reading sector 0x39000 or
+executing the higher-level 921E caller.
+
+**Next user-side acquisition, only when ready:** read current D-board flash
+sector `0x2F000` (4096 bytes) and upload it to
+`readback_D_E030_preflight_20261217/sector_2F000.bin` on this branch.
+This is needed to execute and validate the actual current 04A4 -> B2:FE9E
+part of F15F's dispatch instead of borrowing the historical image.
+No other new readback is presently required for that focused F15F test.
+
+The latest emulator/CI result remains software evidence only. The A8CA
+hardware-facing scaler routines are stubbed in the continuous test, and
+the physical display has not been validated. No flash write has occurred
+and no write authorization exists.
