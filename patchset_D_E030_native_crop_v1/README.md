@@ -14,9 +14,11 @@ Exact 2560x1440 input -> centered 1920x1440 (16:9 C):
 
 Use `readback_D_aspect_v4_20261216_095426/` as the source of truth for the available physical sectors. Do not use `D_before_WQHD_1.bin` as a current-sector base: its 00000 and 5F000 sectors differ from the current readback.
 
-Current sector 00000 has:
-- 04A4 -> bank-2:FE9E through selector 01F2 (leave unchanged);
-- 04AA -> B5:FEF4 through common 0228 (keep this hook).
+Current B3 physical sector 30000 has:
+- 04A4 -> B2:FE9E through B3:01F2/1F20; leave this helper unchanged.
+- 04AA -> native B5:A8E6 through B3:0228/1F50. The candidate redirects this entry to B5:FEF4.
+
+Current B0 sector 00000 contains common low-address dispatch code; it is not a substitute for the B3-specific 04A4/04AA bytes in sector 30000.
 
 Current sector 5F000 already contains a 123-byte legacy helper at B5:FEF4 (ends at FF6E); FF6F..FFFF is erased (145 bytes). The helper calls A8E6 first, then—only for 2560x1440—adds 320 to the HStart produced by A8E6 and changes DA15/16 to 1920. Because it runs after E030/A8CA, both changes are too late to affect the native A8CA geometry. The new Stage A moves the width change before A8CA; the replacement Stage B retains only the post-A8E6 +320 correction.
 
@@ -59,7 +61,7 @@ The readback-pinned candidate preparer is now available:
 python3 tools/build_D_E030_native_crop_candidate.py
 ```
 
-It verifies ten exact current-D sector SHA256 hashes, the 01000/31000 identity, current 04A4/04AA selectors, E030 -> A8CA callsite, erased FFDD and 8000 insertion areas, the exact 123-byte legacy FEF4 helper, and the physical A8E6/FEE9/E94E bytes. It assembles the three checked-in source files and creates only four 4096-byte orig/new sector pairs: 3E000, 3F000, 5F000 and 88000. The default output is `patchset_D_E030_native_crop_v1/candidate_NOT_FLASHED_20261217/`.
+It verifies fourteen exact current-D sector SHA256 hashes, the 01000/31000 identity, current 04A4/04AA selectors, E030 -> A8CA callsite, erased FFDD and 8000 insertion areas, the exact 123-byte legacy FEF4 helper, and the physical A8E6/FEE9/E94E bytes. It assembles the three checked-in source files and creates only five 4096-byte orig/new sector pairs: 30000, 3E000, 3F000, 5F000 and 88000. The default output is `patchset_D_E030_native_crop_v1/candidate_NOT_FLASHED_20261217/`.
 
 The script fails closed on any hash or byte-precondition mismatch and refuses to overwrite an existing output directory. It does not create a combined flash image, does not include EDID sector 25000, does not write flash, and does not authorize flashing. The candidate is for review only; hardware validation and explicit separate authorization remain outstanding.
 
@@ -86,9 +88,9 @@ The six requested current-D sectors have now been imported under `readback_D_E03
 
 Current physical sector `0x5E000` was read and committed as `sector_5E000.bin` (SHA256 `90dc78702e16a242d946bba3768fb9f24a1a756bc4fa8e49398935f1a14987d3`). The bank-5 routine at E94E updates packed width fields in DCF5/DCF4 and live VGIP registers. Current sector `0x5A000` contains AA45 -> E94E at offset `0x0A50`. However, the current physical A8E6 body calls FEE9 at A8F2, and FEE9 is `C3 22` (CLR C; RET) at current sector-5F offset `0xEE9`. The following `JNC A94C` is therefore always taken, so AA45/E94E is skipped on this A8E6 path, regardless of incoming CY.
 
-Stage B now explicitly calls the real E94E routine only when the WQHD crop marker is set, using AA45's native argument convention (R6/R7 = DA15/DA16), then applies the +320 HStart offset. The emulator loads and executes the current physical 5E000 E94E code and asserts DCF4/DCF5 plus live VGIP 0x0014/0x0015/0x0016/0x0017. See `E94E_conditional_call_audit_2026-12-17.md`. The separate B2:FE9E upstream helper path remains partly historical because sectors `0x2F000`, `0x20000`, `0x7F000` and `0x7D000` are not in the current readback set; this is a call-context audit, not a reason to leave the width-shadow update unimplemented. This is static analysis, not hardware/scaler validation.
+Stage B now explicitly calls the real E94E routine only when the WQHD crop marker is set, using AA45's native argument convention (R6/R7 = DA15/DA16), then applies the +320 HStart offset. The emulator loads and executes the current physical 5E000 E94E code and asserts DCF4/DCF5 plus live VGIP 0x0014/0x0015/0x0016/0x0017. See `E94E_conditional_call_audit_2026-12-17.md`. At the time of this note the B2:FE9E upstream helper path was not yet pinned; the later current-readback and full-dispatch update below supersedes that status. This is static analysis, not hardware/scaler validation.
 
-The four review-only orig/new sector pairs were generated locally under `candidate_NOT_FLASHED_20261217/` and were not committed to the repository. No combined flash image was created. No flash write has been performed. No flash authorization exists.
+The five review-only orig/new sector pairs were generated locally under `candidate_NOT_FLASHED_20261217/` and were not committed to the repository. No combined flash image was created. No flash write has been performed. No flash authorization exists.
 ## DDF8 marker address audit (2026-12-17)
 
 The provisional one-shot marker uses XDATA `0xDDF8`. A scan of the historical 1 MiB D dump and all ten exact current-D sectors pinned by the candidate builder found no direct `MOV DPTR,#0xDDF8` byte sequence. The adjacent `0xDDF4..0xDDF7` range is used for 4-byte/2-byte objects, but no overlap with those observed accesses was found. This is **not** proof against computed/indirect access or differences in unread current firmware sectors; the marker address remains provisional pending stronger current-image data-flow review. See `DDF8_marker_address_audit_2026-12-17.md`. This does not authorize flashing.
@@ -239,3 +241,44 @@ This confirms the real current path is B3:FCEA -> B3:04A4/B3:3A90 helper -> B3:0
 The candidate builder has been corrected to add current sector 0x30000 as a fifth sector pair and change only B3:04AA bytes at offset 0x4AA from `90 A8 E6 02 02 28` to `90 FE F4 02 02 28`. The B3:04A4 helper remains untouched. B3:0228 and B3:1F50 then dispatch to B5:FEF4, where the Stage-B wrapper calls native B5:A8E6 and applies the marker-gated HStart correction.
 
 This is a software candidate-design correction only. The candidate is not rebuilt or flashable until the separate 0x30000 readback is imported into the repository and the revised emulator/tests cover the actual B3 route. No flash write is authorized.
+
+## Current low-window mapping and full B3 helper-path integration (2026-12-17)
+
+Current physical D sectors 0x50000 and 0x51000 are now committed. They show
+that Ghidra bank labels at low logical addresses must not be translated as
+bank * 0x10000 + address without considering the shared low-address window:
+the current B0:1937 and B0:1F70 bytes are the active common helper/selector
+copies, while the physical B5 copies at 51000:0937 and 51000:0F70 are different.
+The current B0/B2/B3/B5 low-stub copies at 0BA6/0228/024C are byte-identical.
+See docs/analysis/D_current_crossbank_address_and_A_D_comparison_2026-12-17.md
+for the byte evidence and the working memory-map model.
+
+The current B3:FCEA -> B3:04A4 -> B2:FE9E -> B5:D64E helper path has now
+been executed in the continuous 8051 emulator using current D readbacks:
+
+- B3:04A4 and its B3:01F2/1F20 bank-2 dispatch;
+- B2:FE9E, including 0DEC -> B7:FEFA and 0DF2 -> B5:D64E;
+- B5:D64E and its common 0BA6 -> B7:F5E1 helper;
+- current B5:ADA6/AD7A/AE4E and B5:FEC2 callees;
+- current low-window bank restore selectors 1F20/1F30/1F50/1F70.
+
+The test also continues into the candidate B3:04AA -> B5:FEF4 Stage-B
+wrapper, then executes the current physical B5:E94E width-shadow routine.
+GitHub Actions run 50064094803 (run #503) passed all 86 tests at commit
+89c8f70f5fb10f0533509498841f57b4cc19a3fe. The test seeds live VGIP
+0x0016/0x0017 because A8CA's hardware-facing scaler routines remain stubbed.
+This is software/emulator validation, not hardware or panel validation.
+
+The candidate builder now pins fourteen exact current-D sectors, including
+the newly confirmed B5:D64E sector 0x5D000 and B7:F5E1/FEFA sector 0x7F000.
+It checks the D64E and F5E1 entry bytes in addition to their sector hashes.
+The separate B2:FEA4 -> B5:C1AB path is not entered by B3:04A4, which
+dispatches to FE9E. Its B7:EB55/1580 dependencies must not be treated as
+required for this FCEA helper path without separate call-path evidence.
+
+DDF8 direct-literal scanning was extended to current sectors 0x21000,
+0x50000 and 0x51000; no 90 DD F8 byte sequence was found. Indirect or
+computed accesses remain unexcluded, so DDF8 is still a provisional marker.
+
+**Candidate status remains PREPARED/REVIEW ONLY, NOT FLASHABLE, NOT
+AUTHORIZED. No flash write has been performed.**
