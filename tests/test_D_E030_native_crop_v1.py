@@ -118,19 +118,26 @@ def run_pre_a8ca(width: int, height: int, dptr: int = 0x1234):
 
 def run_stage_b(marker: int, direct_native: bool = False):
     code, _ = common_d_code()
+    # Use the current physical D readback for the 00000 and 5F000 sectors.
+    # The 1Fxx return trampolines are still historical until sector 01000 is read.
+    sector0 = (ROOT / "readback_D_v4_preflight_20261216" / "sector_00000.bin").read_bytes()
+    sector5 = (ROOT / "readback_D_v4_preflight_20261216" / "sector_5F000.bin").read_bytes()
+    code[:0x1000] = sector0
+    code[0xF000:0x10000] = sector5
     helper = assembled("post_a8e6_hstart_wrapper.asm", 0xFEF4)
     code[0xFEF4:0xFEF4 + len(helper)] = helper
     a8e6 = capture_and_run_a8e6_stub()
     code[0xA8E6:0xA8E6 + len(a8e6)] = a8e6
 
-    # Simulate the original B3 caller and the common 04AA entry.
+    # Simulate the original B3 caller and current 04AA entry.
     code[0x0100:0x0104] = bytes.fromhex("12 04 AA 22")
     if direct_native:
-        # Original 04AA body: MOV DPTR,#A8E6; LJMP common 0228.
+        # Original native 04AA body for comparison.
         code[0x04AA:0x04B0] = bytes.fromhex("90 A8 E6 02 02 28")
     else:
-        # Patched 04AA body: MOV DPTR,#FEF4; LJMP common 0228.
-        code[0x04AA:0x04B0] = bytes.fromhex("90 FE F4 02 02 28")
+        # Current physical readback already points 04AA to B5:FEF4.
+        if code[0x04AA:0x04B0] != bytes.fromhex("90 FE F4 02 02 28"):
+            raise AssertionError("unexpected current D 04AA hook")
 
     x = {
         0xDDF8: marker,
@@ -191,6 +198,8 @@ def nonreturning_1937_stub() -> bytes:
 
 def run_real_e030_refresh(width: int, height: int, cpu=None):
     code, dump = common_d_code()
+    # Current physical sector 00000 is authoritative for selector entry code.
+    code[:0x1000] = (ROOT / "readback_D_v4_preflight_20261216" / "sector_00000.bin").read_bytes()
     if cpu is None:
         x = {0xDDF8: 0, 0x4007: 0}
         cpu = CPUCarryPSW(code, 0, x)
