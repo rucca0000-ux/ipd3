@@ -424,7 +424,7 @@ class TestPhysicalE94EConditionalCall(unittest.TestCase):
         # FCEA clears CY then returns; E94E is therefore reached only
         # after the A8E6 carry-set branch has been selected.
         self.assertEqual(bank5f[0xCEA:0xCEC], bytes.fromhex("C3 22"))
-        self.assertEqual(bank5f[0xE9E], 0x22)  # FEE9: RET
+        self.assertEqual(bank5f[0xEE9], 0x22)  # FEE9: RET
 
         # The physical E94E entry is present in the current 5E000 readback.
         self.assertEqual(
