@@ -92,3 +92,9 @@ No patch sector pairs have been generated. No flash write has been performed. No
 ## DDF8 marker address audit (2026-12-17)
 
 The provisional one-shot marker uses XDATA `0xDDF8`. A scan of the historical 1 MiB D dump and all ten exact current-D sectors pinned by the candidate builder found no direct `MOV DPTR,#0xDDF8` byte sequence. The adjacent `0xDDF4..0xDDF7` range is used for 4-byte/2-byte objects, but no overlap with those observed accesses was found. This is **not** proof against computed/indirect access or differences in unread current firmware sectors; the marker address remains provisional pending stronger current-image data-flow review. See `DDF8_marker_address_audit_2026-12-17.md`. This does not authorize flashing.
+
+## Stage-B entry-path integration gap (2026-12-17)
+
+The current B3:FCEA sequence at sector 0x3F000 offsets 0xCEA..0xCEF calls 04A4 then jumps to 04AA. A historical raw-call scan finds its direct caller at B3:F164, but does not find a direct caller of F164. The actual root/indirect dispatch route remains unknown. The emulator currently tests E030/Stage-A and Stage-B as separate paths; it has not yet proven that the real refresh/event flow carries DDF8 from E030 through B3:F164/FCEA to B5:FEF4. Because Stage B is marker-gated, any 2560x1440 route reaching 04AA without Stage A would no longer get the old helper's WQHD adjustment. This integration gap must be closed before hardware write. See `StageB_entry_path_audit_2026-12-17.md`.
+
+**Current candidate remains NOT FLASHABLE / NOT AUTHORIZED.**
