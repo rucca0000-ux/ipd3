@@ -421,9 +421,11 @@ class TestPhysicalE94EConditionalCall(unittest.TestCase):
             bank5a[0xA45:0xA53],
             bytes.fromhex("12 FC EA 90 DA 15 E0 FE A3 E0 FF 12 E9 4E"),
         )
-        # FCEA clears CY then returns; E94E is therefore reached only
-        # after the A8E6 carry-set branch has been selected.
-        self.assertEqual(bank5f[0xCEA:0xCEC], bytes.fromhex("C3 22"))
+        # Current FCEA uses MOVX/ANL/JNB/ORL operations and does not alter CY.
+        self.assertEqual(
+            bank5f[0xCEA:0xCF9],
+            bytes.fromhex("90 00 10 E0 54 FD 30 07 04 44 02 F0 22 F0 22"),
+        )
         self.assertEqual(bank5f[0xEE9], 0x22)  # FEE9: RET
 
         # The physical E94E entry is present in the current 5E000 readback.
@@ -445,21 +447,34 @@ class TestPhysicalE94EConditionalCall(unittest.TestCase):
 
         # Current FCE8 stub: LCALL 04A4; LJMP 04AA.
         self.assertEqual(
-            sector3f[0xCE8:0xCEE],
+            sector3f[0xCEA:0xCF0],
             bytes.fromhex("12 04 A4 02 04 AA"),
         )
-        # 04A4 selects B5:FE9E (a RET); 04AA selects B5:FEF4.
+        # 04A4 selects the bank-1:FE9E helper; 04AA selects B5:FEF4.
         self.assertEqual(
             sector0[0x4A4:0x4B0],
             bytes.fromhex("90 FE 9E 02 01 F2 90 FE F4 02 02 28"),
         )
-        self.assertEqual(sector0[0x228:0x22B], bytes.fromhex("02 1F 40"))
         self.assertEqual(
-            sector1[0xF40:0xF4B],
-            bytes.fromhex("F8 74 04 90 FF FF F5 4C F0 E8 22"),
+            sector0[0x228:0x23A],
+            bytes.fromhex("E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 50"),
+        )
+        self.assertEqual(
+            sector1[0xF50:0xF5B],
+            bytes.fromhex("F8 74 05 90 FF FF F5 4C F0 E8 22"),
+        )
+        # 04A4 dispatches through the bank-1 selector at 01F2/1F10.
+        self.assertEqual(
+            sector0[0x1F2:0x204],
+            bytes.fromhex("E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 10"),
+        )
+        self.assertEqual(
+            sector1[0xF10:0xF1B],
+            bytes.fromhex("F8 74 01 90 FF FF F5 4C F0 E8 22"),
         )
         # The bank-selector stubs above contain no CY-changing instruction.
-        # This proves CY is inherited at A8E6, not what its upstream value is.
+        # The bank-1:FE9E target sector (0x1F000) is not in current readback,
+        # so the final carry effect of the 04A4 helper remains unverified.
 
 
 if __name__ == "__main__":
