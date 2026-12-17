@@ -72,3 +72,18 @@ Compare these bytes with the historical D bytes above and the D Ghidra export. I
 ## Safety and status
 
 This note records static address mapping and historical image comparisons only. It does not create or authorize a flashable image. No flash write is requested or authorized. The E030 native-crop candidate remains review-only and hardware/scaler validation remains outstanding.
+
+
+## Additional use of the A-board hardware-validated crop firmware
+
+The repository also contains `patchset_A_input_crop_1920x1080_v1/`, explicitly documented as A-only and hardware-validated on 2026-12-15. Its manifest and README establish the following behavior:
+
+- A-only hook at flash `0x03FCE7`: `LJMP 04A4` -> `LJMP FEFC`.
+- A wrapper at B3:FEFC calls A's original B5:A8B0 setup path.
+- It recognizes exactly DA15/16=1920 and DA21/22=1080.
+- It advances HStart by 240 pixels, sets horizontal active width to 1440, and leaves vertical start/height unchanged.
+- The user confirmed the A board displayed PC 1920x1080 with correct 4:3 geometry and confirmed an iPad Pro HDMI path negotiated to 1920x1080 and displayed without aspect distortion. Switch retained aspect but showed only the central image region.
+
+This is valuable evidence for the **register-level principle**: narrowing only the horizontal input window and advancing its horizontal start can yield undistorted 4:3 panel output while preserving the vertical active area. It is not a source of D patch bytes. D's E030/A8CA path, hook locations, call ordering, and the exact target mode (2560x1440 -> 1920x1440, +320 pixels) are different. The D candidate must continue to be built only from D's current readbacks and D-specific native routines.
+
+The A/D raw-image comparison above independently demonstrates why this restriction matters: the same bank-5 physical offsets contain different instruction streams in A and D, and A's bank-7 FEFA area is erased where historical D contains RET stubs.
