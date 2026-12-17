@@ -17,7 +17,7 @@ BASELINE = ROOT / "readback_D_aspect_v4_20261216_095426"
 
 
 class TestDE030CandidateBuilder(unittest.TestCase):
-    def test_builds_five_review_only_sector_pairs_from_twenty_pinned_readbacks(self):
+    def test_builds_five_review_only_sector_pairs_from_twenty_four_pinned_readbacks(self):
         with tempfile.TemporaryDirectory() as td:
             output = Path(td) / "candidate"
             manifest = builder.build_candidate(PREFLIGHT, BASELINE, output)
@@ -34,7 +34,9 @@ class TestDE030CandidateBuilder(unittest.TestCase):
             self.assertIn("0x5D000", manifest["readback_sha256"])
             for address in ("0x20000", "0x21000", "0x50000", "0x51000", "0x87000", "0x7F000"):
                 self.assertIn(address, manifest["readback_sha256"])
-            self.assertEqual(len(manifest["readback_sha256"]), 20)
+            for address in ("0x39000", "0x3D000", "0x4F000", "0x70000"):
+                self.assertIn(address, manifest["readback_sha256"])
+            self.assertEqual(len(manifest["readback_sha256"]), 24)
 
             for address in (0x30000, 0x3E000, 0x3F000, 0x5F000, 0x88000):
                 stem = f"sector_{address:05X}"
