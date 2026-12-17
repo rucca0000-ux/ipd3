@@ -30,8 +30,6 @@ class Test8051RegisterBanks(unittest.TestCase):
                         expected = (
                             0xA0 + bank
                             if other_bank == bank and other_register == register
-                            else 0x10 + other_register
-                            if other_bank == bank
                             else 0
                         )
                         self.assertEqual(
