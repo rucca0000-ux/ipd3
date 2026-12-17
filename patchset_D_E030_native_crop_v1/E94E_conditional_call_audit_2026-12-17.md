@@ -208,3 +208,12 @@ This closes only the dispatch-target identification. It does not yet
 emulate the B5 helper bodies or prove their complete runtime side effects.
 No candidate sectors changed; no flashable image was created; no flash
 write was performed or authorized.
+
+
+### Readback provenance
+
+The user-reported SHA256 values for the two newly committed current sectors are:
+- `sector_20000.bin`: `75a0c23219affd3ffe6ca28668689b13c3583f2e5a20aff6523b1657de5f21a2`
+- `sector_2A000.bin`: `eeac2ebaac0281bee82c49083c0811adea1dc5361883a4c9f09ca4af1a948482`
+
+Both files are 4096 bytes and are committed in the E030 preflight readback directory.
