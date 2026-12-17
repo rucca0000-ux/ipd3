@@ -5,7 +5,7 @@ from patches.emu8051 import CPU
 
 class Test8051RegisterBanks(unittest.TestCase):
     def test_r_registers_follow_psw_rs1_rs0(self):
-        cpu = CPU(bytearray(bytes.fromhex("22")).ljust(0x10000, b"\\x00"), 0, {})
+        cpu = CPU(bytearray(bytes.fromhex("22")).ljust(0x10000, b"\0"), 0, {})
         for bank in range(4):
             cpu.wr(0xD0, bank << 3)
             cpu.setR(1, 0x40 + bank)
@@ -14,7 +14,7 @@ class Test8051RegisterBanks(unittest.TestCase):
 
     def test_xch_a_r1_uses_selected_bank(self):
         # XCH A,R1 ; RET
-        cpu = CPU(bytearray(bytes.fromhex("C9 22")).ljust(0x10000, b"\\x00"), 0, {})
+        cpu = CPU(bytearray(bytes.fromhex("C9 22")).ljust(0x10000, b"\0"), 0, {})
         for bank in range(4):
             cpu.wr(0xD0, bank << 3)
             cpu.A = 0xA0 + bank
@@ -29,7 +29,7 @@ class Test8051RegisterBanks(unittest.TestCase):
     def test_psw_bank_change_changes_register_window(self):
         # MOV PSW,#08 selects bank 1; MOV R1,#55; XCH A,R1; RET
         code = bytes.fromhex("75 D0 08 79 55 C9 22")
-        cpu = CPU(bytearray(code).ljust(0x10000, b"\\x00"), 0, {})
+        cpu = CPU(bytearray(code).ljust(0x10000, b"\0"), 0, {})
         cpu.A = 0xAA
         cpu.iram[1] = 0x11
         cpu.run(0)
