@@ -155,12 +155,11 @@ The captured F15F execution trace does not execute any of those three
 addresses, so the saved reference sector is sufficient for this emulator
 path. It is still not a fresh current-board readback and is not a patch target.
 
-The crop-focused F15F test stops only at its deliberate B3:7BAA opcode-A5
-sentinel after confirming that B3:E030, B3:E043, B3:FFDD, B5:A8E6 and
-B5:FEF4 were all executed. A5 is intentionally not implemented. The
-unrelated B4:F00A, B4:ECB7 and B4:F8F5 event/post-refresh service entries are
-test-stubbed because their full event-loop caller context is outside this
-geometry test.
+The crop-focused F15F test now stops at its deliberate B3:F167 opcode-A5
+sentinel, immediately after the FCEA -> A8E6 -> FEF4 Stage-B path returns.
+It first confirms that B3:E030, B3:E043, B3:FFDD, B5:A8E6 and B5:FEF4 were
+all executed. A5 is intentionally not implemented. The later post-refresh
+services are outside this geometry test and are no longer executed.
 
 
 After pinning the four additional reference pages, the F15F path advanced to
