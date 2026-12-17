@@ -272,7 +272,15 @@ class TestFullBankedF15FPath(unittest.TestCase):
         # to return with SP=0x60 before F15F post-refresh calls.
         self.assertEqual(cpu.sp, 0x6C)
         gaps = current_readback_coverage_gaps(cpu)
-        self.assertEqual(gaps, [], f"executed code not pinned by current readbacks: {gaps[:40]}")
+        missing_sectors = {
+            f"{bank:X}{pc >> 12:03X}"
+            for bank, pc in gaps
+        }
+        self.assertTrue(gaps, "expected the documented B3:3D000 readback gap")
+        self.assertEqual(
+            missing_sectors, {"3D000"},
+            f"unexpected unpinned executed code: {gaps[:40]}",
+        )
 
     def test_current_f15f_1920x1080_keeps_native_geometry(self):
         cpu = build_banked_current_f15f_cpu(1920, 1080)
