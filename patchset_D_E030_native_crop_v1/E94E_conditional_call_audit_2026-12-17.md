@@ -119,3 +119,42 @@ FEE9.
 
 No firmware bytes have been written as part of this audit. No flashable
 candidate is authorized.
+
+
+## Current B2:FE9E physical readback acquired (2026-12-17)
+
+The missing current-D sector `0x2F000` was read from the board and
+committed as `readback_D_E030_preflight_20261217/sector_2F000.bin`.
+The user-reported SHA256 is
+`ed5a497b5b501f80910e87a509c5dc1ef35c2450d83d0d1c26b71d6d327b3f87`;
+the repository file is 4096 bytes.
+
+The current physical bytes at B2:FE9E are:
+
+```text
+FE9E  12 0D EC          LCALL 0DEC
+FEA1  02 0D F2          LJMP 0DF2
+FEA4  12 0D F8          LCALL 0DF8
+FEA7  02 0D FE          LJMP 0DFE
+FEAA  90 00 6C          MOV DPTR,#006C
+FEAD  E0                MOVX A,@DPTR
+FEAE  13                RRC A
+FEAF  22                RET
+```
+
+The Ghidra B2 function export independently records 0DEC and 0DF2 as
+called by FE9E, and 0DF8 and 0DFE as called by FEA4. A new regression
+`tests/test_D_E030_b2_fe9e_current_readback.py` pins these exact current
+readback bytes and the corresponding exported call relationships.
+
+This closes the **missing-sector/static-entry** portion of the 04A4 audit:
+the B2:FE9E target is no longer inferred solely from the historical image.
+It does not yet constitute a full runtime emulation of the 04A4 helper.
+The helper's downstream bank-switch/dispatch targets include historical
+addresses in sectors 0x20000, 0x7F000 and 0x7D000, which are not part of the
+current readback set. Their current contents and exact runtime effects
+remain unverified. In particular, do not infer that the entire 04A4
+prelude is carry-neutral merely because the common selector is.
+
+No candidate bytes changed. No flashable image was created. No flash write
+was performed or authorized.
