@@ -198,3 +198,23 @@ selector bytes is in `tests/test_D_E030_b2_fe9e_current_readback.py`.
 This is dispatch mapping evidence, not a complete runtime execution of
 the selected helpers. The candidate remains review-only, not flashable,
 and not authorized.
+
+
+## Bank-specific dispatch correction and next readback (2026-12-17)
+
+The preceding section's wording that the B3:FCEA -> 04AA path reaches B5:FEF4 was too broad. The caller is B3:FCEA, so the relevant 04AA address is in the B3 execution context. Current B0:04AA and B2:04AA are demonstrably different:
+
+- Current B0:04AA in sector 00000: `90 FE F4 02 02 28` (B5:FEF4 path).
+- Current B2:04AA in sector 20000: `90 A8 E6 02 02 28` (native A8E6 path).
+- Historical D B3:04AA: `90 A8 E6 02 02 28`.
+- Current B3:FCEA in sector 3F000: `12 04 A4 02 04 AA`.
+
+The current B3 physical sector 30000 has not been read back. Therefore the actual current B3:04AA target is unresolved. The continuous Stage-A/Stage-B test currently enters B0:04AA synthetically; it does not establish that the real B3:FCEA path reaches B5:FEF4.
+
+**Next required read-only acquisition: current D sector 0x30000 (4096 bytes).** Inspect offsets 0x4A4..0x4AF to determine B3:04A4/04AA. Do not make candidate changes or claim full Stage-B integration until this is resolved.
+
+### Full bank-relative dependency status
+
+The selected bank must be retained when resolving low logical addresses; B0 copies are not automatically proof of B3/B5/B7 copies. Current D readbacks now pin B5:C1AB, B5:D64E, B7:FEFA/FEFB, B5's high-window helper bodies, B7:F5E1/FC32/FEF8, and the complete B8 87000 sector. Remaining high-window helper gaps include B7:EB55 and its E75C/E768/E76E entries in sector 7E000. Some bank-specific low-window selector/helper copies also remain represented only by the historical D image. See `docs/analysis/D_current_crossbank_address_and_A_D_comparison_2026-12-17.md` and `tests/test_D_current_crossbank_targets.py` for the current-vs-historical boundary.
+
+No flashable image was created and no write is authorized.
