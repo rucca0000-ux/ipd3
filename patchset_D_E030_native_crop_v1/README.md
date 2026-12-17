@@ -37,7 +37,7 @@ The exact 123-byte original helper is preserved in `reference/helper_b5_fef4_v1_
 - B5:FEF4 replacement helper: sector 0x5F000.
 - B8:8000 helper: sector 0x88000.
 
-Current readback is still missing sectors 0x01000, 0x31000, 0x3A000, 0x3E000, 0x3F000 and 0x5A000. These are required to verify the current return trampolines, 13B4, A8CA, E030, FFDD and A8E6 before candidate generation.
+The six required current-D sectors 0x01000, 0x31000, 0x3A000, 0x3E000, 0x3F000 and 0x5A000 are present in `readback_D_E030_preflight_20261217/`. Their return trampolines, 13B4, A8CA, E030, FFDD and A8E6 were inspected before candidate generation. Sector 0x5E000 was subsequently added for the E94E audit.
 
 ## Tests
 
@@ -68,6 +68,8 @@ The legacy helper updates DCF4 and live VGIP 0x0016/0x0017 as well as DCF5 and 0
 
 The six requested current-D sectors have now been imported under `readback_D_E030_preflight_20261217/` in commit `d395e6c`. The current E030 callsite (E043 -> A8CA), current A8CA, current A8E6, erased FFDD insertion span, and current 1Fxx bank-return trampolines have been confirmed from these binaries. Sectors 0x01000 and 0x31000 are byte-identical; the reason for the duplicate content is not yet established.
 
-One additional audit remains before candidate generation: read current sector 0x5E000 to inspect bank-5 function E94E, which updates DCF4 and live 0x0016/0x0017. Historical xrefs suggest A8E6 reaches E94E through AA45, but this must be checked against the current physical code.
+### E94E width-shadow audit (completed 2026-12-17)
+
+Current physical sector `0x5E000` was read and committed as `sector_5E000.bin` (SHA256 `90dc78702e16a242d946bba3768fb9f24a1a756bc4fa8e49398935f1a14987d3`). The bank-5 routine at E94E reads live VGIP `0x0014` and `0x0016`, rebuilds the packed width/HStart shadows `DCF5` and `DCF4`, and writes the live register pairs `0x0014/0x0015` and `0x0016/0x0017`. Current physical sector `0x5A000` contains an `LCALL E94E` at sector offset `0x0A50` (bank-5 code address `AA50`), confirming the E94E call path exists in the current image rather than only in the historical image. This resolves the static xref audit: Stage B should not independently duplicate the `DCF4` / `0x0016/0x0017` update unless subsequent runtime evidence shows that the current A8E6 path does not execute this call. The emulator still needs to model/assert these E94E side effects; this static confirmation is not hardware validation.
 
 No patch sector pairs have been generated. No flash write has been performed. No flash authorization exists.
