@@ -62,3 +62,54 @@ This expands the direct-literal scan coverage only. It does not resolve
 the indirect/computed-pointer limitation, and it does not prove that DDF8
 is unused by code operating on a base pointer or a register-indirect path.
 The marker remains provisional and is not a flash authorization.
+## Expanded raw-sector scan and indirect-writer review (2026-12-17)
+
+The test suite now scans raw repository bytes for the literal 90 DD F8 across
+all 20 available current D readback sectors (00000, 01000, 20000, 21000,
+2F000, 30000, 31000, 3A000, 3E000, 3F000, 50000, 51000, 5A000, 5C000,
+5D000, 5E000, 5F000, 7F000, 87000 and 88000). The raw-byte test passed in
+GitHub Actions run 508 (88 tests). No direct MOV DPTR,#DDF8 literal exists
+in those current readbacks.
+
+The Ghidra XDATA-reference exports also contain no resolved direct DDF8
+read or write in banks B0..B8. However, the exports expose several
+unresolved pointer-based writers that must not be silently ignored:
+
+- Historical B3:DDD9 contains a write whose XDATA destination is unresolved.
+  Its Ghidra caller is B3:F562; the reported callers of F562 are B3:5BCD
+  and B3:7EEF. This is not in the identified B3:F15F -> FCEA -> B2:FE9E
+  -> B5:D64E path. The current physical B3:3D000 sector is not among the
+  readbacks, so this remains a global/other-path uncertainty.
+- Historical B7:DDC7 contains unresolved writes at several instructions.
+  Its reported callers are B7:E7A9, B7:C4B7 and B7:FC0C. These are not
+  callees of the current B7:F5E1 helper used by the FE9E path. Current
+  physical sector 0x7D000 has not been read back.
+- Historical B5:DDF1 has a write with unresolved XDATA destination. Its
+  reported callers are B5:9D76 and B5:DE2A, not B5:D64E. The current
+  B5:D64E path has been executed with the current readbacks and does not
+  call DDF1. Do not treat the historical xref as proof of a current DDF8
+  access, but keep it as an unresolved non-path writer until current code
+  and its callers are pinned.
+
+The current B8:743B function in physical sector 0x87000 was compared byte
+for byte with the historical D function body (171 bytes); they match.
+Its XDATA writes are explicitly to DDF4, DDF5, DDF6 and DDF7. The sequence
+starts at physical sector offset 0x4AE and writes exactly four successive
+bytes from DDF4 through DDF7; it does not advance to DDF8. The adjacent
+B8:75C7 helper writes DDF6/DDF7. The B8:8000 Stage-A helper is a separate
+entry and is not this DDF4..DDF7 object writer.
+
+Most importantly, the current B3:FCEA -> B3:04A4 -> B2:FE9E -> B5:D64E
+helper path has now been executed using current D readback code. Its
+B5:D64E -> common 0BA6 -> B7:F5E1 helper path preserves DDF8=1, returns
+to B3 with the bank register and stack restored, and then allows Stage B
+to consume and clear the marker. This is path-specific emulator evidence;
+it is not proof that unrelated interrupt or background paths never touch
+the address.
+
+Assessment: DDF8 has no known direct user in the current readback set, and
+the newly validated Stage-A/Stage-B call path does not clobber it. The
+remaining uncertainty is confined to unresolved indirect writers in
+other firmware paths whose current sectors/call contexts are not all
+pinned. Keep DDF8 provisional for review; do not describe it as globally
+proven unused, and do not infer flash authorization from these tests.
