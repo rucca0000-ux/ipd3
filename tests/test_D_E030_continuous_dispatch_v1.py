@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
 """Continuous same-state Stage-A -> current 04AA -> Stage-B integration test.
 
-This composes the existing current-readback E030/A8CA simulation with the
-current 04AA bank-5 entry and current physical E94E routine in one CPU state.
-The separate static regression pins F15F -> FCEA -> 04AA ordering. The 04A4
-bank-2 target is not in the current readback set, so it is intentionally not
-claimed as dynamically emulated here.
+This composes the current-readback E030/A8CA simulation with the current
+04AA bank-5 entry and physical E94E routine in one CPU state. The separate
+static regression pins F15F -> FCEA -> 04AA ordering. The 04A4 bank-2 target
+is not in the current readback set and is not claimed as dynamically emulated.
 """
-from pathlib import Path
 import unittest
 
 from test_D_E030_native_crop_v1 import (
@@ -22,13 +20,14 @@ from test_D_E030_native_crop_v1 import (
 def run_continuous_crop_dispatch(width=2560, height=1440):
     # Stage A: execute current D E030/A8CA with the candidate pre-A8CA wrapper.
     cpu = run_current_e030_refresh(width, height)
-    if cpu.x.get(0xDDF8, 0) != (1 if (width, height) == (2560, 1440) else 0):
+    expected_marker = 1 if (width, height) == (2560, 1440) else 0
+    if cpu.x.get(0xDDF8, 0) != expected_marker:
         raise AssertionError("unexpected Stage-A marker state")
 
-    # Switch the emulated bank image to the physical bank-5 E94E implementation
-    # and the physical B3 FCEA/04AA dispatch code. Stage A has already returned,
-    # so its bank-3 E030 bytes are no longer needed.
-        sector5e = (
+    # Stage B uses the complete current bank-5 image so E94E's same-bank
+    # callees are present. Stage A has already returned, so bank-3 E030 bytes
+    # are no longer needed.
+    sector5e = (
         ROOT / "readback_D_E030_preflight_20261217" / "sector_5E000.bin"
     ).read_bytes()
     sector5f = (
@@ -37,9 +36,6 @@ def run_continuous_crop_dispatch(width=2560, height=1440):
     if any(len(s) != 0x1000 for s in (sector5e, sector5f)):
         raise AssertionError("unexpected current-D sector size")
 
-    # Keep the complete current bank-5 image mapped, including E94E's
-    # same-bank callees. The 04AA selector path is exercised directly here;
-    # F15F -> FCEA -> 04AA ordering is independently pinned by static test.
     cpu.code[0xF000:0x10000] = sector5f
     cpu.code[0xE000:0xF000] = sector5e
 
@@ -48,8 +44,8 @@ def run_continuous_crop_dispatch(width=2560, height=1440):
     a8e6 = capture_and_run_a8e6_stub()
     cpu.code[0xA8E6:0xA8E6 + len(a8e6)] = a8e6
 
-    # Enter the exact current 04AA -> 0228 -> FEF4 path. This is a second
-    # run on the same CPU object: Stage-A's XDATA marker and geometry persist.
+    # Enter the current 04AA -> 0228 -> FEF4 path as a second run on the same
+    # CPU object. Stage-A's XDATA marker and geometry must persist until here.
     cpu.code[0x0100:0x0104] = bytes.fromhex("12 04 AA 22")
     cpu.run(0x0100)
     return cpu
