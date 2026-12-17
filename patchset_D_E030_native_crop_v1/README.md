@@ -61,11 +61,17 @@ The readback-pinned candidate preparer is now available:
 python3 tools/build_D_E030_native_crop_candidate.py
 ```
 
-It verifies fourteen exact current-D sector SHA256 hashes, the 01000/31000 identity, current 04A4/04AA selectors, E030 -> A8CA callsite, erased FFDD and 8000 insertion areas, the exact 123-byte legacy FEF4 helper, and the physical A8E6/FEE9/E94E bytes. It assembles the three checked-in source files and creates only five 4096-byte orig/new sector pairs: 30000, 3E000, 3F000, 5F000 and 88000. The default output is `patchset_D_E030_native_crop_v1/candidate_NOT_FLASHED_20261217/`.
+It verifies twenty-four exact current-D sector SHA256 hashes, the 01000/31000 identity, current 04A4/04AA selectors, E030 -> A8CA callsite, erased FFDD and 8000 insertion areas, the exact 123-byte legacy FEF4 helper, and the physical A8E6/FEE9/E94E bytes. It assembles the three checked-in source files and creates only five 4096-byte orig/new sector pairs: 30000, 3E000, 3F000, 5F000 and 88000. The default output is `patchset_D_E030_native_crop_v1/candidate_NOT_FLASHED_20261217/`.
 
 The script fails closed on any hash or byte-precondition mismatch and refuses to overwrite an existing output directory. It does not create a combined flash image, does not include EDID sector 25000, does not write flash, and does not authorize flashing. The candidate is for review only; hardware validation and explicit separate authorization remain outstanding.
 
-The user's local full suite passed all 62 tests on 2026-12-17. The latest GitHub Actions run passed all 67 tests at commit `37a37a2be92b8c1bbffaf0214a8f18b1516c67ac` (run [50039568896](https://github.com/rucca0000-ux/ipd3/actions/runs/50039568896)). This includes `test_D_E030_continuous_dispatch_v1.py`, which executes current E030/A8CA Stage A, retains the same CPU/XDATA state, then enters current 04AA -> 0228 -> FEF4 Stage B and runs the current physical E94E routine. A8CA's hardware-facing scaler routines remain stubbed; live VGIP 0x0016/0x0017 are seeded because those registers are not modeled by the stubs. It also includes `test_D_E030_crossbank_dispatch_audit.py`, which checks all nine Ghidra bank function exports: the only direct caller of common 04A4/04AA is B3:FCEA; B3:FCEA is called by B3:F15F; a separate B5:FCEA helper is called by B5:AA45 and B5:E311 and is not the 04AA dispatch stub. The pass is software/emulator and static-callgraph validation, not hardware validation. No generated sector pairs have been committed.
+GitHub Actions run `50088992210` passed all 101 tests at commit
+`9bd3a4427cbbc198dab46ca19234992e8add7c92`. The suite includes the
+readback-pinned candidate-builder checks, full F15F Stage-A/Stage-B
+integration through the B3:F167 stop sentinel, the 24-sector DDF8 direct
+literal scan, and the banked 8051 emulator regressions. This remains
+software/static validation only; it does not validate scaler hardware or
+panel output. This includes `test_D_E030_continuous_dispatch_v1.py`, which executes current E030/A8CA Stage A, retains the same CPU/XDATA state, then enters current 04AA -> 0228 -> FEF4 Stage B and runs the current physical E94E routine. A8CA's hardware-facing scaler routines remain stubbed; live VGIP 0x0016/0x0017 are seeded because those registers are not modeled by the stubs. It also includes `test_D_E030_crossbank_dispatch_audit.py`, which checks all nine Ghidra bank function exports: the only direct caller of common 04A4/04AA is B3:FCEA; B3:FCEA is called by B3:F15F; a separate B5:FCEA helper is called by B5:AA45 and B5:E311 and is not the 04AA dispatch stub. The pass is software/emulator and static-callgraph validation, not hardware validation. No generated sector pairs have been committed.
 
 ## Safety
 
