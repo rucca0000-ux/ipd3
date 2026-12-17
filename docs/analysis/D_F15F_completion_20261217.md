@@ -167,3 +167,9 @@ After pinning the four additional reference pages, the F15F path advanced to
 B4:567C and exposed 8051 `MUL AB` (`0xA4`). The emulator now implements
 the A/B product, clears CY, sets OV when the high product byte is nonzero,
 and has a focused regression test.
+
+
+The next execution reached B4:5B41 and exposed the remaining register-exchange
+family member `XCH A,R0` (`0xC8`). The earlier C9-only implementation was
+too narrow; the emulator now implements the complete `0xC8..0xCF` XCH A,Rn
+family. The regression iterates all eight registers across all four PSW banks.
