@@ -70,7 +70,7 @@ Stage A is intended to run immediately before the native E030 -> A8CA call:
 
 The wrapper saves ACC, PSW, R0, DPL and DPH, calls B8:8000 through common 025E, restores the original direct-call context, then tail-jumps to native A8CA. This keeps E030's original return frame intact.
 
-The B8:8000 sector 0x88000 is verified erased in the current readback. The current readback does not yet include B3 sectors 0x3E000 or 0x3F000, so neither the E043 callsite nor the FFDD insertion range has been verified against the current board.
+The candidate one-shot marker is XDATA DDF8. The analyzed D_b0..D_b8 Ghidra xref exports contain no direct absolute XDATA operand DDF8; a regression test now checks all nine exports. This does not prove that no runtime-computed DPTR can ever address DDF8, so the marker remains a static-analysis assumption to recheck if additional pointer-based accesses are discovered. The B8:8000 sector 0x88000 is verified erased in the current readback. The current readback does not yet include B3 sectors 0x3E000 or 0x3F000, so neither the E043 callsite nor the FFDD insertion range has been verified against the current board.
 
 ## 4. Native code and bank-dispatch evidence still outstanding
 
