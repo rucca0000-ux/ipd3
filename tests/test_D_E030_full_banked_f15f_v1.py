@@ -348,8 +348,13 @@ def run_with_f15f_failure_context(cpu):
             f"B{bank}:{pc:04X}/{op:02X}"
             for bank, pc, op in trace[lo:hi]
         )
+        prefix = " ".join(
+            f"B{bank}:{pc:04X}/{op:02X}"
+            for bank, pc, op in trace[:48]
+        )
         raise RuntimeError(
-            f"{exc}; first B4:F000-page entry context: {context}"
+            f"{exc}; first B4:F000-page index={first}; "
+            f"context: {context}; trace prefix: {prefix}"
         ) from exc
 
 
