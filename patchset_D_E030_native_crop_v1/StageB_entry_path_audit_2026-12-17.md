@@ -100,3 +100,41 @@ GitHub Actions passed all 63 tests at commit `e9ccf86bef9f472ee76ab454d7dfead873
 - No physical display/scaler behavior is validated.
 
 Accordingly, the previous narrow gap "Stage A and Stage B have never shared one emulator state" is closed. The broader full-F15F runtime and hardware validation gates remain open.
+
+
+## Cross-bank caller sweep (2026-12-17)
+
+The nine Ghidra function-call exports `D_b0_funcs.tsv` through
+`D_b8_funcs.tsv` were parsed together, rather than relying only on the B3
+export. The regression `tests/test_D_E030_crossbank_dispatch_audit.py`
+now pins the observed relationships:
+
+- Common `04A4` and `04AA` each have one direct caller in the exports:
+  B3:`FCEA`.
+- B3:`FCEA` has one direct caller: B3:`F15F`.
+- B3:`F15F` has one direct caller: B3:`921E`; B3:`921E` has no caller
+  listed in the analyzed function exports.
+- B3:`EF AF` is called by B3:`F15F`, and B3:`E030` is called by
+  B3:`EF AF`.
+- There is a distinct 15-byte **bank-5 FCEA** function. It is called by
+  B5:`AA45` and B5:`E311`; it is not the B3:`FCEA` stub that dispatches
+  through common 04A4/04AA. Its current physical bytes at B5:FCEA begin
+  `90 00 10 E0 54 FD 30 07 04 44 02 F0 22 F0 22`.
+
+This resolves an address-alias ambiguity: the label FCEA alone is not unique
+across banks. Any future callgraph query must retain the bank identity.
+The separate B5:FCEA helper is relevant to the old AA45/E94E path, but its
+presence does not add another direct caller to common 04AA.
+
+GitHub Actions passed all 67 tests at commit
+`37a37a2be92b8c1bbffaf0214a8f18b1516c67ac` (run 50039568896), including
+the new cross-bank regression.
+
+### Remaining callgraph limits
+
+The export establishes direct caller relationships among Ghidra-recognized
+functions. It does not rule out computed jumps/calls, interrupt/vector
+dispatch not represented as ordinary callers, or code in unread/currently
+unanalyzed regions. B3:`921E` remains a root with no listed caller, not a
+proven unique hardware/event entry. The current physical sector containing
+B3:`921E` (flash sector 0x39000) is not in the current readback set.
