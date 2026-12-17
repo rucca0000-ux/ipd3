@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Continuous same-state Stage-A -> FCEA/04AA -> Stage-B integration test.
+"""Continuous same-state Stage-A -> current 04AA -> Stage-B integration test.
 
 This composes the existing current-readback E030/A8CA simulation with the
-actual current FCEA dispatch bytes and current physical E94E routine. The
-only dispatch stub is 04A4, whose bank-2 target is not part of the current
-readback set; 04A4's return does not modify the marker or crop geometry.
+current 04AA bank-5 entry and current physical E94E routine in one CPU state.
+The separate static regression pins F15F -> FCEA -> 04AA ordering. The 04A4
+bank-2 target is not in the current readback set, so it is intentionally not
+claimed as dynamically emulated here.
 """
 from pathlib import Path
 import unittest
@@ -27,23 +28,19 @@ def run_continuous_crop_dispatch(width=2560, height=1440):
     # Switch the emulated bank image to the physical bank-5 E94E implementation
     # and the physical B3 FCEA/04AA dispatch code. Stage A has already returned,
     # so its bank-3 E030 bytes are no longer needed.
-    sector3f = (
-        ROOT / "readback_D_E030_preflight_20261217" / "sector_3F000.bin"
-    ).read_bytes()
-    sector5e = (
+        sector5e = (
         ROOT / "readback_D_E030_preflight_20261217" / "sector_5E000.bin"
     ).read_bytes()
     sector5f = (
         ROOT / "readback_D_aspect_v4_20261216_095426" / "sector_5F000.bin"
     ).read_bytes()
-    if any(len(s) != 0x1000 for s in (sector3f, sector5e, sector5f)):
+    if any(len(s) != 0x1000 for s in (sector5e, sector5f)):
         raise AssertionError("unexpected current-D sector size")
 
-    # Bank-5 E94E calls into other bank-5 code, so keep the complete current
-    # 5F000 sector mapped. Only FCEA is copied from bank 3 for this dispatch
-    # step; the Stage-B helper then replaces the erased/legacy FEF4 entry.
+    # Keep the complete current bank-5 image mapped, including E94E's
+    # same-bank callees. The 04AA selector path is exercised directly here;
+    # F15F -> FCEA -> 04AA ordering is independently pinned by static test.
     cpu.code[0xF000:0x10000] = sector5f
-    cpu.code[0xFCEA:0xFCF0] = sector3f[0xCEA:0xCF0]
     cpu.code[0xE000:0xF000] = sector5e
 
     stage_b = assembled("post_a8e6_hstart_wrapper.asm", 0xFEF4)
@@ -51,17 +48,15 @@ def run_continuous_crop_dispatch(width=2560, height=1440):
     a8e6 = capture_and_run_a8e6_stub()
     cpu.code[0xA8E6:0xA8E6 + len(a8e6)] = a8e6
 
-    # FCEA is the actual current bank-3 routine: LCALL 04A4; LJMP 04AA.
-    # The 04A4 bank-2 target (0x2FE9E) is outside current readback coverage;
-    # stub only its return, then execute the real 04AA -> 0228 -> FEF4 path.
-    cpu.code[0x04A4] = 0x22  # RET
-    cpu.code[0x0100:0x0104] = bytes.fromhex("12 FC EA 22")
+    # Enter the exact current 04AA -> 0228 -> FEF4 path. This is a second
+    # run on the same CPU object: Stage-A's XDATA marker and geometry persist.
+    cpu.code[0x0100:0x0104] = bytes.fromhex("12 04 AA 22")
     cpu.run(0x0100)
     return cpu
 
 
 class TestContinuousStageAStageB(unittest.TestCase):
-    def test_wqhd_marker_survives_into_real_fcea_04aa_stage_b(self):
+    def test_wqhd_marker_survives_into_current_04aa_stage_b(self):
         cpu = run_continuous_crop_dispatch()
 
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
