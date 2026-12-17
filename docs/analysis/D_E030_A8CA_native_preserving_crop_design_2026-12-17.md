@@ -36,6 +36,14 @@ A new emulator baseline test executes the actual current helper bytes with only 
 
 This establishes the key limitation of the current implementation: the width mutation is performed in the later 04AA path, after E030 has already called A8CA. Therefore native A8CA has already processed the original 2560 width.
 
+The current helper's tested layout is:
+- FEF4..FF24: save ACC/PSW/DPTR, check the exact WQHD dimensions, and set DA15/16=0x0780 on match;
+- FF25: call A8E6 on the matching path;
+- FF28..FF5C: preserve A8E6's return context and add 0x0140 to HStart;
+- mismatch branches jump to FF62, restore the entry context, call A8E6 once, and return without width or HStart changes;
+- FF6E..FF7C: restore the matching-path A8E6 return context and return.
+
+
 ### 2.2 Revised Stage-B placement
 
 The new Stage-B helper is intended to **replace the existing B5:FEF4 helper**, not to be inserted into an empty location. The current 04AA hook already points to FEF4 and should remain unchanged.
