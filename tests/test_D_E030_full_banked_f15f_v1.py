@@ -182,8 +182,9 @@ def build_banked_current_f15f_cpu(width, height):
     banks[4][0xF000:0x10000] = read_sector(
         "readback_D_F15F_completion_20261217", "4F000"
     )
-    # ECB7 and F8F5 are post-refresh service paths whose real event/caller
-    # context is outside this crop-focused harness; stop after Stage B.
+    # These event/service entries require the real 921E/event-loop context.
+    # They are outside the crop geometry path, so isolate them in this test.
+    banks[4][0xF00A] = 0x22  # RET test stub
     banks[4][0xECB7] = 0x22  # RET test stub
     banks[4][0xF8F5] = 0x22  # RET test stub
 
@@ -316,7 +317,7 @@ def current_readback_coverage_gaps(cpu):
             (0xFFDD, 0x10000),
         ),
         5: ((0xA8E6, 0xA8F0), (0xFEF4, 0x10000)),
-        4: ((0xECB7, 0xECB8), (0xF8F5, 0xF8F6)),
+        4: ((0xF00A, 0xF00B), (0xECB7, 0xECB8), (0xF8F5, 0xF8F6)),
         8: ((0x8000, 0x9000),),
     }
 
