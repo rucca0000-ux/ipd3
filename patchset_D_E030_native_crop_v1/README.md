@@ -51,6 +51,20 @@ Tests include the current legacy 04AA helper using the actual current 5F000 read
 
 These are software/emulator tests, not hardware/scaler/display validation.
 
+## Candidate preparation (review only)
+
+The readback-pinned candidate preparer is now available:
+
+```bash
+python3 tools/build_D_E030_native_crop_candidate.py
+```
+
+It verifies ten exact current-D sector SHA256 hashes, the 01000/31000 identity, current 04A4/04AA selectors, E030 -> A8CA callsite, erased FFDD and 8000 insertion areas, the exact 123-byte legacy FEF4 helper, and the physical A8E6/FEE9/E94E bytes. It assembles the three checked-in source files and creates only four 4096-byte orig/new sector pairs: 3E000, 3F000, 5F000 and 88000. The default output is `patchset_D_E030_native_crop_v1/candidate_NOT_FLASHED_20261217/`.
+
+The script fails closed on any hash or byte-precondition mismatch and refuses to overwrite an existing output directory. It does not create a combined flash image, does not include EDID sector 25000, does not write flash, and does not authorize flashing. The candidate is for review only; hardware validation and explicit separate authorization remain outstanding.
+
+The GitHub Actions suite currently passes all 61 tests, including execution of the current physical E94E routine and candidate-builder preflight in a temporary directory. No generated sector pairs have been committed.
+
 ## Safety
 
 - No sector pair or flashable BIN is included.
