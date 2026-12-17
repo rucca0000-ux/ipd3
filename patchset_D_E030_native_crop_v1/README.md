@@ -63,7 +63,7 @@ It verifies ten exact current-D sector SHA256 hashes, the 01000/31000 identity, 
 
 The script fails closed on any hash or byte-precondition mismatch and refuses to overwrite an existing output directory. It does not create a combined flash image, does not include EDID sector 25000, does not write flash, and does not authorize flashing. The candidate is for review only; hardware validation and explicit separate authorization remain outstanding.
 
-The user's local full suite passed all 62 tests on 2026-12-17 (`Ran 62 tests ... OK`), including execution of the current physical E94E routine and candidate-builder preflight in a temporary directory. The GitHub combined-status endpoint reported no status checks for commit `46ae964bf02430895c0776f2df9c37730f83f26a`; do not describe this as a GitHub Actions pass. No generated sector pairs have been committed.
+The user's local full suite passed all 62 tests on 2026-12-17. The GitHub Actions workflow then passed all 63 tests at commit `e9ccf86bef9f472ee76ab454d7dfead8739a72f0` (run [50037967908](https://github.com/rucca0000-ux/ipd3/actions/runs/50037967908)). The added `test_D_E030_continuous_dispatch_v1.py` executes current E030/A8CA Stage A, retains the same CPU/XDATA state, then enters current 04AA -> 0228 -> FEF4 Stage B and runs the current physical E94E routine. The A8CA hardware-facing scaler routines remain stubbed; live VGIP 0x0016/0x0017 are seeded because those registers are not modeled by the stubs. F15F/FCEA ordering is still statically checked, not dynamically executed as one complete routine. The pass is software/emulator validation, not hardware validation. No generated sector pairs have been committed.
 
 ## Safety
 
@@ -88,7 +88,7 @@ Current physical sector `0x5E000` was read and committed as `sector_5E000.bin` (
 
 Stage B now explicitly calls the real E94E routine only when the WQHD crop marker is set, using AA45's native argument convention (R6/R7 = DA15/DA16), then applies the +320 HStart offset. The emulator loads and executes the current physical 5E000 E94E code and asserts DCF4/DCF5 plus live VGIP 0x0014/0x0015/0x0016/0x0017. See `E94E_conditional_call_audit_2026-12-17.md`. The separate B2:FE9E upstream helper path remains partly historical because sectors `0x2F000`, `0x20000`, `0x7F000` and `0x7D000` are not in the current readback set; this is a call-context audit, not a reason to leave the width-shadow update unimplemented. This is static analysis, not hardware/scaler validation.
 
-No patch sector pairs have been generated. No flash write has been performed. No flash authorization exists.
+The four review-only orig/new sector pairs were generated locally under `candidate_NOT_FLASHED_20261217/` and were not committed to the repository. No combined flash image was created. No flash write has been performed. No flash authorization exists.
 ## DDF8 marker address audit (2026-12-17)
 
 The provisional one-shot marker uses XDATA `0xDDF8`. A scan of the historical 1 MiB D dump and all ten exact current-D sectors pinned by the candidate builder found no direct `MOV DPTR,#0xDDF8` byte sequence. The adjacent `0xDDF4..0xDDF7` range is used for 4-byte/2-byte objects, but no overlap with those observed accesses was found. This is **not** proof against computed/indirect access or differences in unread current firmware sectors; the marker address remains provisional pending stronger current-image data-flow review. See `DDF8_marker_address_audit_2026-12-17.md`. This does not authorize flashing.
