@@ -45,5 +45,45 @@ class TestCurrentB2FE9EReadback(unittest.TestCase):
         self.assertEqual(rows.get("0dfe"), {"fea4"})
 
 
+    def test_current_b2_stubs_dispatch_to_bank5_and_bank7(self):
+        bank2_low = (
+            ROOT / "readback_D_E030_preflight_20261217" / "sector_20000.bin"
+        ).read_bytes()
+        common0 = (
+            ROOT / "readback_D_aspect_v4_20261216_095426" / "sector_00000.bin"
+        ).read_bytes()
+        common1 = (
+            ROOT / "readback_D_E030_preflight_20261217" / "sector_01000.bin"
+        ).read_bytes()
+
+        # B2:0DEC/0DFE use common 024C; B2:0DF2/0DF8 use common 0228.
+        self.assertEqual(bank2_low[0xDEC:0xDF2],
+                         bytes.fromhex("90 FE FA 02 02 4C"))
+        self.assertEqual(bank2_low[0xDF2:0xDF8],
+                         bytes.fromhex("90 D6 4E 02 02 28"))
+        self.assertEqual(bank2_low[0xDF8:0xDFE],
+                         bytes.fromhex("90 C1 AB 02 02 28"))
+        self.assertEqual(bank2_low[0xDFE:0xE04],
+                         bytes.fromhex("90 FE FB 02 02 4C"))
+
+        # The current D common selector stubs choose bank 5 and bank 7.
+        self.assertEqual(common0[0x228:0x23A],
+                         bytes.fromhex(
+                             "E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 50"
+                         ))
+        self.assertEqual(common0[0x24C:0x25E],
+                         bytes.fromhex(
+                             "E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 70"
+                         ))
+        self.assertEqual(common1[0xF50:0xF5B],
+                         bytes.fromhex("F8 74 05 90 FF FF F5 4C F0 E8 22"))
+        self.assertEqual(common1[0xF70:0xF7B],
+                         bytes.fromhex("F8 74 07 90 FF FF F5 4C F0 E8 22"))
+
+        # Therefore the actual selected targets are B7:FEFA, B5:D64E,
+        # B5:C1AB, and B7:FEFB respectively. Target bodies still need
+        # current physical readback before runtime emulation is claimed.
+
+
 if __name__ == "__main__":
     unittest.main()
