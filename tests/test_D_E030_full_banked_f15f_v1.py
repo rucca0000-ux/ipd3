@@ -28,9 +28,12 @@ EXPECTED_CURRENT_SECTOR_SHA256 = {
     "2F000": "ed5a497b5b501f80910e87a509c5dc1ef35c2450d83d0d1c26b71d6d327b3f87",
     "30000": "75a0c23219affd3ffe6ca28668689b13c3583f2e5a20aff6523b1657de5f21a2",
     "31000": "38dfe9335307e6c369a42365bcd434e74578b9cf23e7a5e9cb43037d84bdfbab",
+    "39000": "7dbc79ebb902addd29cc288885163f0f461e3f6fd6e151d73925d0194d3e0c64",
     "3A000": "351df4cf34c96ba602b99dd0ed69f2963f1fced1cb045c6487959338ad80fb03",
+    "3D000": "1e0c4bc1b05f9e839062b2eab535b7eb4f1ce2657b58a4a310e54c9496f3be2f",
     "3E000": "f9a39836017cfeaf6fbe1b07fb926eb80748438da3ea262b429cde089943d9b8",
     "3F000": "64850441aeb82f45edaac822088b3b4a10dfc03ea5dd5a7e5d4d777b1f979785",
+    "4F000": "7221086f745dcc0fc372742fa6f3223edd0ebdea0d5feeda0342c2eaa109cf49",
     "50000": "aacc62e7e3ae442ec176c33f648d09caeb99c617f7427440513edb73f2c71390",
     "51000": "14fafac92af149baf240a0439437c2c86e0bc161d2cb6b6848c8303954b08656",
     "5A000": "e0e6952e6bdc602831960162645a8f65e15907d2c22bc5e01c51eeb7b1717f2b",
@@ -38,6 +41,7 @@ EXPECTED_CURRENT_SECTOR_SHA256 = {
     "5D000": "617c37b310df3f0131845efa6d80578a6e53771c852bff919b6f503de8ba7438",
     "5E000": "90dc78702e16a242d946bba3768fb9f24a1a756bc4fa8e49398935f1a14987d3",
     "5F000": "140a91313211f3a903c05548b0cb03790e450a4ba897c75ffbc53773c0dbb6e1",
+    "70000": "75a0c23219affd3ffe6ca28668689b13c3583f2e5a20aff6523b1657de5f21a2",
     "7F000": "10ddb938d7f79e7bd67a11c8c75ea45e1636e10fa3a900978665490231d574e7",
     "87000": "6809126d6e456d31a4d7a051edfb9011371985e053ee113fa6a0d315bf8603b4",
     "88000": "f47a8ec3e9aff2318d896942282ad4fe37d6391c82914f54a5da8a37de1300c6",
@@ -95,12 +99,18 @@ def build_banked_current_f15f_cpu(width, height):
         "readback_D_E030_preflight_20261217", "2F000"
     )
 
-    # Bank 3: real F15F -> EFAF/E030 -> FCEA path and B3 low-page hooks.
+    # Bank 3: real F15F -> EFAF/E030 -> FCEA path, caller, and helpers.
+    banks[3][0x9000:0xA000] = read_sector(
+        "readback_D_F15F_completion_20261217", "39000"
+    )
     banks[3][0x0000:0x1000] = read_sector(
         "readback_D_E030_preflight_20261217", "30000"
     )
     banks[3][0x1000:0x2000] = read_sector(
         "readback_D_E030_preflight_20261217", "31000"
+    )
+    banks[3][0xD000:0xE000] = read_sector(
+        "readback_D_F15F_completion_20261217", "3D000"
     )
     banks[3][0xA000:0xB000] = read_sector(
         "readback_D_E030_preflight_20261217", "3A000"
@@ -135,7 +145,15 @@ def build_banked_current_f15f_cpu(width, height):
         "readback_D_aspect_v4_20261216_095426", "5F000"
     )
 
-    # Bank 7: current F5E1 fingerprint helper and FEFA return stub.
+    # Bank 4: post-refresh helper code reached by the real F15F tail.
+    banks[4][0xF000:0x10000] = read_sector(
+        "readback_D_F15F_completion_20261217", "4F000"
+    )
+
+    # Bank 7: low-page dispatch table plus F5E1 fingerprint helper and FEFA return stub.
+    banks[7][0x0000:0x1000] = read_sector(
+        "readback_D_F15F_completion_20261217", "70000"
+    )
     banks[7][0xF000:0x10000] = read_sector(
         "readback_D_E030_preflight_20261217", "7F000"
     )
@@ -227,14 +245,15 @@ def current_readback_coverage_gaps(cpu):
         0: ((0x0000, 0x1000),),
         2: ((0x0000, 0x1000), (0xF000, 0x10000)),
         3: (
-            (0x0000, 0x1000), (0xA000, 0xB000),
-            (0xE000, 0x10000),
+            (0x0000, 0x1000), (0x9000, 0xA000),
+            (0xA000, 0xB000), (0xD000, 0x10000),
         ),
+        4: ((0xF000, 0x10000),),
         5: (
             (0x0000, 0x1000), (0xA000, 0xB000),
             (0xC000, 0x10000),
         ),
-        7: ((0xF000, 0x10000),),
+        7: ((0x0000, 0x1000), (0xF000, 0x10000)),
         8: ((0x7000, 0x9000),),
     }
     # Test-only hardware stubs and candidate code, not current flash bytes.
@@ -293,10 +312,8 @@ class TestFullBankedF15FPath(unittest.TestCase):
             f"{bank * 0x10000 + (pc & 0xF000):05X}"
             for bank, pc in gaps
         }
-        self.assertTrue(gaps, "expected the documented B3:3D000 readback gap")
-        self.assertEqual(
-            missing_sectors, {"3D000", "4F000", "70000"},
-            f"unexpected unpinned executed code: {gaps[:40]}",
+        self.assertFalse(
+            gaps, f"executed code still lacks current-D readback coverage: {gaps[:40]}"
         )
 
     def test_current_f15f_1920x1080_keeps_native_geometry(self):
@@ -320,14 +337,13 @@ class TestFullBankedF15FPath(unittest.TestCase):
             + str(sorted({f"{bank * 0x10000 + (pc & 0xF000):05X}" for bank, pc in gaps}))
             + f"; uncovered instruction bytes: {len(gaps)}"
         )
-        self.assertEqual(
-            {f"{bank * 0x10000 + (pc & 0xF000):05X}" for bank, pc in gaps},
-            {"3D000", "4F000", "70000"},
+        self.assertFalse(
+            gaps, f"executed code still lacks current-D readback coverage: {gaps[:40]}"
         )
 
  
     def test_twenty_known_current_sector_hashes_are_pinned(self):
-        self.assertEqual(len(EXPECTED_CURRENT_SECTOR_SHA256), 20)
+        self.assertEqual(len(EXPECTED_CURRENT_SECTOR_SHA256), 24)
         for name, digest in EXPECTED_CURRENT_SECTOR_SHA256.items():
             self.assertEqual(len(digest), 64, name)
 
