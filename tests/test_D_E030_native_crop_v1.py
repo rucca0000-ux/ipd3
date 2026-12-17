@@ -446,7 +446,7 @@ class TestStageAStageBSharedDispatchOrder(unittest.TestCase):
         ).read_text(encoding="utf-8").splitlines()
         callers = {}
         for line in funcs:
-            fields = line.split("\\t")
+            fields = line.split("\t")
             if len(fields) >= 4 and fields[1].startswith("CODE:"):
                 callers[fields[1][5:].lower()] = {
                     x.strip().lower().removeprefix("code:")
