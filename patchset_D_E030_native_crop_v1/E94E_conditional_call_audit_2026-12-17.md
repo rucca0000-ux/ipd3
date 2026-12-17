@@ -232,3 +232,12 @@ Observed bytes:
 The current physical sector `0x30000` (B3 low-address region containing 04A4/04AA) has not been read back in this session. Therefore, the actual current B3:04AA target is unknown. It may be the FEF4 hook or the historical A8E6 path. The current B0:04AA hook and the synthetic B0:04AA entry used by the continuous Stage-A/Stage-B emulator test do not resolve this bank-specific question.
 
 **Required next read-only check:** acquire current D sector `0x30000` and inspect offset `0x4A4` through `0x4AF`. Until that is done, do not claim that the real B3:FCEA route reaches B5:FEF4, and do not treat the continuous synthetic B0 test as end-to-end proof of the actual B3 caller path. No flash write is authorized.
+
+
+## Superseding B3 caller-path correction (2026-12-17)
+
+The current physical B3 sector 0x30000 has now been read. Its B3:04A4/04AA bytes are `90 FE 9E 02 01 F2 90 A8 E6 02 02 28`. B3:01F2 begins with `LJMP 3A90`, and current B3:3A90 is in sector 0x3A000. Therefore B3:04A4 is a helper/I/O path using DPTR=FE9E, not a direct bank switch to B2:FE9E. The earlier B2:FE9E analysis applies to a different bank-relative entry and is not the route from this B3 caller.
+
+B3:04AA's `MOV DPTR,#A8E6; LJMP 0228` uses the B3:0228 -> B3:1F50 selector to enter B5:A8E6. It does not reach B5:FEF4. The B5:FEF4 wrapper therefore needs an explicit B3:04AA redirection. The revised candidate builder now adds sector 0x30000 and changes B3:04AA to `MOV DPTR,#FEF4; LJMP 0228`, preserving the preceding 04A4 helper.
+
+This corrects the caller identity only. The A8E6 -> FEE9 CLR C -> JNC analysis and the need for an explicit marker-gated E94E call remain as previously documented. No flash write is authorized.
