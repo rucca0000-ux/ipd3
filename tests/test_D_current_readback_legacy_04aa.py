@@ -134,6 +134,24 @@ class TestCurrentDLegacy04AAHelper(unittest.TestCase):
                     f"direct MOV DPTR,#DDF8 literal found in {path}",
                 )
 
+    def test_current_b8_743b_helper_matches_historical_d_xdata_layout(self):
+        # B8:743B is the current routine whose Ghidra xrefs show the four-byte
+        # DDF4..DDF7 object. Compare the complete current function body with
+        # the analyzed historical image before applying those xrefs.
+        sector = (READBACK / "sector_87000.bin").read_bytes()
+        historical = (
+            ROOT / "dumps" / "board_D" / "D_before_WQHD_1.bin"
+        ).read_bytes()
+        self.assertEqual(len(sector), 0x1000)
+        self.assertEqual(
+            sector[0x43B:0x43B + 171],
+            historical[0x8743B:0x8743B + 171],
+        )
+        self.assertEqual(
+            sector[0x4AF:0x4BD],
+            bytes.fromhex("90 DD F4 EA F0 A3 EB F0 A3 EC F0 A3 ED F0"),
+        )
+
     def test_current_b8_8000_sector_is_erased(self):
         sector8 = (READBACK / "sector_88000.bin").read_bytes()
         self.assertEqual(len(sector8), 0x1000)
