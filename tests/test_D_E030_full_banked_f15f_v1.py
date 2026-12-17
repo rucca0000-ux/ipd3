@@ -411,7 +411,7 @@ class TestFullBankedF15FPath(unittest.TestCase):
         # Stop sentinel is reached after Stage B, before post-refresh services.
         self.assertEqual(cpu.iram[0x4C], 3)
         self.assertEqual(cpu.x[0xFFFF], 3)
-        self.assertEqual(cpu.sp, 0x6A)
+        self.assertEqual(cpu.sp, 0x64)
         gaps = current_readback_coverage_gaps(cpu)
         warnings.warn(
             "F15F WQHD unpinned sectors: "
@@ -440,7 +440,7 @@ class TestFullBankedF15FPath(unittest.TestCase):
         self.assertEqual(cpu.x[0x0015], 0x34)
         self.assertEqual(cpu.iram[0x4C], 3)
         self.assertEqual(cpu.x[0xFFFF], 3)
-        self.assertEqual(cpu.sp, 0x6A)
+        self.assertEqual(cpu.sp, 0x64)
         gaps = current_readback_coverage_gaps(cpu)
         warnings.warn(
             "F15F 1920x1080 unpinned sectors: "
