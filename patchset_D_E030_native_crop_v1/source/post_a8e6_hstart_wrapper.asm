@@ -13,6 +13,9 @@
 
 POST_A8E6_HSTART_ENTRY:
     ; Common 0228 has already set DPTR=FFFF at native target entry.
+    ; A8E6's physical body conditionally calls AA45/E94E based on CY at
+    ; entry (A8F5 JNC). MOV DPTR does not alter CY; preserve the caller's
+    ; flag exactly. The upstream CY source is still an audit gate.
     MOV DPTR,#0xFFFF
     LCALL 0xA8E6
 
