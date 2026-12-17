@@ -70,3 +70,23 @@ pinned.
    with the expected stack and bank state.
 3. Re-run the candidate builder preflight against the 24 pinned readbacks.
 4. Continue the DDF8 marker-writer audit before any proposal to flash.
+
+
+## Bank-4 0x8000 reference coverage (2026-12-17)
+
+The latest full F15F emulator run reached B4:82DA and B4:8498. These
+addresses map to physical sector 0x48000, present in the saved 1 MiB
+`D_before_WQHD_1.bin` image. Its sector SHA256 is
+`679a7406db24e339aaddd113f1203f135204668beb722cb3862630bde1050378`.
+The same 4 KiB sector in `dumps/board_D/read1.bin` is byte-identical.
+
+This is reference-image evidence, **not** a fresh 2026-12-17 physical readback.
+The emulator now loads this sector explicitly instead of executing zero-filled
+placeholder bytes. It is not a candidate patch target. Any later hardware
+validation that depends on the exact current B4:8000 bytes must compare a
+fresh readback; no such readback is requested now.
+
+The CI run at commit `c74f31a` failed because the B4:8000 page was absent
+from the emulator map, and because the register-bank unit test reused one CPU
+across all four cases while asserting that untouched banks remained zero.
+The latter test now creates a fresh CPU for each bank.
