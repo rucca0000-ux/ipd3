@@ -159,6 +159,14 @@ class CPU:
             elif op == 0xB4 or 0xB8 <= op <= 0xBF:
                 v = self.A if op == 0xB4 else self.R(op - 0xB8)
                 self.cy = 1 if v < b1 else 0; pc += 3 + (rel(b2) if v != b1 else 0)
+            elif op == 0xB5:  # CJNE A,direct,rel
+                v = self.rd(b1)
+                self.cy = 1 if self.A < v else 0
+                pc += 3 + (rel(b2) if self.A != v else 0)
+            elif op in (0xB6, 0xB7):  # CJNE @Ri,#data,rel
+                v = self.iram[self.R(op - 0xB6)]
+                self.cy = 1 if v < b1 else 0
+                pc += 3 + (rel(b2) if v != b1 else 0)
             elif op == 0xC4: self.A = ((self.A << 4) | (self.A >> 4)) & 0xFF; pc += 1
             elif op == 0xD5:
                 n = (self.rd(b1) - 1) & 0xFF; self.wr(b1, n); pc += 3 + (rel(b2) if n else 0)
