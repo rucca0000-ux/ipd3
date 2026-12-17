@@ -418,7 +418,7 @@ class TestPhysicalE94EConditionalCall(unittest.TestCase):
         )
         # AA45 calls FCEA, loads DA15/16 into R6/R7, then calls E94E.
         self.assertEqual(
-            bank5a[0xA45:0xA54],
+            bank5a[0xA45:0xA53],
             bytes.fromhex("12 FC EA 90 DA 15 E0 FE A3 E0 FF 12 E9 4E"),
         )
         # FCEA clears CY then returns; E94E is therefore reached only
