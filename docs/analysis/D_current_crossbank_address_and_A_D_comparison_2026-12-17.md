@@ -154,3 +154,81 @@ The current physical B3 sector readback supersedes the earlier interpretation th
 The other dispatch is distinct: B3:04AA loads A8E6 and reaches B5:A8E6 through B3:0228 -> B3:1F50 (bank-5 selector). The review-only candidate redirects only B3:04AA to B5:FEF4.
 
 The test and candidate builder now pin the full B3:04A4 -> bank-2 selector -> B2:FE9E chain. The earlier B3:3A90 assertion is superseded. No flash write or authorization exists.
+
+## Correction: current low-window copies at 0x50000/0x51000 (2026-12-17)
+
+The user has now committed current D sectors 0x50000 and 0x51000 in
+readback_D_B3_FE9E_chain_20261217/. Their current SHA256 values are:
+
+- 0x50000: aacc62e7e3ae442ec176c33f648d09caeb99c617f7427440513edb73f2c71390
+- 0x51000: 14fafac92af149baf240a0439437c2c86e0bc161d2cb6b6848c8303954b08656
+
+These readbacks expose an important limitation in the earlier blanket address formula.
+The formula physical = bank * 0x10000 + logical is verified for high-window
+targets (for example B5:D64E and B7:F5E1), but it must not be applied blindly
+to every low logical address below 0x8000:
+
+- Current B0:0BA6 at 00000:0BA6 and the physical copy at 50000:0BA6 both
+  contain 90 F5 E1 02 02 4C.
+- Current B0:1937 at 01000:0937 contains the 45-byte helper exported by
+  Ghidra as CODE:1937 and matches the historical D bytes exactly.
+- The physical B5 copy at 51000:0937 is a different 45-byte sequence:
+  40 12 18 40 12 18 40 E4 73 E4 93 A3 C5 83 C5 F0 C5 83 C8 C5 82 C8 F0
+  A3 C5 83 C5 F0 C5 83 C8 C5 82 C8 22 BB 01 07 89 82 8A 83 02 18 29.
+- Current B0:1F70 at 01000:0F70 contains the bank-7 selector
+  F8 74 07 90 FF FF F5 4C F0 E8 22. The same bytes are present at the
+  current B2 and B3 physical copies (21000:0F70 and 31000:0F70), while
+  the physical B5 copy at 51000:0F70 is 42 DD 05 00 32 C1 31 C1 32 C1 36.
+
+The common low-address dispatch stubs at 0BA6, 0228 and 024C are duplicated
+in current sectors 00000, 20000, 30000 and 50000. The B0/B2/B3 copies of
+the 1F70 selector are also identical. This pattern is consistent with a
+shared/common low-address execution window plus a bank-selected high window,
+but the exact low-window aliasing rule has not yet been independently
+proven from a controller memory-map specification or a dynamic bank-fetch
+emulator. Therefore:
+
+1. Treat current B0 low-window readbacks (00000/01000) as the working
+   source for common low-address code used by the dispatcher.
+2. Treat high-window code at addresses >= 0x8000 as bank-relative and
+   map it to the corresponding current physical bank sectors.
+3. Do not use physical 50000/51000 low-offset bytes as substitutes for
+   common low-window routines merely because Ghidra labels a function B5:xxxx.
+4. Keep this as a working mapping model until bank-switch behavior is
+   confirmed by a bank-aware emulator or authoritative memory-map evidence.
+
+This correction supersedes the earlier statement in this document that all
+low logical addresses should be translated with the full 64 KiB bank base.
+The new regression coverage is in tests/test_D_current_crossbank_targets.py.
+
+### Consequence for the B2:FE9E helper chain
+
+The current path is now interpreted as:
+
+- B3:04A4 -> current B0:01F2 trampoline -> current B0:1F20 selects bank 2
+  -> bank-2 high-window target B2:FE9E (current sector 2F000).
+- B2:0DEC -> common low-window B0:024C -> current B0:1F70 selects bank 7
+  -> B7:FEFA (current sector 7F000; RET).
+- B2:0DF2 -> common low-window B0:0228 -> current B0:1F50 selects bank 5
+  -> B5:D64E (current sector 5D000, offset 64E).
+- B5:D64E -> common low-window B0:0BA6 -> B0:024C/B0:1F70 selects bank 7
+  -> B7:F5E1 (current sector 7F000, offset 5E1).
+- B2:0DF8 -> common low-window B0:0228/B0:1F50 selects bank 5
+  -> B5:C1AB (current sector 5C000, offset 1AB).
+- B2:0DFE -> common low-window B0:024C/B0:1F70 selects bank 7
+  -> B7:FEFB (current sector 7F000; RET).
+
+The current B7:F5E1, FC32, FEF8, FEFA and FEFB bytes are pinned. The
+B5:C1AB routine also uses common low-window helpers 0BAC/0BB2/0BB8 and
+B5:1937. The active B0:1937 helper is pinned by current sector 01000 and
+matches the historical D helper. Its physical B5 duplicate in 51000 is
+different and must not be used in the common-low-window model.
+
+The remaining high-window gaps on this chain are B7:EB55 and B7:1580,
+which require current sectors 7E000 and 71000 if static branch analysis
+shows those paths are reachable under the relevant refresh state. These
+are the next candidate readbacks only after the branch conditions are
+analyzed. No new board operation is requested at this point.
+
+This is static address/call-path analysis, not complete dynamic execution.
+The E030 candidate remains unflashed, review-only and not authorized.
