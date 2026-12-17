@@ -118,6 +118,13 @@ class CPU:
             elif op == 0x04: self.A = (self.A + 1) & 0xFF; pc += 1
             elif op == 0x05: self.wr(b1, self.rd(b1) + 1); pc += 2  # INC direct
             elif op == 0xA3: self.dptr = (self.dptr + 1) & 0xFFFF; pc += 1
+            elif op == 0xA4:  # MUL AB
+                product = self.A * self.rd(0xF0)
+                self.A = product & 0xFF
+                self.wr(0xF0, (product >> 8) & 0xFF)
+                self.wr(0xD0, (self.rd(0xD0) & ~0x84) | (0x04 if product > 0xFF else 0))
+                self.cy = 0
+                pc += 1
             elif op == 0x54: self.A &= b1; pc += 2
             elif op == 0x64: self.A ^= b1; pc += 2
             elif op == 0x44: self.A |= b1; pc += 2
