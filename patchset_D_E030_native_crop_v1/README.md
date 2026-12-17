@@ -98,3 +98,28 @@ The provisional one-shot marker uses XDATA `0xDDF8`. A scan of the historical 1 
 The current B3:F15F function calls EF AF first, then FCEA. EF AF calls E030, which calls A8CA (replaced by the Stage-A wrapper in the candidate). FCEA then calls 04A4 and jumps to 04AA, which dispatches to B5:FEF4 (Stage B). The Ghidra `D_b3_funcs.tsv` caller graph and the current 3E000/3F000 bytes agree; both current sectors are byte-identical to the historical image used for the Ghidra analysis. A new regression test pins this order and the dispatch bytes. The static same-dispatch Stage-A-before-Stage-B integration gap is therefore resolved. Runtime marker lifetime and hardware/scaler behavior still require validation. See `StageB_entry_path_audit_2026-12-17.md`.
 
 **Current candidate remains NOT FLASHABLE / NOT AUTHORIZED.**
+
+
+## Latest verification update (2026-12-17)
+
+The branch's latest commit before this documentation update was
+`6cc406ffb5a31d86d1d3fa59740edb4e22edf90a`. GitHub Actions push run
+`50039909515` (run #447) completed successfully for that exact commit.
+The combined commit-status endpoint was empty; the successful Actions run
+is the available CI evidence.
+
+The suite now includes:
+- same-CPU/XDATA Stage-A -> current 04AA -> Stage-B/E94E integration;
+- cross-bank caller-export regression distinguishing B3:FCEA from B5:FCEA;
+- direct-caller sweep across Ghidra exports for banks 0 through 8.
+
+Next focused gate: obtain current D sector `0x2F000` to emulate the actual
+B2:FE9E helper reached by current 04A4, then execute the complete current
+B3:F15F -> EF AF/E030/Stage A -> FCEA/04A4/04AA/Stage B sequence. This
+requires only that one additional 4 KiB sector for the focused test; the
+higher-level B3:921E entry path is not needed to validate F15F itself.
+
+The continuous emulator still stubs A8CA's hardware-facing scaler
+subroutines and seeds live VGIP 0x0016/0x0017. Therefore CI success does not
+validate physical scaler behavior or panel output. Candidate status remains
+review-only, not flashable, and not authorized for writing.
