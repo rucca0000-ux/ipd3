@@ -12,7 +12,7 @@ Exact 2560x1440 input -> centered 1920x1440 (16:9 C):
 
 ## Current physical D baseline
 
-Use `readback_D_v4_preflight_20261216/` as the source of truth for the available physical sectors. Do not use `D_before_WQHD_1.bin` as a current-sector base: its 00000 and 5F000 sectors differ from the current readback.
+Use `readback_D_aspect_v4_20261216_095426/` as the source of truth for the available physical sectors. Do not use `D_before_WQHD_1.bin` as a current-sector base: its 00000 and 5F000 sectors differ from the current readback.
 
 Current sector 00000 has:
 - 04A4 -> B5:FE9E (leave unchanged);
