@@ -339,3 +339,28 @@ itself returns balanced at SP=0x60. Do not confuse these two stack contexts.
 The full path also reaches current B5:C000 code, so sector 0x5C000 has
 been added to the candidate builder's exact-hash preflight. The builder
 now pins fifteen current-D sectors.
+## Full-root readback pinning correction (2026-12-17)
+
+The full bank-aware F15F emulator consumes twenty current-D sectors across
+banks 0, 2, 3, 5, 7 and 8. The candidate builder's read-only preflight now
+hash-pins all twenty, not merely the fifteen sectors directly involved in
+the five modified sector pairs. The five additional dependencies are
+20000, 21000, 50000, 51000 and 87000. They are inputs to the full root's
+banked code-fetch model, not flash modification targets.
+
+The full-root regression test independently checks the SHA256 of each of
+the same twenty readbacks before executing F15F. This prevents a test from
+silently falling back to historical D bytes or accidentally substituting
+a different bank's low-page copy.
+
+The test harness enters B3:F15F directly. It intentionally does not yet
+claim to execute the real B3:921E caller because current physical sector
+39000 has not been read back. F15F itself, the complete crop/helper/Stage-B
+subpath, and F15F's native F8C0/ECB7 post-refresh helpers are exercised.
+The omitted 921E caller frame accounts for the expected SP=0x6C at the
+direct-root harness return; the crop/helper/Stage-B subpath balances at
+SP=0x60. This is a test-harness boundary, not evidence of a firmware stack
+leak.
+
+Latest code-fetch mapping commit: d8cd39191e250f184a53f405dab03d393e27d591.
+CI run #533 passed 93 tests before the twenty-sector hash-pin expansion.
