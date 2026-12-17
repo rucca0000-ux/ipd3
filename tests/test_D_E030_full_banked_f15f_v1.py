@@ -175,6 +175,46 @@ def build_banked_current_f15f_cpu(width, height):
     return cpu
 
 
+def current_readback_coverage_gaps(cpu):
+    current = {
+        0: ((0x0000, 0x1000),),
+        2: ((0x0000, 0x1000), (0xF000, 0x10000)),
+        3: (
+            (0x0000, 0x1000), (0xA000, 0xB000),
+            (0xE000, 0x10000),
+        ),
+        5: (
+            (0x0000, 0x1000), (0xA000, 0xB000),
+            (0xC000, 0x10000),
+        ),
+        7: ((0xF000, 0x10000),),
+        8: ((0x7000, 0x9000),),
+    }
+    # Test-only hardware stubs and candidate code, not current flash bytes.
+    stubs = {
+        -1: (
+            (0x1100, 0x1104), (0x13B4, 0x13D0),
+            (0x1829, 0x1840), (0x1937, 0x1948),
+        ),
+        3: (
+            (0x7C18, 0x7C1A), (0x7C5B, 0x7C5E),
+            (0x7BAA, 0x7BAC), (0xDA52, 0xDA80),
+            (0xFFDD, 0x10000),
+        ),
+        5: ((0xA8E6, 0xA8F0), (0xFEF4, 0x10000)),
+        8: ((0x8000, 0x9000),),
+    }
+
+    gaps = set()
+    for bank, pc, _op in cpu.executed_pc_trace:
+        if any(a <= pc < b for a, b in stubs.get(bank, ())):
+            continue
+        if any(a <= pc < b for a, b in current.get(bank, ())):
+            continue
+        gaps.add((bank, pc))
+    return sorted(gaps)
+
+
 class TestFullBankedF15FPath(unittest.TestCase):
     def test_current_f15f_runs_stage_a_fe9e_stage_b_and_post_helpers(self):
         cpu = build_banked_current_f15f_cpu(2560, 1440)
@@ -196,6 +236,8 @@ class TestFullBankedF15FPath(unittest.TestCase):
         # caller frame. The helper/Stage-B subpath itself is separately tested
         # to return with SP=0x60 before F15F post-refresh calls.
         self.assertEqual(cpu.sp, 0x6C)
+        gaps = current_readback_coverage_gaps(cpu)
+        self.assertEqual(gaps, [], f"executed code not pinned by current readbacks: {gaps[:40]}")
 
     def test_current_f15f_1920x1080_keeps_native_geometry(self):
         cpu = build_banked_current_f15f_cpu(1920, 1080)
@@ -212,6 +254,8 @@ class TestFullBankedF15FPath(unittest.TestCase):
         self.assertEqual(cpu.iram[0x4C], 4)
         self.assertEqual(cpu.x[0xFFFF], 4)
         self.assertEqual(cpu.sp, 0x6C)
+        gaps = current_readback_coverage_gaps(cpu)
+        self.assertEqual(gaps, [], f"executed code not pinned by current readbacks: {gaps[:40]}")
 
 
 if __name__ == "__main__":
