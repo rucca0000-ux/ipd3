@@ -353,9 +353,23 @@ def run_with_f15f_failure_context(cpu):
             f"B{bank}:{pc:04X}/{op:02X}"
             for bank, pc, op in trace[:48]
         )
+        milestones = {
+            "B3:E030": any(b == 3 and pc == 0xE030 for b, pc, _ in trace),
+            "B3:E043": any(b == 3 and pc == 0xE043 for b, pc, _ in trace),
+            "B3:FFDD": any(b == 3 and pc == 0xFFDD for b, pc, _ in trace),
+            "B5:A8E6": any(b == 5 and pc == 0xA8E6 for b, pc, _ in trace),
+            "B5:FEF4": any(b == 5 and pc == 0xFEF4 for b, pc, _ in trace),
+        }
+        state = (
+            f"DA15/16={cpu.x.get(0xDA15, 0):02X}{cpu.x.get(0xDA16, 0):02X} "
+            f"DA21/22={cpu.x.get(0xDA21, 0):02X}{cpu.x.get(0xDA22, 0):02X} "
+            f"DDF8={cpu.x.get(0xDDF8, 0):02X} "
+            f"bank={cpu.iram[0x4C]:02X} PSW={cpu.iram[0xD0]:02X} SP={cpu.sp:02X}"
+        )
         raise RuntimeError(
             f"{exc}; first B4:F000-page index={first}; "
-            f"context: {context}; trace prefix: {prefix}"
+            f"context: {context}; trace prefix: {prefix}; "
+            f"milestones={milestones}; state={state}"
         ) from exc
 
 
