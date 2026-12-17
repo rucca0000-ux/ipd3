@@ -153,7 +153,7 @@ def run_stage_b(marker: int, direct_native: bool = False):
 
 
 def timing_loader_stub(width: int, height: int) -> bytes:
-    # Test stub for the hardware-facing E030 input-timing refresh at B0:13B4.
+    # Test stub for the shared B3:13B4 pre-A8CA setup/transfer routine; its live XDATA semantics are not emulated.
     # It supplies the same DA15/16 and DA21/22 state that the native refresh
     # routine has established before the E030 -> A8CA call.
     return bytes([
