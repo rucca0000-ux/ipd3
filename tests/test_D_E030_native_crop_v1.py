@@ -71,7 +71,7 @@ def capture_and_run_a8e6_stub() -> bytes:
         "E5 F0 F0 "
         # HStart baseline 0x0234 and width nibble 0x7.
         "90 D8 8A 74 02 F0 A3 74 34 F0 "
-        "90 DC F5 74 70 F0 "
+        "90 DC F5 74 72 F0 "
         "90 00 14 F0 "
         "90 00 15 74 34 F0 "
         # Distinctive A8E6 return context.
