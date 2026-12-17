@@ -144,6 +144,11 @@ class CPU:
             elif op == 0xC0: self.push(self.rd(b1)); pc += 2
             elif op == 0xD0: self.wr(b1, self.pop()); pc += 2
             elif op == 0x12: r = pc + 3; self.push(r & 0xFF); self.push(r >> 8); pc = b1 << 8 | b2
+            elif op in (0x11, 0x31, 0x51, 0x71, 0x91, 0xB1, 0xD1, 0xF1):
+                target = ((pc + 2) & 0xF800) | ((op & 0xE0) << 3) | b1
+                r = pc + 2; self.push(r & 0xFF); self.push(r >> 8); pc = target
+            elif op in (0x01, 0x21, 0x41, 0x61, 0x81, 0xA1, 0xC1, 0xE1):
+                pc = ((pc + 2) & 0xF800) | ((op & 0xE0) << 3) | b1
             elif op == 0x02: pc = b1 << 8 | b2
             elif op == 0x22: hi = self.pop(); lo = self.pop(); pc = hi << 8 | lo
             elif op == 0x80: pc += 2 + rel(b1)
