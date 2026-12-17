@@ -166,3 +166,35 @@ is current D sectors `0x20000` and `0x2A000`. These are needed to inspect
 the actual helper targets and determine whether the historical bank-7
 sectors `0x7D000`/`0x7F000` are also required. Do not read those latter
 sectors yet; first resolve the direct current-bank-2 call path.
+
+
+### Correction: current FE9E/FEA4 dispatch targets (2026-12-17)
+
+The first pass after acquiring 0x20000/0x2A000 incorrectly treated B2:AF2E
+as the next required target. The current B2 stubs actually select other
+banks through the common dispatcher:
+
+- B2:0DEC -> DPTR=FEFA -> common 024C -> bank 7 -> B7:FEFA
+- B2:0DF2 -> DPTR=D64E -> common 0228 -> bank 5 -> B5:D64E
+- B2:0DF8 -> DPTR=C1AB -> common 0228 -> bank 5 -> B5:C1AB
+- B2:0DFE -> DPTR=FEFB -> common 024C -> bank 7 -> B7:FEFB
+
+The 024C/0228 selector bodies are in the current 00000 readback; their
+1F70/1F50 bank-select return trampolines are in the current 01000 readback.
+Ghidra records B7:FEFA and B7:FEFB as one-byte RET functions, and B5:C1AB
+and B5:D64E as 211-byte and 114-byte functions respectively.
+
+The 0x2A000 current readback differs from the historical image only in
+its final 0x100 bytes: current offsets F00..FFF are erased (0xFF), including
+the historical B2:AF2E body at 2AF2E. AF2E's recorded callers are FEBF
+and FEC3, not the FE9E/FEA4 stubs. Its reachability from the E030/F15F
+path is not established, so it is not currently a required acquisition.
+
+Next required current physical sectors: `0x5C000`, `0x5D000`, and
+`0x7F000`. The existing current readbacks cover B5 dependencies in
+`0x5A000` and `0x5F000`. Regression coverage for the current stub and
+selector bytes is in `tests/test_D_E030_b2_fe9e_current_readback.py`.
+
+This is dispatch mapping evidence, not a complete runtime execution of
+the selected helpers. The candidate remains review-only, not flashable,
+and not authorized.
