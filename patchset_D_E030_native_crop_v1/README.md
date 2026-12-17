@@ -18,9 +18,7 @@ Current sector 00000 has:
 - 04A4 -> B5:FE9E (leave unchanged);
 - 04AA -> B5:FEF4 through common 0228 (keep this hook).
 
-Current sector 5F000 already contains a legacy helper at B5:FEF4. The current helper checks 2560x1440, changes DA15/16 to 1920, calls A8E6, and adds 320 to HStart. It runs in the later 04AA path, after E030/A8CA, so the width change is too late for native A8CA.
-
-The new Stage-B helper is designed to **replace** the existing B5:FEF4 helper, not to occupy an empty address. It must preserve the existing 04AA hook and the separate 04A4/FE9E path. The available replacement span is FEF4..FFFF (268 bytes): 123 bytes of current legacy code plus 145 erased bytes.
+Current sector 5F000 already contains a 123-byte legacy helper at B5:FEF4 (ends at FF6E); FF6F..FFFF is erased (145 bytes). The helper calls A8E6 first, then—only for 2560x1440—adds 320 to the HStart produced by A8E6 and changes DA15/16 to 1920. Because it runs after E030/A8CA, both changes are too late to affect the native A8CA geometry. The new Stage A moves the width change before A8CA; the replacement Stage B retains only the post-A8E6 +320 correction.
 
 Current sector 88000 is verified all 0xFF and is the intended location for the new B8:8000 Stage-A helper.
 
