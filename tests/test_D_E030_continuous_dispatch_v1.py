@@ -39,6 +39,13 @@ def run_continuous_crop_dispatch(width=2560, height=1440):
     cpu.code[0xF000:0x10000] = sector5f
     cpu.code[0xE000:0xF000] = sector5e
 
+    # A8CA's hardware-facing scaler subroutines are intentionally stubbed by
+    # run_current_e030_refresh. Seed the two live VGIP width registers with
+    # representative nonzero state, as in the isolated Stage-B contract test,
+    # so E94E's preservation/repacking behavior can be observed.
+    cpu.x[0x0016] = 0xA5
+    cpu.x[0x0017] = 0x5A
+
     stage_b = assembled("post_a8e6_hstart_wrapper.asm", 0xFEF4)
     cpu.code[0xFEF4:0xFEF4 + len(stage_b)] = stage_b
     a8e6 = capture_and_run_a8e6_stub()
