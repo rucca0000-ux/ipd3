@@ -218,3 +218,24 @@ The current B3 physical sector 30000 has not been read back. Therefore the actua
 The selected bank must be retained when resolving low logical addresses; B0 copies are not automatically proof of B3/B5/B7 copies. Current D readbacks now pin B5:C1AB, B5:D64E, B7:FEFA/FEFB, B5's high-window helper bodies, B7:F5E1/FC32/FEF8, and the complete B8 87000 sector. Remaining high-window helper gaps include B7:EB55 and its E75C/E768/E76E entries in sector 7E000. Some bank-specific low-window selector/helper copies also remain represented only by the historical D image. See `docs/analysis/D_current_crossbank_address_and_A_D_comparison_2026-12-17.md` and `tests/test_D_current_crossbank_targets.py` for the current-vs-historical boundary.
 
 No flashable image was created and no write is authorized.
+
+
+## Current D B3 dispatch correction from physical sector 0x30000 (2026-12-17)
+
+The user has now read current D sector 0x30000 (4096 bytes). Reported SHA256:
+`75a0c23219affd3ffe6ca28668689b13c3583f2e5a20aff6523b1657de5f21a2`, exactly the same as current sector 0x20000. The current 0x20000 repository binary therefore provides a byte-identical copy for analysis, but the separate 0x30000 acquisition should still be committed as its own readback record.
+
+Current B3 bytes:
+- B3:04A4 = `90 FE 9E 02 01 F2`.
+- B3:01F2 begins `02 3A 90`, a jump to B3:3A90 (current sector 0x3A000 offset 0xA90). This is **not** the B2:FE9E bank-dispatch path previously inferred from the DPTR immediate. DPTR=FE9E is used by the B3:3A90 helper path; it must not be interpreted as a code target without following the actual branch.
+- B3:04AA = `90 A8 E6 02 02 28`.
+- B3:0228 selects bank 5 through B3:1F50 (current sector 0x31000); the native target is therefore B5:A8E6.
+- B3:FCEA remains `12 04 A4 02 04 AA`: it calls the B3:04A4 helper, then tail-dispatches through B3:04AA.
+
+This confirms the real current path is B3:FCEA -> B3:04A4/B3:3A90 helper -> B3:04AA -> B5:A8E6. It does **not** enter B5:FEF4. The existing Stage-B wrapper at B5:FEF4 is therefore unreachable from this B3 caller unless the B3:04AA dispatch is redirected.
+
+### Candidate correction
+
+The candidate builder has been corrected to add current sector 0x30000 as a fifth sector pair and change only B3:04AA bytes at offset 0x4AA from `90 A8 E6 02 02 28` to `90 FE F4 02 02 28`. The B3:04A4 helper remains untouched. B3:0228 and B3:1F50 then dispatch to B5:FEF4, where the Stage-B wrapper calls native B5:A8E6 and applies the marker-gated HStart correction.
+
+This is a software candidate-design correction only. The candidate is not rebuilt or flashable until the separate 0x30000 readback is imported into the repository and the revised emulator/tests cover the actual B3 route. No flash write is authorized.
