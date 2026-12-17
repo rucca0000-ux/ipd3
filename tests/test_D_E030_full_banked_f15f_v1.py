@@ -65,6 +65,7 @@ def read_sector(directory, name):
 EXPECTED_REFERENCE_SECTOR_SHA256 = {
     # B4:8000..8FFF is in the saved full D image, but not among the 24
     # sectors freshly read from the physical board on 2026-12-17.
+    "47000": "79a5541dccab033355ada4e1ad6cc7db730a73286927917c72271663a8d02341",
     "48000": "679a7406db24e339aaddd113f1203f135204668beb722cb3862630bde1050378",
 }
 
@@ -72,12 +73,13 @@ EXPECTED_REFERENCE_SECTOR_SHA256 = {
 def read_reference_sector(name):
     import hashlib
 
-    if name != "48000":
+    if name not in ("47000", "48000"):
         raise AssertionError(f"unexpected reference sector: {name}")
     image = (ROOT / "D_before_WQHD_1.bin").read_bytes()
     if len(image) != 0x100000:
         raise AssertionError(f"bad historical D image size: {len(image):#x}")
-    data = image[0x48000:0x49000]
+    address = int(name, 16)
+    data = image[address:address + 0x1000]
     actual = hashlib.sha256(data).hexdigest()
     expected = EXPECTED_REFERENCE_SECTOR_SHA256[name]
     if actual != expected:
@@ -171,7 +173,9 @@ def build_banked_current_f15f_cpu(width, height):
 
     # Bank 4: 8000 page comes from the saved D reference image, not a fresh
     # physical readback. It is emulator reference coverage, not a patch target.
-    banks[4][0x8000:0x9000] = read_reference_sector("48000")
+    banks[4][0x7000:0x9000] = (
+        read_reference_sector("47000") + read_reference_sector("48000")
+    )
     # Post-refresh helper code reached by the real F15F tail is a current readback.
     banks[4][0xF000:0x10000] = read_sector(
         "readback_D_F15F_completion_20261217", "4F000"
@@ -276,7 +280,7 @@ def current_readback_coverage_gaps(cpu):
             (0xA000, 0xB000), (0xD000, 0x10000),
         ),
         # B4:8000 is reference-image coverage, not current physical readback.
-        4: ((0x8000, 0x9000), (0xF000, 0x10000)),
+        4: ((0x7000, 0x9000), (0xF000, 0x10000)),
         5: (
             (0x0000, 0x1000), (0xA000, 0xB000),
             (0xC000, 0x10000),
