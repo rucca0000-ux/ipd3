@@ -155,86 +155,95 @@ The other dispatch is distinct: B3:04AA loads A8E6 and reaches B5:A8E6 through B
 
 The test and candidate builder now pin the full B3:04A4 -> bank-2 selector -> B2:FE9E chain. The earlier B3:3A90 assertion is superseded. No flash write or authorization exists.
 
-## Correction: current low-window copies at 0x50000/0x51000 (2026-12-17)
+## Current D code-fetch mapping model: banked low page + fixed selector window (2026-12-17)
 
-The user has now committed current D sectors 0x50000 and 0x51000 in
-readback_D_B3_FE9E_chain_20261217/. Their current SHA256 values are:
+The 2026-12-17 current readbacks support a split mapping rather than either
+"all low addresses are common" or "the whole 64 KiB bank is switched":
 
-- 0x50000: aacc62e7e3ae442ec176c33f648d09caeb99c617f7427440513edb73f2c71390
-- 0x51000: 14fafac92af149baf240a0439437c2c86e0bc161d2cb6b6848c8303954b08656
+- Logical 0x0000..0x0FFF: bank-selected low page.
+- Logical 0x1000..0x1FFF: fixed selector/return window, fetched from the
+  current B0 sector 0x01000.
+- Logical 0x2000..0xFFFF: bank-selected code.
 
-These readbacks expose an important limitation in the earlier blanket address formula.
-The formula physical = bank * 0x10000 + logical is verified for high-window
-targets (for example B5:D64E and B7:F5E1), but it must not be applied blindly
-to every low logical address below 0x8000:
+This is a working model inferred from current bytes and validated by the
+bank-aware F15F emulator test. It is not an authoritative RTD2556 memory-map
+specification or a direct hardware trace.
 
-- Current B0:0BA6 at 00000:0BA6 and the physical copy at 50000:0BA6 both
-  contain 90 F5 E1 02 02 4C.
-- Current B0:1937 at 01000:0937 contains the 45-byte helper exported by
-  Ghidra as CODE:1937 and matches the historical D bytes exactly.
-- The physical B5 copy at 51000:0937 is a different 45-byte sequence:
-  40 12 18 40 12 18 40 E4 73 E4 93 A3 C5 83 C5 F0 C5 83 C8 C5 82 C8 F0
-  A3 C5 83 C5 F0 C5 83 C8 C5 82 C8 22 BB 01 07 89 82 8A 83 02 18 29.
-- Current B0:1F70 at 01000:0F70 contains the bank-7 selector
-  F8 74 07 90 FF FF F5 4C F0 E8 22. The same bytes are present at the
-  current B2 and B3 physical copies (21000:0F70 and 31000:0F70), while
-  the physical B5 copy at 51000:0F70 is 42 DD 05 00 32 C1 31 C1 32 C1 36.
+### Evidence for the split
 
-The common low-address dispatch stubs at 0BA6, 0228 and 024C are duplicated
-in current sectors 00000, 20000, 30000 and 50000. The B0/B2/B3 copies of
-the 1F70 selector are also identical. This pattern is consistent with a
-shared/common low-address execution window plus a bank-selected high window,
-but the exact low-window aliasing rule has not yet been independently
-proven from a controller memory-map specification or a dynamic bank-fetch
-emulator. Therefore:
+- B0:04AA in current sector 00000 is `90 FE F4 02 02 28`, while B3:04AA
+  in current sector 30000 is `90 A8 E6 02 02 28`. These are distinct
+  bank-selected low-page copies. The B3:FCEA path runs with bank 3, so its
+  04AA call uses B3:04AA; the candidate redirect in sector 30000 is active.
+  B0:04AA is a separate bank-0 entry and is not the caller used by B3:FCEA.
+- The selector/return code at 1F20/1F30/1F50/1F70/1F80 lies in the fixed
+  0x1000..0x1FFF window. Current B0 sector 01000 contains the active selector
+  bodies. Current B2 sector 21000 and B3 sector 31000 copies match it.
+- The physical B5 copy at 51000:0F70 contains
+  `42 DD 05 00 32 C1 31 C1 32 C1 36`, not the bank-7 selector. The fixed
+  window therefore must not fetch that physical B5 copy; it uses B0:1F70.
+- The 45-byte B0:1937 helper at 01000:0937 matches the historical D image.
+  The physical B5 copy at 51000:0937 is different and is not fetched from
+  the fixed window.
+- B5:0BA6 and B5:024C are in the bank-selected lower 4 KiB. Their current
+  bytes happen to duplicate B0 copies; that duplication does not make them
+  common code.
+- B8:743B is above 0x2000 and is bank-selected. Its current 171-byte body
+  in physical sector 87000 matches the historical B8 function and its
+  explicit XDATA writes are DDF4..DDF7.
 
-1. Treat current B0 low-window readbacks (00000/01000) as the working
-   source for common low-address code used by the dispatcher.
-2. Treat high-window code at addresses >= 0x8000 as bank-relative and
-   map it to the corresponding current physical bank sectors.
-3. Do not use physical 50000/51000 low-offset bytes as substitutes for
-   common low-window routines merely because Ghidra labels a function B5:xxxx.
-4. Keep this as a working mapping model until bank-switch behavior is
-   confirmed by a bank-aware emulator or authoritative memory-map evidence.
+### Current B3:FCEA -> FE9E path under this mapping
 
-This correction supersedes the earlier statement in this document that all
-low logical addresses should be translated with the full 64 KiB bank base.
-The new regression coverage is in tests/test_D_current_crossbank_targets.py.
+1. B3:FCEA calls bank-3 low-page B3:04A4.
+2. B3:04A4 dispatches through bank-3 low-page B3:01F2.
+3. The fixed B0:1F20 selector selects bank 2 and enters B2:FE9E.
+4. B2:FE9E calls bank-2 low-page B2:0DEC, which dispatches through
+   B2:024C and fixed B0:1F70 to B7:FEFA; that helper returns.
+5. B2:FE9E tail-dispatches through bank-2 B2:0DF2/B2:0228 and fixed
+   B0:1F50 to B5:D64E.
+6. B5:D64E calls bank-5 B5:0BA6/B5:024C; fixed B0:1F70 selects bank 7
+   and enters B7:F5E1. The helper returns through fixed B0:1F50 to bank 5.
+7. The banked-call return restores bank 3; B3:FCEA then jumps to the
+   bank-3 low-page B3:04AA hook, which the candidate redirects to B5:FEF4.
 
-### Consequence for the B2:FE9E helper chain
+The bytes after B2:FE9E's tail dispatch (including the separate 0DF8/0DFE
+entries) are not executed on this path. They must not be listed as callees
+of the current FE9E route.
 
-The current path is now interpreted as:
+### Full bank-aware F15F validation
 
-- B3:04A4 -> current B0:01F2 trampoline -> current B0:1F20 selects bank 2
-  -> bank-2 high-window target B2:FE9E (current sector 2F000).
-- B2:0DEC -> common low-window B0:024C -> current B0:1F70 selects bank 7
-  -> B7:FEFA (current sector 7F000; RET).
-- B2:0DF2 -> common low-window B0:0228 -> current B0:1F50 selects bank 5
-  -> B5:D64E (current sector 5D000, offset 64E).
-- B5:D64E -> common low-window B0:0BA6 -> B0:024C/B0:1F70 selects bank 7
-  -> B7:F5E1 (current sector 7F000, offset 5E1).
-- B2:0DF8 -> common low-window B0:0228/B0:1F50 selects bank 5
-  -> B5:C1AB (current sector 5C000, offset 1AB).
-- B2:0DFE -> common low-window B0:024C/B0:1F70 selects bank 7
-  -> B7:FEFB (current sector 7F000; RET).
+The emulator now fetches code from the bank selected by SFR 0x4C except for
+the fixed 0x1000..0x1FFF selector window. It loads current physical low-page
+and high-window sectors into per-bank images, so B3:04AA, B2:0DEC and
+B5:0BA6 are fetched from their respective banks while 1Fxx selectors are
+fetched from B0's fixed window. This also resolves the logical overlap
+between B7:FEFA and candidate B5:FEF4.
 
-The current B7:F5E1, FC32, FEF8, FEFA and FEFB bytes are pinned. The
-B5:C1AB routine also uses common low-window helpers 0BAC/0BB2/0BB8 and
-B5:1937. The active B0:1937 helper is pinned by current sector 01000 and
-matches the historical D helper. Its physical B5 duplicate in 51000 is
-different and must not be used in the common-low-window model.
+The full current B3:F15F root executes EFAF/E030, Stage A, FCEA/04A4,
+B2:FE9E, B5:D64E, B7:F5E1, B3:04AA, Stage B, and the F15F post-refresh
+helpers F8C0/ECB7. CI run #528 passed both 2560x1440 and 1920x1080 cases.
+The 2560x1440 case reaches width 1920, preserves height 1440, consumes the
+DDF8 marker, and applies the +320 HStart adjustment. The 1920x1080 case
+keeps the marker clear and preserves native HStart/width behavior.
 
-The remaining high-window gaps on this chain are B7:EB55 and B7:1580,
-which require current sectors 7E000 and 71000 if static branch analysis
-shows those paths are reachable under the relevant refresh state. These
-are the next candidate readbacks only after the branch conditions are
-analyzed. No new board operation is requested at this point.
+After the native F15F post-refresh helpers, the full root returns in bank 4.
+The direct test harness enters F15F without its real caller B3:921E, so it
+leaves a 12-byte caller frame (SP=0x6C). The crop/helper/Stage-B subpath
+itself returns balanced at SP=0x60 before those post-refresh calls. The
+921E caller frame is a separate context and remains to be pinned against a
+current sector 39000 readback if exact caller-side stack cleanup is needed.
 
-This is static address/call-path analysis, not complete dynamic execution.
-The E030 candidate remains unflashed, review-only and not authorized.
+The current FE9E path does not require sectors 7E000 or 71000 in either
+tested timing case. Other unrelated helper paths may still use them; they
+are not prerequisites for this candidate path.
+
+The bank-aware model is stronger than the previous flat overlay test, but
+it remains an emulator model. Keep the mapping assumption explicit until
+hardware or controller documentation confirms it.
+ 
 ## Banked-call return-stack semantics confirmed by current FE9E integration test
 
-The common dispatch trampoline at 0228/024C pushes the old bank nibble,
+The bank-selected low-page dispatch trampoline at 0228/024C pushes the old bank nibble,
 the byte 1F, and the target DPTR before jumping to the corresponding 1Fxx
 selector. The selector writes the requested bank to SFR 4C and returns;
 8051 RET consumes the target DPTR bytes and enters the high-window target.
@@ -248,8 +257,8 @@ Examples:
 - A call made while bank 5 is active returns through current common 1F50.
 - A call made while bank 7 is active returns through current common 1F70.
 
-These selector/return routines are present in current sector 01000; current
-sector 31000 is byte-identical to it. The full FE9E test executes the nested
+These selector/return routines are present in the fixed B0 sector 01000; current
+sectors 21000 and 31000 are byte-identical copies. The full FE9E test executes the nested
 bank-7 and bank-5 calls, returns to bank 3, and asserts both SFR 4C=3 and
 the original stack pointer. This is why no additional 02000/03000 sector
 readback is required for these return trampolines.
