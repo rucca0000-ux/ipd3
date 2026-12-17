@@ -97,3 +97,19 @@ B4:8000 code. It exposed another emulator opcode gap: 8051 `INC direct`
 (`0x05`) at B4:8002. The emulator now implements this instruction and has a
 focused regression test. The register-bank test padding was also corrected to
 use a one-byte NUL fill value.
+
+
+## Bank-4 0x7000 reference coverage (2026-12-17)
+
+After the 0x48000 page was mapped, execution continued into B4:7631 and
+B4:77EF. These addresses map to physical sector 0x47000, also present in
+`D_before_WQHD_1.bin`. Its SHA256 is
+`79a5541dccab033355ada4e1ad6cc7db730a73286927917c72271663a8d02341`.
+The emulator now maps both B4:7000..7FFF and B4:8000..8FFF from this saved
+reference image.
+
+Both sectors remain reference-image evidence, not fresh 2026-12-17 physical
+readbacks, and neither is a candidate patch target. The emulator coverage
+check distinguishes their pinned reference bytes from the 24 sectors pinned
+to current-D readbacks. Further missing executed sectors or opcodes will be
+resolved from traces; no unread range will be silently filled with NOPs.
