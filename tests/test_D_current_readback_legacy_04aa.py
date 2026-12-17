@@ -19,7 +19,7 @@ from emu8051 import CPU
 from test_D_aspect_input_helper_v4 import CPUCarryPSW, get16
 
 
-READBACK = ROOT / "readback_D_v4_preflight_20261216"
+READBACK = ROOT / "readback_D_aspect_v4_20261216_095426"
 
 
 def legacy_a8e6_stub() -> bytes:
