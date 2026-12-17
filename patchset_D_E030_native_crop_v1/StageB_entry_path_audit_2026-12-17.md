@@ -76,3 +76,27 @@ This establishes the intended same-dispatch ordering: F15F invokes EF AF/E030/St
 The earlier concern that Stage A and Stage B might be unrelated paths is resolved by the available static call graph and current bytes. The marker is set during the E030 path and the same F15F routine subsequently enters the Stage-B path. DDF8 has no direct XDATA cross-reference in the analyzed Ghidra exports.
 
 Residual caveat: this is a static call-order proof, not a cycle-accurate runtime trace. It does not rule out asynchronous re-entry, computed writes to DDF8, or hardware behavior that differs from the emulator. Hardware/scaler/display validation remains outstanding.
+
+
+## Continuous same-state emulator check (2026-12-17)
+
+A new regression, `tests/test_D_E030_continuous_dispatch_v1.py`, now executes Stage A and Stage B on the **same CPU/XDATA state**:
+
+1. Run the current physical E030 and A8CA path with the candidate FFDD/B8:8000 Stage-A wrapper installed. For exact 2560x1440, this leaves DA15/16=1920 and DDF8=1.
+2. Keep the resulting CPU object and XDATA intact; map the current bank-5 sectors 0x5E000 and 0x5F000, install the candidate FEF4 Stage-B wrapper and the A8E6 test stub.
+3. Enter the current 04AA -> 0228 -> FEF4 selector path in a second run on that same CPU object.
+4. Execute the current physical E94E routine from sector 0x5E000, assert HStart +320, packed width/live VGIP updates, DDF8 consumption, and stack/bank restoration.
+
+The first integration attempt exposed an important harness limitation: A8CA's hardware-facing scaler routines are stubbed, so the test did not have representative live VGIP 0x0016/0x0017 values. The final test explicitly seeds those two hardware-facing registers with the same nonzero baseline used by the isolated Stage-B contract test. This is a modeled input, not a claim that A8CA itself wrote those values.
+
+GitHub Actions passed all 63 tests at commit `e9ccf86bef9f472ee76ab454d7dfead8739a72f0` (run 50037967908). This establishes that the marker survives the Stage-A return and remains available to the current 04AA Stage-B entry in one persistent emulated CPU state.
+
+### What this does not establish
+
+- It does not dynamically execute the full 26-byte B3:F15F routine from entry through both calls.
+- It does not dynamically execute FCEA's preceding 04A4 -> B2:FE9E helper. Sector 0x2F000 is not in the current readback set.
+- The F15F -> EF AF/E030 and F15F -> FCEA call order remains established by current bytes plus Ghidra callgraph, not by this integrated runtime test.
+- The A8CA scaler/hardware routines are stubbed, and the live VGIP 0x0016/0x0017 values are seeded.
+- No physical display/scaler behavior is validated.
+
+Accordingly, the previous narrow gap "Stage A and Stage B have never shared one emulator state" is closed. The broader full-F15F runtime and hardware validation gates remain open.
