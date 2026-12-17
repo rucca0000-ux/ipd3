@@ -89,6 +89,9 @@ def build_banked_current_f15f_cpu(width, height):
     banks[5][0xA000:0xB000] = read_sector(
         "readback_D_E030_preflight_20261217", "5A000"
     )
+    banks[5][0xC000:0xD000] = read_sector(
+        "readback_D_E030_preflight_20261217", "5C000"
+    )
     banks[5][0xD000:0xE000] = read_sector(
         "readback_D_E030_preflight_20261217", "5D000"
     )
