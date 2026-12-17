@@ -20,6 +20,7 @@ from asm8051_subset import assemble  # noqa: E402
 EXPECTED_SHA256 = {
     0x00000: "e185e74830ebcbd45c30fe323aa444bb7ff8e1b7142ad844304a9f1e2d4886d6",
     0x01000: "38dfe9335307e6c369a42365bcd434e74578b9cf23e7a5e9cb43037d84bdfbab",
+    0x30000: "75a0c23219affd3ffe6ca28668689b13c3583f2e5a20aff6523b1657de5f21a2",
     0x31000: "38dfe9335307e6c369a42365bcd434e74578b9cf23e7a5e9cb43037d84bdfbab",
     0x3A000: "351df4cf34c96ba602b99dd0ed69f2963f1fced1cb045c6487959338ad80fb03",
     0x3E000: "f9a39836017cfeaf6fbe1b07fb926eb80748438da3ea262b429cde089943d9b8",
@@ -51,6 +52,7 @@ def build_candidate(preflight_dir: Path, baseline_dir: Path, output_dir: Path) -
     locations = {
         0x00000: baseline_dir / "sector_00000.bin",
         0x01000: preflight_dir / "sector_01000.bin",
+        0x30000: preflight_dir / "sector_30000.bin",
         0x31000: preflight_dir / "sector_31000.bin",
         0x3A000: preflight_dir / "sector_3A000.bin",
         0x3E000: preflight_dir / "sector_3E000.bin",
@@ -72,14 +74,19 @@ def build_candidate(preflight_dir: Path, baseline_dir: Path, output_dir: Path) -
             )
         current[address] = data
 
-    # Pin the known current selector/hook state and the physical code path.
+    # Pin the bank-specific current D selector/hook state and physical code path.
+    # B0:04AA is not the caller used by B3:FCEA; current B3:04AA is native A8E6.
+    # The candidate must redirect the B3 copy to the B5:FEF4 Stage-B wrapper.
     s0, s1 = current[0x00000], current[0x01000]
+    s3b = current[0x30000]
     if current[0x01000] != current[0x31000]:
         raise SystemExit("FAIL: current sectors 01000 and 31000 are no longer identical")
-    if s0[0x4A4:0x4AA] != bytes.fromhex("90 FE 9E 02 01 F2"):
-        raise SystemExit("FAIL: current 04A4 selector differs from audited B2:FE9E path")
-    if s0[0x4AA:0x4B0] != bytes.fromhex("90 FE F4 02 02 28"):
-        raise SystemExit("FAIL: current 04AA hook no longer targets B5:FEF4")
+    if s3b[0x4A4:0x4AA] != bytes.fromhex("90 FE 9E 02 01 F2"):
+        raise SystemExit("FAIL: current B3:04A4 side-effect helper entry changed")
+    if s3b[0x4AA:0x4B0] != bytes.fromhex("90 A8 E6 02 02 28"):
+        raise SystemExit("FAIL: current B3:04AA native A8E6 target changed")
+    if s3b[0x228:0x23A] != bytes.fromhex("E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 50"):
+        raise SystemExit("FAIL: current B3:0228 bank-5 selector entry changed")
     if s1[0xF20:0xF2B] != bytes.fromhex("F8 74 02 90 FF FF F5 4C F0 E8 22"):
         raise SystemExit("FAIL: current bank-2 selector 1F20 changed")
     if s1[0xF50:0xF5B] != bytes.fromhex("F8 74 05 90 FF FF F5 4C F0 E8 22"):
@@ -127,6 +134,12 @@ def build_candidate(preflight_dir: Path, baseline_dir: Path, output_dir: Path) -
     t[0x43:0x46] = bytes.fromhex("12 FF DD")
     targets[0x3E000] = bytes(t)
 
+    # B3:04AA: redirect the real B3:FCEA dispatch from native B5:A8E6
+    # to the Stage-B wrapper at B5:FEF4. Keep the preceding 04A4 helper intact.
+    t = bytearray(s3b)
+    t[0x4AA:0x4B0] = bytes.fromhex("90 FE F4 02 02 28")
+    targets[0x30000] = bytes(t)
+
     # FFDD: install the 31-byte context-preserving pre-A8CA wrapper.
     t = bytearray(s3f)
     t[0xFDD:0xFDD + len(wrapper)] = wrapper
@@ -145,6 +158,7 @@ def build_candidate(preflight_dir: Path, baseline_dir: Path, output_dir: Path) -
 
     # Prove that only the four declared insertion/replacement regions changed.
     allowed = {
+        0x30000: set(range(0x4AA, 0x4B0)),
         0x3E000: set(range(0x43, 0x46)),
         0x3F000: set(range(0xFDD, 0xFDD + len(wrapper))),
         0x5F000: set(range(0xEF4, 0xEF4 + max(len(legacy), len(stage_b)))),
@@ -186,6 +200,7 @@ def build_candidate(preflight_dir: Path, baseline_dir: Path, output_dir: Path) -
         },
         "sector_pairs": sector_report,
         "patch_sites": {
+            "0x30000": "B3:04AA native B5:A8E6 dispatch -> B5:FEF4 Stage-B wrapper",
             "0x3E000": "B3:E043 LCALL A8CA -> LCALL FFDD",
             "0x3F000": "B3:FFDD context-preserving pre-A8CA wrapper",
             "0x5F000": "B5:FEF4 Stage-B post-A8E6/E94E/HStart helper",
@@ -225,8 +240,8 @@ def main() -> None:
     )
     args = parser.parse_args()
     manifest = build_candidate(args.preflight_dir, args.baseline_dir, args.output_dir)
-    print("PASS: all ten exact current-D readback hashes matched.")
-    print("PASS: current E030/A8CA/A8E6/E94E and all insertion-space preconditions matched.")
+    print("PASS: all eleven exact current-D readback hashes matched.")
+    print("PASS: current B3 dispatch, E030/A8CA/A8E6/E94E and insertion-space preconditions matched.")
     print("PASS: only the four declared sector regions were modified.")
     print("Prepared four orig/new sector pairs. NOT FLASHED; NO AUTHORIZATION.")
     print(f"Output: {args.output_dir}")
