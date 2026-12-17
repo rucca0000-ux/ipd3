@@ -44,7 +44,7 @@ class TestDE030CrossBankDispatchAudit(unittest.TestCase):
         callers = {
             (bank, caller)
             for (bank, address), values in self.rows.items()
-            if address == "fcea"
+            if bank == 3 and address == "fcea"
             for caller in values
         }
         self.assertEqual(callers, {(3, "f15f")})
@@ -55,11 +55,11 @@ class TestDE030CrossBankDispatchAudit(unittest.TestCase):
         self.assertEqual(self.rows[(3, "f15f")], {"921e"})
         self.assertEqual(self.rows[(3, "921e")], set())
 
-    def test_bank5_fcea_duplicate_has_no_direct_callers(self):
-        # There is a separate 15-byte FCEA function in bank 5. It is not the
-        # B3:FCEA dispatch stub and has no direct callers in the Ghidra export.
+    def test_bank5_fcea_is_a_separate_helper_called_by_aa45_and_e311(self):
+        # Bank 5 has a different 15-byte FCEA helper. It is called by AA45
+        # and E311; it is not the B3:FCEA 04A4 -> 04AA dispatch stub.
         self.assertIn((5, "fcea"), self.rows)
-        self.assertEqual(self.rows[(5, "fcea")], set())
+        self.assertEqual(self.rows[(5, "fcea")], {"aa45", "e311"})
 
 
 if __name__ == "__main__":
