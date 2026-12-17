@@ -208,6 +208,17 @@ def build_banked_current_f15f_cpu(width, height):
     return cpu
 
 
+def summarize_readback_gaps(gaps):
+    grouped = {}
+    for bank, pc in gaps:
+        sector = f"{bank * 0x10000 + (pc & 0xF000):05X}"
+        item = grouped.setdefault(sector, {"count": 0, "first_pc": pc, "last_pc": pc})
+        item["count"] += 1
+        item["first_pc"] = min(item["first_pc"], pc)
+        item["last_pc"] = max(item["last_pc"], pc)
+    return grouped
+
+
 def current_readback_coverage_gaps(cpu):
     current = {
         # Trace bank -1 denotes the fixed selector/return window, whose
