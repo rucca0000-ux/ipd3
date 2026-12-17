@@ -88,7 +88,7 @@ class TestCurrentDLegacy04AAHelper(unittest.TestCase):
     def test_current_b8_8000_sector_is_erased(self):
         sector8 = (READBACK / "sector_88000.bin").read_bytes()
         self.assertEqual(len(sector8), 0x1000)
-        self.assertEqual(sector8, b"\\xFF" * 0x1000)
+        self.assertEqual(sector8, b"\xFF" * 0x1000)
 
     def test_current_sector_baseline_has_existing_04aa_and_fef4_code(self):
         sector0 = (READBACK / "sector_00000.bin").read_bytes()
