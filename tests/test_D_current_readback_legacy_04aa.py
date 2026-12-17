@@ -78,6 +78,18 @@ def run_legacy(width: int, height: int):
 
 
 class TestCurrentDLegacy04AAHelper(unittest.TestCase):
+    def test_current_common_entry_selectors_match_historical_dump(self):
+        sector0 = (READBACK / "sector_00000.bin").read_bytes()
+        historical = (ROOT / "dumps" / "board_D" / "D_before_WQHD_1.bin").read_bytes()
+        for address in (0x0204, 0x0228, 0x025E):
+            with self.subTest(address=hex(address)):
+                self.assertEqual(sector0[address:address + 24], historical[address:address + 24])
+
+    def test_current_b8_8000_sector_is_erased(self):
+        sector8 = (READBACK / "sector_88000.bin").read_bytes()
+        self.assertEqual(len(sector8), 0x1000)
+        self.assertEqual(sector8, b"\\xFF" * 0x1000)
+
     def test_current_sector_baseline_has_existing_04aa_and_fef4_code(self):
         sector0 = (READBACK / "sector_00000.bin").read_bytes()
         sector5 = (READBACK / "sector_5F000.bin").read_bytes()
