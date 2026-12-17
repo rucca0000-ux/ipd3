@@ -57,3 +57,8 @@ These are software/emulator tests, not hardware/scaler/display validation.
 - No flash write was performed.
 - No flash authorization exists.
 - Do not flash this source package.
+
+
+## Additional audit gate: A8E6 width shadows
+
+The legacy helper updates DCF4 and live VGIP 0x0016/0x0017 as well as DCF5 and 0x0014/0x0015. The new Stage-B helper intentionally leaves DCF4 and 0x0016/0x0017 to native A8E6, on the assumption that Stage A's earlier DA15/16=0x0780 change causes A8E6 to generate the correct 1920-wide values. This is not yet verified. Inspect current physical B5:A8E6 from sector 0x5A000 before generating candidates. If A8E6 does not generate those width shadows, revise Stage B to synchronize them. The emulator stub does not currently validate this behavior.
