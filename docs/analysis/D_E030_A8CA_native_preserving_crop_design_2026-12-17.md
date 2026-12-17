@@ -128,3 +128,19 @@ The preserved 123-byte legacy helper also updates DCF4 and live VGIP 0x0016/0x00
 This assumption is **not yet verified against current physical D firmware**. The current B5:A8E6 body is in missing sector 0x5A000. On readback, inspect whether A8E6 derives and writes DCF4 and live 0x0016/0x0017 from the pre-adjusted DA15/16. If it does not, Stage B must be revised to synchronize the required width fields without reintroducing a late DA15/16 mutation. Do not treat the current emulator stub as evidence for this hardware behavior: it currently models only D88A/D88B, DCF5 and 0x0014/0x0015.
 
 This is now an explicit pre-candidate audit gate alongside verification of the current E030/A8CA and bank-return code.
+
+
+## 9. Physical preflight readback received (2026-12-17)
+
+The user successfully read all six requested 4 KiB sectors from the current D board with ISP bus 5. Each read returned 4096/4096 bytes in 0.5–0.6 seconds. SHA-256 values reported by the user's terminal:
+
+| Flash address | File | SHA-256 |
+|---|---|---|
+| 0x01000 | sector_01000.bin | 38dfe9335307e6c369a42365bcd434e74578b9cf23e7a5e9cb43037d84bdfbab |
+| 0x31000 | sector_31000.bin | 38dfe9335307e6c369a42365bcd434e74578b9cf23e7a5e9cb43037d84bdfbab |
+| 0x3A000 | sector_3A000.bin | 351df4cf34c96ba602b99dd0ed69f2963f1fced1cb045c6487959338ad80fb03 |
+| 0x3E000 | sector_3E000.bin | f9a39836017cfeaf6fbe1b07fb926eb80748438da3ea262b429cde089943d9b8 |
+| 0x3F000 | sector_3F000.bin | 64850441aeb82f45edaac822088b3b4a10dfc03ea5dd5a7e5d4d777b1f979785 |
+| 0x5A000 | sector_5A000.bin | e0e6952e6bdc602831960162645a8f65e15907d2c22bc5e01c51eeb7b1717f2b |
+
+**Important anomaly to resolve:** 0x01000 and 0x31000 report identical SHA-256 values. Since these are distinct flash sectors, do not assume they are equivalent until bytewise comparison and inspection of their address-mapped contents. The six binaries have not yet been imported into this repository branch, so hashes are user-reported and byte-level firmware audits remain pending. No patch candidate or hardware write is authorized by this readback.
