@@ -96,5 +96,162 @@ class TestContinuousStageAStageB(unittest.TestCase):
         self.assertEqual(cpu.sp, 0x60)
 
 
+
+
+def run_current_b3_fcea_helper_path(cpu):
+    """Execute the real current B3:FCEA -> B2:FE9E -> B5:D64E helper path.
+
+    The 8051 bank selector/return trampolines remain the current B0 low-window
+    bytes. The high-window target functions are overlaid at their logical
+    addresses; no two simultaneously executed high-window targets collide.
+    """
+    sector2 = (
+        ROOT / "readback_D_E030_preflight_20261217" / "sector_20000.bin"
+    ).read_bytes()
+    sector2f = (
+        ROOT / "readback_D_E030_preflight_20261217" / "sector_2F000.bin"
+    ).read_bytes()
+    sector3b = (
+        ROOT / "readback_D_E030_preflight_20261217" / "sector_30000.bin"
+    ).read_bytes()
+    sector3f = (
+        ROOT / "readback_D_E030_preflight_20261217" / "sector_3F000.bin"
+    ).read_bytes()
+    sector31 = (
+        ROOT / "readback_D_E030_preflight_20261217" / "sector_31000.bin"
+    ).read_bytes()
+    sector5a = (
+        ROOT / "readback_D_E030_preflight_20261217" / "sector_5A000.bin"
+    ).read_bytes()
+    sector5d = (
+        ROOT / "readback_D_E030_preflight_20261217" / "sector_5D000.bin"
+    ).read_bytes()
+    sector5f = (
+        ROOT / "readback_D_aspect_v4_20261216_095426" / "sector_5F000.bin"
+    ).read_bytes()
+    sector7f = (
+        ROOT / "readback_D_E030_preflight_20261217" / "sector_7F000.bin"
+    ).read_bytes()
+
+    # Pin the current bank-3 entry and the actual B2:FE9E entry.
+    if sector3b[0x4A4:0x4AA] != bytes.fromhex("90 FE 9E 02 01 F2"):
+        raise AssertionError("unexpected current B3:04A4 helper")
+    if sector3b[0x4AA:0x4B0] != bytes.fromhex("90 A8 E6 02 02 28"):
+        raise AssertionError("unexpected current B3:04AA native target")
+    if sector3b[0x1F2:0x204] != bytes.fromhex(
+        "E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 20"
+    ):
+        raise AssertionError("unexpected current B3:01F2 bank-2 trampoline")
+    if sector3b[0x228:0x23A] != bytes.fromhex(
+        "E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 50"
+    ):
+        raise AssertionError("unexpected current B3:0228 bank-5 trampoline")
+    if sector3f[0xCEA:0xCF0] != bytes.fromhex("12 04 A4 02 04 AA"):
+        raise AssertionError("unexpected current B3:FCEA dispatch")
+    if sector2f[0xE9E:0xEA4] != bytes.fromhex("12 0D EC 02 0D F2"):
+        raise AssertionError("unexpected current B2:FE9E entry")
+
+    # Current low-window bank selectors and return trampolines. Sector 31000
+    # is byte-identical to 01000; these are the active 1F20/1F30/1F50/1F70
+    # selector bodies used around the high-window calls.
+    if sector31 != (
+        ROOT / "readback_D_E030_preflight_20261217" / "sector_01000.bin"
+    ).read_bytes():
+        raise AssertionError("current 01000/31000 selector copies diverged")
+    if sector31[0xF30:0xF3B] != bytes.fromhex(
+        "F8 74 03 90 FF FF F5 4C F0 E8 22"
+    ):
+        raise AssertionError("current 1F30 bank-3 return selector changed")
+    if sector2[0xDEC:0xDF2] != bytes.fromhex("90 FE FA 02 02 4C"):
+        raise AssertionError("unexpected current 0DEC -> B7:FEFA stub")
+    if sector2[0xDF2:0xDF8] != bytes.fromhex("90 D6 4E 02 02 28"):
+        raise AssertionError("unexpected current 0DF2 -> B5:D64E stub")
+
+    # Overlay only the exact high-window target functions used by FE9E.
+    cpu.code[0x04A4:0x04AA] = sector3b[0x4A4:0x4AA]
+    cpu.code[0x01F2:0x0204] = sector3b[0x1F2:0x204]
+    cpu.code[0x0228:0x023A] = sector3b[0x228:0x23A]
+    cpu.code[0xFCEA:0xFCF0] = sector3f[0xCEA:0xCF0]
+    cpu.code[0xFE9E:0xFEA4] = sector2f[0xE9E:0xEA4]
+    cpu.code[0xFEFA:0xFEFC] = sector7f[0xEFA:0xEFC]
+    cpu.code[0xD64E:0xD64E + 114] = sector5d[0x64E:0x64E + 114]
+    cpu.code[0xA000:0xB000] = sector5a
+    cpu.code[0xF5E1:0xF5E1 + 38] = sector7f[0x5E1:0x5E1 + 38]
+    cpu.code[0xFEC2:0xFEC7] = sector5f[0xEC2:0xEC7]
+
+    # Exercise the successful B7:F5E1 fingerprint path. This sets CY and
+    # proves the real B5:D64E arithmetic path is executed, not merely skipped.
+    cpu.x[0xDA7C] = 0x02
+    cpu.x[0xDA7D] = 0x80
+    cpu.x[0xDA88] = 0x01
+    cpu.x[0xDA89] = 0x5E
+    cpu.cy = 0
+
+    # Temporarily return at 04AA so the helper can be validated independently
+    # before installing Stage B, whose FEF4 code overlaps B7:FEFA in this
+    # flat-address test image.
+    cpu.code[0x04AA:0x04B0] = bytes.fromhex("22 FF FF FF FF FF")
+    cpu.code[0x0100:0x0104] = bytes.fromhex("12 FC EA 22")
+    cpu.run(0x0100)
+
+    if cpu.x.get(0xDDF8, 0) != 1:
+        raise AssertionError("B2:FE9E helper path altered the Stage-A marker")
+    if cpu.x.get(0xDCEF, 0) != 0x01 or cpu.x.get(0xDCF0, 0) != 0x90:
+        raise AssertionError("current B7:F5E1 success path did not execute")
+    if cpu.iram[0x4C] != 3 or cpu.x.get(0xFFFF) != 3:
+        raise AssertionError("B3 bank context was not restored after B2:FE9E")
+    if cpu.sp != 0x60:
+        raise AssertionError(f"B2:FE9E helper path stack imbalance: {cpu.sp:#x}")
+
+    return cpu
+
+
+class TestCurrentB3FceaHelperIntegration(unittest.TestCase):
+    def test_real_b3_fcea_runs_current_fe9e_d64e_before_stage_b(self):
+        cpu = run_current_e030_refresh(2560, 1440)
+        cpu = run_current_b3_fcea_helper_path(cpu)
+
+        # The actual B3:FCEA -> 04A4 -> B2:FE9E -> B5:D64E path has now
+        # returned to B3 and preserved Stage A's one-shot marker.
+        self.assertEqual(get16(cpu.x, 0xDA15), 1920)
+        self.assertEqual(get16(cpu.x, 0xDA21), 1440)
+        self.assertEqual(cpu.x[0xDDF8], 1)
+        self.assertEqual(cpu.iram[0x4C], 3)
+        self.assertEqual(cpu.sp, 0x60)
+
+        # Install Stage B only after B7:FEFA has returned, because the
+        # two different banked functions occupy overlapping logical FEFx.
+        sector5e = (
+            ROOT / "readback_D_E030_preflight_20261217" / "sector_5E000.bin"
+        ).read_bytes()
+        sector5f = (
+            ROOT / "readback_D_aspect_v4_20261216_095426" / "sector_5F000.bin"
+        ).read_bytes()
+        sector3b = (
+            ROOT / "readback_D_E030_preflight_20261217" / "sector_30000.bin"
+        ).read_bytes()
+        cpu.code[0xE000:0xF000] = sector5e
+        cpu.code[0x04AA:0x04B0] = bytes.fromhex("90 FE F4 02 02 28")
+        stage_b = assembled("post_a8e6_hstart_wrapper.asm", 0xFEF4)
+        cpu.code[0xFEF4:0xFEF4 + len(stage_b)] = stage_b
+        a8e6 = capture_and_run_a8e6_stub()
+        cpu.code[0xA8E6:0xA8E6 + len(a8e6)] = a8e6
+
+        if sector3b[0x4AA:0x4B0] != bytes.fromhex("90 A8 E6 02 02 28"):
+            raise AssertionError("native B3:04AA baseline changed")
+        cpu.code[0x0100:0x0104] = bytes.fromhex("12 04 AA 22")
+        cpu.run(0x0100)
+
+        self.assertEqual(get16(cpu.x, 0xD88A), 0x0374)
+        self.assertEqual(cpu.x[0xDCF5], 0x73)
+        self.assertEqual(cpu.x[0x0014], 0x73)
+        self.assertEqual(cpu.x[0x0015], 0x74)
+        self.assertEqual(cpu.x[0xDCF4], 0xA4)
+        self.assertEqual(cpu.x[0x0016], 0xA4)
+        self.assertEqual(cpu.x[0x0017], 0x80)
+        self.assertEqual(cpu.x[0xDDF8], 0)
+        self.assertEqual(cpu.iram[0x4C], 3)
+        self.assertEqual(cpu.sp, 0x60)
+
 if __name__ == "__main__":
     unittest.main()
