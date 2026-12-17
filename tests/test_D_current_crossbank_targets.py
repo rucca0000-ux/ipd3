@@ -20,7 +20,12 @@ class TestCurrentDCrossBankTargets(unittest.TestCase):
             "00000": (ROOT / "readback_D_aspect_v4_20261216_095426" / "sector_00000.bin").read_bytes(),
             "01000": (ROOT / "readback_D_E030_preflight_20261217" / "sector_01000.bin").read_bytes(),
             "20000": (ROOT / "readback_D_E030_preflight_20261217" / "sector_20000.bin").read_bytes(),
+            "21000": (ROOT / "readback_D_B3_FE9E_chain_20261217" / "sector_21000.bin").read_bytes(),
             "2F000": (ROOT / "readback_D_E030_preflight_20261217" / "sector_2F000.bin").read_bytes(),
+            "30000": (ROOT / "readback_D_E030_preflight_20261217" / "sector_30000.bin").read_bytes(),
+            "31000": (ROOT / "readback_D_E030_preflight_20261217" / "sector_31000.bin").read_bytes(),
+            "50000": (ROOT / "readback_D_B3_FE9E_chain_20261217" / "sector_50000.bin").read_bytes(),
+            "51000": (ROOT / "readback_D_B3_FE9E_chain_20261217" / "sector_51000.bin").read_bytes(),
             "5A000": (ROOT / "readback_D_E030_preflight_20261217" / "sector_5A000.bin").read_bytes(),
             "5C000": (ROOT / "readback_D_E030_preflight_20261217" / "sector_5C000.bin").read_bytes(),
             "5D000": (ROOT / "readback_D_E030_preflight_20261217" / "sector_5D000.bin").read_bytes(),
@@ -147,26 +152,65 @@ class TestCurrentDCrossBankTargets(unittest.TestCase):
             self.assertEqual(b2[address:address + length],
                              self.historical[0x20000 + address:0x20000 + address + length])
 
-    def test_historical_B5_low_helpers_are_not_misrepresented_as_current_B0_code(self):
-        # These low logical addresses are bank-relative. B5:0BA6 etc map to
-        # physical bank-5 sectors 50000/51000, not B0 sectors 00000/01000.
-        # Those B5 physical sectors are not yet in the current D readback set.
-        historical_B5 = [
-            (0x50BA6, bytes.fromhex("90 F5 E1 02 02 4C")),
-            (0x50BAC, bytes.fromhex("90 FC 32 02 02 4C")),
-            (0x50BB2, bytes.fromhex("90 EB 55 02 02 4C")),
-            (0x50BB8, bytes.fromhex("90 FE F8 02 02 4C")),
-        ]
-        for physical, expected in historical_B5:
-            self.assertEqual(self.historical[physical:physical + len(expected)], expected)
+    def test_current_low_window_copies_are_not_mistaken_for_bank5_high_code(self):
+        # The new current 50000/51000 readbacks expose a crucial distinction:
+        # low logical addresses have duplicated physical bytes, but the
+        # current B5 physical copies are not always the code used by the
+        # common low-address dispatch path. Keep the observed copies separate.
+        b0 = self.sectors["00000"]
+        b0_next = self.sectors["01000"]
+        b2 = self.sectors["20000"]
+        b2_next = self.sectors["21000"]
+        b3 = self.sectors["30000"]
+        b3_next = self.sectors["31000"]
+        b5 = self.sectors["50000"]
+        b5_next = self.sectors["51000"]
+
+        # The common low-address dispatcher stubs are duplicated byte-for-byte
+        # in current sectors 00000/20000/30000/50000.
+        for address, length in (
+            (0x0BA6, 6), (0x0228, 18), (0x024C, 18),
+        ):
+            expected = b0[address:address + length]
+            self.assertEqual(b2[address:address + length], expected)
+            self.assertEqual(b3[address:address + length], expected)
+            self.assertEqual(b5[address:address + length], expected)
+
+        self.assertEqual(b0[0x0BA6:0x0BAC],
+                         bytes.fromhex("90 F5 E1 02 02 4C"))
+
+        # The current B0 low-window helper at 1937 matches the historical
+        # D helper. The physical B5 sector copy at 51000:0937 is different;
+        # do not substitute it for the common low-address code.
         self.assertEqual(
-            self.historical[0x51937:0x51937 + 45],
+            b0_next[0x937:0x964],
             bytes.fromhex(
                 "EC 8E F0 A4 CC C5 F0 CC CD F8 EF A4 CE C5 F0 2D FD "
                 "E4 3C FC E8 A4 2E C8 C5 F0 3D FD E4 3C FC EF A4 FF "
                 "E5 F0 28 FE E4 3D FD E4 3C FC 22"
             ),
         )
+        self.assertEqual(
+            b5_next[0x937:0x964],
+            bytes.fromhex(
+                "40 12 18 40 12 18 40 E4 73 E4 93 A3 C5 83 C5 F0 "
+                "C5 83 C8 C5 82 C8 F0 A3 C5 83 C5 F0 C5 83 C8 "
+                "C5 82 C8 22 BB 01 07 89 82 8A 83 02 18 29"
+            ),
+        )
+        self.assertNotEqual(b0_next[0x937:0x964], b5_next[0x937:0x964])
+
+        # The current B0/B2/B3 selector at logical 1F70 selects bank 7.
+        # The same physical offset in current sector 51000 is not that code.
+        selector7 = bytes.fromhex("F8 74 07 90 FF FF F5 4C F0 E8 22")
+        self.assertEqual(b0_next[0xF70:0xF7B], selector7)
+        self.assertEqual(b2_next[0xF70:0xF7B], selector7)
+        self.assertEqual(b3_next[0xF70:0xF7B], selector7)
+        self.assertEqual(
+            b5_next[0xF70:0xF7B],
+            bytes.fromhex("42 DD 05 00 32 C1 31 C1 32 C1 36"),
+        )
+        self.assertNotEqual(b0_next[0xF70:0xF7B], b5_next[0xF70:0xF7B])
 
     def test_historical_B7_secondary_helper_chain_is_explicitly_outside_current_readbacks(self):
         # B5:0BB2 dispatches to B7:EB55. EB55 uses E75C/E768/E76E and
