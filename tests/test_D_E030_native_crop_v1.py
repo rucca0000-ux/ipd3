@@ -343,7 +343,7 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
 
 
     def test_historical_e030_and_a8ca_execute_with_current_selector_entry(self):
-        cpu = run_real_e030_refresh(2560, 1440)
+        cpu = run_historical_e030_refresh(2560, 1440)
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
         self.assertEqual(get16(cpu.x, 0xDA21), 1440)
         # Native A8CA loaded vertical into R4/R5 and horizontal into R6/R7.
@@ -360,9 +360,9 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
         self.assertEqual(cpu.sp, 0x60)
 
     def test_second_historical_refresh_reloads_native_width_and_clears_stale_marker(self):
-        cpu = run_real_e030_refresh(2560, 1440)
+        cpu = run_historical_e030_refresh(2560, 1440)
         self.assertEqual(cpu.x[0xDDF8], 1)
-        cpu = run_real_e030_refresh(1920, 1440, cpu)
+        cpu = run_historical_e030_refresh(1920, 1440, cpu)
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
         self.assertEqual(get16(cpu.x, 0xDA21), 1440)
         self.assertEqual(
