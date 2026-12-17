@@ -392,3 +392,23 @@ Read-only captures of 39000, 3D000, 4F000 and 70000 are the next board-side
 step to close the caller and code-coverage boundaries. These four sectors
 are not patch targets. The five-sector candidate remains unflashed and
 unauthorized.
+## Remaining current-readback coverage gaps (2026-12-17)
+
+Executed-PC coverage was added after the full bank-aware F15F run. CI run #552
+passed 94 tests while explicitly identifying these sectors that still fall
+back to historical D bytes in the emulator:
+
+- WQHD 2560x1440 path: B3 sector 0x3D000.
+- 1920x1080 non-match path: B3 sector 0x3D000, B4 sector 0x4F000, and
+  B7 sector 0x70000.
+
+Ghidra identifies B3:DBF3 (99 bytes, called by B3:F8C0) in 0x3D000,
+B4:FF00 (26 bytes, called by B4:FF30) in 0x4F000, and B7:025E (18-byte
+low-page dispatcher with multiple callers) in 0x70000. These are actual
+executed code ranges in the current emulator paths, not optional scan targets.
+
+The current builder's fifteen-sector preflight does not yet pin these three
+sectors. The full F15F geometry tests pass, but they are not yet a complete
+current-readback-only proof. Read and audit sectors 0x3D000, 0x4F000, and
+0x70000 from physical board D before regenerating or considering the
+candidate for hardware testing. No flash write is authorized.
