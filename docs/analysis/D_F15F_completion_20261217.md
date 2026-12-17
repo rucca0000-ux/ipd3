@@ -90,3 +90,10 @@ The CI run at commit `c74f31a` failed because the B4:8000 page was absent
 from the emulator map, and because the register-bank unit test reused one CPU
 across all four cases while asserting that untouched banks remained zero.
 The latter test now creates a fresh CPU for each bank.
+
+
+The next CI attempt loaded the reference sector and progressed into its real
+B4:8000 code. It exposed another emulator opcode gap: 8051 `INC direct`
+(`0x05`) at B4:8002. The emulator now implements this instruction and has a
+focused regression test. The register-bank test padding was also corrected to
+use a one-byte NUL fill value.
