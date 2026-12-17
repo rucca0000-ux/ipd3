@@ -120,8 +120,8 @@ def run_stage_b(marker: int, direct_native: bool = False):
     code, _ = common_d_code()
     # Use the current physical D readback for the 00000 and 5F000 sectors.
     # The 1Fxx return trampolines are still historical until sector 01000 is read.
-    sector0 = (ROOT / "readback_D_v4_preflight_20261216" / "sector_00000.bin").read_bytes()
-    sector5 = (ROOT / "readback_D_v4_preflight_20261216" / "sector_5F000.bin").read_bytes()
+    sector0 = (ROOT / "readback_D_aspect_v4_20261216_095426" / "sector_00000.bin").read_bytes()
+    sector5 = (ROOT / "readback_D_aspect_v4_20261216_095426" / "sector_5F000.bin").read_bytes()
     code[:0x1000] = sector0
     code[0xF000:0x10000] = sector5
     helper = assembled("post_a8e6_hstart_wrapper.asm", 0xFEF4)
@@ -199,7 +199,7 @@ def nonreturning_1937_stub() -> bytes:
 def run_historical_e030_refresh(width: int, height: int, cpu=None):
     code, dump = common_d_code()
     # Current physical sector 00000 is authoritative for selector entry code.
-    code[:0x1000] = (ROOT / "readback_D_v4_preflight_20261216" / "sector_00000.bin").read_bytes()
+    code[:0x1000] = (ROOT / "readback_D_aspect_v4_20261216_095426" / "sector_00000.bin").read_bytes()
     if cpu is None:
         x = {0xDDF8: 0, 0x4007: 0}
         cpu = CPUCarryPSW(code, 0, x)
