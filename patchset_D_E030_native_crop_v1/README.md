@@ -282,3 +282,20 @@ computed accesses remain unexcluded, so DDF8 is still a provisional marker.
 
 **Candidate status remains PREPARED/REVIEW ONLY, NOT FLASHABLE, NOT
 AUTHORIZED. No flash write has been performed.**
+## Latest verification update (2026-12-17, CI runs #507/#510/#512)
+
+- Candidate-builder preflight now validates fourteen exact current-D sector hashes,
+  including 5D000 (B5:D64E) and 7F000 (B7:F5E1/FEFA). CI run #507 passed.
+- The raw DDF8 literal scan covers all 20 available current D readback sectors.
+- Current B8:743B (171 bytes at physical 87000:043B) matches the historical D
+  function byte-for-byte. Its explicit write sequence targets DDF4..DDF7 only;
+  it does not write DDF8. CI run #510 passed all 88 tests.
+- The expanded DDF8 audit records three unresolved historical indirect-writer
+  sites outside the identified F15F/FE9E call path. This is why DDF8 remains
+  provisional rather than globally proven unused.
+- CI run #512 also passed after the documentation updates.
+
+The next software-only check is to exercise both the B7:F5E1 match and
+non-match exits, then verify the 1920x1080 Stage-A non-match continues through
+the same current FCEA/FE9E helper path without consuming a false crop marker.
+No board read or flash operation is required for that check.
