@@ -27,8 +27,10 @@ EXPECTED_SHA256 = {
     0x3E000: "f9a39836017cfeaf6fbe1b07fb926eb80748438da3ea262b429cde089943d9b8",
     0x3F000: "64850441aeb82f45edaac822088b3b4a10dfc03ea5dd5a7e5d4d777b1f979785",
     0x5A000: "e0e6952e6bdc602831960162645a8f65e15907d2c22bc5e01c51eeb7b1717f2b",
+    0x5D000: "e3a4c12de4e4dc4a0b7d23614b7dda10fbb4a797fed896e04a63897cb1807c07",
     0x5E000: "90dc78702e16a242d946bba3768fb9f24a1a756bc4fa8e49398935f1a14987d3",
     0x5F000: "140a91313211f3a903c05548b0cb03790e450a4ba897c75ffbc53773c0dbb6e1",
+    0x7F000: "10ddb938d7f79e7bd67a11c8c75ea45e1636e10fa3a900978665490231d574e7",
     0x88000: "f47a8ec3e9aff2318d896942282ad4fe37d6391c82914f54a5da8a37de1300c6",
 }
 
@@ -60,8 +62,10 @@ def build_candidate(preflight_dir: Path, baseline_dir: Path, output_dir: Path) -
         0x3E000: preflight_dir / "sector_3E000.bin",
         0x3F000: preflight_dir / "sector_3F000.bin",
         0x5A000: preflight_dir / "sector_5A000.bin",
+        0x5D000: preflight_dir / "sector_5D000.bin",
         0x5E000: preflight_dir / "sector_5E000.bin",
         0x5F000: baseline_dir / "sector_5F000.bin",
+        0x7F000: preflight_dir / "sector_7F000.bin",
         0x88000: baseline_dir / "sector_88000.bin",
     }
     current: dict[int, bytes] = {}
@@ -100,7 +104,10 @@ def build_candidate(preflight_dir: Path, baseline_dir: Path, output_dir: Path) -
         raise SystemExit("FAIL: current bank-5 selector 1F50 changed")
 
     s3a, s3e, s3f = current[0x3A000], current[0x3E000], current[0x3F000]
-    s5a, s5e, s5f, s88 = current[0x5A000], current[0x5E000], current[0x5F000], current[0x88000]
+    s5a, s5d, s5e, s5f, s7f, s88 = (
+        current[0x5A000], current[0x5D000], current[0x5E000],
+        current[0x5F000], current[0x7F000], current[0x88000],
+    )
     if s3e[0x43:0x46] != bytes.fromhex("12 A8 CA"):
         raise SystemExit("FAIL: current E043 is not LCALL A8CA")
     if s3a[0x8CA:0x8D0] != bytes.fromhex("90 D8 7C 12 18 29"):
@@ -121,6 +128,12 @@ def build_candidate(preflight_dir: Path, baseline_dir: Path, output_dir: Path) -
         raise SystemExit("FAIL: physical A8E6 FEE9/JNC branch changed")
     if s5e[0x94E:0x956] != bytes.fromhex("AD 07 AC 06 90 00 14 E0"):
         raise SystemExit("FAIL: physical E94E entry changed")
+    if s5d[0x64E:0x654] != bytes.fromhex("12 0B A6 50 6C 90"):
+        raise SystemExit("FAIL: current B5:D64E -> common 0BA6 helper entry changed")
+    if s7f[0x5E1:0x5E7] != bytes.fromhex("90 DA 7C E0 B4 02"):
+        raise SystemExit("FAIL: current B7:F5E1 fingerprint helper changed")
+    if s7f[0xEFA:0xEFC] != bytes.fromhex("22 22"):
+        raise SystemExit("FAIL: current B7:FEFA/FEFB return helpers changed")
 
     # Assemble only after all source and readback preconditions are pinned.
     stage_a = assemble_source("pre_a8ca_width_helper.asm", 0x8000)
@@ -247,7 +260,7 @@ def main() -> None:
     )
     args = parser.parse_args()
     manifest = build_candidate(args.preflight_dir, args.baseline_dir, args.output_dir)
-    print("PASS: all twelve exact current-D readback hashes matched.")
+    print("PASS: all fourteen exact current-D readback hashes matched.")
     print("PASS: current B3 dispatch, E030/A8CA/A8E6/E94E and insertion-space preconditions matched.")
     print("PASS: only the five declared sector regions were modified.")
     print("Prepared five orig/new sector pairs. NOT FLASHED; NO AUTHORIZATION.")
