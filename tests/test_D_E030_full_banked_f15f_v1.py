@@ -326,7 +326,7 @@ class TestFullBankedF15FPath(unittest.TestCase):
         )
 
  
-    def test_all_twenty_current_readbacks_used_by_the_banked_root_are_pinned(self):
+    def test_twenty_known_current_sector_hashes_are_pinned(self):
         self.assertEqual(len(EXPECTED_CURRENT_SECTOR_SHA256), 20)
         for name, digest in EXPECTED_CURRENT_SECTOR_SHA256.items():
             self.assertEqual(len(digest), 64, name)
