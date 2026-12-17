@@ -219,12 +219,26 @@ B5:0BA6 are fetched from their respective banks while 1Fxx selectors are
 fetched from B0's fixed window. This also resolves the logical overlap
 between B7:FEFA and candidate B5:FEF4.
 
-The full current B3:F15F root executes EFAF/E030, Stage A, FCEA/04A4,
+The full bank-aware B3:F15F root executes EFAF/E030, Stage A, FCEA/04A4,
 B2:FE9E, B5:D64E, B7:F5E1, B3:04AA, Stage B, and the F15F post-refresh
-helpers F8C0/ECB7. CI run #528 passed both 2560x1440 and 1920x1080 cases.
-The 2560x1440 case reaches width 1920, preserves height 1440, consumes the
-DDF8 marker, and applies the +320 HStart adjustment. The 1920x1080 case
-keeps the marker clear and preserves native HStart/width behavior.
+helpers F8C0/ECB7. CI run #528 passed the geometry cases; run #552 passed
+94 tests with explicit current-readback coverage-gap assertions. The
+2560x1440 case reaches width 1920, preserves height 1440, consumes the DDF8
+marker, and applies the +320 HStart adjustment. The 1920x1080 case keeps
+the marker clear and preserves native HStart/width behavior.
+
+However, the bank-aware emulator still uses historical D fallback bytes for
+executed code in three sectors:
+- WQHD 2560x1440: B3 sector 0x3D000.
+- 1920x1080: B3 sector 0x3D000, B4 sector 0x4F000, and B7 sector 0x70000.
+
+Ghidra identifies B3:DBF3 (99 bytes, called by B3:F8C0) in 0x3D000,
+B4:FF00 (26 bytes, called by B4:FF30) in 0x4F000, and B7:025E (18-byte
+low-page dispatcher) in 0x70000. These sectors must be read from current
+physical board D before the full path can be described as current-readback
+verified. B3:DBF3 runs after Stage B in the F15F post-refresh sequence, so
+its DDF8 effects still need to be checked even though Stage B has already
+consumed the marker.
 
 After the native F15F post-refresh helpers, the full root returns in bank 4.
 The direct test harness enters F15F without its real caller B3:921E, so it
