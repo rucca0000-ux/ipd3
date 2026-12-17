@@ -25,9 +25,12 @@ EXPECTED_SHA256 = {
     0x2F000: "ed5a497b5b501f80910e87a509c5dc1ef35c2450d83d0d1c26b71d6d327b3f87",
     0x30000: "75a0c23219affd3ffe6ca28668689b13c3583f2e5a20aff6523b1657de5f21a2",
     0x31000: "38dfe9335307e6c369a42365bcd434e74578b9cf23e7a5e9cb43037d84bdfbab",
+    0x39000: "7dbc79ebb902addd29cc288885163f0f461e3f6fd6e151d73925d0194d3e0c64",
     0x3A000: "351df4cf34c96ba602b99dd0ed69f2963f1fced1cb045c6487959338ad80fb03",
+    0x3D000: "1e0c4bc1b05f9e839062b2eab535b7eb4f1ce2657b58a4a310e54c9496f3be2f",
     0x3E000: "f9a39836017cfeaf6fbe1b07fb926eb80748438da3ea262b429cde089943d9b8",
     0x3F000: "64850441aeb82f45edaac822088b3b4a10dfc03ea5dd5a7e5d4d777b1f979785",
+    0x4F000: "7221086f745dcc0fc372742fa6f3223edd0ebdea0d5feeda0342c2eaa109cf49",
     0x50000: "aacc62e7e3ae442ec176c33f648d09caeb99c617f7427440513edb73f2c71390",
     0x51000: "14fafac92af149baf240a0439437c2c86e0bc161d2cb6b6848c8303954b08656",
     0x5A000: "e0e6952e6bdc602831960162645a8f65e15907d2c22bc5e01c51eeb7b1717f2b",
@@ -35,6 +38,7 @@ EXPECTED_SHA256 = {
     0x5D000: "617c37b310df3f0131845efa6d80578a6e53771c852bff919b6f503de8ba7438",
     0x5E000: "90dc78702e16a242d946bba3768fb9f24a1a756bc4fa8e49398935f1a14987d3",
     0x5F000: "140a91313211f3a903c05548b0cb03790e450a4ba897c75ffbc53773c0dbb6e1",
+    0x70000: "75a0c23219affd3ffe6ca28668689b13c3583f2e5a20aff6523b1657de5f21a2",
     0x7F000: "10ddb938d7f79e7bd67a11c8c75ea45e1636e10fa3a900978665490231d574e7",
     0x87000: "6809126d6e456d31a4d7a051edfb9011371985e053ee113fa6a0d315bf8603b4",
     0x88000: "f47a8ec3e9aff2318d896942282ad4fe37d6391c82914f54a5da8a37de1300c6",
@@ -66,9 +70,12 @@ def build_candidate(preflight_dir: Path, baseline_dir: Path, output_dir: Path) -
         0x2F000: preflight_dir / "sector_2F000.bin",
         0x30000: preflight_dir / "sector_30000.bin",
         0x31000: preflight_dir / "sector_31000.bin",
+        0x39000: ROOT / "readback_D_F15F_completion_20261217" / "sector_39000.bin",
         0x3A000: preflight_dir / "sector_3A000.bin",
+        0x3D000: ROOT / "readback_D_F15F_completion_20261217" / "sector_3D000.bin",
         0x3E000: preflight_dir / "sector_3E000.bin",
         0x3F000: preflight_dir / "sector_3F000.bin",
+        0x4F000: ROOT / "readback_D_F15F_completion_20261217" / "sector_4F000.bin",
         0x50000: ROOT / "readback_D_B3_FE9E_chain_20261217" / "sector_50000.bin",
         0x51000: ROOT / "readback_D_B3_FE9E_chain_20261217" / "sector_51000.bin",
         0x5A000: preflight_dir / "sector_5A000.bin",
@@ -76,6 +83,7 @@ def build_candidate(preflight_dir: Path, baseline_dir: Path, output_dir: Path) -
         0x5D000: preflight_dir / "sector_5D000.bin",
         0x5E000: preflight_dir / "sector_5E000.bin",
         0x5F000: baseline_dir / "sector_5F000.bin",
+        0x70000: ROOT / "readback_D_F15F_completion_20261217" / "sector_70000.bin",
         0x7F000: preflight_dir / "sector_7F000.bin",
         0x87000: baseline_dir / "sector_87000.bin",
         0x88000: baseline_dir / "sector_88000.bin",
@@ -272,7 +280,7 @@ def main() -> None:
     )
     args = parser.parse_args()
     manifest = build_candidate(args.preflight_dir, args.baseline_dir, args.output_dir)
-    print("PASS: all twenty exact current-D readback hashes matched.")
+    print("PASS: all twenty-four exact current-D readback hashes matched.")
     print("PASS: current B3 dispatch, E030/A8CA/A8E6/E94E and insertion-space preconditions matched.")
     print("PASS: only the five declared sector regions were modified.")
     print("Prepared five orig/new sector pairs. NOT FLASHED; NO AUTHORIZATION.")
