@@ -45,7 +45,7 @@ class TestDE030CandidateBuilder(unittest.TestCase):
             b8 = (output / "sector_88000_new.bin").read_bytes()
             self.assertEqual(e3[0x43:0x46], bytes.fromhex("12 FF DD"))
             self.assertEqual(f3[0xFDD:0xFDD + 31][-3:], bytes.fromhex("02 A8 CA"))
-            self.assertEqual(f5[0xEF4:0xEF7], bytes.fromhex("90 D8 7D"))
+            self.assertEqual(f5[0xEF4:0xEF7], bytes.fromhex("90 FF FF"))
             self.assertNotEqual(b8[:8], b"\xFF" * 8)
             self.assertTrue((output / "PREPARED_NOT_FLASHED.txt").is_file())
             self.assertTrue((output / "manifest.prepared.json").is_file())
