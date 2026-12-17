@@ -14,8 +14,10 @@ class Test8051RegisterBanks(unittest.TestCase):
 
     def test_xch_a_r1_uses_selected_bank(self):
         # XCH A,R1 ; RET
-        cpu = CPU(bytearray(bytes.fromhex("C9 22")).ljust(0x10000, b"\0"), 0, {})
         for bank in range(4):
+            # Use a fresh CPU per bank so previous iterations cannot leave
+            # values in another register bank.
+            cpu = CPU(bytearray(bytes.fromhex("C9 22")).ljust(0x10000, b"\\0"), 0, {})
             cpu.wr(0xD0, bank << 3)
             cpu.A = 0xA0 + bank
             cpu.setR(1, 0x10 + bank)
