@@ -217,3 +217,18 @@ The user-reported SHA256 values for the two newly committed current sectors are:
 - `sector_2A000.bin`: `eeac2ebaac0281bee82c49083c0811adea1dc5361883a4c9f09ca4af1a948482`
 
 Both files are 4096 bytes and are committed in the E030 preflight readback directory.
+
+
+## Bank-specific 04AA identity correction (2026-12-17)
+
+The earlier text above treated the B0:04AA bytes as if they necessarily represented the B3:04AA target. That is not established. The caller is explicitly B3:FCEA (current sector 0x3F000), and its sequence is `LCALL 04A4; LJMP 04AA`. The selected bank context must be respected when resolving these low logical addresses.
+
+Observed bytes:
+- Current B0:04AA in `readback_D_aspect_v4_20261216_095426/sector_00000.bin`: `90 FE F4 02 02 28` (DPTR=FEF4, dispatch toward B5:FEF4).
+- Current B2:04AA in `readback_D_E030_preflight_20261217/sector_20000.bin`: `90 A8 E6 02 02 28` (historical native A8E6 target).
+- Historical D B3:04AA in `D_before_WQHD_1.bin`: `90 A8 E6 02 02 28`.
+- Current B3:FCEA in `sector_3F000.bin`: `12 04 A4 02 04 AA`.
+
+The current physical sector `0x30000` (B3 low-address region containing 04A4/04AA) has not been read back in this session. Therefore, the actual current B3:04AA target is unknown. It may be the FEF4 hook or the historical A8E6 path. The current B0:04AA hook and the synthetic B0:04AA entry used by the continuous Stage-A/Stage-B emulator test do not resolve this bank-specific question.
+
+**Required next read-only check:** acquire current D sector `0x30000` and inspect offset `0x4A4` through `0x4AF`. Until that is done, do not claim that the real B3:FCEA route reaches B5:FEF4, and do not treat the continuous synthetic B0 test as end-to-end proof of the actual B3 caller path. No flash write is authorized.
