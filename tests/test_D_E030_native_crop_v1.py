@@ -445,7 +445,7 @@ class TestPhysicalE94EConditionalCall(unittest.TestCase):
 
         # Current FCE8 stub: LCALL 04A4; LJMP 04AA.
         self.assertEqual(
-            sector3f[0xCE8:0xCEC],
+            sector3f[0xCE8:0xCEE],
             bytes.fromhex("12 04 A4 02 04 AA"),
         )
         # 04A4 selects B5:FE9E (a RET); 04AA selects B5:FEF4.
