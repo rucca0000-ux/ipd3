@@ -380,7 +380,7 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
     def test_second_current_refresh_reloads_native_width_and_clears_stale_marker(self):
         cpu = run_current_e030_refresh(2560, 1440)
         self.assertEqual(cpu.x[0xDDF8], 1)
-        cpu = run_historical_e030_refresh(1920, 1440, cpu)
+        cpu = run_current_e030_refresh(1920, 1440, cpu)
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
         self.assertEqual(get16(cpu.x, 0xDA21), 1440)
         self.assertEqual(
