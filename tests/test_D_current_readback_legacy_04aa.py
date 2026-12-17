@@ -96,7 +96,7 @@ class TestCurrentDLegacy04AAHelper(unittest.TestCase):
         self.assertEqual(sector0[0x4A4:0x4AA], bytes.fromhex("90 FE 9E 02 01 F2"))
         self.assertEqual(sector0[0x4AA:0x4B0], bytes.fromhex("90 FE F4 02 02 28"))
         self.assertEqual(sector5[0xEF4:0xEF8], bytes.fromhex("C0 D0 C0 83"))
-        self.assertEqual(sector5[0xF7D:], b"\xFF" * (0x1000 - 0xF7D))
+        self.assertEqual(sector5[0xF6F:], b"\xFF" * (0x1000 - 0xF6F))
 
     def test_legacy_helper_matches_wqhd_and_crops_width_then_adds_320(self):
         cpu = run_legacy(2560, 1440)
