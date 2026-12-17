@@ -100,6 +100,40 @@ class TestCurrentDLegacy04AAHelper(unittest.TestCase):
                         f"existing direct DDF8 XDATA reference in {path}: {line}",
                     )
 
+    def test_all_available_current_d_sectors_have_no_direct_d_df8_literal(self):
+        # Scan raw repository bytes, not a text-decoded connector preview.
+        current_paths = (
+            READBACK / "sector_00000.bin",
+            READBACK / "sector_5F000.bin",
+            READBACK / "sector_87000.bin",
+            READBACK / "sector_88000.bin",
+            ROOT / "readback_D_E030_preflight_20261217" / "sector_01000.bin",
+            ROOT / "readback_D_E030_preflight_20261217" / "sector_20000.bin",
+            ROOT / "readback_D_E030_preflight_20261217" / "sector_2F000.bin",
+            ROOT / "readback_D_E030_preflight_20261217" / "sector_30000.bin",
+            ROOT / "readback_D_E030_preflight_20261217" / "sector_31000.bin",
+            ROOT / "readback_D_E030_preflight_20261217" / "sector_3A000.bin",
+            ROOT / "readback_D_E030_preflight_20261217" / "sector_3E000.bin",
+            ROOT / "readback_D_E030_preflight_20261217" / "sector_3F000.bin",
+            ROOT / "readback_D_E030_preflight_20261217" / "sector_5A000.bin",
+            ROOT / "readback_D_E030_preflight_20261217" / "sector_5C000.bin",
+            ROOT / "readback_D_E030_preflight_20261217" / "sector_5D000.bin",
+            ROOT / "readback_D_E030_preflight_20261217" / "sector_5E000.bin",
+            ROOT / "readback_D_E030_preflight_20261217" / "sector_7F000.bin",
+            ROOT / "readback_D_B3_FE9E_chain_20261217" / "sector_21000.bin",
+            ROOT / "readback_D_B3_FE9E_chain_20261217" / "sector_50000.bin",
+            ROOT / "readback_D_B3_FE9E_chain_20261217" / "sector_51000.bin",
+        )
+        literal = bytes.fromhex("90 DD F8")
+        for path in current_paths:
+            with self.subTest(path=str(path.relative_to(ROOT))):
+                data = path.read_bytes()
+                self.assertEqual(len(data), 0x1000)
+                self.assertNotIn(
+                    literal, data,
+                    f"direct MOV DPTR,#DDF8 literal found in {path}",
+                )
+
     def test_current_b8_8000_sector_is_erased(self):
         sector8 = (READBACK / "sector_88000.bin").read_bytes()
         self.assertEqual(len(sector8), 0x1000)
