@@ -113,3 +113,15 @@ remaining uncertainty is confined to unresolved indirect writers in
 other firmware paths whose current sectors/call contexts are not all
 pinned. Keep DDF8 provisional for review; do not describe it as globally
 proven unused, and do not infer flash authorization from these tests.
+## Latest path-state regression result (2026-12-17)
+
+CI run #515 passed all 90 tests. In addition to the successful B7:F5E1
+fingerprint path, the current B3:FCEA -> B2:FE9E -> B5:D64E path was
+executed with the fingerprint non-match branch. In both cases the
+pre-existing DDF8 marker value survived the helper path, the bank register
+returned to bank 3, and the 8051 stack pointer returned to its initial value.
+
+A separate 1920x1080 non-match case kept DDF8 clear through the same current
+helper path and through Stage B; native HStart and width behavior remained
+unchanged. This narrows the candidate's marker-safety claim to the two
+tested refresh cases, not to every possible asynchronous or unrelated path.
