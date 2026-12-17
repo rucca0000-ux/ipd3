@@ -132,9 +132,10 @@ class CPU:
             elif op == 0xE4: self.A = 0; pc += 1
             elif op == 0xF4: self.A ^= 0xFF; pc += 1  # CPL A
             elif op == 0xB3: self.cy ^= 1; pc += 1  # CPL C
-            elif op == 0xC9:  # XCH A,R1
-                value = self.R(1)
-                self.setR(1, self.A)
+            elif 0xC8 <= op <= 0xCF:  # XCH A,Rn
+                register = op - 0xC8
+                value = self.R(register)
+                self.setR(register, self.A)
                 self.A = value
                 pc += 1
             elif op == 0xC4: self.A = ((self.A & 0x0F) << 4) | (self.A >> 4); pc += 1
