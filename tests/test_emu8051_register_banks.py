@@ -1,0 +1,43 @@
+import unittest
+
+from patches.emu8051 import CPU
+
+
+class Test8051RegisterBanks(unittest.TestCase):
+    def test_r_registers_follow_psw_rs1_rs0(self):
+        cpu = CPU(bytes.fromhex("22"), 0, {})
+        for bank in range(4):
+            cpu.wr(0xD0, bank << 3)
+            cpu.setR(1, 0x40 + bank)
+            self.assertEqual(cpu.R(1), 0x40 + bank)
+            self.assertEqual(cpu.iram[bank * 8 + 1], 0x40 + bank)
+
+    def test_xch_a_r1_uses_selected_bank(self):
+        # XCH A,R1 ; RET
+        cpu = CPU(bytes.fromhex("C9 22"), 0, {})
+        for bank in range(4):
+            cpu.wr(0xD0, bank << 3)
+            cpu.A = 0xA0 + bank
+            cpu.setR(1, 0x10 + bank)
+            cpu.run(0)
+            self.assertEqual(cpu.A, 0x10 + bank)
+            self.assertEqual(cpu.R(1), 0xA0 + bank)
+            for other in range(4):
+                if other != bank:
+                    self.assertEqual(cpu.iram[other * 8 + 1], 0)
+
+    def test_psw_bank_change_changes_register_window(self):
+        # MOV PSW,#08 selects bank 1; MOV R1,#55; XCH A,R1; RET
+        code = bytes.fromhex("75 D0 08 79 55 C9 22")
+        cpu = CPU(code, 0, {})
+        cpu.A = 0xAA
+        cpu.iram[1] = 0x11
+        cpu.run(0)
+        self.assertEqual(cpu.iram[0xD0], 0x08)
+        self.assertEqual(cpu.iram[9], 0xAA)
+        self.assertEqual(cpu.A, 0x55)
+        self.assertEqual(cpu.iram[1], 0x11)
+
+
+if __name__ == "__main__":
+    unittest.main()
