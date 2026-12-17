@@ -27,7 +27,7 @@ The 04A4 hook is separate and must remain unchanged.
 
 ### 2.1 Existing B5:FEF4 helper
 
-The current physical sector 0x5F000 contains an existing helper at B5:FEF4. Its code occupies FEF4..FF7C (137 bytes); FF7D..FFFF is a contiguous erased run of 131 bytes.
+The current physical sector 0x5F000 contains an existing helper at B5:FEF4. Its code occupies FEF4..FF6E (123 bytes); FF6F..FFFF is a contiguous erased run of 145 bytes.
 
 A new emulator baseline test executes the actual current helper bytes with only A8E6 stubbed:
 - for DA15/16=0x0A00 and DA21/22=0x05A0, it changes DA15/16 to 0x0780, calls A8E6 once, and adds 0x0140 to HStart, updating D88A/D88B, DCF5, and live 0x0014/0x0015;
@@ -56,7 +56,7 @@ The replacement will:
 
 When DDF8 is clear, it must preserve the old helper's nonmatching behavior: call A8E6 once and do not add the crop offset.
 
-The available replacement span is B5:FEF4..FFFF (268 bytes): the existing 137-byte helper plus the adjacent 131-byte erased run. The assembled Stage-B helper must fit this exact span. It must not touch B5:FE9E or the current 04A4 hook.
+The available replacement span is B5:FEF4..FFFF (268 bytes): the existing 123-byte helper plus the adjacent 145-byte erased run. The assembled Stage-B helper must fit this exact span. It must not touch B5:FE9E or the current 04A4 hook.
 
 ## 3. New Stage A design
 
