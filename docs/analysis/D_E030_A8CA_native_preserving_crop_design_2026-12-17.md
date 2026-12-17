@@ -179,16 +179,34 @@ All six previously requested sectors are now present in the branch. The only new
 
 ## 11. Authoritative bank-specific B3 dispatch correction (2026-12-17)
 
-The earlier Sections 2 and 2.2 treated B0:04AA as if it were the caller's B3:04AA. That was incorrect. The user's current D readback of physical sector 0x30000 reports SHA256 `75a0c23219affd3ffe6ca28668689b13c3583f2e5a20aff6523b1657de5f21a2`, matching current sector 0x20000 byte-for-byte. The actual B3 bytes are:
+The current physical D readback of sector 0x30000 has SHA256 `75a0c23219affd3ffe6ca28668689b13c3583f2e5a20aff6523b1657de5f21a2`, byte-identical to sector 0x20000. Its B3 entry bytes are:
 
 - B3:04A4 = `90 FE 9E 02 01 F2`.
-- B3:01F2 = `02 3A 90 ...`, which jumps to B3:3A90 in the current 0x3A000 readback. This is not a direct transfer to B2:FE9E; the DPTR immediate FE9E is consumed by the B3:3A90 helper path.
+- B3:01F2 is a generic banked-call trampoline: `E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 20`.
+- B3:1F20 sets bank 2 (`F8 74 02 90 FF FF F5 4C F0 E8 22`).
+- Therefore B3:04A4 dispatches DPTR=FE9E to **B2:FE9E**, not B3:3A90.
+- B2:FE9E is pinned in current sector 0x2F000 at offset 0xE9E: `12 0D EC 02 0D F2 12 0D F8 02 0D FE`. On this caller route it invokes 0DEC then tail-dispatches through 0DF2; the separate FEA4 entry is not this path.
+
+The second entry is distinct:
+
 - B3:04AA = `90 A8 E6 02 02 28`.
-- B3:0228 -> B3:1F50 selects bank 5, so B3:04AA's actual native target is B5:A8E6.
-- B3:FCEA = `12 04 A4 02 04 AA` calls 04A4, then dispatches through 04AA.
+- B3:0228 -> B3:1F50 selects bank 5, so the native target is **B5:A8E6**.
+- The review-only candidate changes only B3:04AA to `90 FE F4 02 02 28`, redirecting to the existing B5:FEF4 Stage-B wrapper, which then calls native B5:A8E6.
 
-Therefore the actual B3 route does not reach the Stage-B wrapper at B5:FEF4. The Stage-B source at FEF4 remains a wrapper around native B5:A8E6, but the current B3:04AA dispatch must be redirected for it to run. The corrected candidate builder adds sector 0x30000 as a fifth sector pair and changes only B3:04AA offset 0x4AA to `90 FE F4 02 02 28`. B3:04A4 and its helper route are left unchanged.
+The actual current route is:
 
-The earlier continuous emulator test entered B0:04AA and therefore did not prove the actual B3 route. It must be revised to load the B3 low-window sectors, assert the current native B3:04AA bytes, apply the candidate redirection, and enter through the B3 selector. The 0x30000 readback must be imported as a distinct repository file before candidate generation; its reported hash equality with 0x20000 is useful for interim static analysis, not a substitute for preserving the acquisition record.
+```
+B3:FCEA -> B3:04A4 -> B3:01F2 -> B3:1F20 (bank 2) -> B2:FE9E
+        -> B2:0DEC / B2:0DF2 -> B3:04AA -> B3:0228
+        -> B3:1F50 (bank 5) -> B5:A8E6
+```
 
-This is a design correction, not a flash authorization. No combined image is created, no flashable candidate is declared, and no write is authorized.
+The prior B3:3A90 interpretation is superseded. Sector 0x3A000 remains required for the separate B3:A8CA path, not for B3:04A4.
+
+### Remaining integration gate
+
+The current continuous emulator test still starts at B3:04AA after Stage A. It statically pins B3:04A4, but does not execute the B2:FE9E helper chain. That chain continues through B7:FEFA (RET) and B5:D64E; D64E calls B5:0BA6, whose banked target is B7:F5E1. Current readbacks pin the B2:FE9E entry, B5:D64E body, its other B5 callees, and B7:FEFA/F5E1 bodies. The current bank-specific selector/stub sectors needed to execute the whole chain are not yet pinned: 0x21000 (B2 selectors), 0x50000 (B5:0BA6 and B5:024C), and 0x51000 (B5:1F70).
+
+A byte scan of the current relevant code readbacks found no direct `MOV DPTR,#0xDDF8` sequence in the existing B2/B5/B7 helper bodies inspected. This is not proof against computed or indirect writes. Before hardware testing, acquire the three missing sectors, extend the emulator to execute the actual B3:04A4 -> B2:FE9E path on the same Stage-A CPU/XDATA state, and assert that DDF8 survives until Stage B consumes it.
+
+No flash write has occurred. No flash authorization exists.
