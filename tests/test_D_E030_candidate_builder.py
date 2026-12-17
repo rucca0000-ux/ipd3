@@ -27,11 +27,11 @@ class TestDE030CandidateBuilder(unittest.TestCase):
             self.assertFalse(manifest["flash_authorized"])
             self.assertFalse(manifest["combined_flash_image_created"])
             self.assertEqual(set(manifest["sector_pairs"]), {
-                "0x3E000", "0x3F000", "0x5F000", "0x88000"
+                "0x30000", "0x3E000", "0x3F000", "0x5F000", "0x88000"
             })
             self.assertEqual(manifest["edid_sector_0x25000"], "excluded")
 
-            for address in (0x3E000, 0x3F000, 0x5F000, 0x88000):
+            for address in (0x30000, 0x3E000, 0x3F000, 0x5F000, 0x88000):
                 stem = f"sector_{address:05X}"
                 original = (output / f"{stem}_orig.bin").read_bytes()
                 target = (output / f"{stem}_new.bin").read_bytes()
@@ -39,11 +39,14 @@ class TestDE030CandidateBuilder(unittest.TestCase):
                 self.assertEqual(len(target), 0x1000)
                 self.assertNotEqual(original, target)
 
+            e3b = (output / "sector_30000_new.bin").read_bytes()
+            self.assertEqual(e3b[0x4AA:0x4B0], bytes.fromhex("90 FE F4 02 02 28"))
             e3 = (output / "sector_3E000_new.bin").read_bytes()
             f3 = (output / "sector_3F000_new.bin").read_bytes()
             f5 = (output / "sector_5F000_new.bin").read_bytes()
             b8 = (output / "sector_88000_new.bin").read_bytes()
             self.assertEqual(e3[0x43:0x46], bytes.fromhex("12 FF DD"))
+            self.assertEqual(e3b[0x4A4:0x4AA], bytes.fromhex("90 FE 9E 02 01 F2"))
             self.assertEqual(f3[0xFDD:0xFDD + 31][-3:], bytes.fromhex("02 A8 CA"))
             self.assertEqual(f5[0xEF4:0xEF7], bytes.fromhex("90 FF FF"))
             self.assertNotEqual(b8[:8], b"\xFF" * 8)
