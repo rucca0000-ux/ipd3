@@ -161,3 +161,9 @@ B5:FEF4 were all executed. A5 is intentionally not implemented. The
 unrelated B4:F00A, B4:ECB7 and B4:F8F5 event/post-refresh service entries are
 test-stubbed because their full event-loop caller context is outside this
 geometry test.
+
+
+After pinning the four additional reference pages, the F15F path advanced to
+B4:567C and exposed 8051 `MUL AB` (`0xA4`). The emulator now implements
+the A/B product, clears CY, sets OV when the high product byte is nonzero,
+and has a focused regression test.
