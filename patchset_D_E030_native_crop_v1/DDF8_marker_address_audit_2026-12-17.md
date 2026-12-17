@@ -139,3 +139,49 @@ The 1920x1080 non-match path also executes B4:FF00 in sector 0x4F000 and
 B7:025E in sector 0x70000. Those sectors are not yet pinned to current D
 bytes. Read all three sectors 0x3D000, 0x4F000, and 0x70000 before treating
 the full F15F path as current-readback verified. No flash write is authorized.
+
+## Current-readback expansion and historical-decomp mismatch (2026-12-17)
+
+The raw direct-literal scan has now been expanded to all 24 exact current-D
+sectors used by the candidate builder, including the later readbacks
+0x39000, 0x3D000, 0x4F000 and 0x70000. GitHub Actions run `50088992210`
+passed all 101 tests at commit
+`9bd3a4427cbbc198dab46ca19234992e8add7c92`; no `90 DD F8` literal was
+found in any of those 24 sectors.
+
+The additional current sectors also expose why the historical Ghidra
+decompilation cannot be treated as the current firmware's data-flow proof.
+Byte comparisons against `D_before_WQHD_1.bin` show:
+- B3:DBF3, first 99 bytes: 86 bytes differ;
+- B3:F8C0, first 99 bytes: 35 bytes differ;
+- B4:FF00, first 64 bytes: 63 bytes differ;
+- B7:025E, first 64 bytes: identical.
+
+The current B5:5D000 readback also does not contain the historical
+B5:DDF1 function body at the same address; its bytes at physical 0x5DDF1
+begin with erased 0xFF bytes. Therefore the old Ghidra caller/function
+relationships for B3:DDD9 and B5:DDF1 must not be projected onto current
+firmware without re-analysis.
+
+The current Stage-A -> E030/A8CA -> 04AA/FEF4 Stage-B integration tests
+confirm that the marker survives the actual tested path and is consumed
+before Stage B returns. This is path-specific evidence only. The remaining
+global uncertainty is the un-read current B7:7D000 writer and its callers
+in 0x7C000/0x7E000, plus other indirect pointer paths that cannot be
+reconstructed from the partial readback set. The old D_b0..D_b8 XDATA
+exports are not a substitute for decompiling the current full image.
+
+### Next evidence needed before accepting DDF8 globally
+
+A complete 1 MiB current-D readback would let the analysis regenerate
+banked Ghidra exports from the actual firmware and resolve the remaining
+indirect writers. It is not needed to rerun the already-passing Stage-A/
+Stage-B path tests, but it is the most efficient next input for a global
+marker-safety decision.
+
+Do **not** commit the full dump to the public `rucca0000-ux/ipd3`
+repository: it contains vendor firmware and an HDCP key. Keep the binary
+private (for example, attach it directly to the conversation for analysis)
+and record only its SHA256 and derived audit results in the repository.
+Until that review is complete, DDF8 remains provisional and no flash
+authorization exists.
