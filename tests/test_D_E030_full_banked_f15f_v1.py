@@ -78,7 +78,7 @@ def build_banked_current_f15f_cpu(width, height):
         nonreturning_1937_stub()
     )
 
-    banks = {n: bytearray(common) for n in (0, 2, 3, 5, 7, 8)}
+    banks = {n: bytearray(common) for n in (0, 2, 3, 4, 5, 7, 8)}
 
     # Bank 0: current low page and fixed-window physical copy.
     banks[0][0x0000:0x1000] = read_sector(
