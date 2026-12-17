@@ -123,8 +123,7 @@ def run_pre_a8ca(width: int, height: int, dptr: int = 0x1234):
 
 def run_stage_b(marker: int, direct_native: bool = False):
     code, _ = common_d_code()
-    # Use the current physical D readback for the 00000 and 5F000 sectors.
-    # The 1Fxx return trampolines are still historical until sector 01000 is read.
+    # Use current physical D readbacks for the 00000, 01000, 5E000 and 5F000 sectors.
     sector0 = (ROOT / "readback_D_aspect_v4_20261216_095426" / "sector_00000.bin").read_bytes()
     sector5 = (ROOT / "readback_D_aspect_v4_20261216_095426" / "sector_5F000.bin").read_bytes()
     sector5e = (ROOT / "readback_D_E030_preflight_20261217" / "sector_5E000.bin").read_bytes()
@@ -379,7 +378,7 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
         self.assertEqual(cpu.sp, 0x60)
 
     def test_second_current_refresh_reloads_native_width_and_clears_stale_marker(self):
-        cpu = run_historical_e030_refresh(2560, 1440)
+        cpu = run_current_e030_refresh(2560, 1440)
         self.assertEqual(cpu.x[0xDDF8], 1)
         cpu = run_historical_e030_refresh(1920, 1440, cpu)
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
