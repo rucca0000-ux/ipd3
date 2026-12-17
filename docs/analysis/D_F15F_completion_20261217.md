@@ -120,6 +120,6 @@ resolved from traces; no unread range will be silently filled with NOPs.
 After mapping B4:7000..8FFF, the 1920x1080 and WQHD paths continued into
 B4:57BF and B4:597D. These addresses are in physical sector 0x45000 from
 `D_before_WQHD_1.bin`, SHA256
-`7b55f5bb72cd66857f9c3c2b640d587bbc047f636c473935720f233ef22fd603`.
+`e8d2dec8ce79c1c43cb9a244c48088acc4b2caa7393cb472ec9e461d2459227c`.
 The emulator now maps B4:5000..5FFF from that pinned reference sector too.
 This is not a current physical readback and is not a patch target.
