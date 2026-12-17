@@ -74,7 +74,7 @@ EXPECTED_REFERENCE_SECTOR_SHA256 = {
 def read_reference_sector(name):
     import hashlib
 
-    if name not in ("47000", "48000"):
+    if name not in ("45000", "47000", "48000"):
         raise AssertionError(f"unexpected reference sector: {name}")
     image = (ROOT / "D_before_WQHD_1.bin").read_bytes()
     if len(image) != 0x100000:
