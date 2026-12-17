@@ -94,7 +94,7 @@ Current 00000 hooks:
 - 04A4 -> B5:FE9E (`90 FE 9E 02 01 F2`), preserve unchanged;
 - 04AA -> B5:FEF4 through 0228 (`90 FE F4 02 02 28`).
 
-Current B5:FEF4 is not empty. It contains a 137-byte legacy helper through FF7C; FF7D..FFFF is a contiguous 131-byte erased tail. The current helper is executed in a new baseline emulator test with the current 5F000 readback and an A8E6 stub. It confirms:
+Current B5:FEF4 is not empty. It contains a 123-byte legacy helper through FF7C; FF7D..FFFF is a contiguous 131-byte erased tail. The current helper is executed in a new baseline emulator test with the current 5F000 readback and an A8E6 stub. It confirms:
 - exact 2560x1440 match changes DA15/16 to 1920, calls A8E6 once, and adds 320 to HStart;
 - nonmatching 1920x1080 calls A8E6 once but does not change width or HStart.
 
