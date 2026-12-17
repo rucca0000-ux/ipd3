@@ -330,6 +330,29 @@ def current_readback_coverage_gaps(cpu):
     return sorted(gaps)
 
 
+def run_with_f15f_failure_context(cpu):
+    try:
+        run_with_f15f_failure_context(cpu)
+    except RuntimeError as exc:
+        trace = cpu.executed_pc_trace
+        first = next(
+            (i for i, (bank, pc, _op) in enumerate(trace)
+             if bank == 4 and pc == 0xF000),
+            None,
+        )
+        if first is None:
+            raise
+        lo = max(0, first - 24)
+        hi = min(len(trace), first + 8)
+        context = " ".join(
+            f"B{bank}:{pc:04X}/{op:02X}"
+            for bank, pc, op in trace[lo:hi]
+        )
+        raise RuntimeError(
+            f"{exc}; first B4:F000 entry context: {context}"
+        ) from exc
+
+
 class TestFullBankedF15FPath(unittest.TestCase):
     def test_current_f15f_runs_stage_a_fe9e_stage_b_and_post_helpers(self):
         cpu = build_banked_current_f15f_cpu(2560, 1440)
