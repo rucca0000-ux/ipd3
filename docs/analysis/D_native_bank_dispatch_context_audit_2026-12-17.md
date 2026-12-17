@@ -79,8 +79,8 @@ The D-specific emulator tests now execute:
 - the actual 116-byte A8CA body, with its hardware-facing subroutines stubbed;
 - the Stage-B wrapper with an A8E6 stub, comparing the wrapper's A8E6 entry context against the original 04AA -> 0228 path.
 
-The test stubs are explicit: 13B4 input timing refresh, A8CA's 1829/DA52/7C5B/7C18/7C19/7BAA/1937 subroutines, and A8E6. Therefore the tests validate call ordering, native A8CA dimension extraction and DA52 arguments, wrapper register/stack behavior, marker logic, and HStart arithmetic, but do not validate live timing acquisition, actual hardware register side effects, or physical display output.
+The test stubs are explicit: the shared B3:13B4 pre-A8CA setup/transfer routine (with known DA15/16 and DA21/22 test values), A8CA's 1829/DA52/7C5B/7C18/7C19/7BAA/1937 subroutines, and A8E6. Therefore the tests validate call ordering, native A8CA dimension extraction and DA52 arguments, wrapper register/stack behavior, marker logic, and HStart arithmetic, but do not validate live timing acquisition, actual hardware register side effects, or physical display output.
 
-A CI run recorded 50 passing tests before the final emulator cleanup/documentation commits. A fresh CI run is required against the current branch head before this source-only state is considered stable.
+A CI run recorded 50 passing tests before the final emulator cleanup/documentation commits. The current branch head passed CI: 50 tests, 0 failures (run 49936832439).
 
 No sector pairs have been generated. No 0x3E000/0x3F000 current-board readback has been requested. No flash write or flash authorization exists.
