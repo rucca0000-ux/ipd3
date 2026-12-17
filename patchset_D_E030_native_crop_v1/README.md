@@ -366,12 +366,12 @@ Latest code-fetch mapping commit: d8cd39191e250f184a53f405dab03d393e27d591.
 CI run #533 passed 93 tests before the twenty-sector hash-pin expansion.
 ## Executed-code coverage boundary (2026-12-17)
 
-The first strict trace-coverage run exposed one additional current-code gap:
-the full F15F post-refresh path executes B3 helpers in physical sector 0x3D000
-(including B3:DBF3 and B3:DC56), which is not among the current D readbacks.
-The bank-aware test now asserts that 0x3D000 is the only unpinned sector
-reached by the direct F15F harness; it does not silently count historical
-bytes as current evidence.
+The strict trace-coverage run exposed three current-code gaps reached by the
+full F15F path: B3 helpers in physical sector 0x3D000 (including B3:DBF3 and
+B3:DC56), B4 code in 0x4F000, and B7 low-page code in 0x70000. These sectors
+are not among the current D readbacks. The bank-aware test now asserts that
+these three sectors are the only unpinned sectors reached by the direct
+F15F harness; it does not silently count historical bytes as current evidence.
 
 The harness still enters F15F directly and therefore does not execute the
 real B3:921E caller. Current physical sector 0x39000 is also absent. To
