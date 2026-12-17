@@ -273,7 +273,7 @@ class TestFullBankedF15FPath(unittest.TestCase):
         self.assertEqual(cpu.sp, 0x6C)
         gaps = current_readback_coverage_gaps(cpu)
         missing_sectors = {
-            f"{bank:X}{pc >> 12:03X}"
+            f"{bank * 0x10000 + (pc & 0xF000):05X}"
             for bank, pc in gaps
         }
         self.assertTrue(gaps, "expected the documented B3:3D000 readback gap")
