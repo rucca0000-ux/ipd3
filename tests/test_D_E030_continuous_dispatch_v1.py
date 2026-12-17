@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Continuous same-state Stage-A -> corrected B3:04AA -> Stage-B test.
+"""Current D Stage-A -> B3:FCEA/FE9E helper -> candidate Stage-B tests.
 
-The B3 current entry is readback-pinned. Candidate behavior redirects B3:04AA
-from native B5:A8E6 to B5:FEF4. The B3:04A4 helper is statically pinned but
-not dynamically emulated in this focused integration test.
+The real B3:04A4 -> B2:FE9E -> B5:D64E helper path is executed with current
+D readbacks before Stage B. High-window targets are overlaid at their logical
+addresses for this non-colliding call path; this is not a general bank-fetch
+emulator or hardware validation.
 """
 import unittest
 
@@ -98,7 +99,7 @@ class TestContinuousStageAStageB(unittest.TestCase):
 
 
 
-def run_current_b3_fcea_helper_path(cpu):
+def run_current_b3_fcea_helper_path(cpu, gate_match=True):
     """Execute the real current B3:FCEA -> B2:FE9E -> B5:D64E helper path.
 
     The 8051 bank selector/return trampolines remain the current B0 low-window
@@ -179,9 +180,10 @@ def run_current_b3_fcea_helper_path(cpu):
     cpu.code[0xF5E1:0xF5E1 + 38] = sector7f[0x5E1:0x5E1 + 38]
     cpu.code[0xFEC2:0xFEC7] = sector5f[0xEC2:0xEC7]
 
-    # Exercise the successful B7:F5E1 fingerprint path. This sets CY and
-    # proves the real B5:D64E arithmetic path is executed, not merely skipped.
-    cpu.x[0xDA7C] = 0x02
+    # Exercise either the successful or unsuccessful B7:F5E1 fingerprint
+    # branch. The marker must survive either return path unchanged.
+    marker_before = cpu.x.get(0xDDF8, 0)
+    cpu.x[0xDA7C] = 0x02 if gate_match else 0x00
     cpu.x[0xDA7D] = 0x80
     cpu.x[0xDA88] = 0x01
     cpu.x[0xDA89] = 0x5E
@@ -194,15 +196,44 @@ def run_current_b3_fcea_helper_path(cpu):
     cpu.code[0x0100:0x0104] = bytes.fromhex("12 FC EA 22")
     cpu.run(0x0100)
 
-    if cpu.x.get(0xDDF8, 0) != 1:
+    if cpu.x.get(0xDDF8, 0) != marker_before:
         raise AssertionError("B2:FE9E helper path altered the Stage-A marker")
-    if cpu.x.get(0xDCEF, 0) != 0x01 or cpu.x.get(0xDCF0, 0) != 0x90:
+    if gate_match and (
+        cpu.x.get(0xDCEF, 0) != 0x01 or cpu.x.get(0xDCF0, 0) != 0x90
+    ):
         raise AssertionError("current B7:F5E1 success path did not execute")
     if cpu.iram[0x4C] != 3 or cpu.x.get(0xFFFF) != 3:
         raise AssertionError("B3 bank context was not restored after B2:FE9E")
     if cpu.sp != 0x60:
         raise AssertionError(f"B2:FE9E helper path stack imbalance: {cpu.sp:#x}")
 
+    return cpu
+
+
+def run_candidate_stage_b(cpu):
+    """Install and execute the candidate 04AA -> B5:FEF4 Stage-B path."""
+    sector5e = (
+        ROOT / "readback_D_E030_preflight_20261217" / "sector_5E000.bin"
+    ).read_bytes()
+    sector3b = (
+        ROOT / "readback_D_E030_preflight_20261217" / "sector_30000.bin"
+    ).read_bytes()
+    cpu.code[0xE000:0xF000] = sector5e
+
+    # A8CA's hardware-facing scaler routines are stubbed; seed live VGIP
+    # width registers so the E94E preservation/repacking behavior is observable.
+    cpu.x[0x0016] = 0xA5
+    cpu.x[0x0017] = 0x5A
+    cpu.code[0x04AA:0x04B0] = bytes.fromhex("90 FE F4 02 02 28")
+    stage_b = assembled("post_a8e6_hstart_wrapper.asm", 0xFEF4)
+    cpu.code[0xFEF4:0xFEF4 + len(stage_b)] = stage_b
+    a8e6 = capture_and_run_a8e6_stub()
+    cpu.code[0xA8E6:0xA8E6 + len(a8e6)] = a8e6
+
+    if sector3b[0x4AA:0x4B0] != bytes.fromhex("90 A8 E6 02 02 28"):
+        raise AssertionError("native B3:04AA baseline changed")
+    cpu.code[0x0100:0x0104] = bytes.fromhex("12 04 AA 22")
+    cpu.run(0x0100)
     return cpu
 
 
@@ -219,32 +250,7 @@ class TestCurrentB3FceaHelperIntegration(unittest.TestCase):
         self.assertEqual(cpu.iram[0x4C], 3)
         self.assertEqual(cpu.sp, 0x60)
 
-        # Install Stage B only after B7:FEFA has returned, because the
-        # two different banked functions occupy overlapping logical FEFx.
-        sector5e = (
-            ROOT / "readback_D_E030_preflight_20261217" / "sector_5E000.bin"
-        ).read_bytes()
-        sector5f = (
-            ROOT / "readback_D_aspect_v4_20261216_095426" / "sector_5F000.bin"
-        ).read_bytes()
-        sector3b = (
-            ROOT / "readback_D_E030_preflight_20261217" / "sector_30000.bin"
-        ).read_bytes()
-        cpu.code[0xE000:0xF000] = sector5e
-        # As in the isolated Stage-B contract test, seed the two live VGIP
-        # width registers that the A8CA hardware-facing scaler stub does not model.
-        cpu.x[0x0016] = 0xA5
-        cpu.x[0x0017] = 0x5A
-        cpu.code[0x04AA:0x04B0] = bytes.fromhex("90 FE F4 02 02 28")
-        stage_b = assembled("post_a8e6_hstart_wrapper.asm", 0xFEF4)
-        cpu.code[0xFEF4:0xFEF4 + len(stage_b)] = stage_b
-        a8e6 = capture_and_run_a8e6_stub()
-        cpu.code[0xA8E6:0xA8E6 + len(a8e6)] = a8e6
-
-        if sector3b[0x4AA:0x4B0] != bytes.fromhex("90 A8 E6 02 02 28"):
-            raise AssertionError("native B3:04AA baseline changed")
-        cpu.code[0x0100:0x0104] = bytes.fromhex("12 04 AA 22")
-        cpu.run(0x0100)
+        cpu = run_candidate_stage_b(cpu)
 
         self.assertEqual(get16(cpu.x, 0xD88A), 0x0374)
         self.assertEqual(cpu.x[0xDCF5], 0x73)
@@ -256,6 +262,33 @@ class TestCurrentB3FceaHelperIntegration(unittest.TestCase):
         self.assertEqual(cpu.x[0xDDF8], 0)
         self.assertEqual(cpu.iram[0x4C], 3)
         self.assertEqual(cpu.sp, 0x60)
+
+    def test_f5e1_nonmatch_exit_preserves_marker_and_restores_bank(self):
+        cpu = run_current_e030_refresh(2560, 1440)
+        cpu = run_current_b3_fcea_helper_path(cpu, gate_match=False)
+        self.assertEqual(cpu.x[0xDDF8], 1)
+        self.assertEqual(cpu.iram[0x4C], 3)
+        self.assertEqual(cpu.x[0xFFFF], 3)
+        self.assertEqual(cpu.sp, 0x60)
+
+    def test_1920x1080_nonmatch_keeps_marker_clear_through_real_helper_and_stage_b(self):
+        cpu = run_current_e030_refresh(1920, 1080)
+        cpu = run_current_b3_fcea_helper_path(cpu, gate_match=True)
+        self.assertEqual(cpu.x[0xDDF8], 0)
+        self.assertEqual(get16(cpu.x, 0xDA15), 1920)
+        self.assertEqual(get16(cpu.x, 0xDA21), 1080)
+
+        cpu = run_candidate_stage_b(cpu)
+        self.assertEqual(get16(cpu.x, 0xDA15), 1920)
+        self.assertEqual(get16(cpu.x, 0xDA21), 1080)
+        self.assertEqual(get16(cpu.x, 0xD88A), 0x0234)
+        self.assertEqual(cpu.x[0xDCF5], 0x72)
+        self.assertEqual(cpu.x[0x0014], 0x72)
+        self.assertEqual(cpu.x[0x0015], 0x34)
+        self.assertEqual(cpu.x[0xDDF8], 0)
+        self.assertEqual(cpu.iram[0x4C], 3)
+        self.assertEqual(cpu.sp, 0x60)
+
 
 if __name__ == "__main__":
     unittest.main()
