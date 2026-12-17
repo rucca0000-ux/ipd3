@@ -378,3 +378,17 @@ real B3:921E caller. Current physical sector 0x39000 is also absent. To
 close both boundaries and validate the real caller's register/stack frame,
 the next read-only board capture should obtain sectors 0x3D000 and 0x39000.
 Neither sector is a patch target. No flash operation is required.
+## Latest coverage CI (2026-12-17, run #550)
+
+CI run #550 passed all 94 tests after adding the twenty-sector SHA256 pins
+and explicit executed-PC coverage reporting. The full F15F WQHD and
+1920x1080 runs both reach the same three sectors not yet pinned by current
+readback: 0x3D000 (B3 post-refresh helpers), 0x4F000 (B4 code), and
+0x70000 (B7 low-page code). The test reports these as known coverage gaps;
+it does not treat historical dump bytes as current readback evidence.
+
+The direct-root harness still omits B3:921E and its current sector 0x39000.
+Read-only captures of 39000, 3D000, 4F000 and 70000 are the next board-side
+step to close the caller and code-coverage boundaries. These four sectors
+are not patch targets. The five-sector candidate remains unflashed and
+unauthorized.
