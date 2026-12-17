@@ -253,6 +253,16 @@ def build_banked_current_f15f_cpu(width, height):
     cpu.x[0x0016] = 0xA5
     cpu.x[0x0017] = 0x5A
 
+    # Reproduce the real B3:921E call-site state immediately before
+    # LCALL B3:F15F at 9370: DPTR points to DD02, R7 receives DD02, and
+    # the transformed first argument is in A. DD02=0 selects the call path
+    # with A=0 and CY=0.
+    cpu.x[0xDD02] = 0x00
+    cpu.dptr = 0xDD02
+    cpu.A = 0x00
+    cpu.setR(7, 0x00)
+    cpu.cy = 0
+
     # Harness lives in the fixed selector window, then calls the real B3:F15F.
     common[0x1100:0x1104] = bytes.fromhex("12 F1 5F 22")
     cpu.code = common
