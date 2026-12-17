@@ -6,6 +6,34 @@ class CPU:
         self.code, self.org, self.x = code, org, dict(xdata)
         self.iram = bytearray(256); self.sp = 0x60; self.cy = 0; self.steps = 0
         self.dptr = 0
+        self.code_banks = None
+        self.fixed_code_ranges = ()
+
+    def set_code_banks(self, banks, fixed_ranges=((0x1000, 0x2000),)):
+        """Enable bank-aware code fetch with explicit fixed/common ranges.
+
+        Each bank image is a 64 KiB byte array indexed by logical code address.
+        Addresses in fixed_ranges are fetched from self.code; all other
+        addresses are fetched from the image selected by direct SFR 0x4C.
+        """
+        normalized = {}
+        for bank, image in banks.items():
+            if len(image) != 0x10000:
+                raise ValueError(f"bank {bank} image must be exactly 65536 bytes")
+            normalized[int(bank) & 0x0F] = image
+        self.code_banks = normalized
+        self.fixed_code_ranges = tuple((int(a), int(b)) for a, b in fixed_ranges)
+
+    def fetch_code(self, address):
+        address &= 0xFFFF
+        if self.code_banks is not None:
+            if any(start <= address < end for start, end in self.fixed_code_ranges):
+                return self.code[address - self.org]
+            bank = self.iram[0x4C] & 0x0F
+            image = self.code_banks.get(bank)
+            if image is not None:
+                return image[address]
+        return self.code[address - self.org]
 
     # SFR/IRAM direct access
     def rd(self, a):
@@ -37,8 +65,9 @@ class CPU:
         while pc != 0xFFFF:
             self.steps += 1
             if self.steps > max_steps: raise RuntimeError('runaway')
-            c = self.code; o = pc - self.org
-            op = c[o]; b1 = c[o + 1] if o + 1 < len(c) else 0; b2 = c[o + 2] if o + 2 < len(c) else 0
+            op = self.fetch_code(pc)
+            b1 = self.fetch_code(pc + 1)
+            b2 = self.fetch_code(pc + 2)
             rel = lambda b: b - 256 if b > 127 else b
             if op == 0x00: pc += 1
             elif op == 0x90: self.dptr = b1 << 8 | b2; pc += 3
