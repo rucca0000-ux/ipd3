@@ -62,7 +62,7 @@ class TestDE030CandidateBuilder(unittest.TestCase):
             preflight.mkdir()
             baseline.mkdir()
             for name in (
-                "sector_01000.bin", "sector_30000.bin", "sector_31000.bin", "sector_3A000.bin",
+                "sector_01000.bin", "sector_2F000.bin", "sector_30000.bin", "sector_31000.bin", "sector_3A000.bin",
                 "sector_3E000.bin", "sector_3F000.bin", "sector_5A000.bin",
                 "sector_5E000.bin",
             ):
