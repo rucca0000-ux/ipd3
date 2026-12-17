@@ -175,3 +175,20 @@ The historical Ghidra xref export shows that bank-5 function E94E reads live 0x0
 **Current physical sector 0x5E000 (bank-5 E000 region containing E94E) is still required.** Inspect the current E94E body and its data flow to determine whether it uses the pre-adjusted geometry created by A8CA. Until then, the Stage-B assumption about DCF4 and live 0x0016/0x0017 remains unverified.
 
 All six previously requested sectors are now present in the branch. The only newly identified readback requirement is sector 0x5E000 for this final shadow audit. No patch sector pairs have been generated, no flash write has been performed, and no flash authorization exists.
+
+
+## 11. Authoritative bank-specific B3 dispatch correction (2026-12-17)
+
+The earlier Sections 2 and 2.2 treated B0:04AA as if it were the caller's B3:04AA. That was incorrect. The user's current D readback of physical sector 0x30000 reports SHA256 `75a0c23219affd3ffe6ca28668689b13c3583f2e5a20aff6523b1657de5f21a2`, matching current sector 0x20000 byte-for-byte. The actual B3 bytes are:
+
+- B3:04A4 = `90 FE 9E 02 01 F2`.
+- B3:01F2 = `02 3A 90 ...`, which jumps to B3:3A90 in the current 0x3A000 readback. This is not a direct transfer to B2:FE9E; the DPTR immediate FE9E is consumed by the B3:3A90 helper path.
+- B3:04AA = `90 A8 E6 02 02 28`.
+- B3:0228 -> B3:1F50 selects bank 5, so B3:04AA's actual native target is B5:A8E6.
+- B3:FCEA = `12 04 A4 02 04 AA` calls 04A4, then dispatches through 04AA.
+
+Therefore the actual B3 route does not reach the Stage-B wrapper at B5:FEF4. The Stage-B source at FEF4 remains a wrapper around native B5:A8E6, but the current B3:04AA dispatch must be redirected for it to run. The corrected candidate builder adds sector 0x30000 as a fifth sector pair and changes only B3:04AA offset 0x4AA to `90 FE F4 02 02 28`. B3:04A4 and its helper route are left unchanged.
+
+The earlier continuous emulator test entered B0:04AA and therefore did not prove the actual B3 route. It must be revised to load the B3 low-window sectors, assert the current native B3:04AA bytes, apply the candidate redirection, and enter through the B3 selector. The 0x30000 readback must be imported as a distinct repository file before candidate generation; its reported hash equality with 0x20000 is useful for interim static analysis, not a substitute for preserving the acquisition record.
+
+This is a design correction, not a flash authorization. No combined image is created, no flashable candidate is declared, and no write is authorized.
