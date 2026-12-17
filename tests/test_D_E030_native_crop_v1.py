@@ -411,7 +411,8 @@ class TestPhysicalE94EConditionalCall(unittest.TestCase):
         ).read_bytes()
 
         # A8E6: LCALL FEE9; JNC A94C; SETB 07; LCALL AA45.
-        # FEE9 is a RET, so the carry from A8E6 entry reaches the JNC.
+        # FCBD is MOVX @DPTR,A; RET, and FEE9 is RET, so neither changes CY.
+        self.assertEqual(bank5f[0xCBD:0xCBF], bytes.fromhex("F0 22"))
         self.assertEqual(
             bank5a[0x8F2:0x8F9],
             bytes.fromhex("12 FE E9 50 55 D2 07"),
@@ -463,7 +464,7 @@ class TestPhysicalE94EConditionalCall(unittest.TestCase):
             sector1[0xF50:0xF5B],
             bytes.fromhex("F8 74 05 90 FF FF F5 4C F0 E8 22"),
         )
-        # 04A4 dispatches through the bank-1 selector at 01F2/1F10.
+        # 04A4 dispatches through the bank-2 selector at 01F2/1F20.
         self.assertEqual(
             sector0[0x1F2:0x204],
             bytes.fromhex("E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 20"),
