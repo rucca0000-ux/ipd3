@@ -88,7 +88,7 @@ No sector pairs have been generated. No 0x3E000/0x3F000 current-board readback h
 
 ## 2026-12-17 current-readback correction (supersedes earlier location assumptions)
 
-The physical D baseline must be taken from `readback_D_v4_preflight_20261216/`, not from `D_before_WQHD_1.bin` for sectors 00000 and 5F000. Current 00000 and 5F000 match the v4 candidate's ORIG sector files; current 88000 is all 0xFF. The historical D_before_WQHD_1 image has different 00000/5F000 content and must not be used as the base for candidate generation.
+The physical D baseline must be taken from `readback_D_aspect_v4_20261216_095426/`, not from `D_before_WQHD_1.bin` for sectors 00000 and 5F000. Current 00000 and 5F000 match the v4 candidate's ORIG sector files; current 88000 is all 0xFF. The historical D_before_WQHD_1 image has different 00000/5F000 content and must not be used as the base for candidate generation.
 
 Current 00000 hooks:
 - 04A4 -> B5:FE9E (`90 FE 9E 02 01 F2`), preserve unchanged;
@@ -103,11 +103,11 @@ The Stage-A helper at B8:8000 is suitable for the current erased 88000 sector. H
 No flashable sector pairs have been generated. No flash write or flash authorization exists.
 
 
-The current legacy helper's tested control flow is:
-- FEF4..FF24: save ACC/PSW/DPTR, check DA15/16=0x0A00 and DA21/22=0x05A0, and on match set DA15/16=0x0780;
-- FF25: call A8E6 on the matching path;
-- FF28..FF5C: preserve A8E6 return context and add 0x0140 to HStart;
-- mismatch branches reach FF62, restore the initial context, call A8E6 once, and return without changing width or HStart;
-- FF6E..FF7C: restore the matching-path A8E6 return context and return.
+The current 123-byte legacy helper's actual control flow is:
+- FEF4: `LCALL A8E6` is the first instruction. The existing common 04AA/0228 dispatcher supplies DPTR=FFFF, ACC=1F and R0=1F at A8E6 entry.
+- After A8E6 returns, the helper saves its return context and checks DA15/16=0x0A00 and DA21/22=0x05A0.
+- On an exact WQHD match, it reads the HStart created by A8E6 from the live horizontal state, adds 0x0140, updates D88A/D88B and the packed/live horizontal shadows, then writes DA15/16=0x0780.
+- On a mismatch, it restores the A8E6 return context and returns without applying the crop offset or changing DA15/16.
+- The helper occupies FEF4..FF6E inclusive (123 bytes); FF6F..FFFF is erased (145 bytes).
 
-The revised Stage-B replacement preserves the old helper's two externally visible cases (A8E6 once in both cases; no HStart offset when no crop is requested), but moves the exact WQHD width change to Stage A before A8CA and uses DDF8 as the one-shot signal for the later +320 correction.
+The Stage-B replacement intentionally removes the late DA15/16 mutation. Stage A changes width before A8CA; Stage B calls A8E6 once using the normal dispatcher context and only applies the one-shot +0x0140 HStart correction.
