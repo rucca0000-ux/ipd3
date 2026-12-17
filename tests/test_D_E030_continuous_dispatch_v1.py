@@ -187,6 +187,9 @@ def run_current_b3_fcea_helper_path(cpu, gate_match=True):
     cpu.x[0xDA7D] = 0x80
     cpu.x[0xDA88] = 0x01
     cpu.x[0xDA89] = 0x5E
+    if not gate_match:
+        cpu.x[0xDCEF] = 0
+        cpu.x[0xDCF0] = 0
     cpu.cy = 0
 
     # Temporarily return at 04AA so the helper can be validated independently
@@ -202,6 +205,10 @@ def run_current_b3_fcea_helper_path(cpu, gate_match=True):
         cpu.x.get(0xDCEF, 0) != 0x01 or cpu.x.get(0xDCF0, 0) != 0x90
     ):
         raise AssertionError("current B7:F5E1 success path did not execute")
+    if not gate_match and (
+        cpu.x.get(0xDCEF, 0) != 0 or cpu.x.get(0xDCF0, 0) != 0
+    ):
+        raise AssertionError("B7:F5E1 non-match did not take the early-return path")
     if cpu.iram[0x4C] != 3 or cpu.x.get(0xFFFF) != 3:
         raise AssertionError("B3 bank context was not restored after B2:FE9E")
     if cpu.sp != 0x60:
