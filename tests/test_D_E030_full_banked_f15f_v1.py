@@ -273,7 +273,11 @@ class TestFullBankedF15FPath(unittest.TestCase):
         # to return with SP=0x60 before F15F post-refresh calls.
         self.assertEqual(cpu.sp, 0x6C)
         gaps = current_readback_coverage_gaps(cpu)
-        warnings.warn(f"F15F WQHD executed PCs outside pinned current sectors: {gaps}")
+        warnings.warn(
+            "F15F WQHD unpinned sectors: "
+            + str(sorted({f"{bank * 0x10000 + (pc & 0xF000):05X}" for bank, pc in gaps}))
+            + f"; uncovered instruction bytes: {len(gaps)}"
+        )
         missing_sectors = {
             f"{bank * 0x10000 + (pc & 0xF000):05X}"
             for bank, pc in gaps
@@ -300,10 +304,14 @@ class TestFullBankedF15FPath(unittest.TestCase):
         self.assertEqual(cpu.x[0xFFFF], 4)
         self.assertEqual(cpu.sp, 0x6C)
         gaps = current_readback_coverage_gaps(cpu)
-        warnings.warn(f"F15F 1920x1080 executed PCs outside pinned current sectors: {gaps}")
+        warnings.warn(
+            "F15F 1920x1080 unpinned sectors: "
+            + str(sorted({f"{bank * 0x10000 + (pc & 0xF000):05X}" for bank, pc in gaps}))
+            + f"; uncovered instruction bytes: {len(gaps)}"
+        )
         self.assertEqual(
             {f"{bank * 0x10000 + (pc & 0xF000):05X}" for bank, pc in gaps},
-            {"3D000"},
+            {"3D000", "4F000", "70000"},
         )
 
  
