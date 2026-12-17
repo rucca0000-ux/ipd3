@@ -30,3 +30,12 @@ The current candidate clears DDF8 at Stage-A entry, sets it only for an exact 25
 - Flash write: not performed; no authorization exists.
 
 Do not treat this audit as flash authorization.
+
+## Current readback sector scan
+
+After the candidate was generated, the ten exact current-D sectors pinned by the builder were also scanned individually for the direct byte sequence `90 DD F8`. No occurrences were found in any of them:
+
+- `0x00000`, `0x01000`, `0x31000`, `0x3A000`, `0x3E000`
+- `0x3F000`, `0x5A000`, `0x5E000`, `0x5F000`, `0x88000`
+
+This adds current-readback evidence for the sectors actually available to the builder, but does not cover the un-read sectors of the current 1 MiB image and does not detect computed/indirect accesses.
