@@ -87,3 +87,21 @@ The repository also contains `patchset_A_input_crop_1920x1080_v1/`, explicitly d
 This is valuable evidence for the **register-level principle**: narrowing only the horizontal input window and advancing its horizontal start can yield undistorted 4:3 panel output while preserving the vertical active area. It is not a source of D patch bytes. D's E030/A8CA path, hook locations, call ordering, and the exact target mode (2560x1440 -> 1920x1440, +320 pixels) are different. The D candidate must continue to be built only from D's current readbacks and D-specific native routines.
 
 The A/D raw-image comparison above independently demonstrates why this restriction matters: the same bank-5 physical offsets contain different instruction streams in A and D, and A's bank-7 FEFA area is erased where historical D contains RET stubs.
+
+
+## Current D readback byte-closure check (repository readbacks)
+
+The checked-in current D readback sectors were compared byte-for-byte with the same physical ranges in `D_before_WQHD_1.bin`. The following current readback ranges all match the historical D image:
+
+- Current `0x5C000[0x1AB:0x27E]` == historical physical `0x5C1AB:0x5C27E` (B5:C1AB, 211 bytes).
+- Current `0x5D000[0x64E:0x6C0]` == historical physical `0x5D64E:0x5D6C0` (B5:D64E, 114 bytes).
+- Current `0x7F000[0xEFA:0xEFC]` == `22 22` (B7:FEFA/FEFB).
+- Current direct B5 dependencies in `0x5A000`: AD16, AD7A, AD7B, AD9E, ADA6, ADEF, AE2E, AE39, AE4E.
+- Current B5:FEC2 in `0x5F000`.
+- Current common dependencies 0BA6, 0BAC, 0BB2, 0BB8 in `0x00000`, and 1937 in `0x01000`.
+
+All these ranges matched the historical D image exactly in the repository comparison. The new user-acquired 5C000 readback also has the same SHA256 as the prior local file. The new user-acquired 5D000 readback differs from the prior local file in 760 bytes, with the first difference at sector offset 0xD00; therefore its B5:D64E range at offset 0x64E lies wholly in the byte-identical prefix. The new 7F000 readback has the same SHA256 as the prior local file. Thus the corrected target ranges are supported by the current-D readback evidence without interpreting the previously mistyped 0xD4E/0xFFA dumps.
+
+The selector chain is also present in current D readbacks: 04A4 -> common 01F2 -> bank-2 selector 1F20 -> B2:FE9E; B2:0DF2/0DF8 select bank 5 through 0228/1F50; B2:0DEC/0DFE select bank 7 through 024C/1F70. The current bytes for these entries and the helper dependencies are pinned by `tests/test_D_current_crossbank_targets.py`.
+
+This closes the **static byte-availability and direct-dependency acquisition gate** for the B2:FE9E cross-bank path. It does not yet claim that the complete helper chain has been instruction-level emulated, nor that any hardware side effects have been validated. The next software step is a bank-aware emulator harness using the current D readbacks for the reached bank windows and explicitly marking any historical fallback bytes outside the proven call path.
