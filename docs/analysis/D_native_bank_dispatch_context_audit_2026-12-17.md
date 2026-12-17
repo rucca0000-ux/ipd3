@@ -81,7 +81,7 @@ The D-specific emulator tests now execute:
 
 The test stubs are explicit: the shared B3:13B4 pre-A8CA setup/transfer routine (with known DA15/16 and DA21/22 test values), A8CA's 1829/DA52/7C5B/7C18/7C19/7BAA/1937 subroutines, and A8E6. Therefore the tests validate call ordering, native A8CA dimension extraction and DA52 arguments, wrapper register/stack behavior, marker logic, and HStart arithmetic, but do not validate live timing acquisition, actual hardware register side effects, or physical display output.
 
-A CI run recorded 50 passing tests before the final emulator cleanup/documentation commits. The current branch head passed CI: 50 tests, 0 failures (run 49936832439).
+A CI run recorded 50 passing tests before the final emulator cleanup/documentation commits. The current branch head passed CI: 55 tests, 0 failures (run 49939197381).
 
 No sector pairs have been generated. No 0x3E000/0x3F000 current-board readback has been requested. No flash write or flash authorization exists.
 
@@ -103,3 +103,13 @@ This legacy helper runs through the later 04AA path, after E030/A8CA. Its width 
 The Stage-A helper at B8:8000 is suitable for the current erased 88000 sector. However, current physical readback is still missing 01000, 31000, 3A000, 3E000, 3F000 and 5A000. These are required to verify current return trampolines, B3:13B4, B3:A8CA, B3:E030/E043, B3:FFDD and B5:A8E6. Until those sectors are read, tests that execute E030/A8CA or 1Fxx return trampolines remain historical-reference simulations, not current-board verification.
 
 No flashable sector pairs have been generated. No flash write or flash authorization exists.
+
+
+The current legacy helper's tested control flow is:
+- FEF4..FF24: save ACC/PSW/DPTR, check DA15/16=0x0A00 and DA21/22=0x05A0, and on match set DA15/16=0x0780;
+- FF25: call A8E6 on the matching path;
+- FF28..FF5C: preserve A8E6 return context and add 0x0140 to HStart;
+- mismatch branches reach FF62, restore the initial context, call A8E6 once, and return without changing width or HStart;
+- FF6E..FF7C: restore the matching-path A8E6 return context and return.
+
+The revised Stage-B replacement preserves the old helper's two externally visible cases (A8E6 once in both cases; no HStart offset when no crop is requested), but moves the exact WQHD width change to Stage A before A8CA and uses DDF8 as the one-shot signal for the later +320 correction.
