@@ -344,8 +344,8 @@ def run_with_f15f_failure_context(cpu):
     try:
         cpu.run(0x1100)
     except RuntimeError as exc:
-        # 7BAA is deliberately replaced with reserved opcode A5 as a stop
-        # sentinel after the real Stage-A/Stage-B path. Do not implement A5.
+        # F167 is deliberately replaced with reserved opcode A5 as a stop
+        # sentinel immediately after the real Stage-A/Stage-B path. Do not implement A5.
         if str(exc).startswith("opcode A5 at F167"):
             trace = cpu.executed_pc_trace
             milestones = {
