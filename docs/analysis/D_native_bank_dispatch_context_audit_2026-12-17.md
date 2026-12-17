@@ -94,11 +94,9 @@ Current 00000 hooks:
 - 04A4 -> B5:FE9E (`90 FE 9E 02 01 F2`), preserve unchanged;
 - 04AA -> B5:FEF4 through 0228 (`90 FE F4 02 02 28`).
 
-Current B5:FEF4 is not empty. It contains a 123-byte legacy helper through FF7C; FF7D..FFFF is a contiguous 131-byte erased tail. The current helper is executed in a new baseline emulator test with the current 5F000 readback and an A8E6 stub. It confirms:
-- exact 2560x1440 match changes DA15/16 to 1920, calls A8E6 once, and adds 320 to HStart;
-- nonmatching 1920x1080 calls A8E6 once but does not change width or HStart.
+Current B5:FEF4 is not empty. It contains a 123-byte legacy helper at FEF4..FF6E; FF6F..FFFF is erased (145 bytes). The actual helper begins with LCALL A8E6, so the native A8E6 call happens before the helper tests dimensions or modifies width/HStart. For exact 2560x1440, it adds 0x0140 to the HStart produced by A8E6, synchronizes the horizontal packed/live shadows, and only then writes DA15/16=0x0780. For nonmatching input it returns without those crop changes. The new baseline emulator test executes these actual current bytes with only A8E6 stubbed.
 
-This legacy helper runs through the later 04AA path, after E030/A8CA. Its width mutation is therefore too late for native A8CA. The revised architecture intentionally replaces the existing B5:FEF4 helper with the new Stage-B-only helper, while preserving the current 04AA hook and the separate 04A4/FE9E path. The replacement may use the combined FEF4..FFFF span (268 bytes), subject to an exact assembled-length assertion.
+This ordering is the central defect being addressed: E030/A8CA has already processed the original 2560 width before the later 04AA helper runs. The revised design moves only the width change to pre-A8CA Stage A and keeps the +320 HStart adjustment after A8E6 in Stage B. The replacement helper may use FEF4..FFFF (268 bytes total), but must be built against this exact current readback.
 
 The Stage-A helper at B8:8000 is suitable for the current erased 88000 sector. However, current physical readback is still missing 01000, 31000, 3A000, 3E000, 3F000 and 5A000. These are required to verify current return trampolines, B3:13B4, B3:A8CA, B3:E030/E043, B3:FFDD and B5:A8E6. Until those sectors are read, tests that execute E030/A8CA or 1Fxx return trampolines remain historical-reference simulations, not current-board verification.
 
