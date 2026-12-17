@@ -19,10 +19,42 @@ from test_D_E030_native_crop_v1 import (
 )
 
 
+EXPECTED_CURRENT_SECTOR_SHA256 = {
+    "00000": "e185e74830ebcbd45c30fe323aa444bb7ff8e1b7142ad844304a9f1e2d4886d6",
+    "01000": "38dfe9335307e6c369a42365bcd434e74578b9cf23e7a5e9cb43037d84bdfbab",
+    "20000": "75a0c23219affd3ffe6ca28668689b13c3583f2e5a20aff6523b1657de5f21a2",
+    "21000": "38dfe9335307e6c369a42365bcd434e74578b9cf23e7a5e9cb43037d84bdfbab",
+    "2F000": "ed5a497b5b501f80910e87a509c5dc1ef35c2450d83d0d1c26b71d6d327b3f87",
+    "30000": "75a0c23219affd3ffe6ca28668689b13c3583f2e5a20aff6523b1657de5f21a2",
+    "31000": "38dfe9335307e6c369a42365bcd434e74578b9cf23e7a5e9cb43037d84bdfbab",
+    "3A000": "351df4cf34c96ba602b99dd0ed69f2963f1fced1cb045c6487959338ad80fb03",
+    "3E000": "f9a39836017cfeaf6fbe1b07fb926eb80748438da3ea262b429cde089943d9b8",
+    "3F000": "64850441aeb82f45edaac822088b3b4a10dfc03ea5dd5a7e5d4d777b1f979785",
+    "50000": "aacc62e7e3ae442ec176c33f648d09caeb99c617f7427440513edb73f2c71390",
+    "51000": "14fafac92af149baf240a0439437c2c86e0bc161d2cb6b6848c8303954b08656",
+    "5A000": "e0e6952e6bdc602831960162645a8f65e15907d2c22bc5e01c51eeb7b1717f2b",
+    "5C000": "8b910b3121759370d2a06f39ae0204413167682d088c43022e8067712bd3c711",
+    "5D000": "617c37b310df3f0131845efa6d80578a6e53771c852bff919b6f503de8ba7438",
+    "5E000": "90dc78702e16a242d946bba3768fb9f24a1a756bc4fa8e49398935f1a14987d3",
+    "5F000": "140a91313211f3a903c05548b0cb03790e450a4ba897c75ffbc53773c0dbb6e1",
+    "7F000": "10ddb938d7f79e7bd67a11c8c75ea45e1636e10fa3a900978665490231d574e7",
+    "87000": "6809126d6e456d31a4d7a051edfb9011371985e053ee113fa6a0d315bf8603b4",
+    "88000": "f47a8ec3e9aff2318d896942282ad4fe37d6391c82914f54a5da8a37de1300c6",
+}
+
+
 def read_sector(directory, name):
+    import hashlib
+
     data = (ROOT / directory / f"sector_{name}.bin").read_bytes()
     if len(data) != 0x1000:
         raise AssertionError(f"bad sector size for {name}: {len(data):#x}")
+    actual = hashlib.sha256(data).hexdigest()
+    expected = EXPECTED_CURRENT_SECTOR_SHA256[name]
+    if actual != expected:
+        raise AssertionError(
+            f"current D sector {name} hash mismatch: {actual} != {expected}"
+        )
     return data
 
 
@@ -256,6 +288,12 @@ class TestFullBankedF15FPath(unittest.TestCase):
         self.assertEqual(cpu.sp, 0x6C)
         gaps = current_readback_coverage_gaps(cpu)
         self.assertEqual(gaps, [], f"executed code not pinned by current readbacks: {gaps[:40]}")
+
+ 
+    def test_all_twenty_current_readbacks_used_by_the_banked_root_are_pinned(self):
+        self.assertEqual(len(EXPECTED_CURRENT_SECTOR_SHA256), 20)
+        for name, digest in EXPECTED_CURRENT_SECTOR_SHA256.items():
+            self.assertEqual(len(digest), 64, name)
 
 
 if __name__ == "__main__":
