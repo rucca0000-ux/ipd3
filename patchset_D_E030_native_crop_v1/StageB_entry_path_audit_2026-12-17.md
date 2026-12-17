@@ -193,28 +193,54 @@ The current physical sector `0x30000` (B3 low-address region containing 04A4/04A
 **Required next read-only check:** acquire current D sector `0x30000` and inspect offset `0x4A4` through `0x4AF`. Until that is done, do not claim that the real B3:FCEA route reaches B5:FEF4, and do not treat the continuous synthetic B0 test as end-to-end proof of the actual B3 caller path. No flash write is authorized.
 
 
-## Superseding physical B3 readback correction (2026-12-17)
+## Corrected bank-selector interpretation of the physical B3 readback (2026-12-17)
 
-The user acquired current D sector 0x30000. SHA256 reported by the terminal is `75a0c23219affd3ffe6ca28668689b13c3583f2e5a20aff6523b1657de5f21a2`, equal to the committed current D sector 0x20000 hash. The 12 bytes at B3:04A4..04AF are:
+The physical D-board sector 0x30000 readback is committed and byte-identical to sector 0x20000 (SHA256 `75a0c23219affd3ffe6ca28668689b13c3583f2e5a20aff6523b1657de5f21a2`). The 12 bytes at B3:04A4..04AF are:
 
 ```
 90 FE 9E 02 01 F2 90 A8 E6 02 02 28
 ```
 
-The bank-relative decode is:
-- B3:04A4 loads DPTR=FE9E and jumps to B3:01F2.
-- Current B3:01F2 begins `02 3A 90`, i.e. LJMP B3:3A90. Current B3:3A90 is present in sector 0x3A000 at offset 0xA90. The DPTR value FE9E is consumed by this helper path; it is not sufficient evidence of a B2:FE9E code transfer.
-- B3:04AA loads DPTR=A8E6 and jumps to B3:0228. Current B3:0228 selects bank 5 through current B3:1F50, so the actual native target is B5:A8E6.
-- B3:FCEA calls B3:04A4, then jumps to B3:04AA.
+The earlier interpretation that B3:01F2 jumps to B3:3A90 was incorrect. The current bytes at B3:01F2 are a generic banked-call trampoline:
 
-Thus the actual current route is B3:FCEA -> B3:04A4/B3:3A90 helper -> B3:04AA -> B5:A8E6. The earlier statement that this path reaches B2:FE9E was incorrect. The earlier statement that it reaches B5:FEF4 was also incorrect; that was inferred from B0:04AA and does not apply to B3:04AA.
+```
+E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 20
+```
 
-### Corrected Stage-B routing plan
+The trampoline jumps to B3:1F20. The current selector bytes at B3:1F20 (pinned by the identical current sectors 0x01000 and 0x31000) are:
 
-The existing Stage-B wrapper at B5:FEF4 is still suitable as a wrapper around native B5:A8E6, but the real B3 caller must be redirected. The candidate builder now adds sector 0x30000 and changes only B3:04AA at physical sector offset 0x4AA from `90 A8 E6 02 02 28` to `90 FE F4 02 02 28`. This preserves the B3:04A4 helper and reuses the current B3:0228 -> B3:1F50 -> B5 selector route.
+```
+F8 74 02 90 FF FF F5 4C F0 E8 22
+```
 
-The current 0x30000 binary has not yet been committed as a distinct repository file. Its reported SHA256 matches the already committed 0x20000 sector byte-for-byte; that identical file may support interim analysis, but the physical 0x30000 acquisition must be added to the repository before the candidate builder can pass its full readback preflight.
+This selector sets bank 2. Therefore B3:04A4 loads DPTR=FE9E and dispatches to **B2:FE9E**, whose current entry is pinned in sector 0x2F000 at offset 0xE9E:
 
-The previous continuous Stage-A/Stage-B test is invalid as an end-to-end test of the real B3 caller because it entered B0:04AA synthetically. It must be replaced with a test that overlays current B3 sectors, verifies the original B3:04AA target, applies the candidate B3:04AA redirection, and then enters the B3 selector path. The B3:04A4/B3:3A90 helper can be statically pinned separately; its full side-effect emulation remains a distinct task.
+```
+12 0D EC 02 0D F2 12 0D F8 02 0D FE
+```
 
-No candidate has been rebuilt or flashed. No flash authorization exists.
+The prior B3:3A90 assertion and its corresponding test/builder precondition are superseded. Sector 0x3A000 remains part of the candidate preflight for the separate B3:A8CA path; its offset 0xA90 is not the B3:04A4 target.
+
+The second half of the B3 readback is independently resolved:
+- B3:04AA loads DPTR=A8E6 and jumps through B3:0228.
+- B3:0228 reaches B3:1F50, whose current selector sets bank 5.
+- The native target is **B5:A8E6**.
+- The review-only candidate changes only B3:04AA from `90 A8 E6 02 02 28` to `90 FE F4 02 02 28`, routing through the existing B5:FEF4 Stage-B wrapper before it calls native B5:A8E6.
+
+The actual current route is therefore:
+
+```
+B3:FCEA
+  -> B3:04A4
+  -> B3:01F2 generic bank trampoline
+  -> B3:1F20 selects bank 2
+  -> B2:FE9E
+  -> B3:04AA
+  -> B3:0228 generic bank trampoline
+  -> B3:1F50 selects bank 5
+  -> B5:A8E6
+```
+
+The candidate redirects only the final B3:04AA target to B5:FEF4. The current B2:FE9E bytes are now an explicit builder precondition using the committed physical sector 0x2F000 readback. No B3:3A90 helper claim is used.
+
+No flash write has occurred. No flash authorization exists.
