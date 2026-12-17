@@ -63,18 +63,21 @@ def read_sector(directory, name):
     return data
 
 EXPECTED_REFERENCE_SECTOR_SHA256 = {
-    # B4:8000..8FFF is in the saved full D image, but not among the 24
-    # sectors freshly read from the physical board on 2026-12-17.
+    # Reference-image sectors, not fresh 2026-12-17 physical readbacks.
+    "36000": "8f055f499f46370dc2d1c2562567c7ae0c7ef67ffe2f93e6bef3723aee9d187d",
+    "37000": "ad4bb8353d03e12eea29ccd81734a9b5bfcf37a9877acc81b24ab08e7e24611b",
+    "3C000": "7b1c05889ea35d029d1b5cb2d2e153ff394b26522329d40cbd88b94420b0b188",
     "45000": "e8d2dec8ce79c1c43cb9a244c48088acc4b2caa7393cb472ec9e461d2459227c",
     "47000": "79a5541dccab033355ada4e1ad6cc7db730a73286927917c72271663a8d02341",
     "48000": "679a7406db24e339aaddd113f1203f135204668beb722cb3862630bde1050378",
+    "4E000": "53939487dc012fe88ee31674cbe0d71909e7481bac9edc2970e73a318aff8535",
 }
 
 
 def read_reference_sector(name):
     import hashlib
 
-    if name not in ("45000", "47000", "48000"):
+    if name not in ("36000", "37000", "3C000", "45000", "47000", "48000", "4E000"):
         raise AssertionError(f"unexpected reference sector: {name}")
     image = (ROOT / "D_before_WQHD_1.bin").read_bytes()
     if len(image) != 0x100000:
@@ -125,6 +128,12 @@ def build_banked_current_f15f_cpu(width, height):
     banks[2][0xF000:0x10000] = read_sector(
         "readback_D_E030_preflight_20261217", "2F000"
     )
+
+    # Bank 3: historical reference pages executed by the full F15F path.
+    banks[3][0x6000:0x8000] = (
+        read_reference_sector("36000") + read_reference_sector("37000")
+    )
+    banks[3][0xC000:0xD000] = read_reference_sector("3C000")
 
     # Bank 3: real F15F -> EFAF/E030 -> FCEA path, caller, and helpers.
     banks[3][0x9000:0xA000] = read_sector(
@@ -178,6 +187,8 @@ def build_banked_current_f15f_cpu(width, height):
     banks[4][0x7000:0x9000] = (
         read_reference_sector("47000") + read_reference_sector("48000")
     )
+    # B4:E000..EFFF is a saved reference page reached by this path.
+    banks[4][0xE000:0xF000] = read_reference_sector("4E000")
     # Post-refresh helper code reached by the real F15F tail is a current readback.
     banks[4][0xF000:0x10000] = read_sector(
         "readback_D_F15F_completion_20261217", "4F000"
@@ -293,11 +304,12 @@ def current_readback_coverage_gaps(cpu):
         0: ((0x0000, 0x1000),),
         2: ((0x0000, 0x1000), (0xF000, 0x10000)),
         3: (
-            (0x0000, 0x1000), (0x9000, 0xA000),
-            (0xA000, 0xB000), (0xD000, 0x10000),
+            (0x0000, 0x1000), (0x6000, 0x8000),
+            (0x9000, 0xA000), (0xA000, 0xB000),
+            (0xC000, 0xD000), (0xD000, 0x10000),
         ),
         # B4:5000..8FFF is reference-image coverage, not current physical readback.
-        4: ((0x5000, 0x6000), (0x7000, 0x9000), (0xF000, 0x10000)),
+        4: ((0x5000, 0x6000), (0x7000, 0x9000), (0xE000, 0x10000)),
         5: (
             (0x0000, 0x1000), (0xA000, 0xB000),
             (0xC000, 0x10000),
