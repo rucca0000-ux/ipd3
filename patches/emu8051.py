@@ -76,10 +76,20 @@ class CPU:
     def run(self, entry, max_steps=200000):
         pc = entry
         self.push(0xFF); self.push(0xFF)          # sentinel return 0xFFFF
+        trace = []
         while pc != 0xFFFF:
             self.steps += 1
-            if self.steps > max_steps: raise RuntimeError('runaway')
             op = self.fetch_code(pc)
+            trace.append((pc, op, self.iram[0x4C] & 0x0F))
+            if len(trace) > 24: trace.pop(0)
+            if self.steps > max_steps:
+                recent = " ".join(
+                    f"{p:04X}/B{bank}:{code:02X}" for p, code, bank in trace
+                )
+                raise RuntimeError(
+                    f"runaway at {pc:04X} op {op:02X} "
+                    f"bank {self.iram[0x4C] & 0x0F}; recent {recent}"
+                )
             b1 = self.fetch_code(pc + 1)
             b2 = self.fetch_code(pc + 2)
             rel = lambda b: b - 256 if b > 127 else b
