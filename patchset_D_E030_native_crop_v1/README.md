@@ -299,3 +299,20 @@ The next software-only check is to exercise both the B7:F5E1 match and
 non-match exits, then verify the 1920x1080 Stage-A non-match continues through
 the same current FCEA/FE9E helper path without consuming a false crop marker.
 No board read or flash operation is required for that check.
+## Final software-path check before any hardware request (2026-12-17)
+
+CI run #515 passed all 90 tests. The added integration cases cover:
+- B7:F5E1 fingerprint match: B5:D64E executes its arithmetic path and returns;
+- B7:F5E1 fingerprint non-match: B5:D64E takes its early-return branch;
+- 2560x1440 WQHD: DDF8 remains set across the real FE9E helper path and is
+  consumed/cleared by Stage B;
+- 1920x1080: DDF8 remains clear through the same helper path and Stage B
+  preserves the native HStart/width behavior.
+
+These are software-only emulation results. The current A8CA hardware-facing
+scaler routines remain stubbed, so panel timing and actual pixel placement
+are still unvalidated. The DDF8 marker is path-validated but not globally
+proven unused because other historical indirect-writer paths remain unresolved.
+Do not flash the existing local candidate directory: regenerate it from the
+updated fourteen-sector builder after syncing the local branch, and only
+proceed to a board test after explicit authorization.
