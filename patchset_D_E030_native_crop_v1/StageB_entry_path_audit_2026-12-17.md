@@ -47,3 +47,36 @@ The absence of a direct call to F164 suggests that it may be reached through an 
 - Flash write: not performed; no authorization exists.
 
 **Do not flash the current candidate until this integration gap is closed.**
+
+## Resolution from Ghidra function-call export and current-byte order (2026-12-17)
+
+The repository's `docs/analysis/out/D_b3_funcs.tsv` was inspected. It records these direct caller relationships:
+
+- `E030` is called by `EF AF`.
+- `EF AF` is called by `F15F`.
+- `FCEA` is also called by `F15F`.
+- `04A4` and `04AA` are called/jumped from `FCEA`.
+
+The current readback bytes at B3:F15F (sector 0x3F000 offset 0x15F) establish execution order:
+
+```
+C2 06
+12 EF AF   ; LCALL EF AF -> E030 -> A8CA (candidate wrapper)
+12 FC EA   ; LCALL FCEA -> LCALL 04A4 -> LJMP 04AA -> B5:FEF4
+```
+
+The current readback bytes at B3:FCEA (sector 0x3F000 offset 0xCEA) are:
+
+```
+12 04 A4 02 04 AA
+```
+
+The current readback sectors 0x3E000 and 0x3F000 were byte-compared with the corresponding sectors in the historical 1 MiB D image; both sectors are identical. Thus the historical Ghidra call relationships apply to the current bytes at these two critical sites.
+
+This establishes the intended same-dispatch ordering: F15F invokes EF AF/E030/Stage A first, then invokes FCEA/04A4/04AA/Stage B. The new test `test_f15f_calls_e030_path_before_fcea_04aa_stage_b_path` pins both current byte sequences and the Ghidra caller relationships.
+
+### Updated interpretation
+
+The earlier concern that Stage A and Stage B might be unrelated paths is resolved by the available static call graph and current bytes. The marker is set during the E030 path and the same F15F routine subsequently enters the Stage-B path. DDF8 has no direct XDATA cross-reference in the analyzed Ghidra exports.
+
+Residual caveat: this is a static call-order proof, not a cycle-accurate runtime trace. It does not rule out asynchronous re-entry, computed writes to DDF8, or hardware behavior that differs from the emulator. Hardware/scaler/display validation remains outstanding.
