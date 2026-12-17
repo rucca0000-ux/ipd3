@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Continuous same-state Stage-A -> current 04AA -> Stage-B integration test.
+"""Continuous same-state Stage-A -> corrected B3:04AA -> Stage-B test.
 
-This composes the current-readback E030/A8CA simulation with the current
-04AA bank-5 entry and physical E94E routine in one CPU state. The separate
-static regression pins F15F -> FCEA -> 04AA ordering. The 04A4 bank-2 target
-is not in the current readback set and is not claimed as dynamically emulated.
+The B3 current entry is readback-pinned. Candidate behavior redirects B3:04AA
+from native B5:A8E6 to B5:FEF4. The B3:04A4 helper is statically pinned but
+not dynamically emulated in this focused integration test.
 """
 import unittest
 
@@ -24,18 +23,26 @@ def run_continuous_crop_dispatch(width=2560, height=1440):
     if cpu.x.get(0xDDF8, 0) != expected_marker:
         raise AssertionError("unexpected Stage-A marker state")
 
-    # Stage B uses the complete current bank-5 image so E94E's same-bank
-    # callees are present. Stage A has already returned, so bank-3 E030 bytes
-    # are no longer needed.
+    # Stage B uses the current B3 selector/entry sectors and complete current
+    # bank-5 E94E sectors. The actual B3:04AA bytes are pinned before applying
+    # the candidate-only redirect to B5:FEF4.
+    sector3b = (
+        ROOT / "readback_D_E030_preflight_20261217" / "sector_30000.bin"
+    ).read_bytes()
+    sector3c = (
+        ROOT / "readback_D_E030_preflight_20261217" / "sector_31000.bin"
+    ).read_bytes()
     sector5e = (
         ROOT / "readback_D_E030_preflight_20261217" / "sector_5E000.bin"
     ).read_bytes()
     sector5f = (
         ROOT / "readback_D_aspect_v4_20261216_095426" / "sector_5F000.bin"
     ).read_bytes()
-    if any(len(s) != 0x1000 for s in (sector5e, sector5f)):
+    if any(len(s) != 0x1000 for s in (sector3b, sector3c, sector5e, sector5f)):
         raise AssertionError("unexpected current-D sector size")
 
+    cpu.code[0x0000:0x1000] = sector3b
+    cpu.code[0x1000:0x2000] = sector3c
     cpu.code[0xF000:0x10000] = sector5f
     cpu.code[0xE000:0xF000] = sector5e
 
@@ -51,15 +58,27 @@ def run_continuous_crop_dispatch(width=2560, height=1440):
     a8e6 = capture_and_run_a8e6_stub()
     cpu.code[0xA8E6:0xA8E6 + len(a8e6)] = a8e6
 
-    # Enter the current 04AA -> 0228 -> FEF4 path as a second run on the same
-    # CPU object. Stage-A's XDATA marker and geometry must persist until here.
+    # Current B3:04AA targets native B5:A8E6. The candidate redirects only
+    # its DPTR immediate to FEF4; retain the LJMP 0228 bank-5 selector.
+    if sector3b[0x4AA:0x4B0] != bytes.fromhex("90 A8 E6 02 02 28"):
+        raise AssertionError("unexpected current D B3:04AA bytes")
+    if sector3b[0x4A4:0x4AA] != bytes.fromhex("90 FE 9E 02 01 F2"):
+        raise AssertionError("unexpected current D B3:04A4 helper bytes")
+    if sector3b[0x228:0x23A] != bytes.fromhex(
+        "E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 50"
+    ):
+        raise AssertionError("unexpected current B3:0228 bank-5 selector")
+    cpu.code[0x04AA:0x04B0] = bytes.fromhex("90 FE F4 02 02 28")
+
+    # Enter candidate B3:04AA -> B3:0228 -> B3:1F50 -> B5:FEF4 on the same
+    # CPU object. Stage-A marker and geometry must persist until here.
     cpu.code[0x0100:0x0104] = bytes.fromhex("12 04 AA 22")
     cpu.run(0x0100)
     return cpu
 
 
 class TestContinuousStageAStageB(unittest.TestCase):
-    def test_wqhd_marker_survives_into_current_04aa_stage_b(self):
+    def test_wqhd_marker_survives_into_candidate_b3_04aa_stage_b(self):
         cpu = run_continuous_crop_dispatch()
 
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
