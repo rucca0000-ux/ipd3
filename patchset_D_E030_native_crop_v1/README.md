@@ -34,7 +34,7 @@ Run the full suite from repository root:
 python3 -m unittest discover -s tests -v
 ```
 
-The D-specific test executes actual common selector bytes, the exact E030 body, and the actual 116-byte A8CA body. It stubs the hardware-facing 13B4 input-timing refresh, A8CA subroutines (including DA52 and completion), and A8E6 itself. Stage B tests compare the wrapper's A8E6 entry context against the original 04AA -> 0228 path and verify the +320 HStart update and marker clearing.
+The D-specific test executes actual common selector bytes, the exact E030 body, and the actual 116-byte A8CA body. It stubs the shared B3:13B4 pre-A8CA setup/transfer routine (supplying known DA15/16 and DA21/22 values), A8CA subroutines (including DA52 and completion), and A8E6 itself. The live XDATA/source semantics of B3:13B4 are not emulated. Stage B tests compare the wrapper's A8E6 entry context against the original 04AA -> 0228 path and verify the +320 HStart update and marker clearing.
 
 These are instruction-level software tests, not hardware/scaler/display validation.
 
