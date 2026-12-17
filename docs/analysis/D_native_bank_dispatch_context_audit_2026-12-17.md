@@ -84,3 +84,22 @@ The test stubs are explicit: the shared B3:13B4 pre-A8CA setup/transfer routine 
 A CI run recorded 50 passing tests before the final emulator cleanup/documentation commits. The current branch head passed CI: 50 tests, 0 failures (run 49936832439).
 
 No sector pairs have been generated. No 0x3E000/0x3F000 current-board readback has been requested. No flash write or flash authorization exists.
+
+
+## 2026-12-17 current-readback correction (supersedes earlier location assumptions)
+
+The physical D baseline must be taken from `readback_D_v4_preflight_20261216/`, not from `D_before_WQHD_1.bin` for sectors 00000 and 5F000. Current 00000 and 5F000 match the v4 candidate's ORIG sector files; current 88000 is all 0xFF. The historical D_before_WQHD_1 image has different 00000/5F000 content and must not be used as the base for candidate generation.
+
+Current 00000 hooks:
+- 04A4 -> B5:FE9E (`90 FE 9E 02 01 F2`), preserve unchanged;
+- 04AA -> B5:FEF4 through 0228 (`90 FE F4 02 02 28`).
+
+Current B5:FEF4 is not empty. It contains a 137-byte legacy helper through FF7C; FF7D..FFFF is a contiguous 131-byte erased tail. The current helper is executed in a new baseline emulator test with the current 5F000 readback and an A8E6 stub. It confirms:
+- exact 2560x1440 match changes DA15/16 to 1920, calls A8E6 once, and adds 320 to HStart;
+- nonmatching 1920x1080 calls A8E6 once but does not change width or HStart.
+
+This legacy helper runs through the later 04AA path, after E030/A8CA. Its width mutation is therefore too late for native A8CA. The revised architecture intentionally replaces the existing B5:FEF4 helper with the new Stage-B-only helper, while preserving the current 04AA hook and the separate 04A4/FE9E path. The replacement may use the combined FEF4..FFFF span (268 bytes), subject to an exact assembled-length assertion.
+
+The Stage-A helper at B8:8000 is suitable for the current erased 88000 sector. However, current physical readback is still missing 01000, 31000, 3A000, 3E000, 3F000 and 5A000. These are required to verify current return trampolines, B3:13B4, B3:A8CA, B3:E030/E043, B3:FFDD and B5:A8E6. Until those sectors are read, tests that execute E030/A8CA or 1Fxx return trampolines remain historical-reference simulations, not current-board verification.
+
+No flashable sector pairs have been generated. No flash write or flash authorization exists.
