@@ -13,7 +13,8 @@ class TestCurrentDB3Dispatch(unittest.TestCase):
     def setUpClass(cls):
         cls.s300 = (PREFLIGHT / "sector_30000.bin").read_bytes()
         cls.s310 = (PREFLIGHT / "sector_31000.bin").read_bytes()
-        cls.s3a = (PREFLIGHT / "sector_3A000.bin").read_bytes()
+        cls.s2f = (PREFLIGHT / "sector_2F000.bin").read_bytes()
+        cls.s310 = (PREFLIGHT / "sector_31000.bin").read_bytes()
         cls.s3f = (PREFLIGHT / "sector_3F000.bin").read_bytes()
 
     def test_sector_30000_is_the_user_readback_hash_and_byte_identical_to_20000(self):
@@ -25,14 +26,25 @@ class TestCurrentDB3Dispatch(unittest.TestCase):
         other = (PREFLIGHT / "sector_20000.bin").read_bytes()
         self.assertEqual(self.s300, other)
 
-    def test_current_B3_04A4_is_B3_3A90_helper_not_B2_FE9E_code_dispatch(self):
+    def test_current_B3_04A4_dispatches_to_B2_FE9E_through_bank2_selector(self):
         self.assertEqual(
             self.s300[0x4A4:0x4AA],
             bytes.fromhex("90 FE 9E 02 01 F2"),
         )
-        # B3:01F2 is a bank-relative trampoline to B3:3A90.
-        self.assertEqual(self.s300[0x1F2:0x1F5], bytes.fromhex("02 3A 90"))
-        self.assertEqual(self.s3a[0xA90:0xA93], bytes.fromhex("64 40 70"))
+        # B3:01F2 is the generic banked-call trampoline; its LJMP reaches
+        # B3:1F20, whose selector sets bank 2 before dispatching DPTR=FE9E.
+        self.assertEqual(
+            self.s300[0x1F2:0x204],
+            bytes.fromhex("E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 20"),
+        )
+        self.assertEqual(
+            self.s310[0xF20:0xF2B],
+            bytes.fromhex("F8 74 02 90 FF FF F5 4C F0 E8 22"),
+        )
+        self.assertEqual(
+            self.s2f[0xE9E:0xEA9],
+            bytes.fromhex("12 0D EC 02 0D F2 12 0D F8 02 0D FE"),
+        )
 
     def test_current_B3_04AA_targets_B5_A8E6_through_B3_bank5_selector(self):
         self.assertEqual(
