@@ -232,3 +232,31 @@ analyzed. No new board operation is requested at this point.
 
 This is static address/call-path analysis, not complete dynamic execution.
 The E030 candidate remains unflashed, review-only and not authorized.
+## Banked-call return-stack semantics confirmed by current FE9E integration test
+
+The common dispatch trampoline at 0228/024C pushes the old bank nibble,
+the byte 1F, and the target DPTR before jumping to the corresponding 1Fxx
+selector. The selector writes the requested bank to SFR 4C and returns;
+8051 RET consumes the target DPTR bytes and enters the high-window target.
+When that target RETs, the next return address is 1Fxx (high byte 1F,
+low byte equal to the saved bank nibble after SWAP), not xxxx:1F and not
+the previously suspected 0x201F/0x301F.
+
+Examples:
+- A call made while bank 2 is active returns through current common 1F20.
+- A call made while bank 3 is active returns through current common 1F30.
+- A call made while bank 5 is active returns through current common 1F50.
+- A call made while bank 7 is active returns through current common 1F70.
+
+These selector/return routines are present in current sector 01000; current
+sector 31000 is byte-identical to it. The full FE9E test executes the nested
+bank-7 and bank-5 calls, returns to bank 3, and asserts both SFR 4C=3 and
+the original stack pointer. This is why no additional 02000/03000 sector
+readback is required for these return trampolines.
+
+The integration test is a flat logical-code overlay for this one call path:
+it places the simultaneously used high-window target functions at their
+logical addresses because they do not collide during this path. It exercises
+the real current selector bytes and 8051 stack/RET sequence, but it is not a
+general dynamic bank-fetch model for arbitrary bank collisions. Hardware
+bank mapping remains unmeasured; this limitation must remain explicit.
