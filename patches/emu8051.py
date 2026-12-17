@@ -116,6 +116,7 @@ class CPU:
             elif op == 0xE0: self.A = self.x.get(self.dptr, 0); pc += 1
             elif op == 0xF0: self.x[self.dptr] = self.A; pc += 1
             elif op == 0x04: self.A = (self.A + 1) & 0xFF; pc += 1
+            elif op == 0x05: self.wr(b1, self.rd(b1) + 1); pc += 2  # INC direct
             elif op == 0xA3: self.dptr = (self.dptr + 1) & 0xFFFF; pc += 1
             elif op == 0x54: self.A &= b1; pc += 2
             elif op == 0x64: self.A ^= b1; pc += 2
