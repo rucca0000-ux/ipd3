@@ -27,16 +27,14 @@ A8F7  D2 07             SETB 07
 A8F9  12 AA 45          LCALL AA45
 ```
 
-The call target FEE9 is the RET byte at sector-5F offset `0xEE9`.
-The preceding byte FEE8 is `C3` (CLR C), but it is *not* executed by
-`LCALL FEE9`. The FEE9 RET therefore preserves the carry that reached
-the FEE9 call. The current FCBD helper at sector-5F offset `0xCBD` is
-`MOVX @DPTR,A; RET`, which also does not modify CY. The intervening
-MOV/INC/MOVX instructions do not modify CY.
+The call target FEE9 is `C3 22` (CLR C; RET) at sector-5F offset
+`0xEE9`. Thus, regardless of the carry state produced by the earlier
+FCBD call, FEE9 clears CY immediately before the JNC. The intervening
+instructions after FEE9 do not set CY.
 
-Therefore:
-- CY=0 at A8E6 entry: JNC is taken to A94C; AA45/E94E is skipped.
-- CY=1 at A8E6 entry: JNC is not taken; AA45 executes.
+Therefore the JNC at A8F5 is always taken to A94C in the current physical
+firmware, and AA45/E94E is skipped on this A8E6 path. The AA45/E94E code
+exists in the image, but this call site cannot reach it.
 
 ### AA45 -> E94E
 
@@ -54,10 +52,7 @@ AA50  12 E9 4E          LCALL E94E
 ```
 
 Current sector `0x5F000`, offset `0xCEA` (FCEA) begins
-`90 00 10 E0 54 FD 30 07 04 44 02 F0 22 F0 22`. This current routine
-uses MOVX, ANL, JNB, ORL and RET operations; it does **not** execute
-`CLR C`. (The `C3 22` sequence seen at this address in the historical
-full image is not the current physical readback.) Current sector
+`90 00 10 E0 54 FD 30 07 04 44 02 F0 22 F0 22`. Current sector
 `0x5E000`, offset `0x94E` contains the E94E routine entry. E94E copies
 the current live 0014/0016 values into DCF5/DCF4 and rebuilds packed
 width fields from R6/R7, then writes the results back to live VGIP
@@ -97,18 +92,13 @@ FCED  02 04 AA          LJMP 04AA
 ```
 
 The bank-selector prologues themselves preserve CY, but the B2:FE9E helper
-and its nested calls must be checked before concluding that CY reaches
-A8E6 unchanged. The historical full image suggests B2:FE9E calls B2:0DEC
-and then tail-dispatches through B2:0DF2 to bank-7 code at FEFA/D64E.
-Those historical targets involve physical sectors `0x20000`, `0x7F000`
-and `0x7D000`; none has been confirmed against current physical
-readbacks. The bank-7 D64E path also appears to rely on a PSW save/restore
-frame, so the real caller stack context must be established rather than
-assuming its carry effect from isolated bytes.
-
-The upstream indirect-dispatch caller of FCEA and the complete current
-04A4 helper path have therefore not yet been verified. It is not proven
-whether A8E6 receives CY always set, always clear, or variable.
+path remains only partially audited against current physical data. The
+historical full image suggests B2:FE9E calls B2:0DEC and then tail-dispatches
+through B2:0DF2 to bank-7 code at FEFA/D64E. Those historical targets
+involve physical sectors `0x20000`, `0x7F000` and `0x7D000`; none has
+been confirmed against current physical readbacks. This remains a separate
+call-context audit, but it is no longer a gate for the E94E width-shadow
+fix: the current A8E6 body clears CY at FEE9 immediately before JNC.
 
 ## Impact on Stage B
 
@@ -118,14 +108,14 @@ not exercise the conditional AA45/E94E branch. Existing tests initialize
 PSW with CY=0 in one harness; that is not evidence of the real upstream
 carry state.
 
-Do not conclude that native A8E6 always updates DCF4 and live 0016/0017.
-Before generating flashable candidates, one of these must be completed:
-
-1. Trace the current B2:FE9E helper path and the indirect caller of FCEA,
-   establishing the CY value at A8E6 entry, then emulate both paths; or
-2. If the native path can legitimately skip E94E, design and test an
-   idempotent Stage-B synchronization for every affected width shadow,
-   preserving the native HStart fields and A8E6 caller context.
+Native A8E6 does not update DCF4 and live 0016/0017 through AA45/E94E on
+this path. Stage B must call the real E94E routine explicitly for the crop
+case, using the same calling convention as AA45 (R6/R7 = DA15/DA16), then
+apply the +320 HStart adjustment. The emulator must execute the actual
+physical E94E body and assert DCF4/DCF5 plus live 0014/0015/0016/0017.
+The B2:FE9E upstream helper audit can continue separately for complete
+context preservation, but it does not change the unconditional CLR C at
+FEE9.
 
 No firmware bytes have been written as part of this audit. No flashable
 candidate is authorized.
