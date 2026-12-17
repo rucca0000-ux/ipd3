@@ -44,6 +44,14 @@ class Test8051RegisterBanks(unittest.TestCase):
         self.assertEqual(cpu.A, 0x10)
         self.assertEqual(cpu.cy, 1)
 
+    def test_dec_indirect_r0_updates_internal_ram(self):
+        code = bytes.fromhex("16 22")  # DEC @R0 ; RET
+        cpu = CPU(bytearray(code).ljust(0x10000, b"\0"), 0, {})
+        cpu.iram[0] = 0x20
+        cpu.iram[0x20] = 0
+        cpu.run(0)
+        self.assertEqual(cpu.iram[0x20], 0xFF)
+
     def test_psw_bank_change_changes_register_window(self):
         # MOV PSW,#08 selects bank 1; MOV R1,#55; XCH A,R1; RET
         code = bytes.fromhex("75 D0 08 79 55 C9 22")
