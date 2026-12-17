@@ -209,6 +209,9 @@ def build_banked_current_f15f_cpu(width, height):
 
 def current_readback_coverage_gaps(cpu):
     current = {
+        # Trace bank -1 denotes the fixed selector/return window, whose
+        # bytes are pinned by current physical B0 sector 01000.
+        -1: ((0x1000, 0x2000),),
         0: ((0x0000, 0x1000),),
         2: ((0x0000, 0x1000), (0xF000, 0x10000)),
         3: (
