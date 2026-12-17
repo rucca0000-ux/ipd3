@@ -158,3 +158,53 @@ prelude is carry-neutral merely because the common selector is.
 
 No candidate bytes changed. No flashable image was created. No flash write
 was performed or authorized.
+
+
+## Corrected current cross-bank route from B2:FE9E / FEA4 (2026-12-17)
+
+The new current physical readbacks at `0x20000`, `0x2A000` and the
+previously acquired current common sectors establish that the earlier
+"0x2A000 is needed for AF2E" conclusion was too broad. The current
+dispatch stubs at B2:0DEC/0DF2/0DF8/0DFE are explicit DPTR-plus-common-
+selector transfers:
+
+| B2 stub | Current bytes | Common selector | Actual target bank:address |
+|---|---|---|---|
+| 0DEC | `90 FE FA 02 02 4C` | 024C -> 1F70 -> bank 7 | B7:FEFA |
+| 0DF2 | `90 D6 4E 02 02 28` | 0228 -> 1F50 -> bank 5 | B5:D64E |
+| 0DF8 | `90 C1 AB 02 02 28` | 0228 -> 1F50 -> bank 5 | B5:C1AB |
+| 0DFE | `90 FE FB 02 02 4C` | 024C -> 1F70 -> bank 7 | B7:FEFB |
+
+The current common selector bytes are pinned from
+`readback_D_aspect_v4_20261216_095426/sector_00000.bin` (024C/0228)
+and `readback_D_E030_preflight_20261217/sector_01000.bin` (1F50/1F70).
+The selector return trampolines write bank 5 and bank 7 respectively.
+
+Ghidra's D bank-7 export identifies B7:FEFA and B7:FEFB as one-byte
+functions (RET in the historical disassembly). D bank-5 export identifies
+B5:C1AB as 211 bytes and B5:D64E as 114 bytes. Their current physical
+sectors are therefore:
+- B7:FEFA / FEFB -> `0x7F000`
+- B5:C1AB -> `0x5C000`
+- B5:D64E -> `0x5D000`
+
+The current readback of `0x2A000` matches the historical image through
+offset `0xEFF`, but offsets `0xF00..0xFFF` are all `0xFF`. Thus the
+historical B2:AF2E body at physical `0x2AF2E` is absent from the current
+readback. Its Ghidra callers are B2:FEBF and B2:FEC3, not the FE9E/FEA4
+entry stubs. Those callers have not been shown to lie on the E030/F15F
+route, so AF2E must not be treated as a required target for this path.
+The 2A000 readback remains useful evidence of a current-vs-historical
+difference, but no additional 2A000 read is requested.
+
+The next minimal current physical readback set for the actual FE9E/FEA4
+dispatch targets is `0x5C000`, `0x5D000`, and `0x7F000`. Existing
+current readbacks already cover the B5 helper dependencies in `0x5A000`
+and `0x5F000`. A new regression,
+`tests/test_D_E030_b2_fe9e_current_readback.py`, now asserts the exact
+current B2 stub bytes and the real common bank-5/bank-7 selector bytes.
+
+This closes only the dispatch-target identification. It does not yet
+emulate the B5 helper bodies or prove their complete runtime side effects.
+No candidate sectors changed; no flashable image was created; no flash
+write was performed or authorized.
