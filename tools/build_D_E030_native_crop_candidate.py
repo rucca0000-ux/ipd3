@@ -87,8 +87,10 @@ def build_candidate(preflight_dir: Path, baseline_dir: Path, output_dir: Path) -
         raise SystemExit("FAIL: current B3:04AA native A8E6 target changed")
     if s3b[0x228:0x23A] != bytes.fromhex("E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 50"):
         raise SystemExit("FAIL: current B3:0228 bank-5 selector entry changed")
-    if s1[0xF20:0xF2B] != bytes.fromhex("F8 74 02 90 FF FF F5 4C F0 E8 22"):
-        raise SystemExit("FAIL: current bank-2 selector 1F20 changed")
+    if s3b[0x1F2:0x1F5] != bytes.fromhex("02 3A 90"):
+        raise SystemExit("FAIL: current B3:01F2 no longer dispatches to B3:3A90")
+    if s3a[0xA90:0xA93] != bytes.fromhex("64 40 70"):
+        raise SystemExit("FAIL: current B3:3A90 helper entry changed")
     if s1[0xF50:0xF5B] != bytes.fromhex("F8 74 05 90 FF FF F5 4C F0 E8 22"):
         raise SystemExit("FAIL: current bank-5 selector 1F50 changed")
 
