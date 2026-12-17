@@ -33,10 +33,17 @@ def run_continuous_crop_dispatch(width=2560, height=1440):
     sector5e = (
         ROOT / "readback_D_E030_preflight_20261217" / "sector_5E000.bin"
     ).read_bytes()
-    if len(sector3f) != 0x1000 or len(sector5e) != 0x1000:
+    sector5f = (
+        ROOT / "readback_D_aspect_v4_20261216_095426" / "sector_5F000.bin"
+    ).read_bytes()
+    if any(len(s) != 0x1000 for s in (sector3f, sector5e, sector5f)):
         raise AssertionError("unexpected current-D sector size")
 
-    cpu.code[0xF000:0x10000] = sector3f
+    # Bank-5 E94E calls into other bank-5 code, so keep the complete current
+    # 5F000 sector mapped. Only FCEA is copied from bank 3 for this dispatch
+    # step; the Stage-B helper then replaces the erased/legacy FEF4 entry.
+    cpu.code[0xF000:0x10000] = sector5f
+    cpu.code[0xFCEA:0xFCF0] = sector3f[0xCEA:0xCF0]
     cpu.code[0xE000:0xF000] = sector5e
 
     stage_b = assembled("post_a8e6_hstart_wrapper.asm", 0xFEF4)
