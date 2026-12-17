@@ -128,3 +128,8 @@ This is not a current physical readback and is not a patch target.
 The next bank-4 reference-backed CI trace reached B4:58BA and exposed
 8051 `ADD A,direct` (`0x25`). This instruction is now implemented with
 accumulator and carry behavior and covered by a focused emulator regression.
+
+
+The subsequent bank-4 trace reached B4:F96A in the current-readback 0x4F000
+sector and exposed 8051 `DEC @R0` (`0x16`). The emulator now supports
+`DEC @R0` and `DEC @R1`, with a focused indirect-IRAM regression.
