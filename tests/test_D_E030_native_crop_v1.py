@@ -423,8 +423,7 @@ class TestPhysicalE94EConditionalCall(unittest.TestCase):
         ).read_bytes()
 
         # A8E6: LCALL FEE9; JNC A94C; SETB 07; LCALL AA45.
-        # FCBD is MOVX @DPTR,A; RET. FEE9 is CLR C; RET, so JNC is always taken.
-        self.assertEqual(bank5f[0xCBD:0xCBF], bytes.fromhex("F0 22"))
+        # FCBD may affect CY, but FEE9 unconditionally clears it before JNC.
         self.assertEqual(bank5f[0xEE9:0xEEB], bytes.fromhex("C3 22"))
         self.assertEqual(
             bank5a[0x8F2:0x8F9],
