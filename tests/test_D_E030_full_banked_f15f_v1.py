@@ -157,6 +157,9 @@ def build_banked_current_f15f_cpu(width, height):
     banks[3][0xF000:0x10000] = read_sector(
         "readback_D_E030_preflight_20261217", "3F000"
     )
+    # Stop immediately after the real FCEA -> A8E6 -> FEF4 Stage-B path.
+    # F15F:F167 is the next LCALL (F8C0), a post-refresh service outside scope.
+    banks[3][0xF167] = 0xA5  # deliberate stop sentinel
 
     # Bank 5: current D64E helper chain and Stage-B destination.
     banks[5][0x0000:0x1000] = read_sector(
@@ -193,11 +196,6 @@ def build_banked_current_f15f_cpu(width, height):
     banks[4][0xF000:0x10000] = read_sector(
         "readback_D_F15F_completion_20261217", "4F000"
     )
-    # These event/post-refresh service entries need the real 921E/event-loop
-    # context; isolate them from this crop-focused geometry test.
-    banks[4][0xF00A] = 0x22  # RET test stub
-    banks[4][0xECB7] = 0x22  # RET test stub
-    banks[4][0xF8F5] = 0x22  # RET test stub
 
     # Bank 7: low-page dispatch table plus F5E1 fingerprint helper and FEFA return stub.
     banks[7][0x0000:0x1000] = read_sector(
@@ -325,11 +323,10 @@ def current_readback_coverage_gaps(cpu):
         ),
         3: (
             (0x7C18, 0x7C1A), (0x7C5B, 0x7C5E),
-            (0x7BAA, 0x7BAC), (0xDA52, 0xDA80),
-            (0xFFDD, 0x10000),
+            (0x7BAA, 0x7BAC), (0xF167, 0xF168),
+            (0xDA52, 0xDA80), (0xFFDD, 0x10000),
         ),
         5: ((0xA8E6, 0xA8F0), (0xFEF4, 0x10000)),
-        4: ((0xF00A, 0xF00B), (0xECB7, 0xECB8), (0xF8F5, 0xF8F6)),
         8: ((0x8000, 0x9000),),
     }
 
@@ -349,7 +346,7 @@ def run_with_f15f_failure_context(cpu):
     except RuntimeError as exc:
         # 7BAA is deliberately replaced with reserved opcode A5 as a stop
         # sentinel after the real Stage-A/Stage-B path. Do not implement A5.
-        if str(exc).startswith("opcode A5 at 7BAA"):
+        if str(exc).startswith("opcode A5 at F167"):
             trace = cpu.executed_pc_trace
             milestones = {
                 "B3:E030": any(b == 3 and pc == 0xE030 for b, pc, _ in trace),
