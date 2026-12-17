@@ -414,6 +414,51 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
 
 
 
+class TestStageAStageBSharedDispatchOrder(unittest.TestCase):
+    """Prove Stage A and Stage B belong to the same ordered B3 refresh path."""
+
+    def test_f15f_calls_e030_path_before_fcea_04aa_stage_b_path(self):
+        sector3e = (
+            ROOT / "readback_D_E030_preflight_20261217" / "sector_3E000.bin"
+        ).read_bytes()
+        sector3f = (
+            ROOT / "readback_D_E030_preflight_20261217" / "sector_3F000.bin"
+        ).read_bytes()
+
+        # E030 calls native A8CA (the candidate replaces this with FFDD).
+        self.assertEqual(sector3e[0x043:0x046], bytes.fromhex("12 A8 CA"))
+
+        # B3:F15F executes LCALL EF AF (which calls E030), then LCALL FCEA.
+        # FCEA immediately LCALLs 04A4 and LJMPs to 04AA.
+        self.assertEqual(
+            sector3f[0x15F:0x167],
+            bytes.fromhex("C2 06 12 EF AF 12 FC EA"),
+        )
+        self.assertEqual(
+            sector3f[0xCEA:0xCF0],
+            bytes.fromhex("12 04 A4 02 04 AA"),
+        )
+
+        # Cross-check the Ghidra function-call export:
+        # E030 <- EF AF <- F15F, and FCEA <- F15F, 04A4/04AA <- FCEA.
+        funcs = (
+            ROOT / "docs" / "analysis" / "out" / "D_b3_funcs.tsv"
+        ).read_text(encoding="utf-8").splitlines()
+        callers = {}
+        for line in funcs:
+            fields = line.split("\\t")
+            if len(fields) >= 4 and fields[1].startswith("CODE:"):
+                callers[fields[1][5:].lower()] = {
+                    x.strip().lower().removeprefix("code:")
+                    for x in fields[3].split(",") if x.strip()
+                }
+        self.assertIn("efaf", callers.get("e030", set()))
+        self.assertIn("f15f", callers.get("efaf", set()))
+        self.assertIn("f15f", callers.get("fcea", set()))
+        self.assertIn("fcea", callers.get("04a4", set()))
+        self.assertIn("fcea", callers.get("04aa", set()))
+
+
 class TestPhysicalE94EConditionalCall(unittest.TestCase):
     """Static contract checks against current physical D sector readbacks."""
 
