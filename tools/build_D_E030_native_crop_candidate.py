@@ -163,7 +163,7 @@ def build_candidate(preflight_dir: Path, baseline_dir: Path, output_dir: Path) -
     t[:len(stage_a)] = stage_a
     targets[0x88000] = bytes(t)
 
-    # Prove that only the four declared insertion/replacement regions changed.
+    # Prove that only the five declared insertion/replacement regions changed.
     allowed = {
         0x30000: set(range(0x4AA, 0x4B0)),
         0x3E000: set(range(0x43, 0x46)),
@@ -224,7 +224,7 @@ def build_candidate(preflight_dir: Path, baseline_dir: Path, output_dir: Path) -
     (output_dir / "PREPARED_NOT_FLASHED.txt").write_text(
         "D E030 native horizontal-crop sector pairs prepared from exact pinned readbacks.\n"
         "NOT FLASHED. NO FLASH AUTHORIZATION. DO NOT WRITE TO THE BOARD.\n"
-        "Four orig/new sector pairs only: 3E000, 3F000, 5F000, 88000.\n"
+        "Five orig/new sector pairs only: 30000, 3E000, 3F000, 5F000, 88000.\n"
         "No combined flash image is created. EDID sector 25000 is excluded.\n"
         "Review manifest.prepared.json and rerun preflight before any separately authorized test.\n",
         encoding="utf-8",
