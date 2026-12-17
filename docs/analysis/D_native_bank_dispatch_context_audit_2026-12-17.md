@@ -81,7 +81,7 @@ The D-specific emulator tests now execute:
 
 The test stubs are explicit: the shared B3:13B4 pre-A8CA setup/transfer routine (with known DA15/16 and DA21/22 test values), A8CA's 1829/DA52/7C5B/7C18/7C19/7BAA/1937 subroutines, and A8E6. Therefore the tests validate call ordering, native A8CA dimension extraction and DA52 arguments, wrapper register/stack behavior, marker logic, and HStart arithmetic, but do not validate live timing acquisition, actual hardware register side effects, or physical display output.
 
-A CI run recorded 50 passing tests before the final emulator cleanup/documentation commits. The current branch head passed CI: 55 tests, 0 failures (run 49939197381).
+A CI run recorded 50 passing tests before the final emulator cleanup/documentation commits. The current implementation branch passed CI: 57 tests, 0 failures (run 49998355763). The 57-test suite includes byte-for-byte comparison of the current 123-byte 5F000 helper against the preserved D v1 reference and a direct-XDATA-xref guard for the DDF8 marker.
 
 No sector pairs have been generated. No 0x3E000/0x3F000 current-board readback has been requested. No flash write or flash authorization exists.
 
