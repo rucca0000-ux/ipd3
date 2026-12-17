@@ -54,8 +54,16 @@ class CPU:
     @A.setter
     def A(self, v): self.iram[0xE0] = v & 0xFF
 
-    def R(self, n): return self.iram[n]
-    def setR(self, n, v): self.iram[n] = v & 0xFF
+    def register_bank_base(self):
+        """Return the IRAM base address selected by PSW.RS1:RS0."""
+        psw = self.iram[0xD0]
+        return ((psw >> 3) & 0x03) * 8
+
+    def R(self, n):
+        return self.iram[self.register_bank_base() + (n & 0x07)]
+
+    def setR(self, n, v):
+        self.iram[self.register_bank_base() + (n & 0x07)] = v & 0xFF
 
     def bit_location(self, bit):
         bit &= 0xFF
@@ -116,6 +124,11 @@ class CPU:
             elif op == 0xE4: self.A = 0; pc += 1
             elif op == 0xF4: self.A ^= 0xFF; pc += 1  # CPL A
             elif op == 0xB3: self.cy ^= 1; pc += 1  # CPL C
+            elif op == 0xC9:  # XCH A,R1
+                value = self.R(1)
+                self.setR(1, self.A)
+                self.A = value
+                pc += 1
             elif op == 0xC4: self.A = ((self.A & 0x0F) << 4) | (self.A >> 4); pc += 1
             elif op == 0x14: self.A = (self.A - 1) & 0xFF; pc += 1
             elif op == 0x24 or 0x28 <= op <= 0x2F:
