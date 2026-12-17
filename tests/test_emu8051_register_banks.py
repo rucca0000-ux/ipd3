@@ -35,6 +35,15 @@ class Test8051RegisterBanks(unittest.TestCase):
         cpu.run(0)
         self.assertEqual(cpu.iram[0x20], 0x80)
 
+    def test_add_a_direct_updates_accumulator_and_carry(self):
+        code = bytes.fromhex("25 20 22")  # ADD A,20h ; RET
+        cpu = CPU(bytearray(code).ljust(0x10000, b"\0"), 0, {})
+        cpu.A = 0xF0
+        cpu.iram[0x20] = 0x20
+        cpu.run(0)
+        self.assertEqual(cpu.A, 0x10)
+        self.assertEqual(cpu.cy, 1)
+
     def test_psw_bank_change_changes_register_window(self):
         # MOV PSW,#08 selects bank 1; MOV R1,#55; XCH A,R1; RET
         code = bytes.fromhex("75 D0 08 79 55 C9 22")
