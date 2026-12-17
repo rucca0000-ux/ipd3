@@ -17,7 +17,7 @@ BASELINE = ROOT / "readback_D_aspect_v4_20261216_095426"
 
 
 class TestDE030CandidateBuilder(unittest.TestCase):
-    def test_builds_four_review_only_sector_pairs_from_pinned_readbacks(self):
+    def test_builds_five_review_only_sector_pairs_from_pinned_readbacks(self):
         with tempfile.TemporaryDirectory() as td:
             output = Path(td) / "candidate"
             manifest = builder.build_candidate(PREFLIGHT, BASELINE, output)
@@ -62,7 +62,7 @@ class TestDE030CandidateBuilder(unittest.TestCase):
             preflight.mkdir()
             baseline.mkdir()
             for name in (
-                "sector_01000.bin", "sector_31000.bin", "sector_3A000.bin",
+                "sector_01000.bin", "sector_30000.bin", "sector_31000.bin", "sector_3A000.bin",
                 "sector_3E000.bin", "sector_3F000.bin", "sector_5A000.bin",
                 "sector_5E000.bin",
             ):
