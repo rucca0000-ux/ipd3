@@ -395,5 +395,72 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
         )
 
 
+
+class TestPhysicalE94EConditionalCall(unittest.TestCase):
+    """Static contract checks against current physical D sector readbacks."""
+
+    def test_a8e6_calls_e94e_only_on_the_carry_set_path(self):
+        bank5a = (
+            ROOT / "readback_D_E030_preflight_20261217" / "sector_5A000.bin"
+        ).read_bytes()
+        bank5f = (
+            ROOT / "readback_D_aspect_v4_20261216_095426" / "sector_5F000.bin"
+        ).read_bytes()
+        bank5e = (
+            ROOT / "readback_D_E030_preflight_20261217" / "sector_5E000.bin"
+        ).read_bytes()
+
+        # A8E6: LCALL FEE9; JNC A94C; SETB 07; LCALL AA45.
+        # FEE9 is a RET, so the carry from A8E6 entry reaches the JNC.
+        self.assertEqual(
+            bank5a[0x8F2:0x8F9],
+            bytes.fromhex("12 FE E9 50 55 D2 07"),
+        )
+        # AA45 calls FCEA, loads DA15/16 into R6/R7, then calls E94E.
+        self.assertEqual(
+            bank5a[0xA45:0xA54],
+            bytes.fromhex("12 FC EA 90 DA 15 E0 FE A3 E0 FF 12 E9 4E"),
+        )
+        # FCEA clears CY then returns; E94E is therefore reached only
+        # after the A8E6 carry-set branch has been selected.
+        self.assertEqual(bank5f[0xCEA:0xCEC], bytes.fromhex("C3 22"))
+        self.assertEqual(bank5f[0xE9E], 0x22)  # FEE9: RET
+
+        # The physical E94E entry is present in the current 5E000 readback.
+        self.assertEqual(
+            bank5e[0x94E:0x956],
+            bytes.fromhex("AD 07 AC 06 90 00 14 E0"),
+        )
+
+    def test_current_04aa_dispatch_preserves_incoming_carry(self):
+        sector0 = (
+            ROOT / "readback_D_aspect_v4_20261216_095426" / "sector_00000.bin"
+        ).read_bytes()
+        sector1 = (
+            ROOT / "readback_D_E030_preflight_20261217" / "sector_01000.bin"
+        ).read_bytes()
+        sector3f = (
+            ROOT / "readback_D_E030_preflight_20261217" / "sector_3F000.bin"
+        ).read_bytes()
+
+        # Current FCE8 stub: LCALL 04A4; LJMP 04AA.
+        self.assertEqual(
+            sector3f[0xCE8:0xCEC],
+            bytes.fromhex("12 04 A4 02 04 AA"),
+        )
+        # 04A4 selects B5:FE9E (a RET); 04AA selects B5:FEF4.
+        self.assertEqual(
+            sector0[0x4A4:0x4B0],
+            bytes.fromhex("90 FE 9E 02 01 F2 90 FE F4 02 02 28"),
+        )
+        self.assertEqual(sector0[0x228:0x22B], bytes.fromhex("02 1F 40"))
+        self.assertEqual(
+            sector1[0xF40:0xF4B],
+            bytes.fromhex("F8 74 04 90 FF FF F5 4C F0 E8 22"),
+        )
+        # The bank-selector stubs above contain no CY-changing instruction.
+        # This proves CY is inherited at A8E6, not what its upstream value is.
+
+
 if __name__ == "__main__":
     unittest.main()
