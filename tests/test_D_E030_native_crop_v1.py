@@ -122,7 +122,9 @@ def run_stage_b(marker: int, direct_native: bool = False):
     # The 1Fxx return trampolines are still historical until sector 01000 is read.
     sector0 = (ROOT / "readback_D_aspect_v4_20261216_095426" / "sector_00000.bin").read_bytes()
     sector5 = (ROOT / "readback_D_aspect_v4_20261216_095426" / "sector_5F000.bin").read_bytes()
+    sector5e = (ROOT / "readback_D_E030_preflight_20261217" / "sector_5E000.bin").read_bytes()
     code[:0x1000] = sector0
+    code[0xE000:0xF000] = sector5e
     code[0xF000:0x10000] = sector5
     helper = assembled("post_a8e6_hstart_wrapper.asm", 0xFEF4)
     code[0xFEF4:0xFEF4 + len(helper)] = helper
@@ -144,6 +146,7 @@ def run_stage_b(marker: int, direct_native: bool = False):
         0xDA15: 0x07, 0xDA16: 0x80,
         0xDA21: 0x05, 0xDA22: 0xA0,
         0xD88A: 0x00, 0xD88B: 0x00,
+        0x0016: 0xA5, 0x0017: 0x5A,
     }
     cpu = CPUCarryPSW(code, 0, x)
     cpu.iram[0x4C] = 3
@@ -311,6 +314,11 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
         self.assertEqual(wrapped.x[0xDCF5], 0x73)
         self.assertEqual(wrapped.x[0x0014], 0x73)
         self.assertEqual(wrapped.x[0x0015], 0x74)
+        # The native A8E6 path clears CY at FEE9 and skips AA45/E94E.
+        # Stage B therefore calls the real E94E with DA15/16 explicitly.
+        self.assertEqual(wrapped.x[0xDCF4], 0xA4)
+        self.assertEqual(wrapped.x[0x0016], 0xA4)
+        self.assertEqual(wrapped.x[0x0017], 0x80)
         self.assertEqual(wrapped.x[0xDDF8], 0)
 
         # DA15/DA16 and DA21/DA22 are not modified by Stage B.
@@ -333,6 +341,10 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
         self.assertEqual(cpu.x[0xDCF5], 0x72)
         self.assertEqual(cpu.x[0x0014], 0x72)
         self.assertEqual(cpu.x[0x0015], 0x34)
+        # Marker zero must not run E94E or alter the secondary width pair.
+        self.assertEqual(cpu.x.get(0xDCF4, 0), 0)
+        self.assertEqual(cpu.x[0x0016], 0xA5)
+        self.assertEqual(cpu.x[0x0017], 0x5A)
         self.assertEqual(cpu.x[0xDDF8], 0)
         self.assertEqual(cpu.A, 0x5A)
         self.assertEqual([cpu.R(n) for n in range(1, 8)], list(range(0x31, 0x38)))
@@ -399,7 +411,7 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
 class TestPhysicalE94EConditionalCall(unittest.TestCase):
     """Static contract checks against current physical D sector readbacks."""
 
-    def test_a8e6_calls_e94e_only_on_the_carry_set_path(self):
+    def test_a8e6_clears_carry_and_skips_aa45_e94e(self):
         bank5a = (
             ROOT / "readback_D_E030_preflight_20261217" / "sector_5A000.bin"
         ).read_bytes()
@@ -411,8 +423,9 @@ class TestPhysicalE94EConditionalCall(unittest.TestCase):
         ).read_bytes()
 
         # A8E6: LCALL FEE9; JNC A94C; SETB 07; LCALL AA45.
-        # FCBD is MOVX @DPTR,A; RET, and FEE9 is RET, so neither changes CY.
+        # FCBD is MOVX @DPTR,A; RET. FEE9 is CLR C; RET, so JNC is always taken.
         self.assertEqual(bank5f[0xCBD:0xCBF], bytes.fromhex("F0 22"))
+        self.assertEqual(bank5f[0xEE9:0xEEB], bytes.fromhex("C3 22"))
         self.assertEqual(
             bank5a[0x8F2:0x8F9],
             bytes.fromhex("12 FE E9 50 55 D2 07"),
@@ -427,7 +440,6 @@ class TestPhysicalE94EConditionalCall(unittest.TestCase):
             bank5f[0xCEA:0xCF9],
             bytes.fromhex("90 00 10 E0 54 FD 30 07 04 44 02 F0 22 F0 22"),
         )
-        self.assertEqual(bank5f[0xEE9], 0x22)  # FEE9: RET
 
         # The physical E94E entry is present in the current 5E000 readback.
         self.assertEqual(
