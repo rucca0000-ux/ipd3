@@ -17,7 +17,7 @@ BASELINE = ROOT / "readback_D_aspect_v4_20261216_095426"
 
 
 class TestDE030CandidateBuilder(unittest.TestCase):
-    def test_builds_five_review_only_sector_pairs_from_pinned_readbacks(self):
+    def test_builds_five_review_only_sector_pairs_from_twenty_pinned_readbacks(self):
         with tempfile.TemporaryDirectory() as td:
             output = Path(td) / "candidate"
             manifest = builder.build_candidate(PREFLIGHT, BASELINE, output)
@@ -32,7 +32,9 @@ class TestDE030CandidateBuilder(unittest.TestCase):
             self.assertEqual(manifest["edid_sector_0x25000"], "excluded")
             self.assertIn("0x5C000", manifest["readback_sha256"])
             self.assertIn("0x5D000", manifest["readback_sha256"])
-            self.assertIn("0x7F000", manifest["readback_sha256"])
+            for address in ("0x20000", "0x21000", "0x50000", "0x51000", "0x87000", "0x7F000"):
+                self.assertIn(address, manifest["readback_sha256"])
+            self.assertEqual(len(manifest["readback_sha256"]), 20)
 
             for address in (0x30000, 0x3E000, 0x3F000, 0x5F000, 0x88000):
                 stem = f"sector_{address:05X}"
@@ -65,13 +67,13 @@ class TestDE030CandidateBuilder(unittest.TestCase):
             preflight.mkdir()
             baseline.mkdir()
             for name in (
-                "sector_01000.bin", "sector_2F000.bin", "sector_30000.bin", "sector_31000.bin", "sector_3A000.bin",
+                "sector_01000.bin", "sector_20000.bin", "sector_2F000.bin", "sector_30000.bin", "sector_31000.bin", "sector_3A000.bin",
                 "sector_5C000.bin", "sector_5D000.bin", "sector_7F000.bin",
                 "sector_3E000.bin", "sector_3F000.bin", "sector_5A000.bin",
                 "sector_5E000.bin",
             ):
                 shutil.copy2(PREFLIGHT / name, preflight / name)
-            for name in ("sector_00000.bin", "sector_5F000.bin", "sector_88000.bin"):
+            for name in ("sector_00000.bin", "sector_5F000.bin", "sector_87000.bin", "sector_88000.bin"):
                 shutil.copy2(BASELINE / name, baseline / name)
             damaged = bytearray((preflight / "sector_3E000.bin").read_bytes())
             damaged[0x43] ^= 0x01
