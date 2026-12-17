@@ -196,7 +196,7 @@ def nonreturning_1937_stub() -> bytes:
     return bytes.fromhex("90 F5 23 E0 04 F0 D0 E0 D0 E0 D0 07 D0 06 D0 05 D0 04 22")
 
 
-def run_real_e030_refresh(width: int, height: int, cpu=None):
+def run_historical_e030_refresh(width: int, height: int, cpu=None):
     code, dump = common_d_code()
     # Current physical sector 00000 is authoritative for selector entry code.
     code[:0x1000] = (ROOT / "readback_D_v4_preflight_20261216" / "sector_00000.bin").read_bytes()
@@ -206,9 +206,9 @@ def run_real_e030_refresh(width: int, height: int, cpu=None):
         cpu.iram[0x4C] = 3
         cpu.x[0xFFFF] = 3
 
-    # Execute the exact 79-byte D E030 body. Replace only its LCALL A8CA
-    # at E043 with LCALL FFDD. The hardware-facing 13B4 timing loader is
-    # stubbed; A8CA itself is the original D machine code.
+    # Execute the historical D image's exact 79-byte E030 body. Replace only
+    # its E043 LCALL A8CA with LCALL FFDD. The shared B3:13B4 setup/transfer
+    # routine is stubbed; A8CA is the historical D machine-code body.
     e030 = bytearray(dump[0x30000 + 0xE030:0x30000 + 0xE030 + 79])
     if len(e030) != 79 or e030[0x10:0x13] != bytes.fromhex("12 13 B4"):
         raise AssertionError("unexpected D E030 prelude")
@@ -342,7 +342,7 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
         self.assertEqual(cpu.sp, 0x60)
 
 
-    def test_real_e030_executes_native_a8ca_and_passes_cropped_dimensions_to_da52(self):
+    def test_historical_e030_and_a8ca_execute_with_current_selector_entry(self):
         cpu = run_real_e030_refresh(2560, 1440)
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
         self.assertEqual(get16(cpu.x, 0xDA21), 1440)
@@ -359,7 +359,7 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
         self.assertEqual(cpu.x[0xFFFF], 3)
         self.assertEqual(cpu.sp, 0x60)
 
-    def test_second_real_e030_refresh_reloads_native_width_and_clears_stale_marker(self):
+    def test_second_historical_refresh_reloads_native_width_and_clears_stale_marker(self):
         cpu = run_real_e030_refresh(2560, 1440)
         self.assertEqual(cpu.x[0xDDF8], 1)
         cpu = run_real_e030_refresh(1920, 1440, cpu)
