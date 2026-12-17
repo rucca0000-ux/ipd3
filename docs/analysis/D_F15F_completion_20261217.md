@@ -133,3 +133,31 @@ accumulator and carry behavior and covered by a focused emulator regression.
 The subsequent bank-4 trace reached B4:F96A in the current-readback 0x4F000
 sector and exposed 8051 `DEC @R0` (`0x16`). The emulator now supports
 `DEC @R0` and `DEC @R1`, with a focused indirect-IRAM regression.
+
+
+## Additional reference-only code pages used by the F15F integration trace
+
+The pinned execution-coverage check found these additional executed pages in
+the saved full D image `D_before_WQHD_1.bin`:
+
+| Physical sector | Logical range | SHA256 |
+|---|---|---|
+| `0x36000` | B3:6000..6FFF | `8f055f499f46370dc2d1c2562567c7ae0c7ef67ffe2f93e6bef3723aee9d187d` |
+| `0x37000` | B3:7000..7FFF | `ad4bb8353d03e12eea29ccd81734a9b5bfcf37a9877acc81b24ab08e7e24611b` |
+| `0x3C000` | B3:C000..CFFF | `7b1c05889ea35d029d1b5cb2d2e153ff394b26522329d40cbd88b94420b0b188` |
+| `0x4E000` | B4:E000..EFFF | `53939487dc012fe88ee31674cbe0d71909e7481bac9edc2970e73a318aff8535` |
+
+The 0x36000, 0x37000 and 0x4E000 pages are byte-identical between
+`D_before_WQHD_1.bin` and `dumps/board_D/read1.bin`. The 0x3C000 page
+differs in exactly three bytes at physical 0x3C574..0x3C576
+(`D_before_WQHD_1.bin`: `D3 00 00`; `board_D/read1.bin`: `12 06 F0`).
+The captured F15F execution trace does not execute any of those three
+addresses, so the saved reference sector is sufficient for this emulator
+path. It is still not a fresh current-board readback and is not a patch target.
+
+The crop-focused F15F test stops only at its deliberate B3:7BAA opcode-A5
+sentinel after confirming that B3:E030, B3:E043, B3:FFDD, B5:A8E6 and
+B5:FEF4 were all executed. A5 is intentionally not implemented. The
+unrelated B4:F00A, B4:ECB7 and B4:F8F5 event/post-refresh service entries are
+test-stubbed because their full event-loop caller context is outside this
+geometry test.
