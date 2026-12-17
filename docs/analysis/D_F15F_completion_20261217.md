@@ -113,3 +113,13 @@ readbacks, and neither is a candidate patch target. The emulator coverage
 check distinguishes their pinned reference bytes from the 24 sectors pinned
 to current-D readbacks. Further missing executed sectors or opcodes will be
 resolved from traces; no unread range will be silently filled with NOPs.
+
+
+## Bank-4 0x5000 reference coverage (2026-12-17)
+
+After mapping B4:7000..8FFF, the 1920x1080 and WQHD paths continued into
+B4:57BF and B4:597D. These addresses are in physical sector 0x45000 from
+`D_before_WQHD_1.bin`, SHA256
+`7b55f5bb72cd66857f9c3c2b640d587bbc047f636c473935720f233ef22fd603`.
+The emulator now maps B4:5000..5FFF from that pinned reference sector too.
+This is not a current physical readback and is not a patch target.
