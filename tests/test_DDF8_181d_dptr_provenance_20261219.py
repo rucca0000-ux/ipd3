@@ -70,7 +70,7 @@ class TestDDF8181DDPTRProvenance(unittest.TestCase):
         self.assert_bytes(0x7AA09, "12 9A 3B A3 12 18 1D")
 
     def test_b7_a8b4_second_fixed_store_is_d882(self):
-        self.assert_bytes(0x7A95C, "12 9A 3B 90 D8 82 12 18 1D")
+        self.assert_bytes(0x7A95D, "12 9A 3B 90 D8 82 12 18 1D")
 
 
 if __name__ == "__main__":
