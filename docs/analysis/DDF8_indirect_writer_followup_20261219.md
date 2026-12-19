@@ -174,3 +174,34 @@ scan finds many callsites (171 raw LCALL byte patterns, including repeated
 bank copies). These callsites still need to be grouped by caller and DPTR
 provenance before making a global non-use statement. This is now the next
 software-only audit item; no new hardware read is indicated.
+
+### Follow-up: shared 181D and 22D6 writers
+
+The raw B0:181D body writes R4..R7 to the current DPTR and its next three
+bytes. The current-image callsite inventory contains 171 LCALL patterns
+(including repeated bank copies). The non-literal DPTR paths identified in
+the decompiler export were resolved at their callers:
+
+- B4:E25E is a payload calculator/tail-dispatch to 181D; its two callers set
+  DPTR to D8DB and D8EC.
+- B5:C5E3 similarly inherits DPTR D88D or D889 from its two callers.
+- B1:60D0 inherits DPTR D8A3.
+- B7:AA0D calls 9A3B, which sets DPTR=D88A and reads the byte there; the
+  caller then executes A3, so 181D starts at D88B.
+- B7:A8B4's other 181D store explicitly sets DPTR=D882.
+- B3:7B1C and B7:9E2A have no current direct callers; they are not treated
+  as reachable writer paths.
+
+The remaining 181D sites in the C export use explicit D8xx/D9xx/DBxx
+destinations. Regression coverage is in
+`tests/test_DDF8_181d_dptr_provenance_20261219.py`.
+
+B0:22D6 is another small generic writer: it increments DPTR and writes
+three bytes. Its current callers set the starting pointer so the actual
+write ranges are D885..D887, D88B..D88D, and D8B3..D8B5. The corresponding
+test is `tests/test_DDF8_22d6_fixed_destinations_20261219.py`.
+
+Both tests passed in GitHub Actions run 50480430372 (169+ tests in that
+run). These results close the 181D/22D6 paths reviewed here. The next
+remaining helper family to inspect is 159F and its computed-DPTR inputs;
+the marker is still not declared globally safe until that review is done.
