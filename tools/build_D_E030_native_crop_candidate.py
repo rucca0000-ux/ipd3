@@ -131,7 +131,7 @@ def build_candidate(output_dir: Path) -> dict:
     t[0xFDD:0xFDD + len(wrapper)] = wrapper
     targets[0x3F000] = bytes(t)
 
-    # FEF4: replace the 123-byte legacy helper; erase its unused old tail if needed.
+    # FEF4: replace the current 137-byte helper; erase its unused old tail if needed.
     t = bytearray(s5f)
     helper_span = max(legacy_len, len(stage_b))
     t[0xEF4:0xEF4 + helper_span] = stage_b + b"\xFF" * (helper_span - len(stage_b))
