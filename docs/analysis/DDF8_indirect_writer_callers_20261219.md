@@ -75,11 +75,11 @@ DAAD, D8F2, DAAA, D880, D87F, DCC8, DC17, DD07, DC2E, D8AA and D883.
 No explicit literal DDF8 destination was found.
 
 Several callers invoke 1B0E with omitted/implicit arguments in the decompiler:
-B4:A67C, B5:DC75, B7:87F4 and B7:C74E. Their surrounding state is in D8xx
-buffers, but their complete register-level argument provenance is not yet
-pinned. The known F15F/A8CA path does not call these helpers; the remaining
-question is global reachability and unrelated runtime paths, not the
-synchronous candidate path.
+B4:A67C, B7:87F4 and B7:C74E. Their raw register setup is pinned below.
+B5:DC75 is also resolved by the separate inherited-register execution test:
+EF13 resets R3:R2:R1 to 01:D8:7D immediately before 1B0E. The known
+F15F/A8CA path does not call these helpers; the remaining question is
+global reachability and unrelated runtime paths, not the synchronous path.
 
 ## Current conclusion
 
@@ -87,11 +87,17 @@ synchronous candidate path.
   has no observed DDF8 writer other than the candidate marker itself.
 - The reviewed interrupt vector/helper paths do not call 1420, 1432, 1B0E
   or 181D and do not contain a DDF8 write.
-- Global DDF8 non-use is **not** certified: implicit 1B0E calls, the
-  register-helper provenance above, and indirect-dispatch candidates remain
-  open.
-- DDF8 remains provisional pending either a stronger register-map/source
-  proof or explicit hardware validation. No flash write is authorized.
+- The formerly implicit 1B0E paths B4:A67C, B7:87F4, B7:C74E, B2:879C
+  and B5:DC75 now have instruction-level or execution-trace provenance
+  away from DDF8.
+- Global DDF8 non-use is still **not** certified. B7:C2ED is an
+  indirect-dispatch candidate whose first 1420 XDATA-mode write uses
+  caller-supplied R2:R1; the reachability and argument bounds of the
+  B2:FEEC -> B0:0EAC -> 024C -> 1F70 path remain unresolved. Other
+  cross-bank 1420 register-helper paths also remain open.
+- DDF8 remains provisional pending that software review and an authoritative
+  register-map or hardware-level address validation. No flash write is
+  authorized.
 
 ## Raw 1B0E implicit-pointer follow-up (2026-12-19)
 
