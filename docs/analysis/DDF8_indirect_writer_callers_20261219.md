@@ -122,12 +122,32 @@ pins these current raw byte sequences, including the common 1B0E mode
 dispatch and the register-preserving pointer handoff. This closes the
 specific B4:A67C, B7:C74E, B7:87F4 and B2:879C implicit-pointer questions.
 
-### Remaining 1B0E uncertainty
+### B5:DC75 inherited pointer — resolved
 
-B5:DC75 still calls 1B0E without local R3:R2:R1 setup. Its only Ghidra
-caller is B5:E3B5, which has no listed direct callers and no raw LCALL
-reference was found in the current full image. However, E3B5 may still be
-an indirect-dispatch target; its preceding B5:ABB7 and common dispatch
-calls have not yet been proven to leave a non-DDF8 pointer/mode. This
-single context remains open. Do not treat "no direct caller" as proof of
-dead code.
+The former B5:DC75 uncertainty is closed by
+`tests/test_DDF8_b5_dc75_inherited_register_state_20261219.py`. The test
+executes the current B2:F8E4 -> B2:FEB5 -> B5:DC75 sequence with arbitrary
+incoming R1:R2:R3 values. B2:F8E4 leaves pointer 01:E1:80; B2:FEB5 preserves
+it; then B5:DC75 calls EF13, whose raw body resets R3:R2:R1 to 01:D8:7D
+immediately before 1B0E. The measured write trace is exactly
+D87C followed by D87D..D8BC. DDF8 is not in the range.
+
+### Remaining B7:C2ED indirect-dispatch question
+
+B7:C2ED has no direct LCALL caller in the current Ghidra function table,
+but it must not be declared dead. B0:0EAC is a thunk that calls
+024C(0xC2ED), and B2:FEEC contains an LJMP to B0:0EAC as part of the
+B2:FEE8..FEF4 thunk sequence. The reachability of that sequence through
+the firmware's indirect dispatch is not yet established.
+
+If C2ED is invoked, its first 1420 call is potentially caller-pointer
+relative: C2ED stores its first three parameters in D886/D885/D884;
+EF47 reloads them into R1/R2/R3; then the call selects 1420 XDATA mode 1.
+The resulting destination is R2:R1, i.e. the caller-provided
+param_2:param_1 pair. No argument bound has yet been proven for this
+indirect entry. The 159F offset test only bounds C2ED's separate 159F
+operations; it does not close this 1420 write.
+
+This is now the most important remaining indirect-dispatch path for the
+global DDF8 marker review. Do not treat the absence of direct callers as
+proof of unreachability.
