@@ -90,14 +90,18 @@ global reachability and unrelated runtime paths, not the synchronous path.
 - The formerly implicit 1B0E paths B4:A67C, B7:87F4, B7:C74E, B2:879C
   and B5:DC75 now have instruction-level or execution-trace provenance
   away from DDF8.
-- Global DDF8 non-use is still **not** certified. B7:C2ED is an
-  indirect-dispatch candidate whose first 1420 XDATA-mode write uses
-  caller-supplied R2:R1; the reachability and argument bounds of the
-  B2:FEEC -> B0:0EAC -> 024C -> 1F70 path remain unresolved. Other
-  cross-bank 1420 register-helper paths also remain open.
-- DDF8 remains provisional pending that software review and an authoritative
-  register-map or hardware-level address validation. No flash write is
-  authorized.
+- B7:C2ED is now bounded for the current image: the only identified
+  entry chain is B4:ED13 -> B4:064E -> B2:FEEC -> B2:0EAC -> B7:C2ED.
+  The direct caller supplies 01:D8:7E / R7=03; all three 1420 writes
+  target D87E, D87E, and D883. The 024C wrappers use fixed DPTR literals.
+- The DCCF:DCD0:DCD1 descriptor is initialized by the reset table to
+  01:DC:D2, so the 13DA/1420 register helpers use XDATA DCD2. No later
+  direct descriptor store has been found in the current image.
+- The B0:13B4 dispatcher is a fixed local table; the apparent B0:003B
+  writer was a one-byte instruction-boundary error and writes DBD3.
+- Remaining global review is limited to any residual unclassified indirect
+  writers and validation of DDF8's hardware/register semantics. No flash
+  write is authorized.
 
 ## Raw 1B0E implicit-pointer follow-up (2026-12-19)
 
