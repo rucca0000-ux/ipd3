@@ -142,5 +142,5 @@ conservative advertisement, not proof of full HDMI-to-panel WQHD support.
 Builder: `tools/build_D_E030_WQHD_both_EDID_candidate.py`.
 Regression: `tests/test_D_E030_WQHD_both_EDID_builder.py`.
 Detailed byte map: `docs/analysis/D_EDID_both_WQHD_candidate_20261220.md`.
-GitHub Actions run `50511447671` uploaded artifact `17319625374`;
-the full test workflow `50511447680` passed 208 tests.
+GitHub Actions run `50512003742` uploaded artifact `17318839963`;
+the full test workflow `50512003699` passed 210 tests.
