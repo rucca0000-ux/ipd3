@@ -36,7 +36,7 @@ class FakeBus:
         if sub != 0x70:
             return bytes(n)
         if n == 1:
-            self.pointer = self.addr + 1
+            self.pointer = (self.addr + 1) & 0xFFFFFF
             return b"\x00"
         start = self.pointer
         self.chunk_starts.append(start)
