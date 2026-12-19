@@ -10,6 +10,7 @@ class CPU:
         self.fixed_code_ranges = ()
         self.executed_pc_trace = []
         self.xdata_write_trace = []
+        self.xdata_read_trace = []
         self.code_read_trace = []
 
     def set_code_banks(self, banks, fixed_ranges=((0x1000, 0x2000),)):
@@ -122,7 +123,10 @@ class CPU:
                 self.code_read_trace.append((pc, address, value, self.iram[0x4C] & 0x0F))
                 self.A = value
                 pc += 1
-            elif op == 0xE0: self.A = self.x.get(self.dptr, 0); pc += 1
+            elif op == 0xE0:
+                self.A = self.x.get(self.dptr, 0)
+                self.xdata_read_trace.append((pc, self.dptr, self.A))
+                pc += 1
             elif op == 0xF0:
                 self.xdata_write_trace.append((pc, self.dptr, self.A))
                 self.x[self.dptr] = self.A
