@@ -40,8 +40,8 @@ class TestDDF8159FOffsetBounds(unittest.TestCase):
         self.assert_bytes(0x3A766, "24 01 FF E4 3E 8F F0 02 15 9F")
         # The other B3 caller families pass fixed high-byte values 2, 4, or 6.
         self.assert_bytes(0x3C8D6, "90 00 02 EE 8F F0 12 15 9F")
-        self.assert_bytes(0x3DAE7, "90 00 04 CF 8F F0 12 15 9F")
-        self.assert_bytes(0x3DB0F, "90 00 02 EE 8F F0 12 15 9F")
+        self.assert_bytes(0x3DAE9, "90 00 04 CF 8F F0 12 15 9F")
+        self.assert_bytes(0x3DB11, "90 00 02 EE 8F F0 12 15 9F")
         self.assert_bytes(0x3DB1A, "90 00 06 EE 8F F0 12 15 9F")
 
     def test_b7_c2ed_indexed_writes_are_bounded_to_one_byte_offset(self):
