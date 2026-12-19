@@ -53,3 +53,21 @@ The later post-v2 readback `readback_D_v4_preflight_20261216/sector_5F000.bin` i
 - the post-v2 0x5F000 capture is byte-identical to the current full dump.
 
 These checks prevent the old capture artifacts from being reinterpreted as genuine firmware changes.
+
+
+## Readout-tool hardening after the capture-slip finding
+
+`tools/rtd_isp_read.py` has been hardened for future reads:
+
+- It now re-seeks the 24-bit SPI address before every 256-byte chunk, so a single dropped/misaligned chunk cannot shift all following chunks.
+- It checks the message count returned by each Linux `I2C_RDWR` ioctl and raises an I/O error if not all messages completed.
+- `--verify-chunks` reads every chunk twice independently; if the two reads differ, it retries up to three pairs and fails closed if they remain inconsistent.
+- The test suite simulates a corrupted chunk and a read crossing the 64 KiB boundary. The read tool's changes are software-tested only; they have not yet been validated on the physical D board.
+
+For any future user-side acquisition, use `--verify-chunks`, for example:
+
+```bash
+sudo python3 tools/rtd_isp_read.py -b 5 --verify-chunks read 0x3D000 0x1000 readback_D_sector_3D000_verified.bin
+```
+
+Do not repeat a physical read solely to investigate the already-resolved five legacy captures; the existing 1 MiB full dump is the current baseline.
