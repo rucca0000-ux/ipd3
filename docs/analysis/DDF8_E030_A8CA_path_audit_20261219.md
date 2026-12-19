@@ -21,7 +21,7 @@ This closes the previously documented gap that the same-state Stage-A/Stage-B te
 
 Date: 2026-12-19  
 Source of truth: `readback_D_full_20261219/current_D_full_20261219.bin`  
-Status: PATH-SPECIFIC TRACE PASSED / GLOBAL INDIRECT-POINTER AUDIT STILL OPEN / NOT FLASH AUTHORIZED
+Status: PATH-SPECIFIC TRACE PASSED / IDENTIFIED 181D DESTINATIONS RESOLVED TO D8xx-D9xx / NON-181D INDIRECT WRITES AND INTERRUPT PATHS STILL OPEN / NOT FLASH AUTHORIZED
 
 ## Scope and conclusion
 
@@ -95,25 +95,27 @@ Other dynamic or incompletely resolved 181D callsites were found elsewhere in th
 | Bank:address | Caller information in Ghidra output | Current disposition |
 |---|---|---|
 | B1:60D0 | B1:584F; 584F callers E190/FED6 | Resolved: B1:584F sets DPTR=0xD8A3 before calling 60D0; 60D0 forwards R4-R7 to 181D without changing DPTR |
-| B2:687A | No direct callers | Thunk to 181D; DPTR source unknown if reached indirectly |
-| B3:7B07 | No direct callers | Computed pointer; no direct call path found |
-| B3:7B1C | No direct callers | Computed pointer; no direct call path found |
+| B2:687A | Ghidra table has no caller; raw callers B2:6BCE and B2:97C0 | Resolved: callers load DPTR=0xD87E and 0xD883 before the thunk |
+| B3:7B07 | Raw caller sites B3:A201 and B3:A22E | Resolved: callers load DPTR=0xD8C7 and 0xD8CB; 7B07 computes payload bytes |
+| B3:7B1C | Raw caller site B3:BEF8 | Resolved: caller loads DPTR=0xD89B; 7B1C computes payload bytes |
 | B3:E5C6 | B3:D19D; D19D callers 96F7/BD35 | Resolved: DD4B loads DA01..DA04 and sets DPTR=0xD87E; E5C6 then calls 181D |
-| B4:E25E | B4:B202 and B4:D693; D693 called by B202 | Computed offset from caller-supplied D8D0/D8DB/D8EC bases; outside F15F/A8CA path |
+| B4:E25E | B4:B202 and B4:D693; D693 called by B202 | Resolved: B202 loads DPTR=0xD8DB and D693 loads DPTR=0xD8EC before E25E; E25E computes payload bytes, not the destination |
 | B4:E297 | B4:B202 | Resolved thunk: caller sets DPTR=0xD8C3 before E297 calls 181D |
-| B5:8398 / C5E3 | C5E3 called by 8398; 8398 has no direct caller in the function table | Computed pointer; not in the direct F15F/A8CA call graph |
-| B5:C715 | No direct callers | Includes a DAT_EXTMEM_D8C3 destination; no direct call path found |
-| B7:9E2A | No direct callers | Computed pointer; no direct call path found |
+| B5:8398 / C5E3 | C5E3 called by 8398; 8398 has no direct caller in the function table | Resolved: 8398 loads DPTR=0xD88D or 0xD889 before C5E3; C5E3 computes payload bytes, not the destination |
+| B5:C715 | Reached through shared dispatch stub B0:080A from raw sites B3:5B55 and B2:52D0 | Resolved: its three 181D calls load DPTR=0xD8B4, 0xD8C0 and 0xD8BC; DAT_EXTMEM_D8C3 is a payload byte |
+| B7:9E2A | Raw callers B7:3D89 and B7:3DE9 | Resolved: callers load DPTR=0xD902 and 0xD906; 9E2A combines payload bytes |
 | B7:9E94 | B7:5C02 | Resolved thunk: caller sets DPTR=0xD94E before 9E94 calls 181D |
 
 The table is a direct-call-graph assessment, not proof that no indirect dispatch or interrupt can reach every remaining helper. The two apparently dynamic cases B1:60D0 and B3:E5C6 have now been resolved from raw current-image bytes: their destinations are D8A3 and D87E respectively. The raw-byte assertions are included in `tests/test_D_E030_13b4_dynamic_xdata_audit.py`. Same-bank 181D reachability from F15F/A8E6 is checked by `tests/test_DDF8_path_181D_reachability_20261219.py`.
 
 
 Additional thunk resolution:
-- B4:E297 is a 181D thunk called by B4:B202 with DPTR set to D8C3.
-- B7:9E94 is a 181D thunk called by B7:5C02 with DPTR set to D94E. Both are pinned by raw-byte assertions in the 13B4 audit test.
-- B3:A3AA, B7:9E36, B7:9E9E, B7:9EA8, B7:9EC9, B7:9F27, and B2:687A are thunks with no direct callers in the Ghidra function table; their DPTR provenance remains unknown if reached through an indirect dispatch.
-- The B4:E25E and B5:C5E3 arithmetic writers receive D8xx base addresses at their known callers. Their computed offset ranges still need bounds, but neither helper is on the F15F/A8CA direct path.
+- B1:60D0 inherits DPTR=0xD8A3 from B1:584F; B3:E5C6 inherits DPTR=0xD87E from B3:D19D.
+- B4:E297 inherits DPTR=0xD8C3 from B4:B202; B7:9E94 inherits DPTR=0xD94E from B7:5C02.
+- B3:A3AA's raw callers B3:5AEF, B3:5B07 and B3:5B4F load DPTR=0xD8BC, 0xD8B0 and 0xD8B8 respectively.
+- B7:9E36's 13 raw callers load D90A..D93A; B7:9E9E callers load D94A; B7:9EA8 callers load D946; B7:9EC9 loads D94E; B7:9F27 callers load D93E/D942/D946/D94A.
+- B7:A8B4 contains the remaining raw 181D call at B7:AA0D; its current Ghidra body resolves the inherited destination to D882.
+- The raw caller and DPTR provenance assertions are in tests/test_DDF8_path_181D_reachability_20261219.py.
 
 ## Raw LCALL-pattern sweep correction — 2026-12-19
 
@@ -149,10 +151,10 @@ Regression coverage:
 
 ## Remaining work before DDF8 can be declared globally unused
 
-1. Determine whether the raw LCALL-shaped sites and MOV-DPTR references listed above are executable code, data, or indirect-dispatch targets; then trace their event/interrupt reachability. The synchronous F15F test currently shows none of those listed LCALL sites execute on that path.
-2. Bound the computed offset ranges at B4:E25E and B5:C5E3, whose known callers pass D8xx base structures, even though neither helper is on the F15F/A8CA path.
-3. Check interrupt and function-pointer paths for any route into the remaining helpers.
-4. Keep the direct DDF8 scan, raw pointer-provenance checks, and 13B4 execution test in CI.
+1. Determine whether the remaining raw call-shaped and MOV-DPTR references are executable code, data, or indirect-dispatch targets; the identified 181D destinations now resolve to D8xx/D9xx/DA01, but global event/interrupt reachability is not yet proven.
+2. Audit non-181D MOVX @DPTR writers and any other indirect XDATA write helpers for a possible DDF8 destination.
+3. Check interrupt and function-pointer paths for a route to a non-181D DDF8 writer.
+4. Keep the direct DDF8 scan, raw pointer-provenance checks, and 13B4/F15F execution tests in CI.
 
 ## Safety state
 
