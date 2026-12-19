@@ -6,8 +6,9 @@
   helper logic and the actual native B5:E94E machine-code body. Native A8E6
   is a controlled return-state stub in this test; hardware/scaler behavior
   is not simulated. GitHub Actions run `50508151369` passed 196 tests.
-- The full test workflow including the new both-input EDID builder passed
-  **201 tests** in run `50508927477`.
+- The full test workflow including the both-input EDID builder and raw
+  source-transition convergence audit passed **204 tests** in run
+  `50509495469`.
 - A separate six-sector combined candidate now prepares WQHD preferred
   timings on both HDMI and Type-C while preserving HDMI CTA fallback modes.
   It is documented in
@@ -19,6 +20,10 @@
 - Hardware caveat: the project hardware record lists nominal
   RTD2556VD input/eDP output up to 1920x1200@75. HDMI WQHD is experimental
   beyond that nominal resolution rating and has not been tested on board D.
+- Static raw-byte audit confirms the R6=2 and R6=3 source-transition cases
+  both set DD02 state 2 and converge on B3:F15F. The firmware does not label
+  which numeric branch maps to HDMI versus Type-C; that connector mapping
+  remains a hardware-observation item.
 - The earlier five-sector code-only candidate is unchanged. Neither
   candidate is flashed or authorized for writing.
 
