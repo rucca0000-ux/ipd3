@@ -29,13 +29,21 @@ Important correction for B5:FEF4:
 - The candidate still moves the width change earlier, before native A8CA,
   and uses Stage B only for the post-A8E6 HStart correction and shadow sync.
 
-The current A8E6/FEE9 raw path remains pinned:
+The current A8E6/FEE9 raw path is:
 `A8F2: 12 FE E9 50 55 D2 07`, with `FEE9: C3 22` (CLR C; RET).
-Therefore JNC is taken and skips the following SETB/LCALL AA45 on this path.
-The Ghidra call graph still lists the static A8E6 -> AA45 -> E94E relationship,
-but that static edge is unreachable under the pinned carry behavior. Stage B's
-explicit E94E call is retained for this reason; it is not an accidental
-duplicate of a reachable native call.
+JNC is therefore taken to the normal branch at A94C. The immediate
+`A8F7: D2 07; LCALL AA45` sequence is skipped, but A94C itself begins
+`C2 07; LCALL AA45`. Thus the normal A8E6 path **does call AA45/FCEA/E94E**.
+AA45 loads DA15/DA16 into R6/R7 and calls E94E.
+
+That native E94E call occurs before the later F9F2/EAD6 HStart calculation,
+which reuses R6/R7 for the derived HStart. Stage B's explicit E94E call is a
+post-A8E6 width-shadow resynchronization for the crop case: it reloads R6/R7
+from DA15/DA16 after A8E6 returns, then the helper applies the +0x0140
+HStart offset and rebuilds DCF5/live 0014/0015. It is **not** present because
+the native AA45/E94E call is unreachable. The explicit post-call refresh is
+retained conservatively; its necessity versus idempotence is tracked in the
+2026-12-19 A8E6/E94E correction audit.
 
 The full-dump Ghidra export contains direct XDATA references to DDF4..DDF7,
 but no direct DDF8 reference in the nine bank exports. The 3,330 unresolved
