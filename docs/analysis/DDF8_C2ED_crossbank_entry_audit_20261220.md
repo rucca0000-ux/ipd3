@@ -106,3 +106,28 @@ C2ED routine or close the separate computed-dispatch question.
 
 This analysis is read-only. No firmware bytes were written to board D.
 The E030 candidate remains NOT FLASHED and NOT AUTHORIZED.
+
+
+## Current-D Ghidra corroboration (2026-12-20)
+
+The current decompilation under
+`docs/analysis/current_D_full_20261219/c/` independently shows:
+
+- `dev_b4.c`: `FUN_CODE_ece0` is called by `ac7d` and `e631`; when
+  its state byte is 3 and the `0648` check succeeds, it calls
+  `FUN_CODE_064e(0x7e, 0xd8, 1, 3)`.
+- `dev_b7.c`: `FUN_CODE_c2ed(param_1,param_2,param_3,param_4)` stores
+  param3/param2/param1 into D884/D885/D886 and proceeds only when param4
+  equals 3.
+- `dev_b0.c`: `FUN_CODE_1420` mode 1 writes through the 16-bit address
+  formed from param3:param2. The raw call path fixes that address at D87E.
+
+This confirms the direct known path is fixed to D87E, not DDF8. The
+Ghidra caller list still does not show the thunk-mediated edge, as expected.
+
+The little-endian `4E 06` pair at B5:6688 remains unclassified data. Current
+Ghidra C/TSV exports contain no direct code reference to the table base
+0x6688, and raw code scans find no direct MOV DPTR/LCALL/LJMP to 0x6688.
+It is not treated as a proven function pointer table. The possibility of a
+computed/indirect entry to B4:064E or B2:FEEC with different arguments
+remains an explicit residual, not a confirmed DDF8 writer.
