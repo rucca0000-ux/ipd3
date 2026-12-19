@@ -322,6 +322,18 @@ def build_candidate(output_dir: Path) -> dict:
             ),
             "regression_test": "tests/test_D_E030_both_input_convergence_20261220.py",
         },
+        "marker_storage_evidence": {
+            "status": "STARTUP_CLEARED_XDATA_REGION",
+            "reset_entry": "B0:0000 -> B0:233A",
+            "cleared_xdata_range": "0xD700-0xFCFF inclusive",
+            "marker_address": "0xDDF8",
+            "current_decomp_gap": "no DAT_EXTMEM_DDF8..DAT_EXTMEM_DDFC symbols in current dev_b0..dev_b8 exports",
+            "remaining_caveat": (
+                "This establishes that DDF8 is in the reset-cleared XDATA region, "
+                "but does not prove that no runtime indirect writer can target it."
+            ),
+            "regression_test": "tests/test_DDF8_startup_xdata_clear_20261220.py",
+        },
         "hardware_caveat": HARDWARE_CAVEAT,
         "e030_sector_pairs": e030_manifest["sector_pairs"],
         "sector_pairs": sector_report,
