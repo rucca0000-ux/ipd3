@@ -321,3 +321,14 @@ This is a separate status byte, four addresses above the DDF8 marker. The
 B5:DDF8 text in the TSV is an instruction address, not an XDATA target.
 Regression coverage is included in
 `tests/test_DDF8_startup_xdata_clear_20261220.py`.
+
+
+### C2ED far-call chain refinement (2026-12-20)
+
+The confirmed B4:064E -> B2:FEEC -> B0:0EAC -> B7:C2ED path is now pinned
+as a nested far-call trampoline, including the bank-2 and bank-7 switch
+wrappers. The only direct LCALL to B4:064E remains B4:ED13 with fixed
+R3:R2:R1=01:D8:7E and R7=03. Two 0x064E-looking little-endian pairs at
+B0:CE2B and B5:6688 have no code xrefs in current bank TSVs and are not
+treated as active function pointers. The remaining computed-pointer entry
+possibility is theoretical and remains an explicit caveat.
