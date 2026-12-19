@@ -42,11 +42,11 @@ class TestDDF81B0EGlobalCallsiteInventory(unittest.TestCase):
     def test_every_current_lcall_and_ljmp_to_1b0e_is_accounted_for(self):
         lcall = [
             i for i in range(len(self.dump) - 2)
-            if self.dump[i:i + 3] == b"\\x12\\x1b\\x0e"
+            if self.dump[i:i + 3] == bytes((0x12, 0x1B, 0x0E))
         ]
         ljmp = [
             i for i in range(len(self.dump) - 2)
-            if self.dump[i:i + 3] == b"\\x02\\x1b\\x0e"
+            if self.dump[i:i + 3] == bytes((0x02, 0x1B, 0x0E))
         ]
         self.assertEqual(tuple(lcall), EXPECTED_LCALLS)
         self.assertEqual(tuple(ljmp), EXPECTED_LJMPS)
@@ -87,7 +87,7 @@ class TestDDF81B0EGlobalCallsiteInventory(unittest.TestCase):
         self.assert_bytes(0x7FCEC, "7E 00 7F 10 7D 00 7B 01 7A DC 79 17 02 1B 0E")
 
     def test_b8_wrappers_use_fixed_d892_and_e080_e180_pointers(self):
-        self.assert_bytes(0x82C0B, "FE 7F 10 FD 7B 01 7A D8 79 83 12 1B 0E")
+        self.assert_bytes(0x82C01, "FE 7F 10 FD 7B 01 7A D8 79 83 12 1B 0E")
         self.assert_bytes(0x85F53, "7E 00 7F 02 7D 00 7B 01 7A D8 79 AA 12 1B 0E")
         self.assert_bytes(0x842CB, "7E 00 7A D8 79 92 7D 00 7B 01 02 1B 0E")
         self.assert_bytes(0x2F531, "7A E0 79 80 12 E8 7B")
