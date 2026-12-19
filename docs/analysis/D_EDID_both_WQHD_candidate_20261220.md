@@ -88,7 +88,7 @@ Builder: `tools/build_D_E030_WQHD_both_EDID_candidate.py`.
 Builder tests: `tests/test_D_E030_WQHD_both_EDID_builder.py`.
 Input convergence test: `tests/test_D_E030_both_input_convergence_20261220.py`.
 
-GitHub Actions run 50511447671 uploaded artifact 17319625374 (ZIP SHA-256
-`3f63466022f800814e5ffc33df14fc58d98ede4e986ccb3e1cb6b758f94fa175`).
-The full test workflow run 50511447680 passed 208 tests, including the
-DDF8 startup-cleared-XDATA and DDFC-distinction regressions.
+GitHub Actions run 50512003742 uploaded artifact 17318839963 (ZIP SHA-256
+`1a7ddcb2d2384b0ff1ca77cffd5660e6fba76021903da2e8224e80d46e603c79`).
+The full test workflow run 50512003699 passed 210 tests, including the
+DDF8 startup-memory, DDFC-distinction, and C2ED far-call regressions.
