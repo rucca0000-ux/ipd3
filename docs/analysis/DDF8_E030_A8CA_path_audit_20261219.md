@@ -13,7 +13,7 @@ For the 2560x1440 candidate run, the complete XDATA write trace contains exactly
 
 Latest GitHub Actions run `50463061198` on commit `2d849e365b1cf819ec470fd865a6fad2bbe0e68d` passed **129 tests**, including the raw 181D DPTR-provenance and indirect MOVX @R0/@R1 inventory regressions.
 
-This closes the previously documented gap that the same-state Stage-A/Stage-B test bypassed the 04A4 helper chain. It does **not** prove global DDF8 non-use: indirect writers outside this synchronous path and interrupt/asynchronous paths remain open. The full F15F harness also still uses documented scaler/hardware stubs and an A8E6 capture stub; this is not physical display validation. Candidate remains NOT FLASHED and not authorized for writing.
+This closes the previously documented gap that the same-state Stage-A/Stage-B test bypassed the 04A4 helper chain. It does **not** prove global DDF8 non-use: indirect writers outside this synchronous path and indirect event dispatch remain open. The six interrupt vectors and their immediate helper paths have been inspected; no DDF8 writer was identified there. The full F15F harness also still uses documented scaler/hardware stubs and an A8E6 capture stub; this is not physical display validation. Candidate remains NOT FLASHED and not authorized for writing.
 
 ---
 
@@ -21,7 +21,7 @@ This closes the previously documented gap that the same-state Stage-A/Stage-B te
 
 Date: 2026-12-19  
 Source of truth: `readback_D_full_20261219/current_D_full_20261219.bin`  
-Status: PATH-SPECIFIC TRACE PASSED / IDENTIFIED 181D DESTINATIONS RESOLVED TO D8xx-D9xx / NON-181D INDIRECT WRITES AND INTERRUPT PATHS STILL OPEN / NOT FLASH AUTHORIZED
+Status: PATH-SPECIFIC TRACE PASSED / IDENTIFIED 181D DESTINATIONS RESOLVED TO D8xx-D9xx / INTERRUPT VECTORS REVIEWED / INDIRECT EVENT-DISPATCH WRITES STILL OPEN / NOT FLASH AUTHORIZED
 
 ## Scope and conclusion
 
@@ -29,7 +29,7 @@ This audit asks a narrow question: does the current D firmware's synchronous `F1
 
 The current path-specific evidence finds **no DDF8 write**. The only generic `FUN_CODE_181D` calls in the statically reconstructed A8CA body use fixed destinations `0xD8B8` and `0xD87C`. The shared `13B4` dispatch called immediately before A8CA was separately executed from the exact E030 register setup; its observed XDATA writes are `0xDA10..0xDA26`, not DDF8.
 
-This is not a global proof that no firmware routine or interrupt can ever write DDF8. Other indirect-pointer writers exist elsewhere in the image and remain under audit. The candidate must remain unflashed until that broader question is resolved.
+This is not a global proof that no firmware routine can ever write DDF8. Other indirect-pointer writers and event-dispatch paths exist elsewhere in the image and remain under audit. The six interrupt vectors and immediate helper paths have been reviewed without finding a DDF8 writer. The candidate remains unflashed pending separate hardware validation and authorization.
 
 ## Current F15F-to-A8CA path
 
