@@ -45,6 +45,7 @@ class TestE03013B4DynamicXdataAudit(unittest.TestCase):
             f"actual B0:13B4 dispatch wrote DDF8: {writes_to_marker}",
         )
         self.assertEqual(cpu.x[0xDDF8], 0xA5)
+        print("13B4 actual XDATA writes (pc, address, value):", cpu.xdata_write_trace)
         self.assertTrue(
             cpu.xdata_write_trace,
             "expected the real 13B4 dispatch to exercise XDATA writes",
