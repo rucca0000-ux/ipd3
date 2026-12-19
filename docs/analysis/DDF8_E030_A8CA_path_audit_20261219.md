@@ -11,7 +11,7 @@
 
 For the 2560x1440 candidate run, the complete XDATA write trace contains exactly three writes to DDF8, in order: `0`, `1`, `0`. Therefore no instruction in the intervening actual 04A4/FE9E/D64E helper chain writes DDF8. Stage B then consumes the marker. The test uses current full-dump sectors for the B2/B5/B7 chain, not the older standalone sector files.
 
-Latest GitHub Actions run `50460602934` on commit `a96460806a0cb3854b3b5489eaa2bcadb29caccc` passed **126 tests**, including the raw 181D DPTR-provenance regression and the 2026-12-17 sector capture-slip tests.
+Latest GitHub Actions run `50461975591` on commit `2b7a57cdabc8ef936f711b87b42cef00d50099b4` passed **128 tests**, including the raw 181D DPTR-provenance and indirect MOVX @R0/@R1 inventory regressions.
 
 This closes the previously documented gap that the same-state Stage-A/Stage-B test bypassed the 04A4 helper chain. It does **not** prove global DDF8 non-use: indirect writers outside this synchronous path and interrupt/asynchronous paths remain open. The full F15F harness also still uses documented scaler/hardware stubs and an A8E6 capture stub; this is not physical display validation. Candidate remains NOT FLASHED and not authorized for writing.
 
@@ -149,6 +149,40 @@ Regression coverage:
 
 ---
 
+## Non-181D indirect MOVX writer inventory — 2026-12-19
+
+The DPTR-only ExtWrites scan does not include 8051 MOVX @R0/@R1 forms. A
+function-range disassembly using the current dev shared-code boundary
+(0x26E1) now finds exactly eight active instruction sites across the
+recognized functions:
+
+- Read-only: B0:13EA (MOVX A,@R1), B0:1411 (MOVX A,@R0), B3:4924
+  (MOVX A,@R0), B3:4927 (MOVX A,@R1).
+- Writers: B0:1430 (MOVX @R1,A in helper 1420), B0:1452
+  (MOVX @R0,A in helper 1432), B0:1B33 (MOVX @R1,A in helper 1B0E),
+  and B0:2363 (startup-table initialization).
+
+The known contexts resolve as follows:
+- 1432 is reached through B0:68B7 -> B0:63E3. The caller uses internal
+  R0=0x52; 63E3 sets DPH=0 before dispatch. Neither the R0 nor DPTR path
+  can address DDF8.
+- The startup write at B0:2363 uses a zero-extended 8-bit destination
+  (Ghidra C: ZEXT12(pbVar5)), so its page is 0x00.
+- 1B0E's explicit XDATA-mode callers use D8xx, DCxx, or DD07 ranges.
+  Several no-argument/implicit-argument call contexts and cross-bank callers
+  remain under review.
+- 1420 has numerous cross-bank callers. B0:6384 supplies low pointer byte
+  0x01, but the complete caller set has not yet been proven globally.
+- B8:5B76 is bounded by its caller B8:54F3 to destination addresses 0x0000
+  and 0x0001. B8:5738's copy branch is disabled in its only caller B8:5D8F
+  because B8:58C1/B8:58C3 set the mode flag to zero.
+
+The interrupt vectors and their immediate helper paths were also inspected:
+0003->245A, 000B->004E, 0013->2582, 001B timer handler, 0023->25BD,
+002B->00E1. The 001B/0026->00C7 path uses DPTR=FF4B; no DDF8 writer was
+identified in these interrupt paths. This is static call-path evidence, not
+a proof against every indirect event dispatch.
+
 ## Adjacent DDF-register writes and marker-address caveat — 2026-12-19
 
 The current full-image ExtWrites exports show these writes in the same DDF
@@ -177,8 +211,8 @@ a location whose semantics are better established.
 ## Remaining work before DDF8 can be declared globally unused
 
 1. Determine whether the remaining raw call-shaped and MOV-DPTR references are executable code, data, or indirect-dispatch targets; the identified 181D destinations now resolve to D8xx/D9xx/DA01, but global event/interrupt reachability is not yet proven.
-2. Audit non-181D MOVX @DPTR writers and any other indirect XDATA write helpers for a possible DDF8 destination.
-3. Check interrupt and function-pointer paths for a route to a non-181D DDF8 writer.
+2. Finish tracing the cross-bank caller sets for 1420/1432/1B0E, especially implicit-argument/no-argument calls, and bound any dynamic destination ranges.
+3. Resolve the remaining no-direct-caller generic writer/function-pointer candidates (including B0:003B and B7:C2ED) and any non-181D DPTR writers.
 4. Keep the direct DDF8 scan, raw pointer-provenance checks, and 13B4/F15F execution tests in CI.
 
 ## Safety state
