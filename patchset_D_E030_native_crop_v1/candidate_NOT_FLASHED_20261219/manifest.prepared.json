@@ -1,0 +1,80 @@
+{
+  "full_readback_sha256": "99923f8fe7ba8c2e76d82afc90f25e2b0af20c9a2f085463f6b111c95d31a2f1",
+  "status": "PREPARED_NOT_FLASHED_NOT_AUTHORIZED",
+  "board": "D",
+  "target": "2560x1440 -> centered 1920x1440 (horizontal crop only)",
+  "readback_sha256": {
+    "0x00000": "e185e74830ebcbd45c30fe323aa444bb7ff8e1b7142ad844304a9f1e2d4886d6",
+    "0x01000": "38dfe9335307e6c369a42365bcd434e74578b9cf23e7a5e9cb43037d84bdfbab",
+    "0x20000": "75a0c23219affd3ffe6ca28668689b13c3583f2e5a20aff6523b1657de5f21a2",
+    "0x21000": "38dfe9335307e6c369a42365bcd434e74578b9cf23e7a5e9cb43037d84bdfbab",
+    "0x2F000": "ed5a497b5b501f80910e87a509c5dc1ef35c2450d83d0d1c26b71d6d327b3f87",
+    "0x30000": "75a0c23219affd3ffe6ca28668689b13c3583f2e5a20aff6523b1657de5f21a2",
+    "0x31000": "38dfe9335307e6c369a42365bcd434e74578b9cf23e7a5e9cb43037d84bdfbab",
+    "0x39000": "7dbc79ebb902addd29cc288885163f0f461e3f6fd6e151d73925d0194d3e0c64",
+    "0x3A000": "351df4cf34c96ba602b99dd0ed69f2963f1fced1cb045c6487959338ad80fb03",
+    "0x3D000": "cb42497126a41fc80823c79f24a864db217a4761738b16e8ffb10a33ad5c8f59",
+    "0x3E000": "f9a39836017cfeaf6fbe1b07fb926eb80748438da3ea262b429cde089943d9b8",
+    "0x3F000": "64850441aeb82f45edaac822088b3b4a10dfc03ea5dd5a7e5d4d777b1f979785",
+    "0x4F000": "d9370b5d76ee1b1da7b5d37595dceb6a8374c72577ec5cf076396bc9e826edea",
+    "0x50000": "75a0c23219affd3ffe6ca28668689b13c3583f2e5a20aff6523b1657de5f21a2",
+    "0x51000": "38dfe9335307e6c369a42365bcd434e74578b9cf23e7a5e9cb43037d84bdfbab",
+    "0x5A000": "e0e6952e6bdc602831960162645a8f65e15907d2c22bc5e01c51eeb7b1717f2b",
+    "0x5C000": "8b910b3121759370d2a06f39ae0204413167682d088c43022e8067712bd3c711",
+    "0x5D000": "209a12a50cd382f77406b5ed3b011afbea3c15740ba4f5c7afd0700537660b69",
+    "0x5E000": "90dc78702e16a242d946bba3768fb9f24a1a756bc4fa8e49398935f1a14987d3",
+    "0x5F000": "9fe3a094c60a8dde47d69f286358719505a02876aa79e4be8d0fc57af2116300",
+    "0x70000": "75a0c23219affd3ffe6ca28668689b13c3583f2e5a20aff6523b1657de5f21a2",
+    "0x7F000": "10ddb938d7f79e7bd67a11c8c75ea45e1636e10fa3a900978665490231d574e7",
+    "0x87000": "6809126d6e456d31a4d7a051edfb9011371985e053ee113fa6a0d315bf8603b4",
+    "0x88000": "f47a8ec3e9aff2318d896942282ad4fe37d6391c82914f54a5da8a37de1300c6"
+  },
+  "source_sha256": {
+    "pre_a8ca_width_helper.asm": "391de9cad79529734102f47a119c5231c0e76f4a85c92310fbf959f9c56aa07b",
+    "ffdd_pre_a8ca_wrapper.asm": "acf00f8f9a1b17a665a86282e2d2c5b74d901d6aaa8b3f4d8da1c3947381909a",
+    "post_a8e6_hstart_wrapper.asm": "3c89f2405776010f93015140eb78b3404c64b386cff3db889f81b117281eed05"
+  },
+  "assembled_lengths": {
+    "stage_a_B8_8000": 45,
+    "wrapper_B3_FFDD": 31,
+    "stage_b_B5_FEF4": 142
+  },
+  "sector_pairs": {
+    "0x3E000": {
+      "original_sha256": "f9a39836017cfeaf6fbe1b07fb926eb80748438da3ea262b429cde089943d9b8",
+      "new_sha256": "2e9900a73ce96eccf459c35a456707d32dfe9076774ee541fbd11da505f0979d",
+      "changed_byte_count": 2
+    },
+    "0x30000": {
+      "original_sha256": "75a0c23219affd3ffe6ca28668689b13c3583f2e5a20aff6523b1657de5f21a2",
+      "new_sha256": "e185e74830ebcbd45c30fe323aa444bb7ff8e1b7142ad844304a9f1e2d4886d6",
+      "changed_byte_count": 2
+    },
+    "0x3F000": {
+      "original_sha256": "64850441aeb82f45edaac822088b3b4a10dfc03ea5dd5a7e5d4d777b1f979785",
+      "new_sha256": "5a974c600ea2ed6a104f29c7e0bb19d216e55608af2754bc74a3ada86e426fe1",
+      "changed_byte_count": 31
+    },
+    "0x5F000": {
+      "original_sha256": "9fe3a094c60a8dde47d69f286358719505a02876aa79e4be8d0fc57af2116300",
+      "new_sha256": "60cb0c45cb19cbd94ce898ffc34af0f866877d87029da04ef7854e6392ae697c",
+      "changed_byte_count": 133
+    },
+    "0x88000": {
+      "original_sha256": "f47a8ec3e9aff2318d896942282ad4fe37d6391c82914f54a5da8a37de1300c6",
+      "new_sha256": "a959d5b17bd38df9d92c84f372a2a553c3a4719768f0845e93c8d6db37f312bd",
+      "changed_byte_count": 45
+    }
+  },
+  "patch_sites": {
+    "0x30000": "B3:04AA native B5:A8E6 dispatch -> B5:FEF4 Stage-B wrapper",
+    "0x3E000": "B3:E043 LCALL A8CA -> LCALL FFDD",
+    "0x3F000": "B3:FFDD context-preserving pre-A8CA wrapper",
+    "0x5F000": "B5:FEF4 Stage-B post-A8E6/E94E/HStart helper",
+    "0x88000": "B8:8000 Stage-A pre-A8CA width helper"
+  },
+  "edid_sector_0x25000": "excluded",
+  "combined_flash_image_created": false,
+  "flash_performed": false,
+  "flash_authorized": false
+}

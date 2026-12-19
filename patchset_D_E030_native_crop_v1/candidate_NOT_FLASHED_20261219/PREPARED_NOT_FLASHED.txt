@@ -1,0 +1,5 @@
+D E030 native horizontal-crop sector pairs prepared from exact pinned readbacks.
+NOT FLASHED. NO FLASH AUTHORIZATION. DO NOT WRITE TO THE BOARD.
+Five orig/new sector pairs only: 30000, 3E000, 3F000, 5F000, 88000.
+No combined flash image is created. EDID sector 25000 is excluded.
+Review manifest.prepared.json and rerun preflight before any separately authorized test.
