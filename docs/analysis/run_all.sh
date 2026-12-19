@@ -4,6 +4,7 @@
 set -u
 W=$(cd "$(dirname "$0")" && pwd)
 O=${OUT:-$W}
+P=${PROJ_DIR:-$W/proj}
 
 # Prefer an explicitly supplied JDK; otherwise derive JAVA_HOME from java on PATH.
 if [ -z "${JAVA_HOME:-}" ] && command -v java >/dev/null 2>&1; then
@@ -45,7 +46,7 @@ for f in ${BANKS:-$W/banks/*.bin}; do
     *) ce=${CE:-0x2000};;
   esac
   echo "===== $n (seeds: $bankdir, commonEnd: $ce) ====="
-  "$G/support/analyzeHeadless" "$W/proj" rtd -import "$f" \
+  "$G/support/analyzeHeadless" "$P" rtd -import "$f" \
     -loader BinaryLoader -loader-baseAddr 0 -processor 8051:BE:16:default \
     -scriptPath "$W/ghidra" -preScript Seed.java "$bankdir" \
     -postScript ExtWrites.java "$O/out" \
