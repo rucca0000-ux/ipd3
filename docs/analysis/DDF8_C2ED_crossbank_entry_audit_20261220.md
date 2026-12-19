@@ -154,3 +154,8 @@ This closes the interpretation of the confirmed far-call sequence. It does
 not mathematically exclude an unreferenced computed pointer being supplied
 at runtime, so the global indirect-writer gate remains explicitly
 provisional.
+
+
+CI confirmation: candidate workflow run `50512003742` executed the C2ED
+cross-bank regression successfully and generated artifact `17318839963`.
+The full test workflow run `50512003699` passed 210 tests.
