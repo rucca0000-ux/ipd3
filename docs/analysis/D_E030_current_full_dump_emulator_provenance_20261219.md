@@ -80,6 +80,14 @@ are seeded because those registers are not modeled by the leaves. No scaler
 hardware behavior, panel timing, crop position, or actual pixels are
 validated by CI.
 
+The candidate reuses B5:FEF4, replacing its 137-byte legacy helper. The
+current B3:04AA entry is the active direct-call path identified by the
+nine-bank callgraph; B0:04AA is a separate duplicate that still selects
+B5:FEF4 but has no direct callers in the exported callgraph. The candidate
+leaves B0:04AA bytes unchanged. This is not a proof against every indirect
+or unanalysed-bank entry, so the replacement remains limited to the audited
+synchronous B3 path.
+
 DDF8 remains provisionally clear only for the audited synchronous E030/A8CA/
 A8E6 path. The full-image direct-reference scan and the current 181D call-path
 audits do not globally exclude every computed/indirect writer or asynchronous
