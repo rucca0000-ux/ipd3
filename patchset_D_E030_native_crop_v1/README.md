@@ -1,5 +1,24 @@
 # D native A8CA horizontal-crop source package
 
+## Latest software audit — 2026-12-19
+
+- GitHub Actions run `50482841135` passed all **184 tests** at commit
+  `93351d4509e065ef93b7bd9a24688a602395751d`.
+- The current 1 MiB image has no direct `90 DD F8`
+  (`MOV DPTR,#0xDDF8`) literal; pinned by
+  `tests/test_DDF8_no_direct_dptr_literal_20261219.py`.
+- The E030 synchronous F15F -> Stage A -> native A8E6 -> Stage B path
+  preserves the marker as `0,1,0`; the six interrupt vectors and their
+  immediate helpers have been reviewed without finding a DDF8 writer.
+- Global DDF8 non-use is not certified. Remaining indirect risks are
+  B7:C2ED's caller-pointer 1420 path and the runtime DCCF:DCD0:DCD1
+  descriptor used by B2/B3 register helpers. These are outside the
+  synchronous E030 call trace.
+- The old B5:DDF1 "erased" note was corrected: current physical 0x5DDF1
+  contains B5 code writing D87E..D882 and XDATA 0x0035, not XDATA DDF8.
+- Candidate remains **NOT FLASHED / NOT AUTHORIZED**. No flash write has
+  been performed.
+
 # Current baseline correction — 2026-12-19 full physical readback
 
 This section supersedes earlier statements below that treat the 2026-12-17
