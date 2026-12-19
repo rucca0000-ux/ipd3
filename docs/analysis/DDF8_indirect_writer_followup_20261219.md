@@ -251,3 +251,22 @@ risk. The 159F test only bounds its indexed 159F operations.
 Also corrected: physical 0x5DDF1 is current B5:DDF1 code, not erased.
 It writes D87E..D882 and XDATA 0x0035. A CODE:DDF8 row in the TSV is an
 instruction address in bank 5, not an XDATA write to 0xDDF8.
+
+### Additional 1420 callers sharing the runtime pointer descriptor
+
+B2:ADA1 is the same descriptor loader as B3:B114: it reads XDATA DCCF,
+DCD0 and DCD1 into R3, R2 and R1. B2:AF1D and B2:ADDB/ADDC use the
+13DA reader against that descriptor; B2:C9EA (caller DE09) and B2:D668
+(callers D552 and C9EA) then invoke 1420 to write through the same
+register context. The first 1420 argument selects the access mode while
+R2:R1 remains the runtime address. The current firmware contains no
+direct immediate stores to DCCF/DCD0/DCD1, so their values appear to be
+runtime/hardware-supplied rather than initialized by these code paths.
+
+This is a real remaining global-address uncertainty: the descriptor's
+runtime pointer value has not been bounded away from DDF8. It does not
+alter the synchronous E030 path result, because these B2/B3 register
+helpers are not in the F15F -> E030 -> A8CA Stage-A/Stage-B call trace,
+and the reviewed interrupt paths do not invoke them. The regression
+`tests/test_DDF8_1420_runtime_pointer_descriptor_20261219.py` pins the
+descriptor read, 13DA read helper, 1420 write helper, and B2 callers.
