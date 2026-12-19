@@ -26,7 +26,7 @@ This strongly indicates bad/incomplete individual sector reads (or captured tran
 
 All five first-difference offsets are exact multiples of the read tool's 256-byte chunk size. The current full-image sectors are byte-for-byte identical to the corresponding sectors in `dumps/board_D/D_before_WQHD_1.bin`.
 
-The five old captures also fail to match any exact 4 KiB sector in the archived D pre-WQHD or A-board backup images. They are not evidence that these bytes came from board A.
+A separate exact-block scan found no 4 KiB match for these old captures in the archived D pre-WQHD full image or the A-board backup1 image. They are not evidence that these bytes came from board A.
 
 ## 3. Why a readback artifact is the leading explanation
 
