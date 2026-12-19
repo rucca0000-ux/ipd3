@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """Regression checks for the newly acquired current D B2:FE9E helper sector."""
 from pathlib import Path
+import sys
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from current_d_full_readback import read_sector as read_current_sector
 
 
 class TestCurrentB2FE9EReadback(unittest.TestCase):
     def test_fe9e_and_fea4_dispatch_entry_bytes_match_current_readback(self):
-        sector = (
-            ROOT / "readback_D_E030_preflight_20261217" / "sector_2F000.bin"
-        ).read_bytes()
+        sector = read_current_sector(0x2F000)
         self.assertEqual(len(sector), 0x1000)
 
         # 04A4 selects B2:FE9E. This physical entry first calls 0DEC,
@@ -30,7 +31,7 @@ class TestCurrentB2FE9EReadback(unittest.TestCase):
         )
 
     def test_ghidra_export_records_fe9e_helper_callers(self):
-        path = ROOT / "docs" / "analysis" / "out" / "D_b2_funcs.tsv"
+        path = ROOT / "docs" / "analysis" / "current_D_full_20261219" / "out" / "dev_b2_funcs.tsv"
         rows = {}
         for line in path.read_text(encoding="utf-8").splitlines():
             fields = line.split("\t")
@@ -46,9 +47,8 @@ class TestCurrentB2FE9EReadback(unittest.TestCase):
 
 
     def test_current_b2_stubs_dispatch_through_B2_selector_entries(self):
-        bank2_low = (
-            ROOT / "readback_D_E030_preflight_20261217" / "sector_20000.bin"
-        ).read_bytes()
+        bank2_low = read_current_sector(0x20000)
+        bank2_high = read_current_sector(0x21000)
 
         # The four B2 stubs use the B2 copies of the 0228/024C selector
         # entries. Do not substitute B0's 00000/01000 copies here.
@@ -70,9 +70,23 @@ class TestCurrentB2FE9EReadback(unittest.TestCase):
                              "E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 70"
                          ))
 
-        # The bank-2 1F50/1F70 return trampolines live in sector 21000,
-        # which is not yet in the current D readback set. Historical D copies
-        # are identical across banks, but that is not current-readback proof.
+        # Both return trampolines are now pinned by the authoritative
+        # 2026-12-19 full readback, not inferred from historical copies.
+        self.assertEqual(bank2_high[0xF50:0xF5B],
+                         bytes.fromhex("F8 74 05 90 FF FF F5 4C F0 E8 22"))
+        self.assertEqual(bank2_high[0xF70:0xF7B],
+                         bytes.fromhex("F8 74 07 90 FF FF F5 4C F0 E8 22"))
+
+        # Pin the actual downstream helper entries used by FE9E.
+        bank5_low = read_current_sector(0x50000)
+        bank5_d = read_current_sector(0x5D000)
+        bank7_f = read_current_sector(0x7F000)
+        self.assertEqual(bank5_low[0xBA6:0xBAC],
+                         bytes.fromhex("90 F5 E1 02 02 4C"))
+        self.assertEqual(bank5_d[0x64E:0x654],
+                         bytes.fromhex("12 0B A6 50 6C 90"))
+        self.assertEqual(bank7_f[0x5E1:0x5E7],
+                         bytes.fromhex("90 DA 7C E0 B4 02"))
 
 
 
