@@ -101,6 +101,31 @@ class TestDDF8Path181DReachability(unittest.TestCase):
             bytes.fromhex("E4 FC FD 02 18 1D"),
         )
 
+    def test_c715_dispatch_and_all_181d_destinations_are_fixed_d8xx(self):
+        from current_d_full_readback import load_full_dump
+        dump = load_full_dump()
+
+        # The shared 080A dispatch stub selects B5:C715. It is referenced
+        # from two unclassified code regions, so C715 is not globally dead.
+        self.assertEqual(dump[0x080A:0x0810],
+                         bytes.fromhex("90 C7 15 02 02 28"))
+        self.assertEqual(dump[0x35B55:0x35B58], bytes.fromhex("12 08 0A"))
+        self.assertEqual(dump[0x252D0:0x252D3], bytes.fromhex("02 08 0A"))
+
+        # The three actual 181D callsites inside B5:C715 each load DPTR
+        # with a fixed D8xx destination. DAT_EXTMEM_D8C3 in the decompiler
+        # is a data argument, not the XDATA destination pointer.
+        for address, expected in (
+            (0x5C715, "90 D8 B4 12 18 1D"),
+            (0x5C795, "90 D8 C0 12 18 1D"),
+            (0x5C7AD, "90 D8 BC 12 18 1D"),
+        ):
+            with self.subTest(address=hex(address)):
+                self.assertEqual(
+                    dump[address:address + 6],
+                    bytes.fromhex(expected),
+                )
+
     def test_d64e_and_f5e1_same_bank_paths_have_no_181d_calls(self):
         for bank, root in ((5, "d64e"), (7, "f5e1")):
             functions = parse_bank(bank)
