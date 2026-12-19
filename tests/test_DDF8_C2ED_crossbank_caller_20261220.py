@@ -110,6 +110,19 @@ class TestC2EDCrossBankCaller(unittest.TestCase):
             dump[0x01F70:0x01F7B],
             bytes.fromhex("F8 74 07 90 FF FF F5 4C F0 E8 22"),
         )
+        # Same offset FEEC in bank 7 is a different carry-return stub,
+        # reached by the B0:0E16 thunk; it is not the bank-2 C2ED path.
+        self.assertEqual(
+            dump[0x00E16:0x00E1C],
+            bytes.fromhex("90 FE EC 02 02 4C"),
+        )
+        self.assertEqual(dump[0x7FEEC:0x7FEEE], bytes.fromhex("C3 22"))
+        # Likewise, B0:0D98 enters B7:FEFC, which is a plain RET stub.
+        self.assertEqual(
+            dump[0x00D98:0x00D9E],
+            bytes.fromhex("90 FE FC 02 02 4C"),
+        )
+        self.assertEqual(dump[0x7FEFC], 0x22)
 
     def test_little_endian_064e_looking_data_pairs_have_no_code_xrefs(self):
         dump = load_full_dump()
