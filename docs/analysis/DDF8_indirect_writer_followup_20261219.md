@@ -232,3 +232,22 @@ The raw body, helper entry sequences, and these bounds are pinned by
 50480963060 passed. This closes the 159F paths found in the current
 C export; it does not replace the remaining cross-bank scan for any
 other unclassified indirect XDATA writer.
+
+### Cross-bank correction and remaining 1420 candidate
+
+The B5:DC75 1B0E path is now resolved by an execution regression:
+B2:F8E4 -> B2:FEB5 -> B5:DC75 leaves the arbitrary incoming pointer
+behind; EF13 resets R3:R2:R1 to 01:D8:7D immediately before the fill.
+The observed write range is D87C plus D87D..D8BC.
+
+B7:C2ED remains a separate indirect-dispatch candidate. B0:0EAC calls
+024C(0xC2ED), and B2:FEEC jumps to B0:0EAC from the B2:FEE8..FEF4
+thunk sequence. C2ED's first 1420 operation reloads a pointer from
+D884..D886 and selects XDATA mode 1; the effective R2:R1 destination
+comes from caller parameters. Until reachability and argument bounds for
+this thunk sequence are established, C2ED remains an open global DDF8
+risk. The 159F test only bounds its indexed 159F operations.
+
+Also corrected: physical 0x5DDF1 is current B5:DDF1 code, not erased.
+It writes D87E..D882 and XDATA 0x0035. A CODE:DDF8 row in the TSV is an
+instruction address in bank 5, not an XDATA write to 0xDDF8.
