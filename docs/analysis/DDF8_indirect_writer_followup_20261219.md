@@ -205,3 +205,30 @@ Both tests passed in GitHub Actions run 50480430372 (169+ tests in that
 run). These results close the 181D/22D6 paths reviewed here. The next
 remaining helper family to inspect is 159F and its computed-DPTR inputs;
 the marker is still not declared globally safe until that review is done.
+
+### Follow-up: 159F indexed two-byte writer
+
+B0:159F is an indexed two-byte writer. When R3==1 it adds R2:R1 to the
+current DPTR and writes two bytes; its alternate branch is internal-RAM
+access. The current call families use low DPTR bases (0001/0002/0004/0006)
+or the B8:40BB computed base 2*D8B4.
+
+The offset sources are bounded by the callers:
+
+- B3:A647/A65F/A6A7 use low byte param_1+1. Their B3:B45C callers pass
+  small constants 3,5,7,9,11,13, so the low byte is 4..14 even where the
+  high byte is derived from a runtime byte. That cannot produce DDF8.
+- B3:A766 uses high byte 4 or 6 and a byte-valued low component; B3:DABB
+  uses high bytes 4,2,6. Their maximum offset is 0x06FF.
+- B7:C2ED uses high byte 1 and an index bounded to 1..3 (with the
+  fallback value capped at 200), so its offset is at most 0x01C8.
+- B8:40BB computes DPTR=2*D8B4 with D8B4 initialized to zero and looped
+  only through 0..2. R1:R2 is derived from one byte at D8B0 plus six
+  times one byte at D8B1, maximum 0x06F9. The two-byte write therefore
+  remains below 0x0700.
+
+The raw body, helper entry sequences, and these bounds are pinned by
+`tests/test_DDF8_159f_offset_bounds_20261219.py`. GitHub Actions run
+50480963060 passed. This closes the 159F paths found in the current
+C export; it does not replace the remaining cross-bank scan for any
+other unclassified indirect XDATA writer.
