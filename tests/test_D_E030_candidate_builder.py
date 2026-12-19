@@ -50,7 +50,7 @@ class TestDE030CandidateBuilder(unittest.TestCase):
             self.assertEqual(e3b[0x4A4:0x4AA], bytes.fromhex("90 FE 9E 02 01 F2"))
             self.assertEqual(f3[0xFDD:0xFDD + 31][-3:], bytes.fromhex("02 A8 CA"))
             self.assertEqual(f5[0xEF4:0xEF7], bytes.fromhex("90 FF FF"))
-            self.assertNotEqual(b8[:8], b"\\xFF" * 8)
+            self.assertNotEqual(b8[:8], bytes([0xFF]) * 8)
             self.assertTrue((output / "PREPARED_NOT_FLASHED.txt").is_file())
             self.assertTrue((output / "manifest.prepared.json").is_file())
             self.assertFalse(any(output.glob("*flash*.bin")))
