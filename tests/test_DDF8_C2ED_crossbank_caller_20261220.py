@@ -84,5 +84,50 @@ class TestC2EDCrossBankCaller(unittest.TestCase):
         self.assertNotEqual(0xD883, 0xDDF8)
 
 
+    def test_far_call_trampolines_pin_bank_two_and_bank_seven(self):
+        dump = load_full_dump()
+        # B4:064E enters the common far-call wrapper in B1:01F2. The wrapper
+        # pushes the target address/bank and uses B0:1F20 to switch to bank 2.
+        self.assertEqual(
+            dump[0x101F2:0x10204],
+            bytes.fromhex(
+                "E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 20"
+            ),
+        )
+        self.assertEqual(
+            dump[0x01F20:0x01F2B],
+            bytes.fromhex("F8 74 02 90 FF FF F5 4C F0 E8 22"),
+        )
+        # B0:0EAC enters the same mechanism through B0:024C, which switches
+        # to bank 7 using B0:1F70 before executing B7:C2ED.
+        self.assertEqual(
+            dump[0x0024C:0x0025E],
+            bytes.fromhex(
+                "E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 70"
+            ),
+        )
+        self.assertEqual(
+            dump[0x01F70:0x01F7B],
+            bytes.fromhex("F8 74 07 90 FF FF F5 4C F0 E8 22"),
+        )
+
+    def test_little_endian_064e_looking_data_pairs_have_no_code_xrefs(self):
+        dump = load_full_dump()
+        pair = bytes.fromhex("4E 06")
+        hits = [
+            offset for offset in range(len(dump) - 1)
+            if dump[offset:offset + 2] == pair
+        ]
+        # These are data-looking bytes, not confirmed function pointers.
+        self.assertEqual(hits, [0x0CE2B, 0x56688])
+
+        outdir = ROOT / "docs" / "analysis" / "current_D_full_20261219" / "out"
+        for bank in range(9):
+            rows = (outdir / f"dev_b{bank}.tsv").read_text(encoding="utf-8").splitlines()
+            joined = "\n".join(rows).upper()
+            self.assertNotIn("CODE:CE2B", joined)
+            self.assertNotIn("CODE:6688", joined)
+
+
 if __name__ == "__main__":
     unittest.main()
