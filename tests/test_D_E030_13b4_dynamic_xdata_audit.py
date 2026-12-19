@@ -49,6 +49,7 @@ class TestE03013B4DynamicXdataAudit(unittest.TestCase):
             f"actual B0:13B4 dispatch wrote DDF8: {writes_to_marker}",
         )
         self.assertEqual(cpu.x[0xDDF8], 0xA5)
+        print("13B4 post-call R0-R7:", [cpu.R(n) for n in range(8)], "ACC:", cpu.A, "PSW:", cpu.rd(0xD0))
 
         actual_addresses = [
             address for _pc, address, _value in cpu.xdata_write_trace
