@@ -1,6 +1,7 @@
 ; D-board Stage B helper, B5:FEF4.
-; Existing common 04AA hook already dispatches to this address in bank 5.
-; The common selector enters this helper from B3 and supplies the native
+; Current B3:04AA still targets native B5:A8E6. The candidate redirects
+; that B3-specific entry to this helper at B5:FEF4. The common selector
+; enters this helper from B3 and supplies the native
 ; A8E6 entry context: DPTR=FFFF, ACC/R0=selector value, other registers
 ; unchanged. Keep that context intact until the direct LCALL A8E6.
 ;
