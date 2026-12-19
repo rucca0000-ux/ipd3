@@ -24,6 +24,24 @@ use fixed D8C7/D8CB arguments. The F15F integration test replaces the A8E6
 body with a capture stub, so the A8E6 result is static call-graph evidence,
 not a runtime A8E6 trace.
 
+## Non-181D indirect-write coverage — 2026-12-19
+
+The current regression inventory also disassembles every active Ghidra function
+range for MOVX @R0/@R1 and MOVX A,@R0/@R1, using the dev shared-code boundary
+0x26E1. It finds eight active sites: four reads and four writes. The four
+writers are B0:1430 (helper 1420), B0:1452 (helper 1432), B0:1B33 (helper
+1B0E), and B0:2363 (startup table initialization).
+
+The known 1432 path uses R0=0x52 or DPH=0; the startup write uses a
+zero-extended 8-bit address. Explicit XDATA-mode 1B0E callers use D8xx,
+DCxx, or DD07 ranges. The B8:5B76 caller is bounded to 0x0000..0x0001, and
+B8:5738's copy branch is disabled by its only caller's mode flag.
+
+This does not yet close all indirect writes: 1420/1432/1B0E have additional
+cross-bank callers, including implicit-argument calls whose destination
+provenance still needs tracing. The DDF8 marker remains provisional and
+unflashed.
+
 ## Current adjacent DDF-register write map — 2026-12-19
 
 The current full-image ExtWrites exports contain these nearby raw write rows:
