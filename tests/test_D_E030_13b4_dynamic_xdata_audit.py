@@ -60,6 +60,7 @@ class TestE03013B4DynamicXdataAudit(unittest.TestCase):
         self.assertEqual(cpu.A, 0x01)
         self.assertEqual(cpu.rd(0xD0), 0x80)
         print("13B4 MOVC reads (pc, code address, value, bank):", cpu.code_read_trace)
+        print("13B4 XDATA writes (pc, address, value):", cpu.xdata_write_trace)
         print("13B4 executed 1300-1380:", [(hex(pc), hex(op)) for bank, pc, op in cpu.executed_pc_trace if 0x1300 <= pc < 0x1380])
 
 
