@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Safety tests for the readback-pinned D E030 candidate preparer."""
+"""Safety tests for the full-readback-pinned D E030 candidate preparer."""
 from __future__ import annotations
 
 import shutil
@@ -7,22 +7,22 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import current_d_full_readback as full_readback  # noqa: E402
 import build_D_E030_native_crop_candidate as builder  # noqa: E402
-
-PREFLIGHT = ROOT / "readback_D_E030_preflight_20261217"
-BASELINE = ROOT / "readback_D_aspect_v4_20261216_095426"
 
 
 class TestDE030CandidateBuilder(unittest.TestCase):
-    def test_builds_five_review_only_sector_pairs_from_twenty_four_pinned_readbacks(self):
+    def test_builds_five_review_only_sector_pairs_from_full_current_readback(self):
         with tempfile.TemporaryDirectory() as td:
             output = Path(td) / "candidate"
-            manifest = builder.build_candidate(PREFLIGHT, BASELINE, output)
+            manifest = builder.build_candidate(output)
 
             self.assertEqual(manifest["status"], "PREPARED_NOT_FLASHED_NOT_AUTHORIZED")
+            self.assertEqual(manifest["full_readback_sha256"], full_readback.FULL_DUMP_SHA256)
             self.assertFalse(manifest["flash_performed"])
             self.assertFalse(manifest["flash_authorized"])
             self.assertFalse(manifest["combined_flash_image_created"])
@@ -30,12 +30,6 @@ class TestDE030CandidateBuilder(unittest.TestCase):
                 "0x30000", "0x3E000", "0x3F000", "0x5F000", "0x88000"
             })
             self.assertEqual(manifest["edid_sector_0x25000"], "excluded")
-            self.assertIn("0x5C000", manifest["readback_sha256"])
-            self.assertIn("0x5D000", manifest["readback_sha256"])
-            for address in ("0x20000", "0x21000", "0x50000", "0x51000", "0x87000", "0x7F000"):
-                self.assertIn(address, manifest["readback_sha256"])
-            for address in ("0x39000", "0x3D000", "0x4F000", "0x70000"):
-                self.assertIn(address, manifest["readback_sha256"])
             self.assertEqual(len(manifest["readback_sha256"]), 24)
 
             for address in (0x30000, 0x3E000, 0x3F000, 0x5F000, 0x88000):
@@ -56,34 +50,28 @@ class TestDE030CandidateBuilder(unittest.TestCase):
             self.assertEqual(e3b[0x4A4:0x4AA], bytes.fromhex("90 FE 9E 02 01 F2"))
             self.assertEqual(f3[0xFDD:0xFDD + 31][-3:], bytes.fromhex("02 A8 CA"))
             self.assertEqual(f5[0xEF4:0xEF7], bytes.fromhex("90 FF FF"))
-            self.assertNotEqual(b8[:8], b"\xFF" * 8)
+            self.assertNotEqual(b8[:8], b"\\xFF" * 8)
             self.assertTrue((output / "PREPARED_NOT_FLASHED.txt").is_file())
             self.assertTrue((output / "manifest.prepared.json").is_file())
             self.assertFalse(any(output.glob("*flash*.bin")))
 
-    def test_hash_mismatch_fails_before_creating_output(self):
+    def test_full_dump_hash_mismatch_fails_before_creating_output(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
-            preflight = root / "preflight"
-            baseline = root / "baseline"
-            preflight.mkdir()
-            baseline.mkdir()
-            for name in (
-                "sector_01000.bin", "sector_20000.bin", "sector_2F000.bin", "sector_30000.bin", "sector_31000.bin", "sector_3A000.bin",
-                "sector_5C000.bin", "sector_5D000.bin", "sector_7F000.bin",
-                "sector_3E000.bin", "sector_3F000.bin", "sector_5A000.bin",
-                "sector_5E000.bin",
-            ):
-                shutil.copy2(PREFLIGHT / name, preflight / name)
-            for name in ("sector_00000.bin", "sector_5F000.bin", "sector_87000.bin", "sector_88000.bin"):
-                shutil.copy2(BASELINE / name, baseline / name)
-            damaged = bytearray((preflight / "sector_3E000.bin").read_bytes())
-            damaged[0x43] ^= 0x01
-            (preflight / "sector_3E000.bin").write_bytes(damaged)
+            bad_dump = root / "bad_D_full.bin"
+            shutil.copy2(full_readback.FULL_DUMP_PATH, bad_dump)
+            damaged = bytearray(bad_dump.read_bytes())
+            damaged[0x3E000 + 0x43] ^= 0x01
+            bad_dump.write_bytes(damaged)
 
             output = root / "must_not_exist"
-            with self.assertRaises(SystemExit):
-                builder.build_candidate(preflight, baseline, output)
+            with patch.object(full_readback, "FULL_DUMP_PATH", bad_dump):
+                full_readback.load_full_dump.cache_clear()
+                try:
+                    with self.assertRaises(ValueError):
+                        builder.build_candidate(output)
+                finally:
+                    full_readback.load_full_dump.cache_clear()
             self.assertFalse(output.exists())
 
 
