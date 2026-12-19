@@ -10,7 +10,7 @@ The current readback shows its dispatch tail at CODE 0x13D4:
 `90 13 34 73`
 
 This loads DPTR with CODE 0x1334 and executes 8051 `JMP @A+DPTR`.
-The fixed 30-byte table at CODE 0x1334..0x1351 consists of 15 two-byte
+The fixed 32-byte table at CODE 0x1334..0x1353 consists of 16 two-byte
 short-jump entries. The implementation and table bytes are identical in
 all nine 64-KiB bank images.
 
