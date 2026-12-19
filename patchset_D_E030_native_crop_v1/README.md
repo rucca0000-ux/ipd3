@@ -570,3 +570,13 @@ The five legacy 256-byte-slip artifacts were traced to the old capture files, no
 The synchronous current D path `F15F -> EFAF -> E030 -> A8CA` has now been traced further. The A8CA body's direct 181D writes use fixed destinations D8B8 and D87C. The A8E6 continuation also has only two 181D call expressions with literal D8C7/D8CB arguments; its same-bank reachable call graph contains no additional 181D callsites with computed destinations. The actual E030 B0:13B4 dispatch was instruction-level executed with its exact R0-R7 setup; its XDATA writes are DA10..DA26, with no DDF8 write. See `docs/analysis/DDF8_E030_A8CA_path_audit_20261219.md`, `tests/test_D_E030_13b4_dynamic_xdata_audit.py`, `tests/test_D_A8E6_HStart_baseline_20261219.py`, and `tests/test_DDF8_path_181D_reachability_20261219.py`.
 
 The full F15F integration test records exactly three DDF8 writes `[0,1,0]` across Stage A clear/set and Stage B consume/clear, with the real 04A4/FE9E/D64E dispatch chain between them. Its A8E6 body is a capture stub, so the A8E6 181D result above is static call-graph evidence rather than an executed A8E6 trace. This clears DDF8 provisionally for the synchronous E030/A8CA/A8E6 path. Follow-up raw-byte tracing also resolved B3:E5C6 to fixed D87E and B1:60D0 to fixed D8A3. Several no-direct-caller or indirect-dispatch writers remain open, so DDF8 is not globally certified unused and the candidate remains NOT FLASHED.
+
+## Execution-level verification (2026-12-20)
+
+The prepared Stage-A and Stage-B machine code has an instruction-level
+emulation record at `docs/analysis/D_E030_execution_emulation_20261220.md`.
+It covers exact 2560x1440 matching, nonmatching modes, FFDD context
+preservation, the +320 HStart adjustment, and execution of native B5:E94E.
+The native A8E6 entry is represented by a controlled return-state stub;
+this is not a full-chip simulation. The candidate remains NOT FLASHED and
+NOT AUTHORIZED.
