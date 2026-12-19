@@ -13,7 +13,8 @@ SHA256 is:
 This is a hash-pinned full-dump baseline. It does not mean every sector has
 been independently double-read with the newer verified reader. The separately
 verified sectors 00000, 25000, 5F000 and BB000 remain documented in
-`D_verified_readback_comparison_20261219.md`. In particular, BB000 has a
+`D_verified_readback_comparison_20261219.md`; the four raw captures and
+SHA256SUMS remain on branch `d-verified-sectors-20261219`. In particular, BB000 has a
 known discrepancy against the sequential full dump and must be treated as a
 separate, unclassified bank-11 data region. It is not part of the B0–B8
 instruction path exercised here.
