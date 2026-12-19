@@ -109,8 +109,8 @@ class TestDE030Execution(unittest.TestCase):
                 self.assertEqual(cpu.x[0xDDF8], 0x00)
 
     def test_ffdd_wrapper_restores_original_call_context(self):
-        stage_a = builder.assemble_source("pre_a8ca_width_helper.asm", 0x8000)
-        wrapper = builder.assemble_source("ffdd_pre_a8ca_wrapper.asm", 0xFFDD)
+        stage_a = assemble_source("pre_a8ca_width_helper.asm", 0x8000)
+        wrapper = assemble_source("ffdd_pre_a8ca_wrapper.asm", 0xFFDD)
         selector_stub = bytes.fromhex("12 80 00 22")  # LCALL 8000; RET
         image = image_with(
             (0x025E, selector_stub),
@@ -146,7 +146,7 @@ class TestDE030Execution(unittest.TestCase):
         self.assertEqual(cpu.sp, 0x53)
 
     def _run_stage_b(self, marker: int, width_hi: int):
-        stage_b = builder.assemble_source("post_a8e6_hstart_wrapper.asm", 0xFEF4)
+        stage_b = assemble_source("post_a8e6_hstart_wrapper.asm", 0xFEF4)
         image = image_with(
             (0xA8E6, A8E6_STUB),
             (0xE94E, native_e94e_bytes()),
