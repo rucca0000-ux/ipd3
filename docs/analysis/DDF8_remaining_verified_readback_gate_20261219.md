@@ -140,3 +140,21 @@ low addresses or 2*D8B4 (0,2,4). No path reaches DDF8. Regression test
 
 The audit remains a software-only review. No additional hardware read is
 currently required, and no firmware write has been authorized.
+
+### Cross-bank audit correction
+
+B5:DC75 is no longer open: the current emulator regression executes
+B2:F8E4 -> B2:FEB5 -> B5:DC75 and observes the fixed D87D..D8BC fill
+after EF13 resets the pointer. DDF8 is not touched.
+
+The remaining notable candidate is B7:C2ED. B0:0EAC dispatches to
+C2ED via 024C(0xC2ED), and B2:FEEC is an LJMP thunk to B0:0EAC. C2ED's
+first 1420 call uses XDATA mode 1 and a destination derived from
+caller-supplied parameters in D884..D886. There is no direct caller in
+the Ghidra table, but the B2:FEE8..FEF4 thunk sequence may be an indirect
+entry. Reachability and argument bounds remain unresolved; do not claim
+global DDF8 non-use yet.
+
+Correction: physical 0x5DDF1 is present B5:DDF1 code, not erased. Its
+current instructions write D87E..D882 and XDATA 0x0035. CODE:DDF8 in the
+TSV is an instruction address, not XDATA DDF8.
