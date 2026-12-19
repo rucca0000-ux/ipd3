@@ -80,7 +80,7 @@ class TestE03013B4DynamicXdataAudit(unittest.TestCase):
         # B1:60D0 forwards the four data bytes and tail-jumps to 181D;
         # it does not replace the caller's D8A3 DPTR.
         self.assertEqual(
-            dump[0x160D0:0x160D0 + 9],
+            dump[0x160D0:0x160D0 + 11],
             bytes.fromhex("AF 36 AE 35 AD 34 AC 33 02 18 1D"),
         )
 
