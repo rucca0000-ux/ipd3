@@ -64,15 +64,21 @@ class TestDDF8159FOffsetBounds(unittest.TestCase):
             "90 D8 B3 F0 A3 F0 F0 E4 90 D8 B3 F0",
         )
         self.assert_bytes(
-            0x841FB,
-            "90 D8 B4 E0 75 F0 02 A4 F5 82 85 F0 83 EE 8F F0 12 15 9F",
+            0x841E4,
+            "90 D8 B0 12 42 A4 F9 A3 E0 75 F0 06 A4 F5 82 "
+            "E9 25 82 F9 EA 35 F0 FA 90 D8 B4 E0 75 F0 02 A4 "
+            "F5 82 85 F0 83 EE 8F F0 12 15 9F",
         )
         self.assert_bytes(
             0x84213,
             "F0 80 A7 90 D8 B4 E0 04 F0 E0 64 03 60",
         )
+        # R1:R2 is bounded by one byte from D8B0 plus six times one
+        # byte from D8B1: max 0x06F9. DPTR base is 2*D8B4 (0,2,4).
+        max_offset = 0xFF + 6 * 0xFF
         for index in range(3):
-            self.assertLess(2 * index + 2 * index + 1, 0xDDF8 - 0xD8B4)
+            max_destination = 2 * index + max_offset + 1
+            self.assertLess(max_destination, 0xDDF8)
 
 
 if __name__ == "__main__":
