@@ -34,7 +34,9 @@ from test_D_E030_native_crop_v1 import (
 
 
 def read_sector(directory, name):
-    # Current D bytes come exclusively from the 2026-12-19 full physical dump.
+    # Keep legacy call-site labels for readability, but source every byte
+    # from the pinned 2026-12-19 full physical image. The old partial sector
+    # captures include five suspect reads and must never seed this emulator.
     return read_current_sector(int(name, 16))
 
 
