@@ -7,7 +7,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "patches"))
 sys.path.insert(0, str(ROOT / "tests"))
 
-from current_d_full_readback import read_sector as read_current_sector\n\nfrom test_D_E030_native_crop_v1 import (
+from current_d_full_readback import read_sector as read_current_sector
+
+from test_D_E030_native_crop_v1 import (
     CPUCarryPSW,
     assembled,
     capture_and_run_a8e6_stub,
