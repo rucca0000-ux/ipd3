@@ -171,3 +171,25 @@ same-offset bank-7 stubs are not alternate C2ED entry paths.
 
 The C2ED regression pins both distinctions in addition to the bank-2 and
 bank-7 far-call wrappers.
+
+
+### Exhaustive direct FEEC/064E entry inventory
+
+The pinned 1 MiB image contains exactly 18 `MOV DPTR,#FEEC` byte
+sequences: the two standard thunk offsets 0x064E and 0x0E10, replicated
+across the nine 64 KiB banks. No third FEEC thunk site exists.
+
+Across the complete image:
+- exactly one `LCALL 064E`, at B4:ED13;
+- zero `LJMP 064E`;
+- zero `MOV DPTR,#064E`;
+- the only big-endian `06 4E` pair is the operand of that LCALL.
+
+The two little-endian `4E 06` pairs at B0:CE2B and B5:6688 remain
+unreferenced data-looking bytes, with no code xrefs to either location.
+This closes all statically encoded direct entries to the C2ED thunk for
+this pinned image. A runtime-computed pointer that is never represented
+as a code/data xref remains a theoretical limitation of static analysis.
+
+Regression: `test_all_FEEC_direct_thunks_are_the_two_known_bank_wrappers`
+in `tests/test_DDF8_C2ED_crossbank_caller_20261220.py`.
