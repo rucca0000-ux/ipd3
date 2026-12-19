@@ -151,23 +151,26 @@ Regression coverage:
 
 ## Adjacent DDF-register writes and marker-address caveat — 2026-12-19
 
-The current full-image ExtWrites exports show active writes in the same DDF
+The current full-image ExtWrites exports show these writes in the same DDF
 address region:
 
 - B8:743B writes exactly DDF4..DDF7.
 - B8:75C7 writes DDF6/DDF7.
-- B1:263D writes DDFC.
-- B1:25E9, B1:FFD9 and B1:FFE2 write DDFE.
+- B1:FFD9 and B1:FFE2 write DDFE.
 - B7:FF00 writes DDFD.
+- B1:25E9 (DDFE) and B1:263D (DDFC) also appear in the raw TSV, but their
+  instruction addresses are below the dev shared-code boundary 0x26E1 in a
+  nonzero bank slice. They are shadow/unused low-bank bytes, not active runtime
+  code, and are excluded from the active write map.
 
-The current regression test pins these write sets and confirms none is
-DDF8. This supports the observation that DDF8 is a gap between the known
-DDF4..DDF7 and DDFC/DDFD/DDFE objects. It does **not** establish that DDF8
-is ordinary scratch RAM or a safe hardware register: no authoritative
-RTD2556VD register map has been found that defines this address. The
-marker therefore remains provisional even though its synchronous software
-path is validated. Do not flash until the address choice is accepted or
-replaced with a location whose semantics are better established.
+The current regression test applies this boundary, pins the active write sets,
+and confirms none is DDF8. This supports the observation that DDF8 is a gap
+between the known DDF4..DDF7 and DDFC/DDFD/DDFE objects. It does **not** establish
+that DDF8 is ordinary scratch RAM or a safe hardware register: no authoritative
+RTD2556VD register map has been found that defines this address. The marker
+therefore remains provisional even though its synchronous software path is
+validated. Do not flash until the address choice is accepted or replaced with
+a location whose semantics are better established.
 
 ---
 
