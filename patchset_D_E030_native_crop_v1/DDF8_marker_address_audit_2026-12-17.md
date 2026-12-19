@@ -26,21 +26,24 @@ not a runtime A8E6 trace.
 
 ## Current adjacent DDF-register write map — 2026-12-19
 
-The current full-image ExtWrites exports resolve these nearby writes:
+The current full-image ExtWrites exports contain these nearby raw write rows:
 
 - B8:743B writes exactly DDF4, DDF5, DDF6, DDF7.
 - B8:75C7 writes DDF6, DDF7, DDF6, DDF7.
-- B1:263D writes DDFC.
-- B1:25E9, B1:FFD9 and B1:FFE2 write DDFE.
+- B1:FFD9 and B1:FFE2 write DDFE.
 - B7:FF00 writes DDFD.
+- B1:25E9 (DDFE) and B1:263D (DDFC) also appear in the raw TSV, but both
+  instruction addresses are below the dev shared-code boundary 0x26E1 in a
+  nonzero bank slice. They are shadow/unused low-bank bytes, not active runtime
+  code, and are excluded from the active write map.
 
-The current regression test pins these exact write sets and confirms that none
-of them is DDF8. This is consistent with DDF8 being an unused gap between
-active DDF4..DDF7 and DDFC/DDFD/DDFE locations, but it is **not** a hardware
-register-map guarantee. No public RTD2556VD register description located so
-far establishes that DDF8 is safe as general-purpose scratch RAM. Therefore
-the marker address remains provisional despite the path-specific emulator
-evidence; no physical write is authorized.
+The current regression test applies the same boundary and pins the active
+write sets; none is DDF8. This is consistent with DDF8 being an unused gap
+between active DDF4..DDF7 and DDFC/DDFD/DDFE locations, but it is **not** a
+hardware register-map guarantee. No public RTD2556VD register description
+located so far establishes that DDF8 is safe as general-purpose scratch RAM.
+Therefore the marker address remains provisional despite the path-specific
+emulator evidence; no physical write is authorized.
 
 This clears DDF8 provisionally for the synchronous E030/A8CA/A8E6 path, not
 globally. The computed/no-direct-caller writer thunks and interrupt or
