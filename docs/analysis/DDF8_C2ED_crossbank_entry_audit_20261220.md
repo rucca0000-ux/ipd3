@@ -39,15 +39,15 @@ The current readback independently confirms each edge:
 
 - B4:064E: `90 FE EC 02 01 F2` — select bank 2 and transfer to FEEC.
 - B2:FEEC: `02 0E AC` — LJMP B0:0EAC.
-- B0:0EAC: `90 C2 ED 02 02 4C` — set target C2ED and enter the 024C banked
-  dispatch wrapper.
+- B2:0EAC (same wrapper bytes as the B0 Ghidra listing): `90 C2 ED 02 02 4C`
+  — set target C2ED and enter the 024C banked dispatch wrapper.
 - B7:C2ED begins by saving R3, R2, R1 to XDATA D884, D885, D886.
 - C2ED's mode-3 branch is taken because R7 is 0x03.
 
 ## XDATA destination
 
 C2ED's first 1420 operation reloads the saved R3:R2:R1 tuple through EF47,
-sets A=1, and calls B0:1420. B0:1420's mode-1 branch is:
+sets A=1, and calls B0:1420. B7:1420's mode-1 branch is:
 
 `CJNE R3,#1,...; MOV DPL,R1; MOV DPH,R2; MOVX @DPTR,A; RET`
 
