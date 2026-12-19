@@ -142,3 +142,35 @@ away from XDATA 0xDDF8. This closes those specific leads; it does not by
 itself prove that every other indirect XDATA writer in every bank is
 incapable of addressing DDF8. The marker remains provisional pending the
 remaining global indirect-writer review and CI validation of the new tests.
+
+### Follow-up: shared 14F1/1507 pointer-update helpers
+
+A further scan identified B0:14F1 and B0:1507 as DPTR-relative 16-bit
+update helpers. Their raw instruction bodies were checked, and the current
+call paths relevant to the DDF8 range were bounded:
+
+- Repeated B0:0073 instances set DPTR to D969 before 14F1.
+- B0:6DAA sets DPTR to D88F before 14F1.
+- Other fixed 14F1 callsites set D8A6, D87F, D888, DB71, D8A0, D899,
+  D8F3, D893, or D898.
+- B4:47C02 computes DPTR as D9E5 plus an 8-bit value. Its complete
+  possible range is D9E5..DAE4, below DDF8.
+- B8:3A54 calls helper 4228 before 14F1. The caller initializes the
+  2B/2C loop counters at zero and limits each to 0..2; 4228 computes
+  DPTR=D880+6*2B. The only destinations are D880, D886, and D88C.
+- 1507's observed caller paths use D88F, D892, or D88E. The D892 path
+  is also covered by the existing 1420/1432 pointer-bound test.
+
+Regression coverage is in
+`tests/test_DDF8_14f1_1507_pointer_bounds_20261219.py`; GitHub Actions
+run 50479965681 passed with this test included.
+
+### Remaining broad helper audit
+
+The separate B0:181D helper performs four XDATA writes at the current DPTR.
+Its decompiler arguments are data bytes, not necessarily a new destination
+pointer; the actual destination is inherited through DPTR. The current-image
+scan finds many callsites (171 raw LCALL byte patterns, including repeated
+bank copies). These callsites still need to be grouped by caller and DPTR
+provenance before making a global non-use statement. This is now the next
+software-only audit item; no new hardware read is indicated.
