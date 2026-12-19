@@ -85,6 +85,43 @@ class TestCurrentDFullReadback(unittest.TestCase):
         self.assertNotIn("DDF8", resolved)
         self.assertTrue({"DDF4", "DDF5", "DDF6", "DDF7"}.issubset(resolved))
 
+    def test_interrupt_vectors_do_not_reach_candidate_marker_writer_helpers(self):
+        # 8051 interrupt vectors relevant to the current firmware image.
+        self.assertEqual(self.dump[0x0003:0x0006], bytes.fromhex("02 24 5A"))
+        self.assertEqual(self.dump[0x000B:0x000E], bytes.fromhex("02 00 4E"))
+        self.assertEqual(self.dump[0x0013:0x0016], bytes.fromhex("02 25 82"))
+        self.assertEqual(self.dump[0x0023:0x0026], bytes.fromhex("02 25 BD"))
+        self.assertEqual(self.dump[0x002B:0x002E], bytes.fromhex("02 00 E1"))
+
+        c_path = (
+            ROOT / "docs" / "analysis" / "current_D_full_20261219" /
+            "c" / "dev_b0.c"
+        )
+        lines = c_path.read_text(encoding="utf-8", errors="replace").splitlines()
+
+        def body(address):
+            i = next(
+                (n for n, line in enumerate(lines)
+                 if re.search(rf"@@ dev_b0 {address}\\b", line, re.I)),
+                -1,
+            )
+            self.assertGreaterEqual(i, 0, f"missing interrupt/helper function {address}")
+            j = i + 1
+            while j < len(lines) and not re.match(r"^// @@ dev_b0 ", lines[j]):
+                j += 1
+            return "\\n".join(lines[i:j])
+
+        forbidden = re.compile(
+            r"FUN_CODE_(?:1420|1432|1b0e|181d)\\s*\\(", re.I
+        )
+        for address in ("004e", "00e1", "245a", "2582", "25bd", "001b", "0026", "00c7"):
+            text = body(address)
+            self.assertIsNone(forbidden.search(text), address)
+            self.assertNotRegex(text, r"(?i)DDF8")
+
+        # Timer1's helper path reaches 00C7 with a fixed FF4B pointer.
+        self.assertEqual(self.dump[0x0026:0x002B], bytes.fromhex("90 FF 4B 01 C7"))
+
     def test_current_D_bank7_decomp_matches_full_dump_not_legacy_bank_file(self):
         # Provenance pin: current D bank7:87F4 is taken from the 2026-12-19
         # full readback (flash offset 0x70000 + code address 0x87F4).
