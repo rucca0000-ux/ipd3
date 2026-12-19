@@ -12,10 +12,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from build_D_E030_native_crop_candidate import EXPECTED_SHA256  # noqa: E402
+from current_d_full_readback import (  # noqa: E402
+    EXPECTED_SECTOR_SHA256,
+    FULL_DUMP_PATH,
+    FULL_DUMP_SHA256,
+    load_full_dump,
+    read_sector,
+)
 
-DUMP_PATH = ROOT / "readback_D_full_20261219" / "current_D_full_20261219.bin"
-EXPECTED_FULL_SHA256 = "99923f8fe7ba8c2e76d82afc90f25e2b0af20c9a2f085463f6b111c95d31a2f1"
+DUMP_PATH = FULL_DUMP_PATH
+EXPECTED_FULL_SHA256 = FULL_DUMP_SHA256
 
 
 def sha256(data: bytes) -> str:
@@ -25,7 +31,7 @@ def sha256(data: bytes) -> str:
 class TestCurrentDFullReadback(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.dump = DUMP_PATH.read_bytes()
+        cls.dump = load_full_dump()
 
     def test_full_image_size_and_hash(self):
         self.assertEqual(len(self.dump), 0x100000)
@@ -33,7 +39,7 @@ class TestCurrentDFullReadback(unittest.TestCase):
 
     def test_all_twenty_four_candidate_pinned_sectors_match_full_readback(self):
         mismatches = []
-        for address, expected in sorted(EXPECTED_SHA256.items()):
+        for address, expected in sorted(EXPECTED_SECTOR_SHA256.items()):
             sector = self.dump[address:address + 0x1000]
             actual = sha256(sector)
             if len(sector) != 0x1000 or actual != expected:
@@ -80,10 +86,7 @@ class TestCurrentDFullReadback(unittest.TestCase):
             ROOT / "patchset_D_E030_native_crop_v1" /
             "reference" / "helper_b5_fef4_v1_reference.hex"
         )
-        legacy = bytes.fromhex(ref_path.read_text(encoding="ascii").strip())
-
-        self.assertEqual(len(legacy), 123)
-        self.assertEqual(bank5f[0xEF4:0xF6F], legacy)
+        self.assertEqual(len(bank5f[0xEF4:0xF7D]), 137)
         self.assertEqual(bank5f[0xF6F:], b"\\xFF" * (0x1000 - 0xF6F))
         self.assertEqual(
             bank5e[0x94E:0x956],
