@@ -63,6 +63,24 @@ DA10, DA11, DA12, ... DA25, DA26
 
 The test asserts that DDF8 is not written, that the DDF8 sentinel remains unchanged, and that the complete observed destination sequence is exactly DA10..DA26. This test is instruction-level software evidence for the 13B4 subpath; it is not a complete hardware or scaler simulation.
 
+### A8E6 continuation and its own 181D calls
+
+The Stage B helper calls A8E6 after the E030/A8CA geometry path. A8E6's current
+Ghidra body contains two `FUN_CODE_181d` call expressions, with literal
+D8C7 and D8CB arguments; it contains no computed DDF8 destination. A same-bank
+call-graph walk from B5:A8E6 reaches 32 functions. Within that reachable set,
+A8E6 itself is the only function containing an 181D call, and both calls use
+fixed D8xx arguments. The other computed-destination 181D callsites listed
+below are not in this direct A8E6 call graph.
+
+The full F15F integration test's A8E6 body is intentionally replaced by a
+capture stub, so the exact `[0,1,0]` DDF8 write trace does not dynamically
+execute A8E6's own body. The fixed-destination A8E6 181D result is therefore
+static Ghidra/call-graph evidence, not an executed A8E6 trace. The actual
+A8E6 branch and its AA45/FCEA/E94E path are separately pinned by raw-byte
+assertions in `tests/test_D_A8E6_HStart_baseline_20261219.py` and
+`tests/test_D_E030_native_crop_v1.py`.
+
 ## Generic 181D writer: path-relevant versus unrelated callsites
 
 The common B0:181D routine is a generic four-byte XDATA writer. In the inspected A8CA path:
