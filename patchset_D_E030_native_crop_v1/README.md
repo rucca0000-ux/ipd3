@@ -142,7 +142,7 @@ The readback-pinned candidate preparer is now available:
 python3 tools/build_D_E030_native_crop_candidate.py
 ```
 
-It verifies twenty-four exact current-D sector SHA256 hashes, the 01000/31000 identity, current 04A4/04AA selectors, E030 -> A8CA callsite, erased FFDD and 8000 insertion areas, the exact 123-byte legacy FEF4 helper, and the physical A8E6/FEE9/E94E bytes. It assembles the three checked-in source files and creates only five 4096-byte orig/new sector pairs: 30000, 3E000, 3F000, 5F000 and 88000. The default output is `patchset_D_E030_native_crop_v1/candidate_NOT_FLASHED_20261217/`.
+It verifies twenty-four exact current-D sector SHA256 hashes, the 01000/31000 identity, current 04A4/04AA selectors, E030 -> A8CA callsite, erased FFDD and 8000 insertion areas, the exact 137-byte current FEF4 helper, and the physical A8E6/FEE9/E94E bytes. It assembles the three checked-in source files and creates only five 4096-byte orig/new sector pairs: 30000, 3E000, 3F000, 5F000 and 88000. The default output is `patchset_D_E030_native_crop_v1/candidate_NOT_FLASHED_20261217/`.
 
 The script fails closed on any hash or byte-precondition mismatch and refuses to overwrite an existing output directory. It does not create a combined flash image, does not include EDID sector 25000, does not write flash, and does not authorize flashing. The candidate is for review only; hardware validation and explicit separate authorization remain outstanding.
 
