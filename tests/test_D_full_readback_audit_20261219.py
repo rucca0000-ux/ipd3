@@ -111,5 +111,66 @@ class TestCurrentDFullReadback(unittest.TestCase):
         )
 
 
+    def test_five_older_sector_captures_are_one_256_byte_readout_slip(self):
+        # Each legacy capture has a single filler chunk at the boundary below.
+        # From the following chunk onward, old[i] == current[i - 0x100].
+        cases = {
+            0x3D000: (
+                "readback_D_F15F_completion_20261217/sector_3D000.bin",
+                0xC00, 0xFF,
+            ),
+            0x4F000: (
+                "readback_D_F15F_completion_20261217/sector_4F000.bin",
+                0x400, 0x01,
+            ),
+            0x50000: (
+                "readback_D_B3_FE9E_chain_20261217/sector_50000.bin",
+                0xE00, 0xFF,
+            ),
+            0x51000: (
+                "readback_D_B3_FE9E_chain_20261217/sector_51000.bin",
+                0x300, 0x01,
+            ),
+            0x5D000: (
+                "readback_D_E030_preflight_20261217/sector_5D000.bin",
+                0xD00, 0xFF,
+            ),
+        }
+        for address, (relative_path, boundary, fill) in cases.items():
+            with self.subTest(sector=f"0x{address:05X}"):
+                old = (ROOT / relative_path).read_bytes()
+                current = self.dump[address:address + 0x1000]
+                self.assertEqual(len(old), 0x1000)
+                self.assertEqual(old[:boundary], current[:boundary])
+                self.assertEqual(
+                    old[boundary:boundary + 0x100],
+                    bytes([fill]) * 0x100,
+                )
+                self.assertEqual(
+                    old[boundary + 0x100:],
+                    current[boundary:-0x100],
+                )
+
+    def test_5f000_older_capture_difference_is_the_known_v2_helper_patch(self):
+        old = (
+            ROOT / "readback_D_aspect_v4_20261216_095426" /
+            "sector_5F000.bin"
+        ).read_bytes()
+        post_v2 = (
+            ROOT / "readback_D_v4_preflight_20261216" /
+            "sector_5F000.bin"
+        ).read_bytes()
+        current = self.dump[0x5F000:0x60000]
+
+        self.assertEqual(len(old), 0x1000)
+        self.assertEqual(len(post_v2), 0x1000)
+        self.assertEqual(post_v2, current)
+
+        changed = [i for i in range(0x1000) if old[i] != post_v2[i]]
+        self.assertEqual(len(changed), 126)
+        self.assertTrue(changed)
+        self.assertTrue(all(0xEF4 <= i < 0xF7D for i in changed))
+
+
 if __name__ == "__main__":
     unittest.main()
