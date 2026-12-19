@@ -67,8 +67,10 @@ seven bank-3/bank-4 pages listed in
 Those pages are now sliced from the SHA256-checked current 1 MiB D dump.
 The real B0:13B4 dispatch also executes in the full F15F path; its modeled
 DA77..DA8D input descriptor is copied by current code into DA10..DA26 before
-Stage A. The upstream timing-detection producer is still not emulated, and
-the A8E6/scaler hardware leaves remain stubbed. GitHub Actions run #781 passed
+Stage A. Static tracing maps B3:99EE/BF06's computed dimension pairs through
+DA7C/DA7D and DA88/DA89 into the fields copied to DA15/DA16 and DA21/DA22.
+The hardware measurement producer itself is still not emulated, and the
+A8E6/scaler hardware leaves remain stubbed. GitHub Actions run #781 passed
 132 tests at commit `3ad3ec8756b542c6e2d49fb8d6462f28c552fc34`.
 This is software validation only; no physical scaler/display validation or
 flash authorization is implied.
