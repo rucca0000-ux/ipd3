@@ -48,7 +48,7 @@ class TestDDF8159FOffsetBounds(unittest.TestCase):
         # C2ED's loop is limited to indices 1..3; its EF5A path passes
         # high byte 1 and the loop index as the low byte.
         self.assert_bytes(
-            0x7C31D,
+            0x7C31E,
             "90 00 01 75 F0 32 12 EF 59 E4 75 F0 32 12 15 9F",
         )
         self.assert_bytes(0x7C39D, "F0 12 15 9F")
