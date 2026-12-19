@@ -4,7 +4,7 @@
 
 Current D raw path:
 - FEE9 is `C3 22` (`CLR C; RET`), so A8F5's `JNC A94C` is taken.
-- A94C begins with `C2 07; LCALL AA45` (clear the local flag, then call AA45).
+- A94C begins `E4 90 D8 7C F0 A3 F0` (clear A and zero D87C/D87D), then executes `C2 07; LCALL AA45` at A953.
 - Current Ghidra C for AA45 confirms it calls FCEA and then E94E with DA15/DA16.
 - With the local flag cleared, FCEA clears bit 1 of XDATA `0x0010`. FCDB later observes that bit and clears carry, which is part of the reconstructed normal EAD6 HStart path.
 
