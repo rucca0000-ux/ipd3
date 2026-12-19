@@ -9,7 +9,7 @@ Writes performed: 6F=80 (ISP mode, halts MCU), 60/61 (JEDEC RDID), 64-66 + 6A=03
 EE=02 (resume/reset). No erase or program command is ever issued.
 
 usage: rtd_isp_read.py [-b BUS] id
-       rtd_isp_read.py [-b BUS] read ADDR LEN OUTFILE
+       rtd_isp_read.py [-b BUS] [--verify-chunks] read ADDR LEN OUTFILE
 """
 import argparse, ctypes, errno, fcntl, os, sys, time
 
