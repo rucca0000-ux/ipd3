@@ -38,8 +38,10 @@ def read_sector(directory, name):
     return read_current_sector(int(name, 16))
 
 
-EXPECTED_REFERENCE_SECTOR_SHA256 = {
-    # Reference-image sectors, not fresh 2026-12-17 physical readbacks.
+EXPECTED_UNCHANGED_SECTOR_SHA256 = {
+    # These sectors are outside the 24 independent sector captures. Their hashes
+    # were first recorded from the historical D image; forensic comparison shows
+    # the 2026-12-19 full dump differs only in four other sectors.
     "36000": "8f055f499f46370dc2d1c2562567c7ae0c7ef67ffe2f93e6bef3723aee9d187d",
     "37000": "ad4bb8353d03e12eea29ccd81734a9b5bfcf37a9877acc81b24ab08e7e24611b",
     "3C000": "7b1c05889ea35d029d1b5cb2d2e153ff394b26522329d40cbd88b94420b0b188",
@@ -66,7 +68,7 @@ def read_current_reference_sector(name):
     address = int(name, 16)
     data = image[address:address + 0x1000]
     actual = hashlib.sha256(data).hexdigest()
-    expected = EXPECTED_REFERENCE_SECTOR_SHA256[name]
+    expected = EXPECTED_UNCHANGED_SECTOR_SHA256[name]
     if len(data) != 0x1000 or actual != expected:
         raise AssertionError(
             f"current full D sector {name} hash mismatch: {actual} != {expected}"
@@ -106,7 +108,8 @@ def build_banked_current_f15f_cpu(width, height):
         "readback_D_E030_preflight_20261217", "2F000"
     )
 
-    # Bank 3: historical reference pages executed by the full F15F path.
+    # Bank 3: load these unchanged code sectors from the current full dump;
+    # they are hash-pinned but are not among the 24 independent sector captures.
     banks[3][0x6000:0x8000] = (
         read_current_reference_sector("36000") + read_current_reference_sector("37000")
     )
@@ -161,13 +164,13 @@ def build_banked_current_f15f_cpu(width, height):
         "readback_D_aspect_v4_20261216_095426", "5F000"
     )
 
-    # Bank 4: 8000 page comes from the saved D reference image, not a fresh
-    # physical readback. It is emulator reference coverage, not a patch target.
+    # Bank 4: these unchanged code sectors also come from the current full dump.
+    # They are not patch targets and are not among the 24 independent captures.
     banks[4][0x5000:0x6000] = read_current_reference_sector("45000")
     banks[4][0x7000:0x9000] = (
         read_current_reference_sector("47000") + read_current_reference_sector("48000")
     )
-    # B4:E000..EFFF is a saved reference page reached by this path.
+    # B4:E000..EFFF is an unchanged current-full-dump page reached by this path.
     banks[4][0xE000:0xF000] = read_current_reference_sector("4E000")
     # Post-refresh helper code reached by the real F15F tail is a current readback.
     banks[4][0xF000:0x10000] = read_sector(
