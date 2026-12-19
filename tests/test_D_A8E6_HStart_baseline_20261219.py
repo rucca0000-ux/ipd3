@@ -38,6 +38,7 @@ def run_real_f9f2_ead6(height: int, mode_bit: int = 0):
     bank5[0x0100:0x0100 + len(caller)] = caller
 
     cpu = CPUCarryPSW(bytearray(0x10000), 0, {0x0010: mode_bit})
+    cpu.x[0x0010] = mode_bit
     cpu.set_code_banks({5: bank5}, fixed_ranges=((0x1000, 0x2000),))
     cpu.iram[0x4C] = 5
     cpu.wr(0xD0, 0)  # register bank 0, carry clear
@@ -72,6 +73,8 @@ class TestA8E6HStartBaseline(unittest.TestCase):
                 )
                 self.assertEqual(cpu.R(6), expected[0])
                 self.assertEqual(cpu.R(7), expected[1])
+                self.assertEqual(cpu.x.get(0x0010), 0)
+                self.assertIn((0xFCDF, 0x0010, 0), cpu.xdata_read_trace)
                 self.assertEqual(cpu.rd(0xD0) & 0x80, 0x80)
 
     def test_fcdb_mode_bit_one_suppresses_the_ead6_minus_two(self):
