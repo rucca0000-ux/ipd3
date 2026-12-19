@@ -172,7 +172,7 @@ per-bank Ghidra call-graph output: the actual call crosses banks and was
 therefore omitted from D_b7.c's caller list. The current full readback has
 one direct LCALL 0x064E at physical 0x4ED13 (B4:ED13). The path is:
 
-`B4:ED13 -> B4:064E -> B2:FEEC -> B0:0EAC -> B0:024C(0xC2ED) -> B7:C2ED`.
+`B4:ED13 -> B4:064E -> B2:FEEC -> B2:0EAC -> B2:024C(0xC2ED) -> B7:C2ED`.
 
 At the call site, the caller explicitly loads R3:R2:R1=01:D8:7E and R7=03.
 C2ED saves that pointer tuple to D884..D886. Its mode-1 1420 write therefore
