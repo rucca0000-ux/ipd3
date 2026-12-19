@@ -85,6 +85,39 @@ class TestCurrentDFullReadback(unittest.TestCase):
         self.assertNotIn("DDF8", resolved)
         self.assertTrue({"DDF4", "DDF5", "DDF6", "DDF7"}.issubset(resolved))
 
+    def test_adjacent_ddf_register_write_ranges_are_exact_and_exclude_ddf8(self):
+        def writes(bank):
+            path = (
+                ROOT / "docs" / "analysis" / "current_D_full_20261219" /
+                "out" / f"dev_b{bank}.tsv"
+            )
+            rows = []
+            for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+                cols = line.split("\t")
+                if len(cols) >= 6 and cols[3] == "W" and cols[4].upper().startswith("DDF"):
+                    rows.append((cols[1].upper(), cols[2].upper(), cols[4].upper(), cols[5].upper()))
+            return rows
+
+        b8 = writes(8)
+        self.assertEqual(
+            [row[2] for row in b8 if row[0] == "CODE:743B"],
+            ["DDF4", "DDF5", "DDF6", "DDF7"],
+        )
+        self.assertEqual(
+            [row[2] for row in b8 if row[0] == "CODE:75C7"],
+            ["DDF6", "DDF7", "DDF6", "DDF7"],
+        )
+
+        # Other direct writes in the adjacent DDF region are DDFD/DDFC/DDFE.
+        adjacent = writes(1) + writes(7)
+        self.assertIn(("CODE:263D", "CODE:265F", "DDFC", "00"), adjacent)
+        self.assertIn(("CODE:FFD9", "CODE:FFDE", "DDFE", "A5"), adjacent)
+        self.assertIn(("CODE:FFE2", "CODE:FFED", "DDFE", "00"), adjacent)
+        self.assertIn(("CODE:FF00", "CODE:FF04", "DDFD", "?"), adjacent)
+
+        all_adjacent = b8 + adjacent
+        self.assertNotIn("DDF8", [row[2] for row in all_adjacent])
+
     def test_current_e030_a8ca_and_dispatch_sites_match_candidate_preconditions(self):
         bank3a = self.dump[0x3A000:0x3B000]
         bank3e = self.dump[0x3E000:0x3F000]
