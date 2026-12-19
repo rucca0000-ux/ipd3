@@ -6,9 +6,13 @@ claim global DDF8 non-use; B5:DC75 remains a separate unresolved context.
 """
 from __future__ import annotations
 
+import sys
 import unittest
+from pathlib import Path
 
-from current_d_full_readback import load_full_dump
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from current_d_full_readback import load_full_dump  # noqa: E402
 
 
 class TestDDF8Implicit1B0EProvenance(unittest.TestCase):
