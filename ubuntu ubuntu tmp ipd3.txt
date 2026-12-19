@@ -1,0 +1,934 @@
+ubuntu@ubuntu:/tmp/ipd3-verified-read-20261219$ cd /tmp/ipd3-verified-read-20261219 || exit 1
+
+test "$(git branch --show-current)" = "d-verified-sectors-20261219" || {
+    echo "ERROR: branch mismatch"
+    exit 1
+}
+
+test -f tools/rtd_isp_read_verified.py || exit 1
+
+OUT="readback_D_E030_verified_20261219"
+mkdir -p "$OUT"
+
+for ADDR in \
+    0x01000 0x20000 0x21000 0x2F000 \
+    0x30000 0x31000 0x39000 0x3A000 \
+    0x3D000 0x3E000 0x3F000 \
+    0x4F000 0x50000 0x51000 \
+    0x5A000 0x5C000 0x5D000 0x5E000 \
+    0x70000 0x7F000 0x87000 0x88000
+do
+    NAME="${ADDR#0x}"
+    echo
+    echo "===== READ SECTOR $NAME ====="
+
+    python3 tools/rtd_isp_read_verified.py \
+        -b 5 --tries 5 read \
+        "$ADDR" 0x1000 \
+        "$OUT/sector_${NAME}.bin" || exit 1
+done
+
+echo
+echo "===== SHA256 ====="
+sha256sum "$OUT"/sector_*.bin | tee "$OUT/SHA256SUMS.txt"
+
+echo
+echo "===== GIT UPLOAD ====="
+git add -f "$OUT"/sector_*.bin "$OUT"/SHA256SUMS.txt
+git commit -m "Add verified D E030 runtime and target sectors"
+git push personal d-verified-sectors-20261219
+
+===== READ SECTOR 01000 =====
+JEDEC ID: 5e 60 14
+
+retry chunk 0x001000: identical read not yet confirmed (1/5)
+256/4096 bytes
+retry chunk 0x001100: identical read not yet confirmed (1/5)
+512/4096 bytes
+retry chunk 0x001200: identical read not yet confirmed (1/5)
+768/4096 bytes
+retry chunk 0x001300: identical read not yet confirmed (1/5)
+1024/4096 bytes
+retry chunk 0x001400: identical read not yet confirmed (1/5)
+1280/4096 bytes
+retry chunk 0x001500: identical read not yet confirmed (1/5)
+1536/4096 bytes
+retry chunk 0x001600: identical read not yet confirmed (1/5)
+1792/4096 bytes
+retry chunk 0x001700: identical read not yet confirmed (1/5)
+2048/4096 bytes
+retry chunk 0x001800: identical read not yet confirmed (1/5)
+2304/4096 bytes
+retry chunk 0x001900: identical read not yet confirmed (1/5)
+2560/4096 bytes
+retry chunk 0x001A00: identical read not yet confirmed (1/5)
+2816/4096 bytes
+retry chunk 0x001B00: identical read not yet confirmed (1/5)
+3072/4096 bytes
+retry chunk 0x001C00: identical read not yet confirmed (1/5)
+3328/4096 bytes
+retry chunk 0x001D00: identical read not yet confirmed (1/5)
+3584/4096 bytes
+retry chunk 0x001E00: identical read not yet confirmed (1/5)
+3840/4096 bytes
+retry chunk 0x001F00: identical read not yet confirmed (1/5)
+4096/4096 bytes
+verified read 4096 bytes in 1.4s -> readback_D_E030_verified_20261219/sector_01000.bin
+
+===== READ SECTOR 20000 =====
+JEDEC ID: 5e 60 14
+
+retry chunk 0x020000: identical read not yet confirmed (1/5)
+256/4096 bytes
+retry chunk 0x020100: identical read not yet confirmed (1/5)
+512/4096 bytes
+retry chunk 0x020200: identical read not yet confirmed (1/5)
+768/4096 bytes
+retry chunk 0x020300: identical read not yet confirmed (1/5)
+1024/4096 bytes
+retry chunk 0x020400: identical read not yet confirmed (1/5)
+1280/4096 bytes
+retry chunk 0x020500: identical read not yet confirmed (1/5)
+1536/4096 bytes
+retry chunk 0x020600: identical read not yet confirmed (1/5)
+
+retry chunk 0x020600: identical read not yet confirmed (2/5)
+
+retry chunk 0x020600: identical read not yet confirmed (3/5)
+1792/4096 bytes
+retry chunk 0x020700: identical read not yet confirmed (1/5)
+2048/4096 bytes
+retry chunk 0x020800: identical read not yet confirmed (1/5)
+2304/4096 bytes
+retry chunk 0x020900: identical read not yet confirmed (1/5)
+2560/4096 bytes
+retry chunk 0x020A00: identical read not yet confirmed (1/5)
+2816/4096 bytes
+retry chunk 0x020B00: identical read not yet confirmed (1/5)
+3072/4096 bytes
+retry chunk 0x020C00: identical read not yet confirmed (1/5)
+3328/4096 bytes
+retry chunk 0x020D00: identical read not yet confirmed (1/5)
+3584/4096 bytes
+retry chunk 0x020E00: identical read not yet confirmed (1/5)
+3840/4096 bytes
+retry chunk 0x020F00: identical read not yet confirmed (1/5)
+4096/4096 bytes
+verified read 4096 bytes in 1.7s -> readback_D_E030_verified_20261219/sector_20000.bin
+
+===== READ SECTOR 21000 =====
+JEDEC ID: 5e 60 14
+
+retry chunk 0x021000: identical read not yet confirmed (1/5)
+256/4096 bytes
+retry chunk 0x021100: identical read not yet confirmed (1/5)
+512/4096 bytes
+retry chunk 0x021200: identical read not yet confirmed (1/5)
+768/4096 bytes
+retry chunk 0x021300: identical read not yet confirmed (1/5)
+1024/4096 bytes
+retry chunk 0x021400: identical read not yet confirmed (1/5)
+1280/4096 bytes
+retry chunk 0x021500: identical read not yet confirmed (1/5)
+1536/4096 bytes
+retry chunk 0x021600: identical read not yet confirmed (1/5)
+1792/4096 bytes
+retry chunk 0x021700: identical read not yet confirmed (1/5)
+2048/4096 bytes
+retry chunk 0x021800: identical read not yet confirmed (1/5)
+2304/4096 bytes
+retry chunk 0x021900: identical read not yet confirmed (1/5)
+2560/4096 bytes
+retry chunk 0x021A00: identical read not yet confirmed (1/5)
+2816/4096 bytes
+retry chunk 0x021B00: identical read not yet confirmed (1/5)
+3072/4096 bytes
+retry chunk 0x021C00: identical read not yet confirmed (1/5)
+3328/4096 bytes
+retry chunk 0x021D00: identical read not yet confirmed (1/5)
+3584/4096 bytes
+retry chunk 0x021E00: identical read not yet confirmed (1/5)
+3840/4096 bytes
+retry chunk 0x021F00: identical read not yet confirmed (1/5)
+4096/4096 bytes
+verified read 4096 bytes in 1.6s -> readback_D_E030_verified_20261219/sector_21000.bin
+
+===== READ SECTOR 2F000 =====
+JEDEC ID: 5e 60 14
+
+retry chunk 0x02F000: identical read not yet confirmed (1/5)
+256/4096 bytes
+retry chunk 0x02F100: identical read not yet confirmed (1/5)
+512/4096 bytes
+retry chunk 0x02F200: identical read not yet confirmed (1/5)
+768/4096 bytes
+retry chunk 0x02F300: identical read not yet confirmed (1/5)
+1024/4096 bytes
+retry chunk 0x02F400: identical read not yet confirmed (1/5)
+1280/4096 bytes
+retry chunk 0x02F500: identical read not yet confirmed (1/5)
+1536/4096 bytes
+retry chunk 0x02F600: identical read not yet confirmed (1/5)
+1792/4096 bytes
+retry chunk 0x02F700: identical read not yet confirmed (1/5)
+2048/4096 bytes
+retry chunk 0x02F800: identical read not yet confirmed (1/5)
+2304/4096 bytes
+retry chunk 0x02F900: identical read not yet confirmed (1/5)
+2560/4096 bytes
+retry chunk 0x02FA00: identical read not yet confirmed (1/5)
+2816/4096 bytes
+retry chunk 0x02FB00: identical read not yet confirmed (1/5)
+3072/4096 bytes
+retry chunk 0x02FC00: identical read not yet confirmed (1/5)
+3328/4096 bytes
+retry chunk 0x02FD00: identical read not yet confirmed (1/5)
+3584/4096 bytes
+retry chunk 0x02FE00: identical read not yet confirmed (1/5)
+3840/4096 bytes
+retry chunk 0x02FF00: identical read not yet confirmed (1/5)
+4096/4096 bytes
+verified read 4096 bytes in 1.6s -> readback_D_E030_verified_20261219/sector_2F000.bin
+
+===== READ SECTOR 30000 =====
+JEDEC ID: 5e 60 14
+
+retry chunk 0x030000: identical read not yet confirmed (1/5)
+256/4096 bytes
+retry chunk 0x030100: identical read not yet confirmed (1/5)
+512/4096 bytes
+retry chunk 0x030200: identical read not yet confirmed (1/5)
+768/4096 bytes
+retry chunk 0x030300: identical read not yet confirmed (1/5)
+1024/4096 bytes
+retry chunk 0x030400: identical read not yet confirmed (1/5)
+1280/4096 bytes
+retry chunk 0x030500: identical read not yet confirmed (1/5)
+1536/4096 bytes
+retry chunk 0x030600: identical read not yet confirmed (1/5)
+1792/4096 bytes
+retry chunk 0x030700: identical read not yet confirmed (1/5)
+2048/4096 bytes
+retry chunk 0x030800: identical read not yet confirmed (1/5)
+2304/4096 bytes
+retry chunk 0x030900: identical read not yet confirmed (1/5)
+2560/4096 bytes
+retry chunk 0x030A00: identical read not yet confirmed (1/5)
+2816/4096 bytes
+retry chunk 0x030B00: identical read not yet confirmed (1/5)
+3072/4096 bytes
+retry chunk 0x030C00: identical read not yet confirmed (1/5)
+3328/4096 bytes
+retry chunk 0x030D00: identical read not yet confirmed (1/5)
+3584/4096 bytes
+retry chunk 0x030E00: identical read not yet confirmed (1/5)
+3840/4096 bytes
+retry chunk 0x030F00: identical read not yet confirmed (1/5)
+4096/4096 bytes
+verified read 4096 bytes in 1.6s -> readback_D_E030_verified_20261219/sector_30000.bin
+
+===== READ SECTOR 31000 =====
+JEDEC ID: 5e 60 14
+
+retry chunk 0x031000: identical read not yet confirmed (1/5)
+256/4096 bytes
+retry chunk 0x031100: identical read not yet confirmed (1/5)
+512/4096 bytes
+retry chunk 0x031200: identical read not yet confirmed (1/5)
+768/4096 bytes
+retry chunk 0x031300: identical read not yet confirmed (1/5)
+1024/4096 bytes
+retry chunk 0x031400: identical read not yet confirmed (1/5)
+1280/4096 bytes
+retry chunk 0x031500: identical read not yet confirmed (1/5)
+
+retry chunk 0x031500: identical read not yet confirmed (2/5)
+1536/4096 bytes
+retry chunk 0x031600: identical read not yet confirmed (1/5)
+1792/4096 bytes
+retry chunk 0x031700: identical read not yet confirmed (1/5)
+2048/4096 bytes
+retry chunk 0x031800: identical read not yet confirmed (1/5)
+2304/4096 bytes
+retry chunk 0x031900: identical read not yet confirmed (1/5)
+2560/4096 bytes
+retry chunk 0x031A00: identical read not yet confirmed (1/5)
+2816/4096 bytes
+retry chunk 0x031B00: identical read not yet confirmed (1/5)
+3072/4096 bytes
+retry chunk 0x031C00: identical read not yet confirmed (1/5)
+3328/4096 bytes
+retry chunk 0x031D00: identical read not yet confirmed (1/5)
+3584/4096 bytes
+retry chunk 0x031E00: identical read not yet confirmed (1/5)
+3840/4096 bytes
+retry chunk 0x031F00: identical read not yet confirmed (1/5)
+4096/4096 bytes
+verified read 4096 bytes in 1.6s -> readback_D_E030_verified_20261219/sector_31000.bin
+
+===== READ SECTOR 39000 =====
+JEDEC ID: 5e 60 14
+
+retry chunk 0x039000: identical read not yet confirmed (1/5)
+256/4096 bytes
+retry chunk 0x039100: identical read not yet confirmed (1/5)
+512/4096 bytes
+retry chunk 0x039200: identical read not yet confirmed (1/5)
+768/4096 bytes
+retry chunk 0x039300: identical read not yet confirmed (1/5)
+1024/4096 bytes
+retry chunk 0x039400: identical read not yet confirmed (1/5)
+1280/4096 bytes
+retry chunk 0x039500: identical read not yet confirmed (1/5)
+1536/4096 bytes
+retry chunk 0x039600: identical read not yet confirmed (1/5)
+1792/4096 bytes
+retry chunk 0x039700: identical read not yet confirmed (1/5)
+
+retry chunk 0x039700: identical read not yet confirmed (2/5)
+2048/4096 bytes
+retry chunk 0x039800: identical read not yet confirmed (1/5)
+2304/4096 bytes
+retry chunk 0x039900: identical read not yet confirmed (1/5)
+2560/4096 bytes
+retry chunk 0x039A00: identical read not yet confirmed (1/5)
+2816/4096 bytes
+retry chunk 0x039B00: identical read not yet confirmed (1/5)
+3072/4096 bytes
+retry chunk 0x039C00: identical read not yet confirmed (1/5)
+3328/4096 bytes
+retry chunk 0x039D00: identical read not yet confirmed (1/5)
+3584/4096 bytes
+retry chunk 0x039E00: identical read not yet confirmed (1/5)
+3840/4096 bytes
+retry chunk 0x039F00: identical read not yet confirmed (1/5)
+4096/4096 bytes
+verified read 4096 bytes in 1.6s -> readback_D_E030_verified_20261219/sector_39000.bin
+
+===== READ SECTOR 3A000 =====
+JEDEC ID: 5e 60 14
+
+retry chunk 0x03A000: identical read not yet confirmed (1/5)
+256/4096 bytes
+retry chunk 0x03A100: identical read not yet confirmed (1/5)
+512/4096 bytes
+retry chunk 0x03A200: identical read not yet confirmed (1/5)
+768/4096 bytes
+retry chunk 0x03A300: identical read not yet confirmed (1/5)
+1024/4096 bytes
+retry chunk 0x03A400: identical read not yet confirmed (1/5)
+1280/4096 bytes
+retry chunk 0x03A500: identical read not yet confirmed (1/5)
+1536/4096 bytes
+retry chunk 0x03A600: identical read not yet confirmed (1/5)
+1792/4096 bytes
+retry chunk 0x03A700: identical read not yet confirmed (1/5)
+2048/4096 bytes
+retry chunk 0x03A800: identical read not yet confirmed (1/5)
+2304/4096 bytes
+retry chunk 0x03A900: identical read not yet confirmed (1/5)
+2560/4096 bytes
+retry chunk 0x03AA00: identical read not yet confirmed (1/5)
+2816/4096 bytes
+retry chunk 0x03AB00: identical read not yet confirmed (1/5)
+3072/4096 bytes
+retry chunk 0x03AC00: identical read not yet confirmed (1/5)
+3328/4096 bytes
+retry chunk 0x03AD00: identical read not yet confirmed (1/5)
+3584/4096 bytes
+retry chunk 0x03AE00: identical read not yet confirmed (1/5)
+3840/4096 bytes
+retry chunk 0x03AF00: identical read not yet confirmed (1/5)
+4096/4096 bytes
+verified read 4096 bytes in 1.5s -> readback_D_E030_verified_20261219/sector_3A000.bin
+
+===== READ SECTOR 3D000 =====
+JEDEC ID: 5e 60 14
+
+retry chunk 0x03D000: identical read not yet confirmed (1/5)
+256/4096 bytes
+retry chunk 0x03D100: identical read not yet confirmed (1/5)
+512/4096 bytes
+retry chunk 0x03D200: identical read not yet confirmed (1/5)
+768/4096 bytes
+retry chunk 0x03D300: identical read not yet confirmed (1/5)
+1024/4096 bytes
+retry chunk 0x03D400: identical read not yet confirmed (1/5)
+1280/4096 bytes
+retry chunk 0x03D500: identical read not yet confirmed (1/5)
+1536/4096 bytes
+retry chunk 0x03D600: identical read not yet confirmed (1/5)
+1792/4096 bytes
+retry chunk 0x03D700: identical read not yet confirmed (1/5)
+2048/4096 bytes
+retry chunk 0x03D800: identical read not yet confirmed (1/5)
+2304/4096 bytes
+retry chunk 0x03D900: identical read not yet confirmed (1/5)
+2560/4096 bytes
+retry chunk 0x03DA00: identical read not yet confirmed (1/5)
+2816/4096 bytes
+retry chunk 0x03DB00: identical read not yet confirmed (1/5)
+3072/4096 bytes
+retry chunk 0x03DC00: identical read not yet confirmed (1/5)
+3328/4096 bytes
+retry chunk 0x03DD00: identical read not yet confirmed (1/5)
+3584/4096 bytes
+retry chunk 0x03DE00: identical read not yet confirmed (1/5)
+3840/4096 bytes
+retry chunk 0x03DF00: identical read not yet confirmed (1/5)
+4096/4096 bytes
+verified read 4096 bytes in 1.5s -> readback_D_E030_verified_20261219/sector_3D000.bin
+
+===== READ SECTOR 3E000 =====
+JEDEC ID: 5e 60 14
+
+retry chunk 0x03E000: identical read not yet confirmed (1/5)
+256/4096 bytes
+retry chunk 0x03E100: identical read not yet confirmed (1/5)
+512/4096 bytes
+retry chunk 0x03E200: identical read not yet confirmed (1/5)
+768/4096 bytes
+retry chunk 0x03E300: identical read not yet confirmed (1/5)
+1024/4096 bytes
+retry chunk 0x03E400: identical read not yet confirmed (1/5)
+1280/4096 bytes
+retry chunk 0x03E500: identical read not yet confirmed (1/5)
+1536/4096 bytes
+retry chunk 0x03E600: identical read not yet confirmed (1/5)
+1792/4096 bytes
+retry chunk 0x03E700: identical read not yet confirmed (1/5)
+2048/4096 bytes
+retry chunk 0x03E800: identical read not yet confirmed (1/5)
+2304/4096 bytes
+retry chunk 0x03E900: identical read not yet confirmed (1/5)
+2560/4096 bytes
+retry chunk 0x03EA00: identical read not yet confirmed (1/5)
+2816/4096 bytes
+retry chunk 0x03EB00: identical read not yet confirmed (1/5)
+3072/4096 bytes
+retry chunk 0x03EC00: identical read not yet confirmed (1/5)
+3328/4096 bytes
+retry chunk 0x03ED00: identical read not yet confirmed (1/5)
+3584/4096 bytes
+retry chunk 0x03EE00: identical read not yet confirmed (1/5)
+3840/4096 bytes
+retry chunk 0x03EF00: identical read not yet confirmed (1/5)
+4096/4096 bytes
+verified read 4096 bytes in 1.6s -> readback_D_E030_verified_20261219/sector_3E000.bin
+
+===== READ SECTOR 3F000 =====
+JEDEC ID: 5e 60 14
+
+retry chunk 0x03F000: identical read not yet confirmed (1/5)
+256/4096 bytes
+retry chunk 0x03F100: identical read not yet confirmed (1/5)
+512/4096 bytes
+retry chunk 0x03F200: identical read not yet confirmed (1/5)
+768/4096 bytes
+retry chunk 0x03F300: identical read not yet confirmed (1/5)
+1024/4096 bytes
+retry chunk 0x03F400: identical read not yet confirmed (1/5)
+1280/4096 bytes
+retry chunk 0x03F500: identical read not yet confirmed (1/5)
+1536/4096 bytes
+retry chunk 0x03F600: identical read not yet confirmed (1/5)
+1792/4096 bytes
+retry chunk 0x03F700: identical read not yet confirmed (1/5)
+2048/4096 bytes
+retry chunk 0x03F800: identical read not yet confirmed (1/5)
+2304/4096 bytes
+retry chunk 0x03F900: identical read not yet confirmed (1/5)
+2560/4096 bytes
+retry chunk 0x03FA00: identical read not yet confirmed (1/5)
+2816/4096 bytes
+retry chunk 0x03FB00: identical read not yet confirmed (1/5)
+3072/4096 bytes
+retry chunk 0x03FC00: identical read not yet confirmed (1/5)
+3328/4096 bytes
+retry chunk 0x03FD00: identical read not yet confirmed (1/5)
+3584/4096 bytes
+retry chunk 0x03FE00: identical read not yet confirmed (1/5)
+3840/4096 bytes
+retry chunk 0x03FF00: identical read not yet confirmed (1/5)
+4096/4096 bytes
+verified read 4096 bytes in 1.5s -> readback_D_E030_verified_20261219/sector_3F000.bin
+
+===== READ SECTOR 4F000 =====
+JEDEC ID: 5e 60 14
+
+retry chunk 0x04F000: identical read not yet confirmed (1/5)
+256/4096 bytes
+retry chunk 0x04F100: identical read not yet confirmed (1/5)
+512/4096 bytes
+retry chunk 0x04F200: identical read not yet confirmed (1/5)
+768/4096 bytes
+retry chunk 0x04F300: identical read not yet confirmed (1/5)
+1024/4096 bytes
+retry chunk 0x04F400: identical read not yet confirmed (1/5)
+1280/4096 bytes
+retry chunk 0x04F500: identical read not yet confirmed (1/5)
+1536/4096 bytes
+retry chunk 0x04F600: identical read not yet confirmed (1/5)
+1792/4096 bytes
+retry chunk 0x04F700: identical read not yet confirmed (1/5)
+2048/4096 bytes
+retry chunk 0x04F800: identical read not yet confirmed (1/5)
+2304/4096 bytes
+retry chunk 0x04F900: identical read not yet confirmed (1/5)
+2560/4096 bytes
+retry chunk 0x04FA00: identical read not yet confirmed (1/5)
+2816/4096 bytes
+retry chunk 0x04FB00: identical read not yet confirmed (1/5)
+3072/4096 bytes
+retry chunk 0x04FC00: identical read not yet confirmed (1/5)
+3328/4096 bytes
+retry chunk 0x04FD00: identical read not yet confirmed (1/5)
+3584/4096 bytes
+retry chunk 0x04FE00: identical read not yet confirmed (1/5)
+3840/4096 bytes
+retry chunk 0x04FF00: identical read not yet confirmed (1/5)
+4096/4096 bytes
+verified read 4096 bytes in 1.5s -> readback_D_E030_verified_20261219/sector_4F000.bin
+
+===== READ SECTOR 50000 =====
+JEDEC ID: 5e 60 14
+
+retry chunk 0x050000: identical read not yet confirmed (1/5)
+256/4096 bytes
+retry chunk 0x050100: identical read not yet confirmed (1/5)
+512/4096 bytes
+retry chunk 0x050200: identical read not yet confirmed (1/5)
+768/4096 bytes
+retry chunk 0x050300: identical read not yet confirmed (1/5)
+1024/4096 bytes
+retry chunk 0x050400: identical read not yet confirmed (1/5)
+1280/4096 bytes
+retry chunk 0x050500: identical read not yet confirmed (1/5)
+1536/4096 bytes
+retry chunk 0x050600: identical read not yet confirmed (1/5)
+
+retry chunk 0x050600: identical read not yet confirmed (2/5)
+
+retry chunk 0x050600: identical read not yet confirmed (3/5)
+1792/4096 bytes
+retry chunk 0x050700: identical read not yet confirmed (1/5)
+2048/4096 bytes
+retry chunk 0x050800: identical read not yet confirmed (1/5)
+2304/4096 bytes
+retry chunk 0x050900: identical read not yet confirmed (1/5)
+2560/4096 bytes
+retry chunk 0x050A00: identical read not yet confirmed (1/5)
+2816/4096 bytes
+retry chunk 0x050B00: identical read not yet confirmed (1/5)
+3072/4096 bytes
+retry chunk 0x050C00: identical read not yet confirmed (1/5)
+3328/4096 bytes
+retry chunk 0x050D00: identical read not yet confirmed (1/5)
+3584/4096 bytes
+retry chunk 0x050E00: identical read not yet confirmed (1/5)
+3840/4096 bytes
+retry chunk 0x050F00: identical read not yet confirmed (1/5)
+4096/4096 bytes
+verified read 4096 bytes in 1.6s -> readback_D_E030_verified_20261219/sector_50000.bin
+
+===== READ SECTOR 51000 =====
+JEDEC ID: 5e 60 14
+
+retry chunk 0x051000: identical read not yet confirmed (1/5)
+256/4096 bytes
+retry chunk 0x051100: identical read not yet confirmed (1/5)
+512/4096 bytes
+retry chunk 0x051200: identical read not yet confirmed (1/5)
+768/4096 bytes
+retry chunk 0x051300: identical read not yet confirmed (1/5)
+1024/4096 bytes
+retry chunk 0x051400: identical read not yet confirmed (1/5)
+1280/4096 bytes
+retry chunk 0x051500: identical read not yet confirmed (1/5)
+1536/4096 bytes
+retry chunk 0x051600: identical read not yet confirmed (1/5)
+1792/4096 bytes
+retry chunk 0x051700: identical read not yet confirmed (1/5)
+2048/4096 bytes
+retry chunk 0x051800: identical read not yet confirmed (1/5)
+2304/4096 bytes
+retry chunk 0x051900: identical read not yet confirmed (1/5)
+2560/4096 bytes
+retry chunk 0x051A00: identical read not yet confirmed (1/5)
+2816/4096 bytes
+retry chunk 0x051B00: identical read not yet confirmed (1/5)
+3072/4096 bytes
+retry chunk 0x051C00: identical read not yet confirmed (1/5)
+3328/4096 bytes
+retry chunk 0x051D00: identical read not yet confirmed (1/5)
+3584/4096 bytes
+retry chunk 0x051E00: identical read not yet confirmed (1/5)
+3840/4096 bytes
+retry chunk 0x051F00: identical read not yet confirmed (1/5)
+4096/4096 bytes
+verified read 4096 bytes in 1.6s -> readback_D_E030_verified_20261219/sector_51000.bin
+
+===== READ SECTOR 5A000 =====
+JEDEC ID: 5e 60 14
+
+retry chunk 0x05A000: identical read not yet confirmed (1/5)
+256/4096 bytes
+retry chunk 0x05A100: identical read not yet confirmed (1/5)
+512/4096 bytes
+retry chunk 0x05A200: identical read not yet confirmed (1/5)
+768/4096 bytes
+retry chunk 0x05A300: identical read not yet confirmed (1/5)
+1024/4096 bytes
+retry chunk 0x05A400: identical read not yet confirmed (1/5)
+1280/4096 bytes
+retry chunk 0x05A500: identical read not yet confirmed (1/5)
+1536/4096 bytes
+retry chunk 0x05A600: identical read not yet confirmed (1/5)
+1792/4096 bytes
+retry chunk 0x05A700: identical read not yet confirmed (1/5)
+2048/4096 bytes
+retry chunk 0x05A800: identical read not yet confirmed (1/5)
+2304/4096 bytes
+retry chunk 0x05A900: identical read not yet confirmed (1/5)
+2560/4096 bytes
+retry chunk 0x05AA00: identical read not yet confirmed (1/5)
+2816/4096 bytes
+retry chunk 0x05AB00: identical read not yet confirmed (1/5)
+3072/4096 bytes
+retry chunk 0x05AC00: identical read not yet confirmed (1/5)
+3328/4096 bytes
+retry chunk 0x05AD00: identical read not yet confirmed (1/5)
+3584/4096 bytes
+retry chunk 0x05AE00: identical read not yet confirmed (1/5)
+3840/4096 bytes
+retry chunk 0x05AF00: identical read not yet confirmed (1/5)
+4096/4096 bytes
+verified read 4096 bytes in 1.7s -> readback_D_E030_verified_20261219/sector_5A000.bin
+
+===== READ SECTOR 5C000 =====
+JEDEC ID: 5e 60 14
+
+retry chunk 0x05C000: identical read not yet confirmed (1/5)
+256/4096 bytes
+retry chunk 0x05C100: identical read not yet confirmed (1/5)
+512/4096 bytes
+retry chunk 0x05C200: identical read not yet confirmed (1/5)
+768/4096 bytes
+retry chunk 0x05C300: identical read not yet confirmed (1/5)
+1024/4096 bytes
+retry chunk 0x05C400: identical read not yet confirmed (1/5)
+1280/4096 bytes
+retry chunk 0x05C500: identical read not yet confirmed (1/5)
+1536/4096 bytes
+retry chunk 0x05C600: identical read not yet confirmed (1/5)
+1792/4096 bytes
+retry chunk 0x05C700: identical read not yet confirmed (1/5)
+2048/4096 bytes
+retry chunk 0x05C800: identical read not yet confirmed (1/5)
+2304/4096 bytes
+retry chunk 0x05C900: identical read not yet confirmed (1/5)
+2560/4096 bytes
+retry chunk 0x05CA00: identical read not yet confirmed (1/5)
+2816/4096 bytes
+retry chunk 0x05CB00: identical read not yet confirmed (1/5)
+3072/4096 bytes
+retry chunk 0x05CC00: identical read not yet confirmed (1/5)
+3328/4096 bytes
+retry chunk 0x05CD00: identical read not yet confirmed (1/5)
+3584/4096 bytes
+retry chunk 0x05CE00: identical read not yet confirmed (1/5)
+3840/4096 bytes
+retry chunk 0x05CF00: identical read not yet confirmed (1/5)
+4096/4096 bytes
+verified read 4096 bytes in 1.6s -> readback_D_E030_verified_20261219/sector_5C000.bin
+
+===== READ SECTOR 5D000 =====
+JEDEC ID: 5e 60 14
+
+retry chunk 0x05D000: identical read not yet confirmed (1/5)
+256/4096 bytes
+retry chunk 0x05D100: identical read not yet confirmed (1/5)
+512/4096 bytes
+retry chunk 0x05D200: identical read not yet confirmed (1/5)
+768/4096 bytes
+retry chunk 0x05D300: identical read not yet confirmed (1/5)
+1024/4096 bytes
+retry chunk 0x05D400: identical read not yet confirmed (1/5)
+1280/4096 bytes
+retry chunk 0x05D500: identical read not yet confirmed (1/5)
+1536/4096 bytes
+retry chunk 0x05D600: identical read not yet confirmed (1/5)
+1792/4096 bytes
+retry chunk 0x05D700: identical read not yet confirmed (1/5)
+2048/4096 bytes
+retry chunk 0x05D800: identical read not yet confirmed (1/5)
+2304/4096 bytes
+retry chunk 0x05D900: identical read not yet confirmed (1/5)
+2560/4096 bytes
+retry chunk 0x05DA00: identical read not yet confirmed (1/5)
+
+retry chunk 0x05DA00: identical read not yet confirmed (2/5)
+
+retry chunk 0x05DA00: identical read not yet confirmed (3/5)
+2816/4096 bytes
+retry chunk 0x05DB00: identical read not yet confirmed (1/5)
+3072/4096 bytes
+retry chunk 0x05DC00: identical read not yet confirmed (1/5)
+3328/4096 bytes
+retry chunk 0x05DD00: identical read not yet confirmed (1/5)
+3584/4096 bytes
+retry chunk 0x05DE00: identical read not yet confirmed (1/5)
+3840/4096 bytes
+retry chunk 0x05DF00: identical read not yet confirmed (1/5)
+4096/4096 bytes
+verified read 4096 bytes in 1.8s -> readback_D_E030_verified_20261219/sector_5D000.bin
+
+===== READ SECTOR 5E000 =====
+JEDEC ID: 5e 60 14
+
+retry chunk 0x05E000: identical read not yet confirmed (1/5)
+256/4096 bytes
+retry chunk 0x05E100: identical read not yet confirmed (1/5)
+512/4096 bytes
+retry chunk 0x05E200: identical read not yet confirmed (1/5)
+768/4096 bytes
+retry chunk 0x05E300: identical read not yet confirmed (1/5)
+1024/4096 bytes
+retry chunk 0x05E400: identical read not yet confirmed (1/5)
+1280/4096 bytes
+retry chunk 0x05E500: identical read not yet confirmed (1/5)
+1536/4096 bytes
+retry chunk 0x05E600: identical read not yet confirmed (1/5)
+
+retry chunk 0x05E600: identical read not yet confirmed (2/5)
+
+retry chunk 0x05E600: identical read not yet confirmed (3/5)
+1792/4096 bytes
+retry chunk 0x05E700: identical read not yet confirmed (1/5)
+2048/4096 bytes
+retry chunk 0x05E800: identical read not yet confirmed (1/5)
+2304/4096 bytes
+retry chunk 0x05E900: identical read not yet confirmed (1/5)
+2560/4096 bytes
+retry chunk 0x05EA00: identical read not yet confirmed (1/5)
+2816/4096 bytes
+retry chunk 0x05EB00: identical read not yet confirmed (1/5)
+3072/4096 bytes
+retry chunk 0x05EC00: identical read not yet confirmed (1/5)
+3328/4096 bytes
+retry chunk 0x05ED00: identical read not yet confirmed (1/5)
+3584/4096 bytes
+retry chunk 0x05EE00: identical read not yet confirmed (1/5)
+3840/4096 bytes
+retry chunk 0x05EF00: identical read not yet confirmed (1/5)
+4096/4096 bytes
+verified read 4096 bytes in 1.8s -> readback_D_E030_verified_20261219/sector_5E000.bin
+
+===== READ SECTOR 70000 =====
+JEDEC ID: 5e 60 14
+
+retry chunk 0x070000: identical read not yet confirmed (1/5)
+256/4096 bytes
+retry chunk 0x070100: identical read not yet confirmed (1/5)
+512/4096 bytes
+retry chunk 0x070200: identical read not yet confirmed (1/5)
+768/4096 bytes
+retry chunk 0x070300: identical read not yet confirmed (1/5)
+1024/4096 bytes
+retry chunk 0x070400: identical read not yet confirmed (1/5)
+1280/4096 bytes
+retry chunk 0x070500: identical read not yet confirmed (1/5)
+1536/4096 bytes
+retry chunk 0x070600: identical read not yet confirmed (1/5)
+1792/4096 bytes
+retry chunk 0x070700: identical read not yet confirmed (1/5)
+2048/4096 bytes
+retry chunk 0x070800: identical read not yet confirmed (1/5)
+2304/4096 bytes
+retry chunk 0x070900: identical read not yet confirmed (1/5)
+2560/4096 bytes
+retry chunk 0x070A00: identical read not yet confirmed (1/5)
+2816/4096 bytes
+retry chunk 0x070B00: identical read not yet confirmed (1/5)
+3072/4096 bytes
+retry chunk 0x070C00: identical read not yet confirmed (1/5)
+3328/4096 bytes
+retry chunk 0x070D00: identical read not yet confirmed (1/5)
+3584/4096 bytes
+retry chunk 0x070E00: identical read not yet confirmed (1/5)
+3840/4096 bytes
+retry chunk 0x070F00: identical read not yet confirmed (1/5)
+4096/4096 bytes
+verified read 4096 bytes in 1.6s -> readback_D_E030_verified_20261219/sector_70000.bin
+
+===== READ SECTOR 7F000 =====
+JEDEC ID: 5e 60 14
+
+retry chunk 0x07F000: identical read not yet confirmed (1/5)
+256/4096 bytes
+retry chunk 0x07F100: identical read not yet confirmed (1/5)
+512/4096 bytes
+retry chunk 0x07F200: identical read not yet confirmed (1/5)
+768/4096 bytes
+retry chunk 0x07F300: identical read not yet confirmed (1/5)
+1024/4096 bytes
+retry chunk 0x07F400: identical read not yet confirmed (1/5)
+1280/4096 bytes
+retry chunk 0x07F500: identical read not yet confirmed (1/5)
+1536/4096 bytes
+retry chunk 0x07F600: identical read not yet confirmed (1/5)
+1792/4096 bytes
+retry chunk 0x07F700: identical read not yet confirmed (1/5)
+2048/4096 bytes
+retry chunk 0x07F800: identical read not yet confirmed (1/5)
+2304/4096 bytes
+retry chunk 0x07F900: identical read not yet confirmed (1/5)
+2560/4096 bytes
+retry chunk 0x07FA00: identical read not yet confirmed (1/5)
+2816/4096 bytes
+retry chunk 0x07FB00: identical read not yet confirmed (1/5)
+3072/4096 bytes
+retry chunk 0x07FC00: identical read not yet confirmed (1/5)
+3328/4096 bytes
+retry chunk 0x07FD00: identical read not yet confirmed (1/5)
+3584/4096 bytes
+retry chunk 0x07FE00: identical read not yet confirmed (1/5)
+3840/4096 bytes
+retry chunk 0x07FF00: identical read not yet confirmed (1/5)
+4096/4096 bytes
+verified read 4096 bytes in 1.6s -> readback_D_E030_verified_20261219/sector_7F000.bin
+
+===== READ SECTOR 87000 =====
+JEDEC ID: 5e 60 14
+
+retry chunk 0x087000: identical read not yet confirmed (1/5)
+256/4096 bytes
+retry chunk 0x087100: identical read not yet confirmed (1/5)
+512/4096 bytes
+retry chunk 0x087200: identical read not yet confirmed (1/5)
+768/4096 bytes
+retry chunk 0x087300: identical read not yet confirmed (1/5)
+1024/4096 bytes
+retry chunk 0x087400: identical read not yet confirmed (1/5)
+1280/4096 bytes
+retry chunk 0x087500: identical read not yet confirmed (1/5)
+1536/4096 bytes
+retry chunk 0x087600: identical read not yet confirmed (1/5)
+1792/4096 bytes
+retry chunk 0x087700: identical read not yet confirmed (1/5)
+2048/4096 bytes
+retry chunk 0x087800: identical read not yet confirmed (1/5)
+2304/4096 bytes
+retry chunk 0x087900: identical read not yet confirmed (1/5)
+2560/4096 bytes
+retry chunk 0x087A00: identical read not yet confirmed (1/5)
+2816/4096 bytes
+retry chunk 0x087B00: identical read not yet confirmed (1/5)
+3072/4096 bytes
+retry chunk 0x087C00: identical read not yet confirmed (1/5)
+3328/4096 bytes
+retry chunk 0x087D00: identical read not yet confirmed (1/5)
+3584/4096 bytes
+retry chunk 0x087E00: identical read not yet confirmed (1/5)
+3840/4096 bytes
+retry chunk 0x087F00: identical read not yet confirmed (1/5)
+4096/4096 bytes
+verified read 4096 bytes in 1.6s -> readback_D_E030_verified_20261219/sector_87000.bin
+
+===== READ SECTOR 88000 =====
+JEDEC ID: 5e 60 14
+
+retry chunk 0x088000: identical read not yet confirmed (1/5)
+256/4096 bytes
+retry chunk 0x088100: identical read not yet confirmed (1/5)
+512/4096 bytes
+retry chunk 0x088200: identical read not yet confirmed (1/5)
+768/4096 bytes
+retry chunk 0x088300: identical read not yet confirmed (1/5)
+1024/4096 bytes
+retry chunk 0x088400: identical read not yet confirmed (1/5)
+1280/4096 bytes
+retry chunk 0x088500: identical read not yet confirmed (1/5)
+1536/4096 bytes
+retry chunk 0x088600: identical read not yet confirmed (1/5)
+1792/4096 bytes
+retry chunk 0x088700: identical read not yet confirmed (1/5)
+2048/4096 bytes
+retry chunk 0x088800: identical read not yet confirmed (1/5)
+2304/4096 bytes
+retry chunk 0x088900: identical read not yet confirmed (1/5)
+2560/4096 bytes
+retry chunk 0x088A00: identical read not yet confirmed (1/5)
+2816/4096 bytes
+retry chunk 0x088B00: identical read not yet confirmed (1/5)
+3072/4096 bytes
+retry chunk 0x088C00: identical read not yet confirmed (1/5)
+3328/4096 bytes
+retry chunk 0x088D00: identical read not yet confirmed (1/5)
+3584/4096 bytes
+retry chunk 0x088E00: identical read not yet confirmed (1/5)
+3840/4096 bytes
+retry chunk 0x088F00: identical read not yet confirmed (1/5)
+4096/4096 bytes
+verified read 4096 bytes in 1.5s -> readback_D_E030_verified_20261219/sector_88000.bin
+
+===== SHA256 =====
+38dfe9335307e6c369a42365bcd434e74578b9cf23e7a5e9cb43037d84bdfbab  readback_D_E030_verified_20261219/sector_01000.bin
+75a0c23219affd3ffe6ca28668689b13c3583f2e5a20aff6523b1657de5f21a2  readback_D_E030_verified_20261219/sector_20000.bin
+38dfe9335307e6c369a42365bcd434e74578b9cf23e7a5e9cb43037d84bdfbab  readback_D_E030_verified_20261219/sector_21000.bin
+ed5a497b5b501f80910e87a509c5dc1ef35c2450d83d0d1c26b71d6d327b3f87  readback_D_E030_verified_20261219/sector_2F000.bin
+75a0c23219affd3ffe6ca28668689b13c3583f2e5a20aff6523b1657de5f21a2  readback_D_E030_verified_20261219/sector_30000.bin
+38dfe9335307e6c369a42365bcd434e74578b9cf23e7a5e9cb43037d84bdfbab  readback_D_E030_verified_20261219/sector_31000.bin
+7dbc79ebb902addd29cc288885163f0f461e3f6fd6e151d73925d0194d3e0c64  readback_D_E030_verified_20261219/sector_39000.bin
+351df4cf34c96ba602b99dd0ed69f2963f1fced1cb045c6487959338ad80fb03  readback_D_E030_verified_20261219/sector_3A000.bin
+cb42497126a41fc80823c79f24a864db217a4761738b16e8ffb10a33ad5c8f59  readback_D_E030_verified_20261219/sector_3D000.bin
+f9a39836017cfeaf6fbe1b07fb926eb80748438da3ea262b429cde089943d9b8  readback_D_E030_verified_20261219/sector_3E000.bin
+64850441aeb82f45edaac822088b3b4a10dfc03ea5dd5a7e5d4d777b1f979785  readback_D_E030_verified_20261219/sector_3F000.bin
+d9370b5d76ee1b1da7b5d37595dceb6a8374c72577ec5cf076396bc9e826edea  readback_D_E030_verified_20261219/sector_4F000.bin
+75a0c23219affd3ffe6ca28668689b13c3583f2e5a20aff6523b1657de5f21a2  readback_D_E030_verified_20261219/sector_50000.bin
+38dfe9335307e6c369a42365bcd434e74578b9cf23e7a5e9cb43037d84bdfbab  readback_D_E030_verified_20261219/sector_51000.bin
+e0e6952e6bdc602831960162645a8f65e15907d2c22bc5e01c51eeb7b1717f2b  readback_D_E030_verified_20261219/sector_5A000.bin
+8b910b3121759370d2a06f39ae0204413167682d088c43022e8067712bd3c711  readback_D_E030_verified_20261219/sector_5C000.bin
+209a12a50cd382f77406b5ed3b011afbea3c15740ba4f5c7afd0700537660b69  readback_D_E030_verified_20261219/sector_5D000.bin
+90dc78702e16a242d946bba3768fb9f24a1a756bc4fa8e49398935f1a14987d3  readback_D_E030_verified_20261219/sector_5E000.bin
+75a0c23219affd3ffe6ca28668689b13c3583f2e5a20aff6523b1657de5f21a2  readback_D_E030_verified_20261219/sector_70000.bin
+10ddb938d7f79e7bd67a11c8c75ea45e1636e10fa3a900978665490231d574e7  readback_D_E030_verified_20261219/sector_7F000.bin
+6809126d6e456d31a4d7a051edfb9011371985e053ee113fa6a0d315bf8603b4  readback_D_E030_verified_20261219/sector_87000.bin
+f47a8ec3e9aff2318d896942282ad4fe37d6391c82914f54a5da8a37de1300c6  readback_D_E030_verified_20261219/sector_88000.bin
+
+===== GIT UPLOAD =====
+[d-verified-sectors-20261219 c984a56] Add verified D E030 runtime and target sectors
+ 23 files changed, 23 insertions(+)
+ create mode 100644 readback_D_E030_verified_20261219/SHA256SUMS.txt
+ create mode 100644 readback_D_E030_verified_20261219/sector_01000.bin
+ create mode 100644 readback_D_E030_verified_20261219/sector_20000.bin
+ create mode 100644 readback_D_E030_verified_20261219/sector_21000.bin
+ create mode 100644 readback_D_E030_verified_20261219/sector_2F000.bin
+ create mode 100644 readback_D_E030_verified_20261219/sector_30000.bin
+ create mode 100644 readback_D_E030_verified_20261219/sector_31000.bin
+ create mode 100644 readback_D_E030_verified_20261219/sector_39000.bin
+ create mode 100644 readback_D_E030_verified_20261219/sector_3A000.bin
+ create mode 100644 readback_D_E030_verified_20261219/sector_3D000.bin
+ create mode 100644 readback_D_E030_verified_20261219/sector_3E000.bin
+ create mode 100644 readback_D_E030_verified_20261219/sector_3F000.bin
+ create mode 100644 readback_D_E030_verified_20261219/sector_4F000.bin
+ create mode 100644 readback_D_E030_verified_20261219/sector_50000.bin
+ create mode 100644 readback_D_E030_verified_20261219/sector_51000.bin
+ create mode 100644 readback_D_E030_verified_20261219/sector_5A000.bin
+ create mode 100644 readback_D_E030_verified_20261219/sector_5C000.bin
+ create mode 100644 readback_D_E030_verified_20261219/sector_5D000.bin
+ create mode 100644 readback_D_E030_verified_20261219/sector_5E000.bin
+ create mode 100644 readback_D_E030_verified_20261219/sector_70000.bin
+ create mode 100644 readback_D_E030_verified_20261219/sector_7F000.bin
+ create mode 100644 readback_D_E030_verified_20261219/sector_87000.bin
+ create mode 100644 readback_D_E030_verified_20261219/sector_88000.bin
+To https://github.com/rucca0000-ux/ipd3.git
+ ! [rejected]        d-verified-sectors-20261219 -> d-verified-sectors-20261219 (fetch first)
+error: failed to push some refs to 'https://github.com/rucca0000-ux/ipd3.git'
+hint: Updates were rejected because the remote contains work that you do not
+hint: have locally. This is usually caused by another repository pushing to
+hint: the same ref. If you want to integrate the remote changes, use
+hint: 'git pull' before pushing again.
+hint: See the 'Note about fast-forwards' in 'git push --help' for details.
+ubuntu@ubuntu:/tmp/ipd3-verified-read-20261219$ 
+
