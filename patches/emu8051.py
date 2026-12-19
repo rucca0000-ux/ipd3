@@ -113,6 +113,7 @@ class CPU:
             rel = lambda b: b - 256 if b > 127 else b
             if op == 0x00: pc += 1
             elif op == 0x90: self.dptr = b1 << 8 | b2; pc += 3
+            elif 0x88 <= op <= 0x8F: self.wr(b1, self.R(op - 0x88)); pc += 2
             elif op == 0xE5: self.A = self.rd(b1); pc += 2
             elif op == 0xE0: self.A = self.x.get(self.dptr, 0); pc += 1
             elif op == 0xF0:
