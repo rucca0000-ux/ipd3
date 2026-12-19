@@ -44,6 +44,7 @@ def run_real_f9f2_ead6(height: int, mode_bit: int = 0):
     cpu.wr(0xD0, 0)  # register bank 0, carry clear
     assert cpu.fetch_code(0xFCDB) == 0x90
     assert cpu.fetch_code(0xFCDE) == 0xE0
+    assert [cpu.fetch_code(a) for a in (0xFCDF, 0xFCE1, 0xFCE3, 0xFCE8)] == [0x54, 0x64, 0x70, 0xC3]
     cpu.run(0x0100)
     return cpu
 
@@ -70,6 +71,7 @@ class TestA8E6HStartBaseline(unittest.TestCase):
             with self.subTest(height=height):
                 cpu = run_real_f9f2_ead6(height)
                 print("FCDB XDATA reads:", [r for r in cpu.xdata_read_trace if r[1] == 0x0010], "CY:", cpu.cy, "X0010:", cpu.x.get(0x0010))
+                print("FCDB executed:", [(hex(pc), hex(op)) for bank, pc, op in cpu.executed_pc_trace if 0xFCDB <= pc <= 0xFCE9])
                 self.assertEqual(
                     (cpu.x.get(0xD88A, 0), cpu.x.get(0xD88B, 0)),
                     expected,
