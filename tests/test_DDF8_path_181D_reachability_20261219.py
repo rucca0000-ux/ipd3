@@ -10,7 +10,6 @@ ROOT = Path(__file__).resolve().parents[1]
 HEADER = re.compile(r"^// @@ dev_b(\d+) ([0-9a-f]{4}) callers:", re.I)
 CALL = re.compile(r"(?:thunk_)?FUN_CODE_([0-9a-f]{4})\s*\(", re.I)
 WRITER = re.compile(r"FUN_CODE_181d\(([^)]*)\)", re.I)
-D8_LITERAL = re.compile(r"0xd8[0-9a-f]{2}", re.I)
 
 
 def parse_bank(bank: int) -> dict[str, str]:
