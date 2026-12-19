@@ -53,9 +53,12 @@ B7:DDF8 (an instruction address inside DDC7) with XDATA address 0xDDF8.
 
 No further board read is currently justified for the closed 7C/7D/7E
 physical-sector gap. The remaining global questions are:
-1. B7:C2ED's possible indirect entry through B2:FEEC -> B0:0EAC ->
-   024C/1F70. Its first 1420 XDATA-mode write uses caller-supplied R2:R1;
-   prove the thunk unreachable or bound its arguments.
+1. B7:C2ED has one confirmed direct cross-bank caller at B4:ED13. For its
+   fixed argument tuple, all three static 1420 call sites target D87E,
+   D87E (loop), and D883. The remaining question is whether a computed or
+   indirect entry can reach B4:064E / B2:FEEC with a different tuple.
+   B0:13B4 is now closed as a candidate arbitrary dispatcher: it jumps
+   through a fixed local table at CODE 0x1334..0x1353.
 2. B2:C9EA/B2:D668 and B3 register helpers use the runtime
    DCCF:DCD0:DCD1 pointer descriptor with 1420/13DA. Its runtime value
    has not been bounded away from XDATA 0xDDF8.
@@ -175,17 +178,25 @@ one direct LCALL 0x064E at physical 0x4ED13 (B4:ED13). The path is:
 `B4:ED13 -> B4:064E -> B2:FEEC -> B2:0EAC -> B2:024C(0xC2ED) -> B7:C2ED`.
 
 At the call site, the caller explicitly loads R3:R2:R1=01:D8:7E and R7=03.
-C2ED saves that pointer tuple to D884..D886. Its mode-1 1420 write therefore
-targets XDATA D87E, not DDF8. The 159F offset subpath is independently
-bounded by `test_DDF8_159f_offset_bounds_20261219.py`.
+C2ED saves that pointer tuple to D884..D886. Its three static mode-1 1420
+call sites target XDATA D87E (initial write), D87E (loop write), and D883
+(final status-bit update). The EF6B helper adds five to the saved low byte
+before the final read-modify-write. All three targets are outside DDF8.
+The 159F offset subpath is independently bounded by
+`test_DDF8_159f_offset_bounds_20261219.py`.
 
 A complete raw-byte scan found one direct LCALL 064E, no direct LCALL 0EAC,
-and one LJMP 0EAC at B2:FEEC. This resolves the previously open
-caller-supplied-pointer concern for the direct cross-bank invocation.
-It does not yet exclude a computed/indirect entry to 064E or FEEC; a
-little-endian 064E-looking pair at B5:6688 remains unclassified and has
-no direct code reference to its apparent table base. Do not promote this
-to a global proof until the computed-dispatch possibility is closed.
+and one LJMP 0EAC at B2:FEEC. B0:13B4 was examined separately: its computed
+jump is based at CODE 0x1334 and enters a fixed 16-entry local SJMP table,
+identical in all nine banks. It is not an arbitrary cross-bank callback
+mechanism and cannot explain entry into C2ED.
+
+The separate little-endian 064E-looking pair at B5:6688 remains
+unclassified. It has no direct MOV DPTR,#0x6688 code reference, and no
+direct code reference to an apparent table base has been identified.
+Therefore the confirmed direct invocation is pointer-bounded, but a
+computed/indirect entry to B4:064E or B2:FEEC with different arguments
+remains unexcluded. Do not promote this to a global proof.
 
 Regression: `tests/test_DDF8_C2ED_crossbank_caller_20261220.py`.
 Detailed trace: `docs/analysis/DDF8_C2ED_crossbank_entry_audit_20261220.md`.
