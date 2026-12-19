@@ -264,11 +264,11 @@ indirect writers. It is not needed to rerun the already-passing Stage-A/
 Stage-B path tests, but it is the most efficient next input for a global
 marker-safety decision.
 
-Do **not** commit the full dump to the public `rucca0000-ux/ipd3`
-repository: it contains vendor firmware and an HDCP key. Keep the binary
-private (for example, attach it directly to the conversation for analysis)
-and record only its SHA256 and derived audit results in the repository.
-Until that review is complete, DDF8 remains provisional and no flash
+The user has explicitly designated the project GitHub repository as the
+shared source of truth, and the current 1 MiB D readback is now stored there
+with its pinned SHA-256. The current banked decompilation is kept separately
+under `docs/analysis/current_D_full_20261219/`. DDF8 remains provisional
+only with respect to runtime indirect-writer exclusion; no flash
 authorization exists.
 
 ### Current full-image literal scan — 2026-12-19
@@ -279,3 +279,29 @@ This is now pinned by
 `tests/test_DDF8_no_direct_dptr_literal_20261219.py`. This excludes a
 direct immediate-DPTR literal only; it does not exclude computed pointers,
 runtime descriptors, or indirect dispatch.
+
+
+## 2026-12-20 current-D XDATA storage evidence
+
+The current full D readback reset vector at B0:0000 jumps to B0:233A.
+The exact current bytes at B0:233A are:
+
+`78 FF E4 F6 D8 FD 90 D7 00 7F 00 7E 26 E4 F0 A3 DF FC DE FA`
+
+The routine clears XDATA 0xD700 through 0xFCFF inclusive (0x26 * 256
+bytes). XDATA 0xDDF8 lies inside this reset-cleared range. This strongly
+supports DDF8 being firmware-managed XDATA RAM rather than a dedicated
+hardware control register.
+
+The current Ghidra exports at
+`docs/analysis/current_D_full_20261219/c/dev_b0.c` through `dev_b8.c`
+show no global symbols at DDF8..DDFC; adjacent DDF4..DDF7, DDFD, and DDFE
+are accounted for. This is corroborating evidence, not a complete
+computed-pointer audit.
+
+Regression:
+`tests/test_DDF8_startup_xdata_clear_20261220.py`.
+
+The remaining DDF8 safety question is whether any runtime indirect writer
+can target it. Do not promote the marker to globally proven unused until
+that software audit is complete. No flash write is authorized.
