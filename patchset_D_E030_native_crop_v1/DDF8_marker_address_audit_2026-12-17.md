@@ -157,16 +157,14 @@ unresolved pointer-based writers that must not be silently ignored:
   and B3:7EEF. This is not in the identified B3:F15F -> FCEA -> B2:FE9E
   -> B5:D64E path. The current physical B3:3D000 sector is not among the
   readbacks, so this remains a global/other-path uncertainty.
-- Historical B7:DDC7 contains unresolved writes at several instructions.
-  Its reported callers are B7:E7A9, B7:C4B7 and B7:FC0C. These are not
-  callees of the current B7:F5E1 helper used by the FE9E path. Current
-  physical sector 0x7D000 has not been read back.
-- Historical B5:DDF1 has a write with unresolved XDATA destination. Its
-  reported callers are B5:9D76 and B5:DE2A, not B5:D64E. The current
-  B5:D64E path has been executed with the current readbacks and does not
-  call DDF1. Do not treat the historical xref as proof of a current DDF8
-  access, but keep it as an unresolved non-path writer until current code
-  and its callers are pinned.
+- B7:DDC7 initially appeared to contain unresolved writes in the TSV.
+  Current raw instruction analysis now resolves those stores to DC28..DC2F,
+  with helper bases DC2B/DC2D and a final descriptor at D882..D884. The
+  independently verified 0x7D000 sector confirms the current bytes.
+- B5:DDF1 is present current code at physical 0x5DDF1, not an erased or
+  historical-only function. It writes D87E..D882 and XDATA 0x0035. The
+  apparent CODE:DDF8 row is an instruction address in bank 5, not XDATA
+  DDF8. The current 0x5D000 sector is independently verified.
 
 The current B8:743B function in physical sector 0x87000 was compared byte
 for byte with the historical D function body (171 bytes); they match.
