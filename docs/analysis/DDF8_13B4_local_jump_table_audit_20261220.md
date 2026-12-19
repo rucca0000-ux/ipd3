@@ -5,7 +5,7 @@
 B0:13B4 is a bounded local jump-table dispatcher, not a generic function
 pointer or cross-bank callback dispatcher.
 
-The current readback shows its dispatch tail at CODE 0x13D4:
+The current readback shows its dispatch tail at CODE 0x13D6:
 
 `90 13 34 73`
 
