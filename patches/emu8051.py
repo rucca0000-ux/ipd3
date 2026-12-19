@@ -225,10 +225,12 @@ class CPU:
                 pc += 3 + (rel(b2) if v != b1 else 0)
             elif op == 0xC4: self.A = ((self.A << 4) | (self.A >> 4)) & 0xFF; pc += 1
             elif op == 0xD5:
+                n = (self.rd(b1) - 1) & 0xFF
+                self.wr(b1, n)
+                pc += 3 + (rel(b2) if n else 0)
             elif 0xD8 <= op <= 0xDF:  # DJNZ Rn,rel
                 n = (self.R(op - 0xD8) - 1) & 0xFF
                 self.setR(op - 0xD8, n)
                 pc += 2 + (rel(b1) if n else 0)
-                n = (self.rd(b1) - 1) & 0xFF; self.wr(b1, n); pc += 3 + (rel(b2) if n else 0)
             else: raise RuntimeError('opcode %02X at %04X' % (op, pc))
         return self
