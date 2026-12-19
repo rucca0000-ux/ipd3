@@ -127,3 +127,16 @@ D88B..D88D, and D8B3..D8B5. Both regression suites passed in Actions run
 
 The remaining next audit target is 159F and its computed-DPTR callers. No
 firmware write is authorized by this status update.
+
+### 159F follow-up
+
+The indexed 159F writer has been traced. Its XDATA-mode offset is bounded
+by the current B3/B7/B8 caller arguments: small low-byte constants, high
+bytes no greater than 6 for the broad B3 families, at most 0x01C8 in the
+B7:C2ED path, and at most 0x06F9 in the B8:40BB path. Its DPTR bases are
+low addresses or 2*D8B4 (0,2,4). No path reaches DDF8. Regression test
+`test_DDF8_159f_offset_bounds_20261219.py` passed in Actions run
+50480963060.
+
+The audit remains a software-only review. No additional hardware read is
+currently required, and no firmware write has been authorized.
