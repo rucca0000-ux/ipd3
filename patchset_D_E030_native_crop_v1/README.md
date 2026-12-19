@@ -481,3 +481,10 @@ The 0x5F000 difference is distinct: the earlier capture differs in 126 bytes, al
 ## Future readback reliability
 
 The five legacy 256-byte-slip artifacts were traced to the old capture files, not to proven flash changes. The read-only acquisition tool has since been hardened: it re-seeks before each 256-byte chunk, checks I2C_RDWR message counts, and supports independent double-read verification with `--verify-chunks`. See `docs/analysis/D_full_readback_discrepancy_forensics_20261219.md`. This revised tool is software-tested but not yet physically validated; no new D read is requested at this stage.
+
+
+## DDF8 path-specific audit (2026-12-19)
+
+The synchronous current D path `F15F -> EFAF -> E030 -> A8CA` has now been traced further. The A8CA body's direct 181D writes use fixed destinations D8B8 and D87C. The actual E030 B0:13B4 dispatch was instruction-level executed with its exact R0-R7 setup; its XDATA writes are DA10..DA26, with no DDF8 write. See `docs/analysis/DDF8_E030_A8CA_path_audit_20261219.md` and `tests/test_D_E030_13b4_dynamic_xdata_audit.py`.
+
+This only clears DDF8 provisionally for the synchronous E030/A8CA path. Global indirect writers, especially B3:E5C6 and B1:60D0, remain unresolved. DDF8 is not globally certified unused, and the candidate remains NOT FLASHED.
