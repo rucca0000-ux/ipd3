@@ -468,3 +468,11 @@ sectors. The full F15F geometry tests pass, but they are not yet a complete
 current-readback-only proof. Read and audit sectors 0x3D000, 0x4F000, and
 0x70000 from physical board D before regenerating or considering the
 candidate for hardware testing. No flash write is authorized.
+
+## Forensic correction to the six old-sector discrepancies (2026-12-19)
+
+The byte-level comparison is documented in `docs/analysis/D_full_readback_discrepancy_forensics_20261219.md` and regression-tested by `tests/test_D_full_readback_audit_20261219.py`.
+
+Five old individual captures (0x3D000, 0x4F000, 0x50000, 0x51000, 0x5D000) are not genuine alternative firmware states: each has an exact matching prefix, then one 256-byte constant filler block (FF or 01), after which the rest of the file equals the current full-dump sector shifted backward by 256 bytes. This is a capture/readout alignment fault signature. The precise low-level cause remains unproven; those five files are forensic artifacts only and must not be used as firmware baselines.
+
+The 0x5F000 difference is distinct: the earlier capture differs in 126 bytes, all within the legacy helper region 0xEF4..0xF7C. The later post-v2 readback is byte-identical to the 2026-12-19 full dump and is documented as the known flashed-v2 state. No unexplained time-dependent mutation is evidenced by these six comparisons.
