@@ -215,7 +215,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--output-dir", type=Path,
-        default=PACKAGE / "candidate_NOT_FLASHED_20261217",
+        default=PACKAGE / "candidate_NOT_FLASHED_20261219",
     )
     args = parser.parse_args()
     manifest = build_candidate(args.output_dir)
