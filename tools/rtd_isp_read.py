@@ -11,7 +11,7 @@ EE=02 (resume/reset). No erase or program command is ever issued.
 usage: rtd_isp_read.py [-b BUS] id
        rtd_isp_read.py [-b BUS] read ADDR LEN OUTFILE
 """
-import argparse, ctypes, fcntl, os, sys, time
+import argparse, ctypes, errno, fcntl, os, sys, time
 
 I2C_RDWR = 0x0707
 I2C_M_RD = 0x0001
@@ -41,7 +41,12 @@ class Bus:
             msgs.append(i2c_msg(addr, I2C_M_RD, rdlen, rbuf))
         arr = (i2c_msg * len(msgs))(*msgs)
         data = i2c_rdwr_data(arr, len(msgs))
-        fcntl.ioctl(self.fd, I2C_RDWR, data)
+        transferred = fcntl.ioctl(self.fd, I2C_RDWR, data)
+        if transferred != len(msgs):
+            raise OSError(
+                errno.EIO,
+                f'I2C_RDWR transferred {transferred}/{len(msgs)} messages'
+            )
         return bytes(rbuf) if rbuf is not None else b''
 
     def w(self, sub, *vals, retries=5):
@@ -88,24 +93,58 @@ def jedec(b):
     return bytes(b.r(0x67 + i)[0] for i in range(3))
 
 
-def read_range(b, addr, length, out, chunk=256):
+def read_chunk(b, addr, length):
+    """Read one independently addressed chunk from the SPI data port."""
+    prev = (addr - 1) & 0xFFFFFF  # data port pre-increments
+    b.w(0x64, (prev >> 16) & 0xFF)
+    b.w(0x65, (prev >> 8) & 0xFF)
+    b.w(0x66, prev & 0xFF)
+    b.w(0x6A, 0x03)
+    b.r(0x70, 1)  # prime the read pipeline (dummy byte)
+    data = b.r(0x70, length)
+    if len(data) != length:
+        raise OSError(
+            errno.EIO,
+            f'short SPI data-port read at 0x{addr:06X}: {len(data)}/{length}'
+        )
+    return data
+
+
+def read_range(b, addr, length, out, chunk=256, verify_chunks=False):
     data = bytearray()
     while len(data) < length:
         cur = addr + len(data)
         bank_left = 0x10000 - (cur & 0xFFFF)
-        n_bank = min(bank_left, length - len(data))
-        prev = (cur - 1) & 0xFFFFFF                     # data port pre-increments
-        b.w(0x64, (prev >> 16) & 0xFF); b.w(0x65, (prev >> 8) & 0xFF); b.w(0x66, prev & 0xFF)
-        b.w(0x6A, 0x03)
-        b.r(0x70, 1)                                    # prime the read pipeline (dummy byte)
-        got = 0
-        while got < n_bank:
-            n = min(chunk, n_bank - got)
-            data += b.r(0x70, n)
-            got += n
+        n = min(chunk, bank_left, length - len(data))
+
+        # Re-seek before every chunk. A bad/omitted I2C transfer can therefore
+        # never leave all subsequent chunks shifted by the same 256 bytes.
+        if verify_chunks:
+            block = None
+            for attempt in range(3):
+                first = read_chunk(b, cur, n)
+                second = read_chunk(b, cur, n)
+                if first == second:
+                    block = first
+                    break
+                print(
+                    f'WARNING: chunk mismatch at 0x{cur:06X} '
+                    f'(attempt {attempt + 1}/3); retrying',
+                    file=sys.stderr,
+                    flush=True,
+                )
+            if block is None:
+                raise RuntimeError(
+                    f'chunk verification failed after 3 attempts at 0x{cur:06X}'
+                )
+        else:
+            block = read_chunk(b, cur, n)
+
+        data.extend(block)
         print(f'\r{len(data)}/{length} bytes', end='', file=sys.stderr, flush=True)
+
     print(file=sys.stderr)
-    with open(out, 'xb') as f:                          # never overwrite
+    with open(out, 'xb') as f:  # never overwrite
         f.write(data)
     return data
 
@@ -113,6 +152,8 @@ def read_range(b, addr, length, out, chunk=256):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('-b', '--bus', type=int, default=2)
+    p.add_argument('--verify-chunks', action='store_true',
+                   help='read each chunk twice and retry mismatches')
     p.add_argument('cmd', choices=['id', 'read'])
     p.add_argument('args', nargs='*')
     a = p.parse_args()
@@ -124,7 +165,7 @@ def main():
         if a.cmd == 'read':
             addr, length, out = int(a.args[0], 0), int(a.args[1], 0), a.args[2]
             t = time.time()
-            read_range(b, addr, length, out)
+            read_range(b, addr, length, out, verify_chunks=a.verify_chunks)
             print(f'read {length} bytes in {time.time() - t:.1f}s -> {out}')
     finally:
         resume(b)
