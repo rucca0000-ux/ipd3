@@ -14,7 +14,7 @@ from current_d_full_readback import load_full_dump, read_sector  # noqa: E402
 from test_D_aspect_input_helper_v4 import CPUCarryPSW  # noqa: E402
 
 
-def run_real_f9f2_ead6(height: int):
+def run_real_f9f2_ead6(height: int, mode_bit: int = 0):
     """Run the actual bank-5 F9F2 and EAD6 routines with R4:R5=height."""
     bank5 = bytearray(0x10000)
     bank5[0xE000:0xF000] = read_sector(0x5E000)
@@ -37,7 +37,7 @@ def run_real_f9f2_ead6(height: int):
     ])
     bank5[0x0100:0x0100 + len(caller)] = caller
 
-    cpu = CPUCarryPSW(bytearray(0x10000), 0, {})
+    cpu = CPUCarryPSW(bytearray(0x10000), 0, {0x0010: mode_bit})
     cpu.set_code_banks({5: bank5}, fixed_ranges=((0x1000, 0x2000),))
     cpu.iram[0x4C] = 5
     cpu.wr(0xD0, 0)  # register bank 0, carry clear
@@ -61,6 +61,8 @@ class TestA8E6HStartBaseline(unittest.TestCase):
             1080: (0x00, 0x69),  # (0x0438 - 0x03CD) - 2
             720: (0x00, 0x08),   # below 0x03D7: clamp to 10, then EAD6 subtracts 2
         }
+        # A8E6's normal JNC path clears flag bit 1 through FCEA before
+        # EAD6, so FCDB sees bit 1 clear and EAD6 applies the -2 adjustment.
         for height, expected in cases.items():
             with self.subTest(height=height):
                 cpu = run_real_f9f2_ead6(height)
@@ -71,6 +73,20 @@ class TestA8E6HStartBaseline(unittest.TestCase):
                 self.assertEqual(cpu.R(6), expected[0])
                 self.assertEqual(cpu.R(7), expected[1])
                 self.assertEqual(cpu.rd(0xD0) & 0x80, 0x80)
+
+    def test_fcdb_mode_bit_one_suppresses_the_ead6_minus_two(self):
+        cases = {
+            1440: (0x01, 0xD3),
+            1080: (0x00, 0x6B),
+            720: (0x00, 0x0A),
+        }
+        for height, expected in cases.items():
+            with self.subTest(height=height):
+                cpu = run_real_f9f2_ead6(height, mode_bit=0x02)
+                self.assertEqual(
+                    (cpu.x.get(0xD88A, 0), cpu.x.get(0xD88B, 0)),
+                    expected,
+                )
 
 
 if __name__ == "__main__":
