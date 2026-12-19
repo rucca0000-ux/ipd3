@@ -25,27 +25,27 @@ class TestDSectorMismatchForensics(unittest.TestCase):
         suspects = {
             0x3D000: (
                 ROOT / "readback_D_F15F_completion_20261217/sector_3D000.bin",
-                0xC00,
+                0xC00, 0xFF,
             ),
             0x4F000: (
                 ROOT / "readback_D_F15F_completion_20261217/sector_4F000.bin",
-                0x400,
+                0x400, 0x01,
             ),
             0x50000: (
                 ROOT / "readback_D_B3_FE9E_chain_20261217/sector_50000.bin",
-                0xE00,
+                0xE00, 0xFF,
             ),
             0x51000: (
                 ROOT / "readback_D_B3_FE9E_chain_20261217/sector_51000.bin",
-                0x300,
+                0x300, 0x01,
             ),
             0x5D000: (
                 ROOT / "readback_D_E030_preflight_20261217/sector_5D000.bin",
-                0xD00,
+                0xD00, 0xFF,
             ),
         }
 
-        for address, (path, first_bad_chunk) in suspects.items():
+        for address, (path, first_bad_chunk, fill_byte) in suspects.items():
             with self.subTest(address=hex(address)):
                 old_capture = path.read_bytes()
                 current_sector = current[address:address + 0x1000]
@@ -58,6 +58,12 @@ class TestDSectorMismatchForensics(unittest.TestCase):
                                  baseline_sector[:first_bad_chunk])
                 self.assertNotEqual(old_capture[first_bad_chunk:],
                                     baseline_sector[first_bad_chunk:])
+                filler = old_capture[first_bad_chunk:first_bad_chunk + 0x100]
+                self.assertEqual(set(filler), {fill_byte})
+                self.assertEqual(
+                    old_capture[first_bad_chunk + 0x100:],
+                    current_sector[first_bad_chunk:0xF00],
+                )
                 first_difference = next(
                     i for i, (a, b) in enumerate(zip(old_capture, baseline_sector))
                     if a != b
