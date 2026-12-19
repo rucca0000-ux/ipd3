@@ -47,7 +47,7 @@ class TestCurrentDFullReadback(unittest.TestCase):
                 )
         self.assertEqual(mismatches, [], "\n".join(mismatches))
 
-    def test_current_a8e6_fee9_branch_really_skips_aa45_e94e(self):
+    def test_current_a8e6_fee9_jnc_reaches_aa45_e94e_normal_branch(self):
         bank5a = self.dump[0x5A000:0x5B000]
         bank5f = self.dump[0x5F000:0x60000]
 
@@ -56,13 +56,16 @@ class TestCurrentDFullReadback(unittest.TestCase):
             bank5a[0x8F2:0x8F9],
             bytes.fromhex("12 FE E9 50 55 D2 07"),
         )
-        # FEE9 is CLR C; RET, so the JNC is taken and AA45 is unreachable.
+        # FEE9 is CLR C; RET, so JNC selects A94C. The branch clears
+        # D87C/D87D, then clears bit 07 and calls AA45 at A953.
         self.assertEqual(bank5f[0xEE9:0xEEB], bytes.fromhex("C3 22"))
-        # AA45 would call FCEA, load DA15/16 into R6/R7, and call E94E.
-        # This is a static call target, not a reachable call on the above path.
-        bank5a_aa45 = bank5a[0xA45:0xA53]
         self.assertEqual(
-            bank5a_aa45,
+            bank5a[0x94C:0x958],
+            bytes.fromhex("E4 90 D8 7C F0 A3 F0 C2 07 12 AA 45"),
+        )
+        # AA45 calls FCEA, loads DA15/16 into R6/R7, and calls E94E.
+        self.assertEqual(
+            bank5a[0xA45:0xA53],
             bytes.fromhex("12 FC EA 90 DA 15 E0 FE A3 E0 FF 12 E9 4E"),
         )
 
