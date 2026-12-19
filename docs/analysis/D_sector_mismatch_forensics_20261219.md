@@ -12,7 +12,7 @@ The six sectors previously reported as differing from the 2026-12-19 full D read
 - `0x5F000` is a real, known firmware change: the 2026-12-19 sector is byte-for-byte identical to the 2026-12-16 D v4 preflight readback, which was already identified as the flashed v2 helper state.
 - The other five sectors (`0x3D000`, `0x4F000`, `0x50000`, `0x51000`, `0x5D000`) in the older 2026-12-17 individual captures are suspect readbacks. The 2026-12-19 full image matches the archived D pre-WQHD full image exactly in all five sectors. Each old individual capture matches that same baseline up to a precise 256-byte chunk boundary, then diverges.
 
-This strongly indicates bad/incomplete individual sector reads (or captured transfer data) rather than firmware self-modification over time. The old files must not be used as the current D baseline.
+The exact signature is stronger than a simple divergence: the first bad 256-byte chunk is a constant fill byte (`FF` or `01`), and every byte after that chunk in the old file equals the current sector shifted backward by exactly 256 bytes. This strongly indicates a one-chunk capture/transfer alignment fault rather than firmware self-modification. The detailed byte ranges are recorded in `docs/analysis/D_full_readback_discrepancy_forensics_20261219.md`; the old files must not be used as the current D baseline.
 
 ## 2. Five suspect individual captures
 
@@ -24,7 +24,7 @@ This strongly indicates bad/incomplete individual sector reads (or captured tran
 | `0x51000` | `readback_D_B3_FE9E_chain_20261217/sector_51000.bin` | `0x300` | 768 bytes |
 | `0x5D000` | `readback_D_E030_preflight_20261217/sector_5D000.bin` | `0xD00` | 3328 bytes |
 
-All five first-difference offsets are exact multiples of the read tool's 256-byte chunk size. The current full-image sectors are byte-for-byte identical to the corresponding sectors in `dumps/board_D/D_before_WQHD_1.bin`.
+All five first-difference offsets are exact multiples of the read tool's 256-byte chunk size. The current full-image sectors are byte-for-byte identical to the corresponding sectors in `dumps/board_D/D_before_WQHD_1.bin`. The exact filler values and one-chunk shift relationships are: `3D000` FF at C00; `4F000` 01 at 400; `50000` FF at E00; `51000` 01 at 300; `5D000` FF at D00.
 
 A separate exact-block scan found no 4 KiB match for these old captures in the archived D pre-WQHD full image or the A-board backup1 image. They are not evidence that these bytes came from board A.
 
