@@ -55,6 +55,11 @@ class TestE03013B4DynamicXdataAudit(unittest.TestCase):
             address for _pc, address, _value in cpu.xdata_write_trace
         ]
         self.assertEqual(actual_addresses, list(range(0xDA10, 0xDA27)))
+        expected_payload = load_full_dump()[0x3DA77:0x3DA77 + 0x17]
+        actual_payload = [
+            value for _pc, _address, value in cpu.xdata_write_trace
+        ]
+        self.assertEqual(actual_payload, list(expected_payload))
 
 
     def test_other_apparent_dynamic_181d_calls_have_fixed_d8xx_provenance(self):
