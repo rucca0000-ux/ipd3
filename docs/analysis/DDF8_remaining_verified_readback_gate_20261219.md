@@ -158,3 +158,14 @@ global DDF8 non-use yet.
 Correction: physical 0x5DDF1 is present B5:DDF1 code, not erased. Its
 current instructions write D87E..D882 and XDATA 0x0035. CODE:DDF8 in the
 TSV is an instruction address, not XDATA DDF8.
+
+### Runtime DCCF pointer descriptor
+
+The B3:B114 and B2:ADA1 helpers load DCCF:DCD0:DCD1 into R3:R2:R1.
+B2:C9EA (caller DE09) and B2:D668 (callers D552/C9EA) use 13DA reads
+and 1420 writes through that descriptor. No direct immediate stores to
+DCCF/DCD0/DCD1 were found in the current firmware, but the runtime
+descriptor value itself is not bounded away from DDF8. This remains a
+global audit uncertainty, not an observed write in the synchronous
+F15F/E030 candidate path. Test
+`test_DDF8_1420_runtime_pointer_descriptor_20261219.py` pins this path.
