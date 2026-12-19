@@ -259,3 +259,13 @@ instruction address CODE:DDF8 is B5 code address DDF8, not XDATA 0xDDF8.
 The new test `test_DDF8_b5_ddf1_code_address_not_xdata_20261219.py`
 pins this distinction. This correction does not alter the path-specific
 F15F/A8CA trace result.
+
+### Runtime pointer descriptor follow-up
+
+B2:ADA1/B3:B114 read DCCF:DCD0:DCD1 into R3:R2:R1. B2:C9EA and
+B2:D668 are reachable callers of 1420 through the 13DA read helpers.
+The descriptor registers have no direct immediate stores in the current
+image, but their runtime values have not been bounded away from DDF8.
+This is a global non-use uncertainty only; these B2/B3 register helpers
+are absent from the synchronous F15F -> E030 -> A8CA Stage-A/Stage-B
+trace, and the reviewed interrupt vectors do not call them.
