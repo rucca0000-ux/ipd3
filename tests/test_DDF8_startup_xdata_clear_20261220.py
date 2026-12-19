@@ -56,14 +56,14 @@ class TestDDF8StartupXDataClear(unittest.TestCase):
         for bank in range(9):
             rows = (outdir / f"dev_b{bank}.tsv").read_text(encoding="utf-8").splitlines()
             for row in rows:
-                fields = row.split("\\t")
+                fields = row.split("\t")
                 if len(fields) >= 5 and fields[3] in ("R", "W"):
                     if fields[4].upper() == "DDF8":
                         direct_d_df8.append((bank, row))
                     if fields[4].upper() == "DDFC":
                         ddfc_hits.append((bank, row))
         self.assertEqual(direct_d_df8, [])
-        self.assertTrue(any(bank == 1 and "CODE:263D" in row and row.split("\\t")[3:5] == ["W", "DDFC"] for bank, row in ddfc_hits))
+        self.assertTrue(any(bank == 1 and "CODE:263D" in row and row.split("\t")[3:5] == ["W", "DDFC"] for bank, row in ddfc_hits))
         # B1:263D manipulates a separate DDFC status byte (A5/00), not DDF8.
         self.assertIn(
             bytes.fromhex(
