@@ -58,6 +58,9 @@ class TestA8E6HStartBaseline(unittest.TestCase):
             "AF 05 AE 04 12 F9 F2 90 DA 17 EE F0 A3 EF F0 12 EA D6"
         )
         self.assertIn(sequence, dump[0x5A8E6:0x5B000])
+        self.assertEqual(dump[0x5FEE9:0x5FEEB], bytes.fromhex("C3 22"))
+        self.assertIn(bytes.fromhex("12 FE E9 50 55"), dump[0x5A8E6:0x5B000])
+        self.assertIn(bytes.fromhex("C2 07 12 AA 45"), dump[0x5A8E6:0x5B000])
 
     def test_real_height_to_hstart_results(self):
         cases = {
