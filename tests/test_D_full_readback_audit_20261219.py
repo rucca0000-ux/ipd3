@@ -76,7 +76,7 @@ class TestCurrentDFullReadback(unittest.TestCase):
                 "out" / f"dev_b{bank}.tsv"
             )
             for row in path.read_text(encoding="utf-8", errors="replace").splitlines():
-                cols = row.split("\\t")
+                cols = row.split("\t")
                 if len(cols) >= 5 and cols[4] != "?":
                     resolved.add(cols[4].upper())
         self.assertNotIn("DDF8", resolved)
