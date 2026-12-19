@@ -52,23 +52,26 @@ B7:DDF8 (an instruction address inside DDC7) with XDATA address 0xDDF8.
 ## Remaining software-only analysis
 
 No further board read is currently justified for the closed 7C/7D/7E
-physical-sector gap. The remaining global questions are:
-1. B7:C2ED has one confirmed direct cross-bank caller at B4:ED13. For its
-   fixed argument tuple, all three static 1420 call sites target D87E,
-   D87E (loop), and D883. The remaining question is whether a computed or
-   indirect entry can reach B4:064E / B2:FEEC with a different tuple.
-   B0:13B4 is now closed as a candidate arbitrary dispatcher: it jumps
-   through a fixed local table at CODE 0x1334..0x1353.
-2. B2:C9EA/B2:D668 and B3 register helpers use the runtime
-   DCCF:DCD0:DCD1 pointer descriptor with 1420/13DA. Its runtime value
-   has not been bounded away from XDATA 0xDDF8.
-3. B0:003B is closed as a false function boundary: the actual instruction
-   starts at 003A and writes fixed XDATA DBD3. Continue auditing any other
-   non-181D indirect writers from the all-bank scan.
+physical-sector gap. The current software-audit status is:
+1. B7:C2ED's entry path is now bounded for the current SPI image. The 024C
+   dispatch wrappers all load a fixed DPTR target; B2:FEEC selects B2:0EAC;
+   the only direct LCALL to B4:064E is B4:ED13, which supplies
+   R3:R2:R1=01:D8:7E and R7=03. C2ED's three 1420 call sites write D87E,
+   D87E (loop), and D883. No alternate direct entry was found.
+2. The startup table at CODE:1DC9 initializes DCCF:DCD0:DCD1 to
+   01:DC:D2, so the 13DA/1420 descriptor accesses XDATA DCD2, not DDF8.
+   No later direct store to the descriptor was found in the current image.
+3. B0:13B4 is a bounded local jump table; B0:003B is a false function
+   boundary and the actual B0:003A instruction writes fixed XDATA DBD3.
+4. Continue checking any residual unclassified indirect writer paths and
+   the hardware/register semantics of DDF8. These are distinct from the
+   now-bounded C2ED and DCCF descriptor paths.
 
-If these paths cannot be bounded, DDF8 remains globally provisional.
-This does not invalidate the synchronous E030 path-specific result; the
-reviewed interrupt vectors do not invoke these generic writer paths.
+The identified C2ED and DCCF descriptor paths are now bounded away
+from DDF8. The global software proof still depends on closing any remaining
+unclassified indirect writer paths. Separately, no authoritative RTD2556VD
+register map has yet established whether XDATA DDF8 is safe scratch rather
+than a reserved hardware location.
 
 ### B0:003B instruction-boundary correction (2026-12-20)
 
@@ -210,3 +213,22 @@ remains unexcluded. Do not promote this to a global proof.
 
 Regression: `tests/test_DDF8_C2ED_crossbank_caller_20261220.py`.
 Detailed trace: `docs/analysis/DDF8_C2ED_crossbank_entry_audit_20261220.md`.
+
+## 2026-12-20 audit closure update
+
+Current full-readback regressions added and passing:
+- `test_DDF8_C2ED_entry_path_exclusivity_20261220.py`: all 1,585 direct
+  LJMP-024C wrappers load an immediate DPTR target; the C2ED cross-bank
+  route resolves to the one B4:ED13 caller and its fixed D8:7E tuple.
+- `test_DDF8_startup_init_table_DCCF_descriptor_20261220.py`: reset-table
+  command `43 DC CF 01 DC D2` initializes the runtime pointer descriptor
+  to mode 1 / XDATA DCD2.
+- `test_DDF8_13B4_local_jump_table_20261220.py`: the computed jump is
+  confined to the 16-entry local table at CODE 1334..1353.
+- `test_DDF8_003B_misaligned_entry_20261220.py`: B0:003A writes fixed
+  XDATA DBD3; 003B is an operand byte.
+- `test_DDF8_C2ED_crossbank_caller_20261220.py`: all three C2ED write sites
+  are D87E, D87E, and D883 for the confirmed caller.
+
+GitHub Actions run 50506843068 completed successfully: 191 tests passed.
+The E030 candidate remains review-only, NOT FLASHED and NOT AUTHORIZED.
