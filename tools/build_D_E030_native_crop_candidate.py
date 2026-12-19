@@ -84,7 +84,7 @@ def build_candidate(output_dir: Path) -> dict:
     # The current 2026-12-19 full readback has a 137-byte helper at FEF4.
     # The older 123-byte reference from 2026-12-17 is not a valid baseline.
     legacy_len = 137
-    if s5f[0xF7D:] != b"\\xFF" * (0x1000 - 0xF7D):
+    if s5f[0xF7D:] != bytes([0xFF]) * (0x1000 - 0xF7D):
         raise SystemExit("FAIL: current B5:FEF4 helper tail after 137-byte function is not erased")
     if s88 != b"\xFF" * 0x1000:
         raise SystemExit("FAIL: current B8:8000 sector is not entirely erased")
