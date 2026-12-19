@@ -53,3 +53,26 @@ software-only data-flow tracing of DDC7's unresolved stores and FC0C's
 inherited pointer, including upstream callers of F41C. Keep the candidate
 unflashed and unauthorized until that analysis is resolved or the marker
 location is changed and independently justified.
+
+## Upstream event-dispatch route identified
+
+The B7 function graph has no ordinary same-bank caller for F41C, but the
+cross-bank entry is visible in the B0 export:
+
+- B0:6F90 is the event/service loop and calls B0:0426;
+- B0:0426 invokes the common B0:024C selector with target operand 0xF41C;
+- B0:024C selects bank 7 through B0:1F70;
+- the selected B7:F41C handler calls DFE2 conditionally, may take the
+  alternate 03B4 helper branch, and then calls EA3D.
+
+This explains why the B7 same-bank caller column is empty; it is not proof
+that F41C is unreachable. It also narrows the next data-flow task: determine
+the DPTR state entering B7:F41C through the 024C/1F70 bank-selection
+sequence, and whether DFE2 or the alternate 03B4 path changes DPTR before
+EA3D can reach E7A9/FC0C. The B7:F41C instruction-level XDATA listing itself
+shows reads/writes around FF2A but no direct DDF8 operand.
+
+No conclusion about the effective FC0C pointer is made until those
+register/DPTR effects are traced. In particular, do not assume that the
+0xF41C target operand remains in DPTR, nor assume that it is overwritten:
+both possibilities require instruction-level confirmation.
