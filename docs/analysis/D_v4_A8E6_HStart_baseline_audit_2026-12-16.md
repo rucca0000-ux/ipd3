@@ -1,3 +1,15 @@
+# Superseding update — 2026-12-19
+
+The remaining HStart baseline reconstruction requested in this 2026-12-16 audit has since been completed for the current D full-readback path. See `docs/analysis/D_A8E6_HStart_baseline_20261219.md`.
+
+Using the current full D image, the normal A8E6 JNC branch, F9F2, FCDB and EAD6 were traced and instruction-level tested. The normal path clears XDATA 0x0010 bit 1 through FCEA; the resulting D88A/B baselines are 0x01D1 for 1440-line input, 0x0069 for 1080-line input, and 0x0008 for 720-line input. The earlier synthetic 0x0234 baseline remains useful only for isolated offset-arithmetic tests.
+
+The 2026-12-17 E94E audit also contained an incorrect branch conclusion. JNC selects A94C, whose normal branch calls AA45/FCEA/E94E; see the superseding correction at the top of `patchset_D_E030_native_crop_v1/E94E_conditional_call_audit_2026-12-17.md`.
+
+This is static/emulator reconstruction, not hardware validation. The candidate remains NOT FLASHED.
+
+---
+
 # D aspect v4.1 — A8E6 HStart baseline and dispatch provenance audit
 
 Date: 2026-12-16
