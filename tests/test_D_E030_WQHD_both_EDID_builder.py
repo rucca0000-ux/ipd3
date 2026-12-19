@@ -59,6 +59,11 @@ class TestDE030WQHDBothEDIDBuilder(unittest.TestCase):
                 [item["r6"] for item in convergence["source_transition_cases"]],
                 [2, 3],
             )
+            marker = manifest["marker_storage_evidence"]
+            self.assertEqual(marker["status"], "STARTUP_CLEARED_XDATA_REGION")
+            self.assertEqual(marker["cleared_xdata_range"], "0xD700-0xFCFF inclusive")
+            self.assertEqual(marker["marker_address"], "0xDDF8")
+            self.assertIn("runtime indirect writer", marker["remaining_caveat"])
 
     def test_hdmi_cta_fallback_data_is_preserved(self):
         with tempfile.TemporaryDirectory() as tmp:
