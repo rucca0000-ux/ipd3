@@ -56,5 +56,34 @@ class TestE03013B4DynamicXdataAudit(unittest.TestCase):
         self.assertEqual(actual_addresses, list(range(0xDA10, 0xDA27)))
 
 
+    def test_other_apparent_dynamic_181d_calls_have_fixed_d8xx_provenance(self):
+        dump = load_full_dump()
+
+        # B3:DD4B loads DA01..DA04 and explicitly leaves DPTR= D87E.
+        self.assertEqual(
+            dump[0x3DD4B:0x3DD4B + 18],
+            bytes.fromhex(
+                "90 DA 01 E0 FC A3 E0 FD A3 E0 FE A3 E0 FF 90 D8 7E 22"
+            ),
+        )
+        # B3:E5C6 calls DD4B immediately before the generic 181D writer.
+        self.assertEqual(
+            dump[0x3E5C6:0x3E5C6 + 6],
+            bytes.fromhex("12 DD 4B 12 18 1D"),
+        )
+
+        # B1:584F sets DPTR=D8A3 before calling B1:60D0.
+        self.assertEqual(
+            dump[0x15AAE:0x15AAE + 6],
+            bytes.fromhex("90 D8 A3 12 60 D0"),
+        )
+        # B1:60D0 forwards the four data bytes and tail-jumps to 181D;
+        # it does not replace the caller's D8A3 DPTR.
+        self.assertEqual(
+            dump[0x160D0:0x160D0 + 9],
+            bytes.fromhex("AF 36 AE 35 AD 34 AC 33 02 18 1D"),
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
