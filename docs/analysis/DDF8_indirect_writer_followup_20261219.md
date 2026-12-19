@@ -258,3 +258,15 @@ helpers are not in the F15F -> E030 -> A8CA Stage-A/Stage-B call trace,
 and the reviewed interrupt paths do not invoke them. The regression
 `tests/test_DDF8_1420_runtime_pointer_descriptor_20261219.py` pins the
 descriptor read, 13DA read helper, 1420 write helper, and B2 callers.
+
+### 2026-12-20 superseding closure notes
+
+The former B7:C2ED and DCCF descriptor open items described above have
+now been bounded against the current full D readback. C2ED's only identified
+entry chain is B4:ED13 -> B4:064E -> B2:FEEC -> B2:0EAC -> B7:C2ED; the
+caller tuple is 01:D8:7E / R7=03 and its three 1420 writes target D87E,
+D87E, and D883. The startup initialization table at CODE:1DC9 sets
+DCCF:DCD0:DCD1 to 01:DC:D2, making the descriptor target DCD2. The 13B4
+computed jump is local, and B0:003B is a one-byte function-boundary error
+with a fixed DBD3 destination. See the 2026-12-20 focused audit documents
+and the current global gate document for the superseding evidence.
