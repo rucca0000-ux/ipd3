@@ -65,11 +65,10 @@ wrapper context preservation, Stage-B offset arithmetic, and the real
 native E94E machine code. The existing candidate-builder tests continue
 to verify the prepared sector bytes and pinned readback hashes.
 
-An independent instruction-level execution harness also completed both
-Stage-B cases and all Stage-A cases successfully. The most recent
-GitHub Actions run before this emulator test was added passed 191 tests;
-the new Python emulator regression has not yet been confirmed by a
-subsequent Actions run.
+An independent instruction-level execution harness completed both
+Stage-B cases and all Stage-A cases successfully. GitHub Actions run
+50508151369 then completed successfully with 196 tests, including
+`test_D_E030_execution_emulator.py`.
 
 ## Safety
 
