@@ -354,8 +354,9 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
         self.assertEqual(wrapped.x[0xDCF5], 0x73)
         self.assertEqual(wrapped.x[0x0014], 0x73)
         self.assertEqual(wrapped.x[0x0015], 0x74)
-        # The native A8E6 path clears CY at FEE9 and skips AA45/E94E.
-        # Stage B therefore calls the real E94E with DA15/16 explicitly.
+        # The real A8E6 normal branch calls native AA45/FCEA/E94E before
+        # F9F2/EAD6. This isolated Stage B test uses an A8E6 capture stub,
+        # so it verifies the separate post-A8E6 E94E resynchronization.
         self.assertEqual(wrapped.x[0xDCF4], 0xA4)
         self.assertEqual(wrapped.x[0x0016], 0xA4)
         self.assertEqual(wrapped.x[0x0017], 0x80)
@@ -375,13 +376,15 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
         self.assertEqual(wrapped.x[0xFFFF], 3)
         self.assertEqual(wrapped.sp, 0x60)
 
-    def test_post_a8e6_marker_zero_is_native_passthrough(self):
+    def test_post_a8e6_marker_zero_skips_stage_b_resync(self):
         cpu = run_stage_b(marker=0, direct_native=False)
         self.assertEqual(get16(cpu.x, 0xD88A), 0x0234)
         self.assertEqual(cpu.x[0xDCF5], 0x72)
         self.assertEqual(cpu.x[0x0014], 0x72)
         self.assertEqual(cpu.x[0x0015], 0x34)
-        # Marker zero must not run E94E or alter the secondary width pair.
+        # This capture-stub test checks only Stage B: marker zero skips its
+        # post-A8E6 E94E resync. The real A8E6 body's native AA45/E94E call
+        # is intentionally outside this isolated wrapper test.
         self.assertEqual(cpu.x.get(0xDCF4, 0), 0)
         self.assertEqual(cpu.x[0x0016], 0xA5)
         self.assertEqual(cpu.x[0x0017], 0x5A)
