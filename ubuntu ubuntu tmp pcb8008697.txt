@@ -1,0 +1,648 @@
+ubuntu@ubuntu:/tmp/pcb800869-D-E030-readback-20261217$ cd /tmp/pcb800869-D-E030-readback-20261217
+
+python3 -m unittest discover -s tests -v
+test_current_b2_stubs_dispatch_through_B2_selector_entries (test_D_E030_b2_fe9e_current_readback.TestCurrentB2FE9EReadback.test_current_b2_stubs_dispatch_through_B2_selector_entries) ... ok
+test_fe9e_and_fea4_dispatch_entry_bytes_match_current_readback (test_D_E030_b2_fe9e_current_readback.TestCurrentB2FE9EReadback.test_fe9e_and_fea4_dispatch_entry_bytes_match_current_readback) ... ok
+test_ghidra_export_records_fe9e_helper_callers (test_D_E030_b2_fe9e_current_readback.TestCurrentB2FE9EReadback.test_ghidra_export_records_fe9e_helper_callers) ... ok
+test_candidate_redirect_changes_only_B3_04AA_target (test_D_E030_b3_current_dispatch.TestCurrentDB3Dispatch.test_candidate_redirect_changes_only_B3_04AA_target) ... ok
+test_current_B3_04A4_dispatches_to_B2_FE9E_through_bank2_selector (test_D_E030_b3_current_dispatch.TestCurrentDB3Dispatch.test_current_B3_04A4_dispatches_to_B2_FE9E_through_bank2_selector) ... ok
+test_current_B3_04AA_targets_B5_A8E6_through_B3_bank5_selector (test_D_E030_b3_current_dispatch.TestCurrentDB3Dispatch.test_current_B3_04AA_targets_B5_A8E6_through_B3_bank5_selector) ... ok
+test_current_FCEA_calls_04A4_then_jumps_04AA (test_D_E030_b3_current_dispatch.TestCurrentDB3Dispatch.test_current_FCEA_calls_04A4_then_jumps_04AA) ... ok
+test_sector_30000_is_the_user_readback_hash_and_byte_identical_to_20000 (test_D_E030_b3_current_dispatch.TestCurrentDB3Dispatch.test_sector_30000_is_the_user_readback_hash_and_byte_identical_to_20000) ... ok
+test_builds_five_review_only_sector_pairs_from_twenty_four_pinned_readbacks (test_D_E030_candidate_builder.TestDE030CandidateBuilder.test_builds_five_review_only_sector_pairs_from_twenty_four_pinned_readbacks) ... ok
+test_hash_mismatch_fails_before_creating_output (test_D_E030_candidate_builder.TestDE030CandidateBuilder.test_hash_mismatch_fails_before_creating_output) ... ok
+test_wqhd_marker_survives_into_candidate_b3_04aa_stage_b (test_D_E030_continuous_dispatch_v1.TestContinuousStageAStageB.test_wqhd_marker_survives_into_candidate_b3_04aa_stage_b) ... ok
+test_1920x1080_nonmatch_keeps_marker_clear_through_real_helper_and_stage_b (test_D_E030_continuous_dispatch_v1.TestCurrentB3FceaHelperIntegration.test_1920x1080_nonmatch_keeps_marker_clear_through_real_helper_and_stage_b) ... ok
+test_f5e1_nonmatch_exit_preserves_marker_and_restores_bank (test_D_E030_continuous_dispatch_v1.TestCurrentB3FceaHelperIntegration.test_f5e1_nonmatch_exit_preserves_marker_and_restores_bank) ... ok
+test_real_b3_fcea_runs_current_fe9e_d64e_before_stage_b (test_D_E030_continuous_dispatch_v1.TestCurrentB3FceaHelperIntegration.test_real_b3_fcea_runs_current_fe9e_d64e_before_stage_b) ... ok
+test_bank5_fcea_is_a_separate_helper_called_by_aa45_and_e311 (test_D_E030_crossbank_dispatch_audit.TestDE030CrossBankDispatchAudit.test_bank5_fcea_is_a_separate_helper_called_by_aa45_and_e311) ... ok
+test_f15f_is_the_only_direct_caller_of_b3_fcea (test_D_E030_crossbank_dispatch_audit.TestDE030CrossBankDispatchAudit.test_f15f_is_the_only_direct_caller_of_b3_fcea) ... ok
+test_only_b3_fcea_calls_common_04a4_and_04aa (test_D_E030_crossbank_dispatch_audit.TestDE030CrossBankDispatchAudit.test_only_b3_fcea_calls_common_04a4_and_04aa) ... ok
+test_stage_a_chain_and_921e_root_relationship (test_D_E030_crossbank_dispatch_audit.TestDE030CrossBankDispatchAudit.test_stage_a_chain_and_921e_root_relationship) ... ok
+test_current_f15f_1920x1080_keeps_native_geometry (test_D_E030_full_banked_f15f_v1.TestFullBankedF15FPath.test_current_f15f_1920x1080_keeps_native_geometry) ... ERROR
+test_current_f15f_runs_stage_a_fe9e_stage_b_and_post_helpers (test_D_E030_full_banked_f15f_v1.TestFullBankedF15FPath.test_current_f15f_runs_stage_a_fe9e_stage_b_and_post_helpers) ... ERROR
+test_twenty_known_current_sector_hashes_are_pinned (test_D_E030_full_banked_f15f_v1.TestFullBankedF15FPath.test_twenty_known_current_sector_hashes_are_pinned) ... ok
+test_current_e030_and_a8ca_execute_with_current_selector_entry (test_D_E030_native_crop_v1.TestDNativeDispatchEntryContext.test_current_e030_and_a8ca_execute_with_current_selector_entry) ... ok
+test_d_common_0228_enters_bank5_target_with_dptr_ffff_and_selector_acc (test_D_E030_native_crop_v1.TestDNativeDispatchEntryContext.test_d_common_0228_enters_bank5_target_with_dptr_ffff_and_selector_acc) ... ok
+test_flash_locations_fit_reserved_ranges (test_D_E030_native_crop_v1.TestDNativeDispatchEntryContext.test_flash_locations_fit_reserved_ranges) ... ok
+test_post_a8e6_calls_with_native_context_and_adds_only_320_hstart (test_D_E030_native_crop_v1.TestDNativeDispatchEntryContext.test_post_a8e6_calls_with_native_context_and_adds_only_320_hstart) ... ok
+test_post_a8e6_marker_zero_is_native_passthrough (test_D_E030_native_crop_v1.TestDNativeDispatchEntryContext.test_post_a8e6_marker_zero_is_native_passthrough) ... ok
+test_pre_a8ca_native_4x3_passes_through_and_clears_marker (test_D_E030_native_crop_v1.TestDNativeDispatchEntryContext.test_pre_a8ca_native_4x3_passes_through_and_clears_marker) ... ok
+test_pre_a8ca_unsupported_timing_passes_through (test_D_E030_native_crop_v1.TestDNativeDispatchEntryContext.test_pre_a8ca_unsupported_timing_passes_through) ... ok
+test_pre_a8ca_wrapper_preserves_direct_call_context_and_returns_to_e030 (test_D_E030_native_crop_v1.TestDNativeDispatchEntryContext.test_pre_a8ca_wrapper_preserves_direct_call_context_and_returns_to_e030) ... ok
+test_second_current_refresh_reloads_native_width_and_clears_stale_marker (test_D_E030_native_crop_v1.TestDNativeDispatchEntryContext.test_second_current_refresh_reloads_native_width_and_clears_stale_marker) ... ok
+test_a8e6_clears_carry_and_skips_aa45_e94e (test_D_E030_native_crop_v1.TestPhysicalE94EConditionalCall.test_a8e6_clears_carry_and_skips_aa45_e94e) ... ok
+test_current_bank_selector_bytes_are_carry_neutral (test_D_E030_native_crop_v1.TestPhysicalE94EConditionalCall.test_current_bank_selector_bytes_are_carry_neutral) ... ok
+test_f15f_calls_e030_path_before_fcea_04aa_stage_b_path (test_D_E030_native_crop_v1.TestStageAStageBSharedDispatchOrder.test_f15f_calls_e030_path_before_fcea_04aa_stage_b_path) ... ok
+test_non_wqhd_input_does_not_enter_da52_stub (test_D_aspect_DA52_dispatch_contract.TestDAspectDA52DispatchContract.test_non_wqhd_input_does_not_enter_da52_stub) ... ok
+test_v4_preview_builder_uses_flashed_v2_sector_as_rollback_baseline (test_D_aspect_DA52_dispatch_contract.TestDAspectDA52DispatchContract.test_v4_preview_builder_uses_flashed_v2_sector_as_rollback_baseline) ... ok
+test_wqhd_c_dispatch_target_and_register_arguments (test_D_aspect_DA52_dispatch_contract.TestDAspectDA52DispatchContract.test_wqhd_c_dispatch_target_and_register_arguments) ... ok
+test_1080p_and_720p_c_l_r_crop_geometry (test_D_aspect_input_helper_v4.TestDAspectInputHelperV4.test_1080p_and_720p_c_l_r_crop_geometry) ... ok
+test_5_4_to_4_3_restores_full_source_width (test_D_aspect_input_helper_v4.TestDAspectInputHelperV4.test_5_4_to_4_3_restores_full_source_width) ... ok
+test_common_stub_04aa_entry_preserves_original_target_dptr (test_D_aspect_input_helper_v4.TestDAspectInputHelperV4.test_common_stub_04aa_entry_preserves_original_target_dptr) ... ok
+test_common_stub_0dfe_entry_preserves_original_target_dptr (test_D_aspect_input_helper_v4.TestDAspectInputHelperV4.test_common_stub_0dfe_entry_preserves_original_target_dptr) ... ok
+test_input_refresh_then_osd_reapply_does_not_accumulate_offset (test_D_aspect_input_helper_v4.TestDAspectInputHelperV4.test_input_refresh_then_osd_reapply_does_not_accumulate_offset) ... ok
+test_mode_change_wqhd_c_to_l (test_D_aspect_input_helper_v4.TestDAspectInputHelperV4.test_mode_change_wqhd_c_to_l) ... ok
+test_native_1920x1440_same_fingerprint_is_not_restored_on_input_refresh (test_D_aspect_input_helper_v4.TestDAspectInputHelperV4.test_native_1920x1440_same_fingerprint_is_not_restored_on_input_refresh) ... ok
+test_offsets_are_added_to_dynamic_a8e6_hstart_baseline (test_D_aspect_input_helper_v4.TestDAspectInputHelperV4.test_offsets_are_added_to_dynamic_a8e6_hstart_baseline) ... ok
+test_wqhd_c_and_repeated_call_do_not_accumulate (test_D_aspect_input_helper_v4.TestDAspectInputHelperV4.test_wqhd_c_and_repeated_call_do_not_accumulate) ... ok
+test_wqhd_refresh_timing_change_reapplies_crop_when_new_width_is_present (test_D_aspect_input_helper_v4.TestDAspectInputHelperV4.test_wqhd_refresh_timing_change_reapplies_crop_when_new_width_is_present) ... ok
+test_wqhd_to_5_4_restores_then_crops_to_1800 (test_D_aspect_input_helper_v4.TestDAspectInputHelperV4.test_wqhd_to_5_4_restores_then_crops_to_1800) ... ok
+test_apply_window_preserves_registers_and_flags (test_D_aspect_output_hooks_v3.TestDAspectOutputHooksV3.test_apply_window_preserves_registers_and_flags) ... PASS APPLY_WINDOW: ACC, R0-R7, B, DPTR, CY and stack preserved
+ok
+test_hook_a_both_carry_paths (test_D_aspect_output_hooks_v3.TestDAspectOutputHooksV3.test_hook_a_both_carry_paths) ... PASS hook A carry=0: stack balanced, registers restored, L window applied
+PASS hook A carry=1: stack balanced, registers restored, L window applied
+ok
+test_real_d_bank8_modes (test_D_aspect_output_hooks_v3.TestDAspectOutputHooksV3.test_real_d_bank8_modes) ... PASS real D bank8 4:3: window=(0, 2048, 0, 1536), steps=3571
+PASS real D bank8 16:9 C: window=(0, 2048, 0, 1536), steps=3573
+PASS real D bank8 16:9 L: window=(1364, 684, 0, 1536), steps=3083
+PASS real D bank8 16:9 L fallback: window=(0, 2048, 0, 1536), steps=5125
+PASS real D bank8 16:9 R: window=(0, 2048, 0, 1536), steps=3077
+PASS real D bank8 5:4: window=(64, 1920, 0, 1536), steps=3131
+ok
+test_wqhd_da52_and_a8e6_use_real_common_dispatch_and_restore (test_D_aspect_real_bank_dispatch.TestDAspectRealBankDispatch.test_wqhd_da52_and_a8e6_use_real_common_dispatch_and_restore) ... ok
+PASS aspect_output_hooks_v3.asm: 178 bytes SHA256=9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837
+  ENTRY_7400=0x7700
+  EARLY_7400=0x770A
+  ENTRY_75C3=0x770D
+  APPLY_WINDOW=0x7713
+  WRITE_WINDOW=0x775B
+  NOT_L=0x777F
+  FULL=0x7795
+  VFULL=0x77A3
+PASS aspect_text_wrappers_v3.asm: 100 bytes SHA256=742f863b2d48c9a6fc335071f1f6037088b997a2700f49ba0534a984fd48a4d4
+  TEXT_4_3=0x7800
+  TEXT_16_9_C=0x7814
+  TEXT_16_9_L=0x7828
+  TEXT_16_9_R=0x783C
+  TEXT_5_4=0x7850
+PASS geometry_input_helper_v3.asm: 746 bytes SHA256=883a6dca4eee3efe19d62ffee19fccd2d9ca9507880d3dbbee97754be954b359
+  GEOM_ENTRY=0x8000
+  NOT_MARKER_NEAR=0x802D
+  MARKER_PRESENT=0x8030
+  CODE_2=0x803A
+  CODE_3=0x8040
+  CODE_4=0x8046
+  CODE_5=0x804C
+  CODE_6=0x8052
+  CODE_7=0x8058
+  CODE_8=0x805E
+  CODE_9=0x8064
+  UNKNOWN_NEAR=0x806A
+  CHECK_WQHD_3Q=0x806D
+  CHECK_WQHD_1Q=0x807F
+  CHECK_1080_3Q=0x8091
+  CHECK_1080_1Q=0x80A3
+  CHECK_720_3Q=0x80B5
+  CHECK_720_1Q=0x80C7
+  CHECK_DIM=0x80D9
+  DIM_NO_MATCH=0x80F9
+  MARKER_UNKNOWN=0x8103
+  NO_MARKER=0x810F
+  MODE_READ=0x8111
+  MODE_2=0x811E
+  MODE_3=0x8124
+  NO_CROP_MODE=0x812A
+  NO_CROP_RESTORE=0x8130
+  DETECT_TIMING=0x8139
+  TRY_1080=0x815B
+  TRY_720=0x816E
+  TRY_720_FAIL=0x8180
+  WQHD=0x8183
+  WQHD_MODE2=0x8193
+  WQHD_MODE3=0x81A3
+  HD1080=0x81B0
+  HD1080_MODE2=0x81C0
+  HD1080_MODE3=0x81D0
+  HD720=0x81DD
+  HD720_MODE2=0x81ED
+  HD720_MODE3=0x81FD
+  UNSUPPORTED=0x820A
+  UNSUPPORTED_RESTORE=0x8210
+  APPLY_CROP=0x8219
+  SET_GEOMETRY=0x8236
+  CALL_DA52=0x824A
+  CALL_A8E6=0x8250
+  ADD_OFFSET=0x8256
+  OFF_2=0x8263
+  OFF_3=0x826C
+  OFF_4=0x8275
+  OFF_5=0x827E
+  OFF_6=0x8287
+  OFF_7=0x8290
+  OFF_8=0x8299
+  OFF_9=0x82A2
+  DO_ADD=0x82A6
+  RETURN_HELPER=0x82C7
+PASS text labels: 348 bytes SHA256=3b0d03e5f6baaecdce1e0e6d18b5dc2fa9144ee83369445bdf03cc63b5d61dbd
+No flashable sector patchsets are created by this builder.
+test_text_data (test_D_aspect_text_v3.TestDAspectTextV3.test_text_data) ... PASS text data 4:3: 48 bytes / 12 language copies
+PASS text data 16:9 C: 84 bytes / 12 language copies
+PASS text data 16:9 L: 84 bytes / 12 language copies
+PASS text data 16:9 R: 84 bytes / 12 language copies
+PASS text data 5:4: 48 bytes / 12 language copies
+ok
+test_wrappers (test_D_aspect_text_v3.TestDAspectTextV3.test_wrappers) ... PASS TEXT_4_3: D8C0:C1:C2=(8, 120, 128)
+PASS TEXT_16_9_C: D8C0:C1:C2=(8, 120, 176)
+PASS TEXT_16_9_L: D8C0:C1:C2=(8, 121, 4)
+PASS TEXT_16_9_R: D8C0:C1:C2=(8, 121, 88)
+PASS TEXT_5_4: D8C0:C1:C2=(8, 121, 172)
+ok
+test_builder_reproduces_all_code_blobs (test_D_aspect_v4_build.TestDAspectV4Build.test_builder_reproduces_all_code_blobs) ... PASS: output handler 178 bytes at bank8:7700 SHA256=9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837
+PASS: entry wrappers 26 bytes at bank8:79DC (04AA=79DC, 0DFE=79F0)
+PASS: 1167 bytes at bank8:8000
+SHA256: 13295cd9a17d345cc172232ce642a28250b77903ebdb9150204b490030376fbe
+GEOM_ENTRY: 0x8000
+CHECK_DIM: 0x8118
+APPLY_CROP: 0x82BC
+SET_GEOMETRY: 0x82DC
+CALL_DA52: 0x8312
+CALL_A8E6: 0x8318
+SAVE_TIMING: 0x8339
+ADD_OFFSET: 0x8358
+SAVE_ENTRY_CONTEXT: 0x83DF
+RESTORE_ENTRY_CONTEXT: 0x844C
+RETURN_HELPER: 0x83D9
+No flashable patchset files are created.
+ok
+PASS aspect_output_hooks_v3.asm: 178 bytes SHA256=9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837
+  ENTRY_7400=0x7700
+  EARLY_7400=0x770A
+  ENTRY_75C3=0x770D
+  APPLY_WINDOW=0x7713
+  WRITE_WINDOW=0x775B
+  NOT_L=0x777F
+  FULL=0x7795
+  VFULL=0x77A3
+PASS aspect_text_wrappers_v3.asm: 100 bytes SHA256=742f863b2d48c9a6fc335071f1f6037088b997a2700f49ba0534a984fd48a4d4
+  TEXT_4_3=0x7800
+  TEXT_16_9_C=0x7814
+  TEXT_16_9_L=0x7828
+  TEXT_16_9_R=0x783C
+  TEXT_5_4=0x7850
+PASS geometry_input_helper_v3.asm: 746 bytes SHA256=883a6dca4eee3efe19d62ffee19fccd2d9ca9507880d3dbbee97754be954b359
+  GEOM_ENTRY=0x8000
+  NOT_MARKER_NEAR=0x802D
+  MARKER_PRESENT=0x8030
+  CODE_2=0x803A
+  CODE_3=0x8040
+  CODE_4=0x8046
+  CODE_5=0x804C
+  CODE_6=0x8052
+  CODE_7=0x8058
+  CODE_8=0x805E
+  CODE_9=0x8064
+  UNKNOWN_NEAR=0x806A
+  CHECK_WQHD_3Q=0x806D
+  CHECK_WQHD_1Q=0x807F
+  CHECK_1080_3Q=0x8091
+  CHECK_1080_1Q=0x80A3
+  CHECK_720_3Q=0x80B5
+  CHECK_720_1Q=0x80C7
+  CHECK_DIM=0x80D9
+  DIM_NO_MATCH=0x80F9
+  MARKER_UNKNOWN=0x8103
+  NO_MARKER=0x810F
+  MODE_READ=0x8111
+  MODE_2=0x811E
+  MODE_3=0x8124
+  NO_CROP_MODE=0x812A
+  NO_CROP_RESTORE=0x8130
+  DETECT_TIMING=0x8139
+  TRY_1080=0x815B
+  TRY_720=0x816E
+  TRY_720_FAIL=0x8180
+  WQHD=0x8183
+  WQHD_MODE2=0x8193
+  WQHD_MODE3=0x81A3
+  HD1080=0x81B0
+  HD1080_MODE2=0x81C0
+  HD1080_MODE3=0x81D0
+  HD720=0x81DD
+  HD720_MODE2=0x81ED
+  HD720_MODE3=0x81FD
+  UNSUPPORTED=0x820A
+  UNSUPPORTED_RESTORE=0x8210
+  APPLY_CROP=0x8219
+  SET_GEOMETRY=0x8236
+  CALL_DA52=0x824A
+  CALL_A8E6=0x8250
+  ADD_OFFSET=0x8256
+  OFF_2=0x8263
+  OFF_3=0x826C
+  OFF_4=0x8275
+  OFF_5=0x827E
+  OFF_6=0x8287
+  OFF_7=0x8290
+  OFF_8=0x8299
+  OFF_9=0x82A2
+  DO_ADD=0x82A6
+  RETURN_HELPER=0x82C7
+PASS text labels: 348 bytes SHA256=3b0d03e5f6baaecdce1e0e6d18b5dc2fa9144ee83369445bdf03cc63b5d61dbd
+No flashable sector patchsets are created by this builder.
+PASS: output handler 178 bytes at bank8:7700 SHA256=9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837
+PASS: entry wrappers 26 bytes at bank8:79DC (04AA=79DC, 0DFE=79F0)
+PASS: 1167 bytes at bank8:8000
+SHA256: 13295cd9a17d345cc172232ce642a28250b77903ebdb9150204b490030376fbe
+GEOM_ENTRY: 0x8000
+CHECK_DIM: 0x8118
+APPLY_CROP: 0x82BC
+SET_GEOMETRY: 0x82DC
+CALL_DA52: 0x8312
+CALL_A8E6: 0x8318
+SAVE_TIMING: 0x8339
+ADD_OFFSET: 0x8358
+SAVE_ENTRY_CONTEXT: 0x83DF
+RESTORE_ENTRY_CONTEXT: 0x844C
+RETURN_HELPER: 0x83D9
+No flashable patchset files are created.
+PASS: D aspect v4 stage1/stage2 preview sectors generated; no flashable patchset files created.
+stage1 [('0x00000', 2), ('0x5F000', 134), ('0x87000', 591), ('0x88000', 1161), ('0x28000', 30)]
+stage2 [('0x00000', 6), ('0x87000', 5)]
+test_exact_readback_prepares_two_stages_and_v2_rollback (test_D_aspect_v4_prepare.TestDAspectV4Prepare.test_exact_readback_prepares_two_stages_and_v2_rollback) ... ok
+test_mismatched_readback_refuses_to_create_any_patchset (test_D_aspect_v4_prepare.TestDAspectV4Prepare.test_mismatched_readback_refuses_to_create_any_patchset) ... ok
+test_unrelated_readback_differences_are_preserved (test_D_aspect_v4_prepare.TestDAspectV4Prepare.test_unrelated_readback_differences_are_preserved) ... ok
+test_preview_only_sector_set_and_hooks (test_D_aspect_v4_preview.TestDAspectV4Preview.test_preview_only_sector_set_and_hooks) ... PASS aspect_output_hooks_v3.asm: 178 bytes SHA256=9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837
+  ENTRY_7400=0x7700
+  EARLY_7400=0x770A
+  ENTRY_75C3=0x770D
+  APPLY_WINDOW=0x7713
+  WRITE_WINDOW=0x775B
+  NOT_L=0x777F
+  FULL=0x7795
+  VFULL=0x77A3
+PASS aspect_text_wrappers_v3.asm: 100 bytes SHA256=742f863b2d48c9a6fc335071f1f6037088b997a2700f49ba0534a984fd48a4d4
+  TEXT_4_3=0x7800
+  TEXT_16_9_C=0x7814
+  TEXT_16_9_L=0x7828
+  TEXT_16_9_R=0x783C
+  TEXT_5_4=0x7850
+PASS geometry_input_helper_v3.asm: 746 bytes SHA256=883a6dca4eee3efe19d62ffee19fccd2d9ca9507880d3dbbee97754be954b359
+  GEOM_ENTRY=0x8000
+  NOT_MARKER_NEAR=0x802D
+  MARKER_PRESENT=0x8030
+  CODE_2=0x803A
+  CODE_3=0x8040
+  CODE_4=0x8046
+  CODE_5=0x804C
+  CODE_6=0x8052
+  CODE_7=0x8058
+  CODE_8=0x805E
+  CODE_9=0x8064
+  UNKNOWN_NEAR=0x806A
+  CHECK_WQHD_3Q=0x806D
+  CHECK_WQHD_1Q=0x807F
+  CHECK_1080_3Q=0x8091
+  CHECK_1080_1Q=0x80A3
+  CHECK_720_3Q=0x80B5
+  CHECK_720_1Q=0x80C7
+  CHECK_DIM=0x80D9
+  DIM_NO_MATCH=0x80F9
+  MARKER_UNKNOWN=0x8103
+  NO_MARKER=0x810F
+  MODE_READ=0x8111
+  MODE_2=0x811E
+  MODE_3=0x8124
+  NO_CROP_MODE=0x812A
+  NO_CROP_RESTORE=0x8130
+  DETECT_TIMING=0x8139
+  TRY_1080=0x815B
+  TRY_720=0x816E
+  TRY_720_FAIL=0x8180
+  WQHD=0x8183
+  WQHD_MODE2=0x8193
+  WQHD_MODE3=0x81A3
+  HD1080=0x81B0
+  HD1080_MODE2=0x81C0
+  HD1080_MODE3=0x81D0
+  HD720=0x81DD
+  HD720_MODE2=0x81ED
+  HD720_MODE3=0x81FD
+  UNSUPPORTED=0x820A
+  UNSUPPORTED_RESTORE=0x8210
+  APPLY_CROP=0x8219
+  SET_GEOMETRY=0x8236
+  CALL_DA52=0x824A
+  CALL_A8E6=0x8250
+  ADD_OFFSET=0x8256
+  OFF_2=0x8263
+  OFF_3=0x826C
+  OFF_4=0x8275
+  OFF_5=0x827E
+  OFF_6=0x8287
+  OFF_7=0x8290
+  OFF_8=0x8299
+  OFF_9=0x82A2
+  DO_ADD=0x82A6
+  RETURN_HELPER=0x82C7
+PASS text labels: 348 bytes SHA256=3b0d03e5f6baaecdce1e0e6d18b5dc2fa9144ee83369445bdf03cc63b5d61dbd
+No flashable sector patchsets are created by this builder.
+PASS: output handler 178 bytes at bank8:7700 SHA256=9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837
+PASS: entry wrappers 26 bytes at bank8:79DC (04AA=79DC, 0DFE=79F0)
+PASS: 1167 bytes at bank8:8000
+SHA256: 13295cd9a17d345cc172232ce642a28250b77903ebdb9150204b490030376fbe
+GEOM_ENTRY: 0x8000
+CHECK_DIM: 0x8118
+APPLY_CROP: 0x82BC
+SET_GEOMETRY: 0x82DC
+CALL_DA52: 0x8312
+CALL_A8E6: 0x8318
+SAVE_TIMING: 0x8339
+ADD_OFFSET: 0x8358
+SAVE_ENTRY_CONTEXT: 0x83DF
+RESTORE_ENTRY_CONTEXT: 0x844C
+RETURN_HELPER: 0x83D9
+No flashable patchset files are created.
+PASS: D aspect v4 stage1/stage2 preview sectors generated; no flashable patchset files created.
+stage1 [('0x00000', 2), ('0x5F000', 134), ('0x87000', 591), ('0x88000', 1161), ('0x28000', 30)]
+stage2 [('0x00000', 6), ('0x87000', 5)]
+ok
+test_current_B2_stubs_and_selector_entries_match_historical_D (test_D_current_crossbank_targets.TestCurrentDCrossBankTargets.test_current_B2_stubs_and_selector_entries_match_historical_D) ... ok
+test_current_D_B5_high_window_dependencies_match_historical_D (test_D_current_crossbank_targets.TestCurrentDCrossBankTargets.test_current_D_B5_high_window_dependencies_match_historical_D) ... ok
+test_current_D_B7_and_B8_high_window_dependencies_match_history (test_D_current_crossbank_targets.TestCurrentDCrossBankTargets.test_current_D_B7_and_B8_high_window_dependencies_match_history) ... ok
+test_current_D_high_window_targets_match_historical_D (test_D_current_crossbank_targets.TestCurrentDCrossBankTargets.test_current_D_high_window_targets_match_historical_D) ... ok
+test_current_low_window_copies_are_not_mistaken_for_bank5_high_code (test_D_current_crossbank_targets.TestCurrentDCrossBankTargets.test_current_low_window_copies_are_not_mistaken_for_bank5_high_code) ... ok
+test_historical_B7_secondary_helper_chain_is_explicitly_outside_current_readbacks (test_D_current_crossbank_targets.TestCurrentDCrossBankTargets.test_historical_B7_secondary_helper_chain_is_explicitly_outside_current_readbacks) ... ok
+test_historical_bank_dispatchers_are_identical_but_not_all_currently_pinned (test_D_current_crossbank_targets.TestCurrentDCrossBankTargets.test_historical_bank_dispatchers_are_identical_but_not_all_currently_pinned) ... ok
+test_all_available_current_d_sectors_have_no_direct_d_df8_literal (test_D_current_readback_legacy_04aa.TestCurrentDLegacy04AAHelper.test_all_available_current_d_sectors_have_no_direct_d_df8_literal) ... ok
+test_current_123_byte_helper_matches_preserved_v1_reference (test_D_current_readback_legacy_04aa.TestCurrentDLegacy04AAHelper.test_current_123_byte_helper_matches_preserved_v1_reference) ... ok
+test_current_b8_743b_helper_matches_historical_d_xdata_layout (test_D_current_readback_legacy_04aa.TestCurrentDLegacy04AAHelper.test_current_b8_743b_helper_matches_historical_d_xdata_layout) ... ok
+test_current_b8_8000_sector_is_erased (test_D_current_readback_legacy_04aa.TestCurrentDLegacy04AAHelper.test_current_b8_8000_sector_is_erased) ... ok
+test_current_common_entry_selectors_match_historical_dump (test_D_current_readback_legacy_04aa.TestCurrentDLegacy04AAHelper.test_current_common_entry_selectors_match_historical_dump) ... ok
+test_current_sector_baseline_has_existing_04aa_and_fef4_code (test_D_current_readback_legacy_04aa.TestCurrentDLegacy04AAHelper.test_current_sector_baseline_has_existing_04aa_and_fef4_code) ... ok
+test_d_df8_marker_has_no_direct_absolute_xdata_xref (test_D_current_readback_legacy_04aa.TestCurrentDLegacy04AAHelper.test_d_df8_marker_has_no_direct_absolute_xdata_xref) ... ok
+test_legacy_helper_matches_wqhd_and_crops_width_then_adds_320 (test_D_current_readback_legacy_04aa.TestCurrentDLegacy04AAHelper.test_legacy_helper_matches_wqhd_and_crops_width_then_adds_320) ... ok
+test_legacy_helper_nonmatch_calls_a8e6_without_width_or_hstart_change (test_D_current_readback_legacy_04aa.TestCurrentDLegacy04AAHelper.test_legacy_helper_nonmatch_calls_a8e6_without_width_or_hstart_change) ... ok
+test_A_same_offsets_are_not_D_code_templates (test_D_historical_crossbank_address_mapping.TestHistoricalCrossbankAddressMapping.test_A_same_offsets_are_not_D_code_templates) ... ok
+test_bank_window_addresses_map_to_correct_sector_offsets (test_D_historical_crossbank_address_mapping.TestHistoricalCrossbankAddressMapping.test_bank_window_addresses_map_to_correct_sector_offsets) ... ok
+test_historical_D_targets_match_D_ghidra_function_signatures (test_D_historical_crossbank_address_mapping.TestHistoricalCrossbankAddressMapping.test_historical_D_targets_match_D_ghidra_function_signatures) ... ok
+test_fixed_1000_1fff_window_and_bank_selected_code (test_emu8051_banked_fetch.TestBankedCodeFetch.test_fixed_1000_1fff_window_and_bank_selected_code) ... ok
+test_all_written (test_tools.IspWrite.test_all_written) ... ok
+test_error_mid_set_rolls_back (test_tools.IspWrite.test_error_mid_set_rolls_back) ... ok
+test_fill_only_sectors_first (test_tools.IspWrite.test_fill_only_sectors_first) ... ok
+test_interrupted_sector_is_recognised (test_tools.IspWrite.test_interrupted_sector_is_recognised) ... ok
+test_main_needs_a_folder (test_tools.IspWrite.test_main_needs_a_folder) ... ok
+test_main_resumes_after_rollback (test_tools.IspWrite.test_main_resumes_after_rollback) ... /tmp/pcb800869-D-E030-readback-20261217/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp5jvgmoib/sector_00000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp5jvgmoib/sector_00000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp5jvgmoib/sector_01000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp5jvgmoib/sector_01000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp5jvgmoib/sector_02000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp5jvgmoib/sector_02000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp5jvgmoib/sector_00000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp5jvgmoib/sector_00000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp5jvgmoib/sector_01000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp5jvgmoib/sector_01000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp5jvgmoib/sector_02000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp5jvgmoib/sector_02000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_main_stays_in_isp_when_a_sector_is_lost (test_tools.IspWrite.test_main_stays_in_isp_when_a_sector_is_lost) ... /tmp/pcb800869-D-E030-readback-20261217/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpdrnzjqde/sector_00000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpdrnzjqde/sector_00000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpdrnzjqde/sector_01000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpdrnzjqde/sector_01000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpdrnzjqde/sector_02000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpdrnzjqde/sector_02000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpdrnzjqde/sector_00000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpdrnzjqde/sector_00000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpdrnzjqde/sector_01000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpdrnzjqde/sector_01000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpdrnzjqde/sector_02000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpdrnzjqde/sector_02000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp8i6slc9e/sector_00000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp8i6slc9e/sector_00000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp8i6slc9e/sector_01000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp8i6slc9e/sector_01000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp8i6slc9e/sector_02000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp8i6slc9e/sector_02000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp8i6slc9e/sector_00000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp8i6slc9e/sector_00000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp8i6slc9e/sector_01000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp8i6slc9e/sector_01000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp8i6slc9e/sector_02000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp8i6slc9e/sector_02000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_restore_failure_keeps_isp (test_tools.IspWrite.test_restore_failure_keeps_isp) ... ok
+test_unknown_flash_gets_no_35h_and_is_refused (test_tools.IspWrite.test_unknown_flash_gets_no_35h_and_is_refused) ... /tmp/pcb800869-D-E030-readback-20261217/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpat772z60/sector_00000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpat772z60/sector_00000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpat772z60/sector_01000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpat772z60/sector_01000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/test_tools.py:184: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpat772z60/sector_02000_new.bin'>
+  open(os.path.join(d, 'sector_%05x_new.bin' % (i * SECTOR)), 'wb').write(self.new[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/test_tools.py:185: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpat772z60/sector_02000_orig.bin'>
+  open(os.path.join(d, 'sector_%05x_orig.bin' % (i * SECTOR)), 'wb').write(self.orig[i])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpat772z60/sector_00000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpat772z60/sector_00000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpat772z60/sector_01000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpat772z60/sector_01000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_isp_write.py:213: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpat772z60/sector_02000_new.bin'>
+  new = open(os.path.join(d, f), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_isp_write.py:217: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpat772z60/sector_02000_orig.bin'>
+  orig = open(of, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_build_refuses_a_used_outdir (test_tools.Patcher.test_build_refuses_a_used_outdir) ... /tmp/pcb800869-D-E030-readback-20261217/tests/test_tools.py:88: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpxbzm03z_/backup.bin'>
+  bk = os.path.join(d, 'backup.bin'); open(bk, 'wb').write(BASE)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_patcher.py:89: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpxbzm03z_/backup.bin'>
+  data = open(path, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_patcher.py:159: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpxbzm03z_/out/patched.bin'>
+  open(os.path.join(outdir, 'patched.bin'), 'wb').write(img)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_patcher.py:164: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpxbzm03z_/out/sectors/sector_00000_new.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_new.bin' % s), 'wb').write(img[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_patcher.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpxbzm03z_/out/sectors/sector_00000_orig.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_orig.bin' % s), 'wb').write(base[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_patcher.py:164: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpxbzm03z_/out/sectors/sector_02000_new.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_new.bin' % s), 'wb').write(img[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_patcher.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpxbzm03z_/out/sectors/sector_02000_orig.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_orig.bin' % s), 'wb').write(base[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_patcher.py:164: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpxbzm03z_/out/sectors/sector_03000_new.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_new.bin' % s), 'wb').write(img[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_patcher.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpxbzm03z_/out/sectors/sector_03000_orig.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_orig.bin' % s), 'wb').write(base[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_patcher.py:174: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpxbzm03z_/out/README.txt' mode='w' encoding='UTF-8'>
+  open(os.path.join(outdir, 'README.txt'), 'w').write('\n'.join(lines) + '\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_patcher.py:159: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpxbzm03z_/out2/patched.bin'>
+  open(os.path.join(outdir, 'patched.bin'), 'wb').write(img)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_patcher.py:164: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpxbzm03z_/out2/sectors/sector_00000_new.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_new.bin' % s), 'wb').write(img[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_patcher.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpxbzm03z_/out2/sectors/sector_00000_orig.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_orig.bin' % s), 'wb').write(base[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_patcher.py:164: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpxbzm03z_/out2/sectors/sector_02000_new.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_new.bin' % s), 'wb').write(img[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_patcher.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpxbzm03z_/out2/sectors/sector_02000_orig.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_orig.bin' % s), 'wb').write(base[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_patcher.py:174: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpxbzm03z_/out2/README.txt' mode='w' encoding='UTF-8'>
+  open(os.path.join(outdir, 'README.txt'), 'w').write('\n'.join(lines) + '\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_build_warns_for_a_different_build (test_tools.Patcher.test_build_warns_for_a_different_build) ... /tmp/pcb800869-D-E030-readback-20261217/tests/test_tools.py:101: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpxjygzluj/backup.bin'>
+  bk = os.path.join(d, 'backup.bin'); open(bk, 'wb').write(other)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_patcher.py:89: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpxjygzluj/backup.bin'>
+  data = open(path, 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_patcher.py:159: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpxjygzluj/out/patched.bin'>
+  open(os.path.join(outdir, 'patched.bin'), 'wb').write(img)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_patcher.py:164: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpxjygzluj/out/sectors/sector_00000_new.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_new.bin' % s), 'wb').write(img[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_patcher.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpxjygzluj/out/sectors/sector_00000_orig.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_orig.bin' % s), 'wb').write(base[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_patcher.py:164: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpxjygzluj/out/sectors/sector_02000_new.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_new.bin' % s), 'wb').write(img[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_patcher.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpxjygzluj/out/sectors/sector_02000_orig.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_orig.bin' % s), 'wb').write(base[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_patcher.py:164: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpxjygzluj/out/sectors/sector_03000_new.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_new.bin' % s), 'wb').write(img[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_patcher.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpxjygzluj/out/sectors/sector_03000_orig.bin'>
+  open(os.path.join(outdir, 'sectors', 'sector_%05x_orig.bin' % s), 'wb').write(base[s:s + SECTOR])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/pcb800869-D-E030-readback-20261217/tests/../tools/rtd_patcher.py:174: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpxjygzluj/out/README.txt' mode='w' encoding='UTF-8'>
+  open(os.path.join(outdir, 'README.txt'), 'w').write('\n'.join(lines) + '\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_exclusion_and_requirements (test_tools.Patcher.test_exclusion_and_requirements) ... ok
+test_fully_patched_backup_is_done (test_tools.Patcher.test_fully_patched_backup_is_done) ... ok
+test_overlap_checks_bytes_outside_the_later_edit (test_tools.Patcher.test_overlap_checks_bytes_outside_the_later_edit) ... ok
+test_partly_patched_backup (test_tools.Patcher.test_partly_patched_backup) ... ok
+test_stock_gives_full (test_tools.Patcher.test_stock_gives_full) ... ok
+
+======================================================================
+ERROR: test_current_f15f_1920x1080_keeps_native_geometry (test_D_E030_full_banked_f15f_v1.TestFullBankedF15FPath.test_current_f15f_1920x1080_keeps_native_geometry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/pcb800869-D-E030-readback-20261217/tests/test_D_E030_full_banked_f15f_v1.py", line 321, in test_current_f15f_1920x1080_keeps_native_geometry
+    cpu.run(0x1100)
+    ~~~~~~~^^^^^^^^
+  File "/tmp/pcb800869-D-E030-readback-20261217/patches/emu8051.py", line 194, in run
+    else: raise RuntimeError('opcode %02X at %04X' % (op, pc))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: opcode C9 at F094
+
+======================================================================
+ERROR: test_current_f15f_runs_stage_a_fe9e_stage_b_and_post_helpers (test_D_E030_full_banked_f15f_v1.TestFullBankedF15FPath.test_current_f15f_runs_stage_a_fe9e_stage_b_and_post_helpers)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/pcb800869-D-E030-readback-20261217/tests/test_D_E030_full_banked_f15f_v1.py", line 287, in test_current_f15f_runs_stage_a_fe9e_stage_b_and_post_helpers
+    cpu.run(0x1100)
+    ~~~~~~~^^^^^^^^
+  File "/tmp/pcb800869-D-E030-readback-20261217/patches/emu8051.py", line 194, in run
+    else: raise RuntimeError('opcode %02X at %04X' % (op, pc))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: opcode C9 at F094
+
+----------------------------------------------------------------------
+Ran 94 tests in 0.812s
+
+FAILED (errors=2)
+ubuntu@ubuntu:/tmp/pcb800869-D-E030-readback-20261217$ 
+
