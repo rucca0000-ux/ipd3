@@ -61,8 +61,10 @@ The E030 Stage-A/Stage-B handoff marker is XDATA 0xDDF8. The current D
 reset routine at B0:233A clears XDATA 0xD700-0xFCFF, which includes DDF8.
 The current Ghidra exports for all nine banks contain no global symbols
 DDF8-DDFC. This strongly supports DDF8 being firmware-managed XDATA RAM.
-It does not prove that no runtime indirect writer can target DDF8; that
-residual audit remains explicitly provisional. Regression:
+The current banked TSV disassembly has no direct XDATA target DDF8. It does
+show a separate B1:263D read/write of DDFC as an A5/00 status byte; this is
+not a DDF8 access. This does not prove that no runtime indirect writer can
+target DDF8, so that residual audit remains explicitly provisional. Regression:
 `tests/test_DDF8_startup_xdata_clear_20261220.py`.
 
 ## Hardware qualification
