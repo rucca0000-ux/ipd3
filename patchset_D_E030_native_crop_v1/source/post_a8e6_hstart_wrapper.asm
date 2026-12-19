@@ -14,8 +14,9 @@
 
 POST_A8E6_HSTART_ENTRY:
     ; Common 0228 has already set DPTR=FFFF at native target entry.
-    ; A8E6's physical FEE9 helper is CLR C; RET, so JNC A94C always skips
-    ; AA45/E94E. MOV DPTR does not alter CY; preserve the caller's flag.
+    ; FEE9 is CLR C; RET, so JNC selects A94C. This skips the immediate
+    ; A8F7 SETB/LCALL sequence, but A94C itself clears bit 07 and calls
+    ; AA45 -> FCEA -> E94E. MOV DPTR does not alter CY.
     MOV DPTR,#0xFFFF
     LCALL 0xA8E6
 
