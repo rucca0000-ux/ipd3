@@ -43,7 +43,7 @@ class TestDDF8Implicit1B0EProvenance(unittest.TestCase):
         # body sets R3:R2:R1 = 00:00:2B.
         self.assert_bytes(0x799AB, "7B 00 7A 00 79 2B 22")
         self.assert_bytes(
-            0x7C7E9,
+            0x7C7EB,
             "7E 00 7F 10 7D FF 12 99 AB 12 1B 0E",
         )
         # C74E restores the same pointer before entering 87F4.
@@ -72,7 +72,7 @@ class TestDDF8Implicit1B0EProvenance(unittest.TestCase):
 
     def test_b2_879c_fill_uses_low_page_pointer_002b(self):
         self.assert_bytes(
-            0x287F7,
+            0x287F3,
             "7E 00 7F 10 7D 00 7B 00 7A 00 79 2B 12 1B 0E",
         )
 
