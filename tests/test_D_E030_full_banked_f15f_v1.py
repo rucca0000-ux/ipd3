@@ -72,9 +72,6 @@ def build_banked_current_f15f_cpu(width, height):
     # 0x2000..0xFFFF region follow SFR 0x4C. The current D readbacks provide
     # each bank's active low page and the high sectors used by this call path.
     common, _dump = common_d_code()
-    common[0x13B4:0x13B4 + len(timing_loader_stub(width, height))] = (
-        timing_loader_stub(width, height)
-    )
     common[0x1829:0x1829 + len(increment_xdata_stub(0xF500))] = (
         increment_xdata_stub(0xF500)
     )
@@ -187,6 +184,13 @@ def build_banked_current_f15f_cpu(width, height):
         "readback_D_aspect_v4_20261216_095426", "88000"
     )
 
+    # The real B0:13B4 dispatcher is executed and audited in its own
+    # instruction-level test. Here, place a behaviorally matched timing
+    # transfer stub in an unused bank-3 test cave so the full F15F path can
+    # inject the requested input dimensions without overwriting common code.
+    timing_stub = timing_loader_stub(width, height)
+    banks[3][0xFE00:0xFE00 + len(timing_stub)] = timing_stub
+
     # Replace E030's native A8CA call with the candidate FFDD pre-wrapper.
     e030_sector = read_sector(
         "readback_D_E030_preflight_20261217", "3E000"
@@ -194,6 +198,7 @@ def build_banked_current_f15f_cpu(width, height):
     e030 = bytearray(e030_sector[0x30:0x30 + 79])
     if e030[0x10:0x13] != bytes.fromhex("12 13 B4"):
         raise AssertionError("unexpected current E030 setup call")
+    e030[0x10:0x13] = bytes.fromhex("12 FE 00")
     if e030[0x13:0x16] != bytes.fromhex("12 A8 CA"):
         raise AssertionError("unexpected current E030 A8CA callsite")
     e030[0x13:0x16] = bytes.fromhex("12 FF DD")
@@ -298,7 +303,9 @@ def current_readback_coverage_gaps(cpu):
         3: (
             (0x7C18, 0x7C1A), (0x7C5B, 0x7C5E),
             (0x7BAA, 0x7BAC), (0xF167, 0xF168),
-            (0xDA52, 0xDA80), (0xFFDD, 0x10000),
+            (0xDA52, 0xDA80),
+            (0xFE00, 0xFE00 + len(timing_loader_stub(2560, 1440))),
+            (0xFFDD, 0x10000),
         ),
         5: ((0xA8E6, 0xA8F0), (0xFEF4, 0x10000)),
         8: ((0x8000, 0x9000),),
