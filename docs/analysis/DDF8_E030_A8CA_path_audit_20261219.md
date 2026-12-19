@@ -11,7 +11,7 @@
 
 For the 2560x1440 candidate run, the complete XDATA write trace contains exactly three writes to DDF8, in order: `0`, `1`, `0`. Therefore no instruction in the intervening actual 04A4/FE9E/D64E helper chain writes DDF8. Stage B then consumes the marker. The test uses current full-dump sectors for the B2/B5/B7 chain, not the older standalone sector files.
 
-GitHub Actions run `50459076726` on commit `4b7cd0e1500de3e2e75b3a3951034c12068f5c67` passed **121 tests**.
+Latest GitHub Actions run `50459598656` on commit `21a4854432b18046418585c82fe1815e94803a3f` passed **124 tests**, including the 181D same-bank reachability checks and the 2026-12-17 sector capture-slip regression tests.
 
 This closes the previously documented gap that the same-state Stage-A/Stage-B test bypassed the 04A4 helper chain. It does **not** prove global DDF8 non-use: indirect writers outside this synchronous path and interrupt/asynchronous paths remain open. The full F15F harness also still uses documented scaler/hardware stubs and an A8E6 capture stub; this is not physical display validation. Candidate remains NOT FLASHED and not authorized for writing.
 
