@@ -30,6 +30,8 @@ jobs:
           python-version: "3.12"
       - name: Run EDID candidate regression tests
         run: python3 -m unittest discover -s tests -p "test_D_E030_WQHD_both_EDID_builder.py" -v
+      - name: Run input-path convergence regression
+        run: python3 -m unittest discover -s tests -p "test_D_E030_both_input_convergence_20261220.py" -v
       - name: Run DDF8 startup-memory regression
         run: python3 -m unittest discover -s tests -p "test_DDF8_startup_xdata_clear_20261220.py" -v
       - name: Build review-only sector pairs
