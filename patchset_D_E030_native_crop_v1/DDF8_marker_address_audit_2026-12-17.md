@@ -234,11 +234,21 @@ Byte comparisons against `D_before_WQHD_1.bin` show:
 - B4:FF00, first 64 bytes: 63 bytes differ;
 - B7:025E, first 64 bytes: identical.
 
-The current B5:5D000 readback also does not contain the historical
-B5:DDF1 function body at the same address; its bytes at physical 0x5DDF1
-begin with erased 0xFF bytes. Therefore the old Ghidra caller/function
-relationships for B3:DDD9 and B5:DDF1 must not be projected onto current
-firmware without re-analysis.
+Correction — the preceding statement about B5:DDF1 was
+incorrect. A direct recheck of the current full 1 MiB dump and the
+independently verified 0x5D000 sector shows that physical 0x5DDF1 contains
+current executable bank-5 code, beginning
+`90 D8 7E 12 9D 76 EB F0`; it is not erased. The current function is
+B5:DDF1. It sets DPTR=D87E, calls 9D76 (which writes D87E..D881), then
+continues at D882 and accesses XDATA 0x0035. The TSV row whose instruction
+address is CODE:DDF8 refers to the code location B5:DDF8, not XDATA address
+0xDDF8. No DDF8 write is implied by that row. The new regression
+`tests/test_DDF8_b5_ddf1_code_address_not_xdata_20261219.py` pins this
+distinction.
+
+The B3:DDD9 historical/current mismatch remains a separate issue; do not
+project old function relationships onto current firmware without verifying
+the corresponding current bytes.
 
 The current Stage-A -> E030/A8CA -> 04AA/FEF4 Stage-B integration tests
 confirm that the marker survives the actual tested path and is consumed
