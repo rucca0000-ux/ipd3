@@ -113,6 +113,11 @@ class TestDE030WQHDBothEDIDBuilder(unittest.TestCase):
             self.assertEqual(
                 manifest["status"], "PREPARED_NOT_FLASHED_NOT_AUTHORIZED"
             )
+            preflight = (out / "PREFLIGHT.txt").read_text(encoding="utf-8")
+            self.assertIn("R6=2 and R6=3", preflight)
+            self.assertIn("DDF8 is in startup-cleared XDATA", preflight)
+            self.assertIn("runtime indirect-writer exclusion", preflight)
+            self.assertIn("NOT FLASHED. NO AUTHORIZATION.", preflight)
             self.assertIn("1920x1200@75", manifest["hardware_caveat"])
 
     def test_existing_output_directory_is_never_overwritten(self):
