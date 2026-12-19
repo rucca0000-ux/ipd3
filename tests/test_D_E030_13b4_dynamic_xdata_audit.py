@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "patches"))
 sys.path.insert(0, str(ROOT / "tests"))
 
-from current_d_full_readback import load_full_dump  # noqa: E402
+from current_d_full_readback import load_full_dump, read_sector  # noqa: E402
 from test_D_aspect_input_helper_v4 import CPUCarryPSW  # noqa: E402
 
 
@@ -26,9 +26,13 @@ def run_current_e030_13b4():
         "78 10 7C DA 7D 01 7B 01 7A DA 79 77 7E 00 7F 17 "
         "12 13 B4 22"
     )
-    code[0x0100:0x0100 + len(caller)] = caller
+    bank3 = bytearray(0x10000)
+    bank3[0x0100:0x0100 + len(caller)] = caller
+    bank3[0xD000:0xE000] = read_sector(0x3D000)
 
     cpu = CPUCarryPSW(code, 0, {0xDDF8: 0xA5})
+    cpu.set_code_banks({3: bank3}, fixed_ranges=((0x1000, 0x2000),))
+    cpu.iram[0x4C] = 3
     cpu.wr(0xD0, 0)  # register bank 0, carry clear
     cpu.run(0x0100)
     return cpu
@@ -45,11 +49,17 @@ class TestE03013B4DynamicXdataAudit(unittest.TestCase):
             f"actual B0:13B4 dispatch wrote DDF8: {writes_to_marker}",
         )
         self.assertEqual(cpu.x[0xDDF8], 0xA5)
-        print("13B4 actual XDATA writes (pc, address, value):", cpu.xdata_write_trace)
-        self.assertTrue(
-            cpu.xdata_write_trace,
-            "expected the real 13B4 dispatch to exercise XDATA writes",
-        )
+
+        expected_source = load_full_dump()[0x3DA10:0x3DA27]
+        expected_trace = [
+            (0xDA10 + i, expected_source[i])
+            for i in range(len(expected_source))
+        ]
+        actual_trace = [
+            (address, value)
+            for _pc, address, value in cpu.xdata_write_trace
+        ]
+        self.assertEqual(actual_trace, expected_trace)
 
 
 if __name__ == "__main__":
