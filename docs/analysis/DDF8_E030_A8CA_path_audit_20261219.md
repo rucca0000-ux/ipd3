@@ -58,24 +58,30 @@ Other dynamic or incompletely resolved 181D callsites were found elsewhere in th
 | Bank:address | Caller information in Ghidra output | Current disposition |
 |---|---|---|
 | B1:60D0 | B1:584F; 584F callers E190/FED6 | Resolved: B1:584F sets DPTR=0xD8A3 before calling 60D0; 60D0 forwards R4-R7 to 181D without changing DPTR |
-| B2:687A | No direct callers | No argument recovered; not in the direct F15F/A8CA call graph |
-| B3:7B07 | No direct callers | Computed pointer; not in the direct F15F/A8CA call graph |
-| B3:7B1C | No direct callers | Computed pointer; not in the direct F15F/A8CA call graph |
+| B2:687A | No direct callers | Thunk to 181D; DPTR source unknown if reached indirectly |
+| B3:7B07 | No direct callers | Computed pointer; no direct call path found |
+| B3:7B1C | No direct callers | Computed pointer; no direct call path found |
 | B3:E5C6 | B3:D19D; D19D callers 96F7/BD35 | Resolved: DD4B loads DA01..DA04 and sets DPTR=0xD87E; E5C6 then calls 181D |
-| B4:E25E | B4:B202 and B4:D693; D693 called by B202 | Computed pointer; not in the direct F15F/A8CA call graph |
+| B4:E25E | B4:B202 and B4:D693; D693 called by B202 | Computed offset from caller-supplied D8D0/D8DB/D8EC bases; outside F15F/A8CA path |
 | B5:8398 / C5E3 | C5E3 called by 8398; 8398 has no direct caller in the function table | Computed pointer; not in the direct F15F/A8CA call graph |
-| B5:C715 | No direct callers | Includes a computed DAT_EXTMEM_D8C3 destination; not in the direct F15F/A8CA call graph |
-| B7:9E2A | No direct callers | Computed pointer; not in the direct F15F/A8CA call graph |
+| B5:C715 | No direct callers | Includes a DAT_EXTMEM_D8C3 destination; no direct call path found |
+| B7:9E2A | No direct callers | Computed pointer; no direct call path found |
 
 The table is a direct-call-graph assessment, not proof that no indirect dispatch or interrupt can reach every remaining helper. The two apparently dynamic cases B1:60D0 and B3:E5C6 have now been resolved from raw current-image bytes: their destinations are D8A3 and D87E respectively. The raw-byte assertions are included in tests/test_D_E030_13b4_dynamic_xdata_audit.py.
 
+
+Additional thunk resolution:
+- B4:E297 is a 181D thunk called by B4:B202 with DPTR set to D8C3.
+- B7:9E94 is a 181D thunk called by B7:5C02 with DPTR set to D94E.
+- B3:A3AA, B7:9E36, B7:9E9E, B7:9EA8, B7:9EC9, B7:9F27, and B2:687A are thunks with no direct callers in the Ghidra function table; their DPTR provenance remains unknown if reached through an indirect dispatch.
+- The B4:E25E and B5:C5E3 arithmetic writers receive D8xx base addresses at their known callers. Their computed offset ranges still need bounds, but neither helper is on the F15F/A8CA direct path.
+
 ## Remaining work before DDF8 can be declared globally unused
 
-1. Trace the remaining no-direct-caller computed writers B3:7B07, B3:7B1C, B5:C715, and B7:9E2A through any indirect dispatch tables.
-2. Determine whether B2:687A (no recovered arguments and no direct callers) is reachable through any indirect call path.
-3. Bound the computed offset ranges at B4:E25E and B5:C5E3, whose known direct callers pass D8xx base structures, even though neither helper is in the F15F/A8CA path.
-4. Check interrupt and function-pointer paths for any route into the remaining helpers.
-5. Keep the direct DDF8 scan, raw pointer-provenance checks, and 13B4 execution test in CI.
+1. Trace the no-direct-caller computed writers/thunks (B3:7B07, B3:7B1C, B3:A3AA, B2:687A, B5:C715, B7:9E2A, B7:9E36, B7:9E9E, B7:9EA8, B7:9EC9, B7:9F27) through indirect dispatch tables.
+2. Bound the computed offset ranges at B4:E25E and B5:C5E3, whose known callers pass D8xx base structures, even though neither helper is on the F15F/A8CA path.
+3. Check interrupt and function-pointer paths for any route into the remaining helpers.
+4. Keep the direct DDF8 scan, raw pointer-provenance checks, and 13B4 execution test in CI.
 
 ## Safety state
 
