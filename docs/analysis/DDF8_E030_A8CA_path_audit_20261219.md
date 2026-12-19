@@ -63,16 +63,18 @@ Other dynamic or incompletely resolved 181D callsites were found elsewhere in th
 | B3:7B1C | No direct callers | Computed pointer; no direct call path found |
 | B3:E5C6 | B3:D19D; D19D callers 96F7/BD35 | Resolved: DD4B loads DA01..DA04 and sets DPTR=0xD87E; E5C6 then calls 181D |
 | B4:E25E | B4:B202 and B4:D693; D693 called by B202 | Computed offset from caller-supplied D8D0/D8DB/D8EC bases; outside F15F/A8CA path |
+| B4:E297 | B4:B202 | Resolved thunk: caller sets DPTR=0xD8C3 before E297 calls 181D |
 | B5:8398 / C5E3 | C5E3 called by 8398; 8398 has no direct caller in the function table | Computed pointer; not in the direct F15F/A8CA call graph |
 | B5:C715 | No direct callers | Includes a DAT_EXTMEM_D8C3 destination; no direct call path found |
 | B7:9E2A | No direct callers | Computed pointer; no direct call path found |
+| B7:9E94 | B7:5C02 | Resolved thunk: caller sets DPTR=0xD94E before 9E94 calls 181D |
 
 The table is a direct-call-graph assessment, not proof that no indirect dispatch or interrupt can reach every remaining helper. The two apparently dynamic cases B1:60D0 and B3:E5C6 have now been resolved from raw current-image bytes: their destinations are D8A3 and D87E respectively. The raw-byte assertions are included in tests/test_D_E030_13b4_dynamic_xdata_audit.py.
 
 
 Additional thunk resolution:
 - B4:E297 is a 181D thunk called by B4:B202 with DPTR set to D8C3.
-- B7:9E94 is a 181D thunk called by B7:5C02 with DPTR set to D94E.
+- B7:9E94 is a 181D thunk called by B7:5C02 with DPTR set to D94E. Both are pinned by raw-byte assertions in the 13B4 audit test.
 - B3:A3AA, B7:9E36, B7:9E9E, B7:9EA8, B7:9EC9, B7:9F27, and B2:687A are thunks with no direct callers in the Ghidra function table; their DPTR provenance remains unknown if reached through an indirect dispatch.
 - The B4:E25E and B5:C5E3 arithmetic writers receive D8xx base addresses at their known callers. Their computed offset ranges still need bounds, but neither helper is on the F15F/A8CA direct path.
 
