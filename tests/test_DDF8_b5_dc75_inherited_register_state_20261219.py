@@ -16,7 +16,7 @@ from test_D_aspect_input_helper_v4 import CPUCarryPSW  # noqa: E402
 
 
 class TestB5DC75InheritedRegisterState(unittest.TestCase):
-    def test_b2_f8e4_and_feb5_pin_dc75_marker_write_range(self):
+    def test_dc75_ef13_resets_pointer_to_d87d_before_1b0e(self):
         dump = load_full_dump()
         banks = {
             bank: bytearray(dump[bank * 0x10000:(bank + 1) * 0x10000])
@@ -65,8 +65,15 @@ class TestB5DC75InheritedRegisterState(unittest.TestCase):
         cpu.xdata_write_trace.clear()
         cpu.run(0xDC75)
         self.assertEqual(cpu.sp, 0x60, f"DC75 stack imbalance: {cpu.sp:#x}")
+        # The C export incorrectly treats EF13 as an empty function.
+        # Current raw bytes set R3:R2:R1 = 01:D8:7D immediately before
+        # the 1B0E call, so the fill begins at XDATA D87D.
+        self.assertEqual(
+            dump[0x5EF13:0x5EF13 + 7],
+            bytes.fromhex("7B 01 7A D8 79 7D 22"),
+        )
         actual = [address for _pc, address, _value in cpu.xdata_write_trace]
-        self.assertEqual(actual, list(range(0xE180, 0xE1C0)))
+        self.assertEqual(actual, [0xD87C] + list(range(0xD87D, 0xD8BD)))
         self.assertNotIn(0xDDF8, actual)
 
 
