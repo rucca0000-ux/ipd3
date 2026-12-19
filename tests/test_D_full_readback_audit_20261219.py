@@ -66,6 +66,22 @@ class TestCurrentDFullReadback(unittest.TestCase):
             bytes.fromhex("12 FC EA 90 DA 15 E0 FE A3 E0 FF 12 E9 4E"),
         )
 
+
+    def test_dDF8_has_no_direct_absolute_reference_in_full_image_or_xref_exports(self):
+        self.assertNotIn(bytes.fromhex("90 DD F8"), self.dump)
+        resolved = set()
+        for bank in range(9):
+            path = (
+                ROOT / "docs" / "analysis" / "current_D_full_20261219" /
+                "out" / f"dev_b{bank}.tsv"
+            )
+            for row in path.read_text(encoding="utf-8", errors="replace").splitlines():
+                cols = row.split("\\t")
+                if len(cols) >= 5 and cols[4] != "?":
+                    resolved.add(cols[4].upper())
+        self.assertNotIn("DDF8", resolved)
+        self.assertTrue({"DDF4", "DDF5", "DDF6", "DDF7"}.issubset(resolved))
+
     def test_current_e030_a8ca_and_dispatch_sites_match_candidate_preconditions(self):
         bank3a = self.dump[0x3A000:0x3B000]
         bank3e = self.dump[0x3E000:0x3F000]
