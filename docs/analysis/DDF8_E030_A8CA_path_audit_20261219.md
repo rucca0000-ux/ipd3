@@ -1,3 +1,22 @@
+# Superseding full F15F marker-lifetime result — 2026-12-19
+
+**The marker-lifetime gap through B3:FCEA -> B3:04A4 -> B2:FE9E is now closed for the synchronous tested path.** The current full-bank F15F emulator test executes that real helper chain from the authoritative 2026-12-19 full D dump and records every XDATA write.
+
+`tests/test_D_E030_full_banked_f15f_v1.py::TestFullBankedF15FPath.test_current_f15f_runs_stage_a_and_stage_b` now asserts that the executed instruction trace includes:
+- B3:FCEA and B3:04A4;
+- B2:FE9E, B2:0DEC and B2:0DF2;
+- B5:D64E and B5:0BA6;
+- B7:F5E1;
+- B5:FEF4 Stage B.
+
+For the 2560x1440 candidate run, the complete XDATA write trace contains exactly three writes to DDF8, in order: `0`, `1`, `0`. Therefore no instruction in the intervening actual 04A4/FE9E/D64E helper chain writes DDF8. Stage B then consumes the marker. The test uses current full-dump sectors for the B2/B5/B7 chain, not the older standalone sector files.
+
+GitHub Actions run `50459076726` on commit `4b7cd0e1500de3e2e75b3a3951034c12068f5c67` passed **121 tests**.
+
+This closes the previously documented gap that the same-state Stage-A/Stage-B test bypassed the 04A4 helper chain. It does **not** prove global DDF8 non-use: indirect writers outside this synchronous path and interrupt/asynchronous paths remain open. The full F15F harness also still uses documented scaler/hardware stubs and an A8E6 capture stub; this is not physical display validation. Candidate remains NOT FLASHED and not authorized for writing.
+
+---
+
 # DDF8 audit for the current D E030/A8CA refresh path
 
 Date: 2026-12-19  
