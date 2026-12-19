@@ -302,6 +302,26 @@ def build_candidate(output_dir: Path) -> dict:
             "shared_preferred_timing_and_clock_limits": True,
             "reason_cta_differs": "HDMI CTA fallback VICs are preserved for console compatibility",
         },
+        "input_path_convergence": {
+            "status": "STATIC_COMMON_PATH_CONFIRMED",
+            "source_transition_cases": [
+                {"r6": 2, "dd02_state": 2, "dd03_upper_nibble": "0x20"},
+                {"r6": 3, "dd02_state": 2, "dd03_upper_nibble": "0x30"},
+            ],
+            "dispatch": "B3:921E reads DD02 & 0x1F; state 2 dispatches to B3:F15F",
+            "shared_refresh_path": [
+                "B3:F15F -> B3:EFAF -> B3:E030 -> B3:A8CA (Stage A)",
+                "B3:F15F -> B3:FCEA -> B3:04AA -> B5:A8E6 (Stage B)",
+            ],
+            "physical_connector_mapping": "NOT_PROVEN_BY_STATIC_LABELS",
+            "note": (
+                "Both observed source-transition cases converge on the same "
+                "crop refresh path. The firmware does not label R6=2 versus "
+                "R6=3 as HDMI versus Type-C; final connector mapping requires "
+                "a hardware observation."
+            ),
+            "regression_test": "tests/test_D_E030_both_input_convergence_20261220.py",
+        },
         "hardware_caveat": HARDWARE_CAVEAT,
         "e030_sector_pairs": e030_manifest["sector_pairs"],
         "sector_pairs": sector_report,
