@@ -85,6 +85,82 @@ class TestCurrentDFullReadback(unittest.TestCase):
         self.assertNotIn("DDF8", resolved)
         self.assertTrue({"DDF4", "DDF5", "DDF6", "DDF7"}.issubset(resolved))
 
+    def test_all_indirect_movx_r0_r1_sites_are_classified(self):
+        # The ExtWrites.java scan covers MOVX @DPTR but not MOVX @R0/@R1.
+        # Decode every Ghidra function range so these indirect forms cannot
+        # silently escape the DDF8 audit.
+        sys.path.insert(0, str(ROOT / "docs" / "analysis"))
+        from i8051 import L
+
+        common_end = 0x26A5
+        seen_functions = set()
+        found = set()
+        for bank in range(9):
+            path = (
+                ROOT / "docs" / "analysis" / "current_D_full_20261219" /
+                "out" / f"dev_b{bank}_funcs.tsv"
+            )
+            for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+                cols = line.split("\t")
+                if len(cols) < 3:
+                    continue
+                match = __import__("re").search(r"CODE:([0-9a-f]+)", cols[1], __import__("re").I)
+                if not match:
+                    continue
+                start = int(match.group(1), 16)
+                try:
+                    size = int(cols[2], 10)
+                except ValueError:
+                    continue
+                if size <= 0 or size > 0x10000:
+                    continue
+                code_bank = 0 if start < common_end else bank
+                key = (code_bank, start)
+                if key in seen_functions:
+                    continue
+                seen_functions.add(key)
+                base = code_bank * 0x10000
+                pc = start
+                end = min(0x10000, start + size)
+                while pc < end:
+                    op = self.dump[base + pc]
+                    if op in (0xE2, 0xE3, 0xF2, 0xF3):
+                        found.add((code_bank, pc, op))
+                    pc += L[op]
+
+        expected = {
+            (0, 0x13EA, 0xE3), (0, 0x1411, 0xE2),
+            (0, 0x1430, 0xF3), (0, 0x1452, 0xF2),
+            (0, 0x1B33, 0xF3), (0, 0x2363, 0xF2),
+            (3, 0x4924, 0xE2), (3, 0x4927, 0xE3),
+        }
+        self.assertEqual(found, expected)
+
+        # 1420's XDATA destination is CONCAT11(param_3,param_2); caller
+        # 6384 supplies param_2=1, so it cannot address DDF8.
+        b0_c = (
+            ROOT / "docs" / "analysis" / "current_D_full_20261219" /
+            "c" / "dev_b0.c"
+        ).read_text(encoding="utf-8", errors="replace")
+        self.assertIn("uVar1 = 1;", b0_c)
+        self.assertIn("FUN_CODE_1420(param_1,uVar1,uVar2);", b0_c)
+
+        # 1432 is reached via 63E3 from 68B7. The latter uses internal
+        # R0=0x52; 63E3 sets DPH=0 before tail-jumping to 1432.
+        self.assertEqual(self.dump[0x68B7:0x68BB], bytes.fromhex("C0 D0 75 D0"))
+        self.assertIn(bytes.fromhex("78 52 F6 90 FF 24 12 63 BD 12 63 E3"),
+                      self.dump[0x68B7:0x6900])
+        self.assertEqual(
+            self.dump[0x63E3:0x63EE],
+            bytes.fromhex("E6 06 F5 82 75 83 00 EF 02 14 32"),
+        )
+
+        # The remaining R1 writer is 1B0E: its only XDATA-mode caller
+        # supplies D88E and a six-byte count. The reset-table writer uses
+        # ZEXT12(pbVar5), i.e. a zero-extended 8-bit destination.
+        self.assertIn("FUN_CODE_1b0e(0x8e,0xd8,1,0xff,0,6)", b0_c)
+        self.assertIn("*(byte *)ZEXT12(pbVar5) = bVar3;", b0_c)
+
     def test_adjacent_ddf_register_write_ranges_are_exact_and_exclude_ddf8(self):
         def writes(bank):
             path = (
