@@ -50,12 +50,15 @@ class TestE03013B4DynamicXdataAudit(unittest.TestCase):
             f"actual B0:13B4 dispatch wrote DDF8: {writes_to_marker}",
         )
         self.assertEqual(cpu.x[0xDDF8], 0xA5)
-        print("13B4 post-call R0-R7:", [cpu.R(n) for n in range(8)], "ACC:", cpu.A, "PSW:", cpu.rd(0xD0))
+        print("13B4 post-call R0-R7:", [cpu.R(n) for n in range(8)], "ACC:", cpu.A, "PSW:", cpu.rd(0xD0), "DPTR:", hex(cpu.dptr))
 
         actual_addresses = [
             address for _pc, address, _value in cpu.xdata_write_trace
         ]
         self.assertEqual(actual_addresses, list(range(0xDA10, 0xDA27)))
+        self.assertEqual([cpu.R(n) for n in range(8)], [0x27, 0x10, 0xDA, 0x01, 0xDA, 0x01, 0x00, 0x00])
+        self.assertEqual(cpu.A, 0x01)
+        self.assertEqual(cpu.rd(0xD0), 0x80)
         print("13B4 MOVC reads (pc, code address, value, bank):", cpu.code_read_trace)
 
 
