@@ -75,8 +75,8 @@ A8E6_STUB = bytes.fromhex(
 
 def native_e94e_bytes() -> bytes:
     full_dump = readback_module.load_full_dump()
-    code = full_dump[0x5E94E:0x5E993]
-    if len(code) != 0x45 or code[:8] != bytes.fromhex("AD 07 AC 06 90 00 14 E0"):
+    code = full_dump[0x5E94E:0x5E991]
+    if len(code) != 0x43 or code[:8] != bytes.fromhex("AD 07 AC 06 90 00 14 E0"):
         raise AssertionError("current native E94E body does not match the pinned entry")
     if code[-1] != 0x22:
         raise AssertionError("current native E94E body no longer ends in RET")
