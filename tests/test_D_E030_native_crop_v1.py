@@ -14,7 +14,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from current_d_full_readback import read_sector as read_current_sector
+from current_d_full_readback import (
+    load_full_dump,
+    read_sector as read_current_sector,
+)
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "patches"))
 sys.path.insert(0, str(ROOT / "tests"))
@@ -24,7 +27,7 @@ from emu8051 import CPU
 from test_D_aspect_input_helper_v4 import CPUCarryPSW, get16, put16
 
 
-DUMP = ROOT / "dumps" / "board_D" / "D_before_WQHD_1.bin"
+DUMP = ROOT / "readback_D_full_20261219" / "current_D_full_20261219.bin"
 SRC = ROOT / "patchset_D_E030_native_crop_v1" / "source"
 
 
@@ -33,9 +36,9 @@ def common_d_code() -> tuple[bytearray, bytes]:
     if len(dump) != 0x100000:
         raise AssertionError(f"unexpected D dump size: {len(dump):#x}")
     code = bytearray(0x10000)
-    # Seed un-read common code from the historical image, then override
-    # both current physical B0 sectors used by the bank selector/trampolines.
-    code[:0x26E1] = dump[:0x26E1]
+    # Seed common code from the authoritative current full readback, then
+    # pin both B0 selector/trampoline sectors through the hash-checked helper.
+    code[:0x26E1] = load_full_dump()[:0x26E1]
     sector0 = read_current_sector(0x00000)
     sector1 = read_current_sector(0x01000)
     code[:0x1000] = sector0
