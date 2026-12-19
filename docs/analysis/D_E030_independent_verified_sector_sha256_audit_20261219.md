@@ -25,6 +25,27 @@ This is the important provenance milestone: the E030 code and helper
 sectors are no longer supported solely by the older sequential full-image
 read or by the earlier partial captures.
 
+## Direct byte-comparison result
+
+The 21 new sector files other than 0x88000 were also decoded from GitHub's
+base64 file responses and compared byte-for-byte against the corresponding
+slices of `readback_D_full_20261219/current_D_full_20261219.bin`: **zero
+differing bytes in all 21 sectors**. The previously verified 0x00000 and
+0x5F000 files were independently compared the same way: zero differing
+bytes in both. Thus 23 of the candidate's 24 sectors have direct bytewise
+comparison evidence, all exact matches.
+
+The GitHub connector's response for the all-0xFF 0x88000 binary is not
+byte-faithful: invalid UTF-8 bytes are replaced during response handling,
+and its decoded payload becomes 6144 bytes rather than the required 4096.
+That malformed payload was excluded from bytewise comparison. Its local
+`SHA256SUMS.txt` entry is
+`f47a8ec3e9aff2318d896942282ad4fe37d6391c82914f54a5da8a37de1300c6`,
+which exactly matches the pinned full-image sector digest; the pinned
+full-image sector is all 0xFF. Therefore 0x88000 is accepted by the
+independent SHA256 evidence, not by the connector's corrupted byte payload.
+No raw-byte comparison claim is made for that sector.
+
 ## The 22 independently verified sectors
 
 | Flash sector | SHA-256 |
