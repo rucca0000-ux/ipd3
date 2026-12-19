@@ -150,6 +150,8 @@ Regression coverage:
 ---
 
 ## Non-181D indirect MOVX writer inventory — 2026-12-19
+Detailed cross-bank caller inventory for helpers 1420/1432/1B0E, including the B8 dynamic bounds, is recorded in `docs/analysis/DDF8_indirect_writer_callers_20261219.md`.
+
 
 The DPTR-only ExtWrites scan does not include 8051 MOVX @R0/@R1 forms. A
 function-range disassembly using the current dev shared-code boundary
