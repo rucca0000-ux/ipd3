@@ -4,13 +4,13 @@ from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "docs" / "analysis" / "out"
+OUT = ROOT / "docs" / "analysis" / "current_D_full_20261219" / "out"
 
 
 def load_callers():
     rows = {}
     for bank in range(9):
-        path = OUT / f"D_b{bank}_funcs.tsv"
+        path = OUT / f"dev_b{bank}_funcs.tsv"
         for line in path.read_text(encoding="utf-8").splitlines():
             fields = line.split("\t")
             if len(fields) < 4 or not fields[1].startswith("CODE:"):
