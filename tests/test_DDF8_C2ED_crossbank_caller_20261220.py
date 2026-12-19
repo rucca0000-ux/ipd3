@@ -31,7 +31,7 @@ class TestC2EDCrossBankCaller(unittest.TestCase):
             bytes.fromhex("7B 01 7A D8 79 7E 7F 03 12 06 4E"),
         )
 
-        # B4:064E -> B2:FEEC -> B0:0EAC -> B7:C2ED.
+        # B4:064E -> B2:FEEC -> B2:0EAC -> B7:C2ED.
         self.assertEqual(
             dump[0x4064E:0x40654],
             bytes.fromhex("90 FE EC 02 01 F2"),
