@@ -85,5 +85,29 @@ class TestE03013B4DynamicXdataAudit(unittest.TestCase):
         )
 
 
+    def test_other_thunk_callers_supply_fixed_d8xx_destinations(self):
+        dump = load_full_dump()
+
+        # B4:B202 -> E297: DPTR is explicitly D8C3 at the callsite.
+        self.assertEqual(
+            dump[0x4B202:0x4B208],
+            bytes.fromhex("90 D8 C3 12 E2 97"),
+        )
+        self.assertEqual(
+            dump[0x4E297:0x4E29A],
+            bytes.fromhex("12 18 1D"),
+        )
+
+        # B7:5CDF -> 9E94: DPTR is explicitly D94E at the callsite.
+        self.assertEqual(
+            dump[0x75CDC:0x75CE2],
+            bytes.fromhex("90 D9 4E 12 9E 94"),
+        )
+        self.assertEqual(
+            dump[0x79E94:0x79E97],
+            bytes.fromhex("12 18 1D"),
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
