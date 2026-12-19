@@ -59,9 +59,22 @@ class TestC2EDCrossBankCaller(unittest.TestCase):
             bytes.fromhex("BB 01 06 89 82 8A 83 F0 22"),
         )
 
-        # The direct caller's R2:R1 are D8:7E, so this path's 1420 write
-        # target is D87E, not DDF8.
-        self.assertNotEqual((0xD8 << 8) | 0x7E, 0xDDF8)
+        # First 1420 writes A=1 to the caller pointer D8:7E.
+        self.assertEqual((0xD8 << 8) | 0x7E, 0xD87E)
+
+        # The later C2ED path calls EF47 (R1=D886), then EF6B adds five
+        # to R1 and tail-calls 13DA. The following 1420 therefore writes
+        # through the same mode/high byte at D8:(7E+5) = D883.
+        self.assertEqual(dump[0x7EF6B:0x7EF74], bytes.fromhex(
+            "24 05 F9 E4 3A FA 02 13 DA"
+        ))
+        self.assertEqual(
+            dump[0x7C3C9:0x7C3D4],
+            bytes.fromhex("12 EF 47 12 EF 6B 54 FE 12 14 20 22"),
+        )
+        self.assertEqual((0xD8 << 8) | (0x7E + 5), 0xD883)
+        self.assertNotEqual(0xD87E, 0xDDF8)
+        self.assertNotEqual(0xD883, 0xDDF8)
 
 
 if __name__ == "__main__":
