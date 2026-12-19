@@ -54,6 +54,17 @@ source-transition cases. The firmware does not label R6=2 versus R6=3 as
 HDMI versus Type-C; the numeric connector mapping remains unproven and
 requires a hardware observation.
 
+
+## DDF8 marker storage evidence
+
+The E030 Stage-A/Stage-B handoff marker is XDATA 0xDDF8. The current D
+reset routine at B0:233A clears XDATA 0xD700-0xFCFF, which includes DDF8.
+The current Ghidra exports for all nine banks contain no global symbols
+DDF8-DDFC. This strongly supports DDF8 being firmware-managed XDATA RAM.
+It does not prove that no runtime indirect writer can target DDF8; that
+residual audit remains explicitly provisional. Regression:
+`tests/test_DDF8_startup_xdata_clear_20261220.py`.
+
 ## Hardware qualification
 
 `docs/hardware.md` records the RTD2556VD nominal input/eDP-output rating
