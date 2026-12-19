@@ -1,65 +1,79 @@
-# DDF8 global-marker audit — remaining physical readback gate (2026-12-19)
+# DDF8 global-marker audit — physical sectors acquired; indirect-writer review open (2026-12-19)
 
 ## Current status
 
-The synchronous candidate path is covered by the current full-bank F15F
-emulator and CI. The WQHD run records exactly three writes to XDATA DDF8,
-in order `0, 1, 0`: Stage A clears/sets the one-shot marker and Stage B
-consumes/clears it. The real B3:FCEA -> B3:04A4 -> B2:FE9E -> B5:D64E ->
-B7:F5E1 helper path executes between those writes without touching DDF8.
-This is path-specific software evidence, not a global proof.
+The synchronous E030 candidate path remains path-validated, not globally
+validated. The WQHD integration trace records exactly three XDATA DDF8
+writes in order `0, 1, 0`; the real B3:FCEA -> B3:04A4 -> B2:FE9E ->
+B5:D64E -> B7:F5E1 helper path executes between the Stage-A set and
+Stage-B consume/clear operations without touching DDF8. This is path-specific
+software evidence only.
 
-The 2026-12-19 independently verified sector set now also includes:
-- 0x3D000, covering the previously unpinned B3:F562 non-path writer;
-- 0x5D000, confirming the current B5:DDF1 location is erased and the
-  historical DDF1 function must not be projected onto current firmware;
-- 0x7F000, covering the current B7:FC0C caller area and B7:FEFA/F5E1
-  helper region.
+The three previously missing physical sectors have now been acquired from
+board D using `tools/rtd_isp_read_verified.py` and committed on
+`d-verified-sectors-20261219` at commit
+`0b28226f345922f19d8cbf4d91b26da97a76f8da`:
 
-All 24 sectors used by the E030 candidate builder have independent
-verified-read SHA256 evidence. See
-`docs/analysis/D_E030_independent_verified_sector_sha256_audit_20261219.md`.
+| Physical sector | SHA256 |
+|---|---|
+| 0x7C000 | `c63f11c29c908de7c2b0be21342af9dc75c1d19b4ea10e96273c8da66536bfe3` |
+| 0x7D000 | `57f1381d5ab2aa471d2b78c3f649944b9bc70660c03c10b541a37544b36c04ed` |
+| 0x7E000 | `2d841ca7b57552819b5f9a19361a70d88608e2c009939b17111ae4b4825d9a18` |
 
-## Remaining DDF8-specific uncertainty
+Each sector passed the reader's per-256-byte two-identical-read verification.
+All three 4096-byte captures compare byte-for-byte identical both to the
+corresponding slices of `readback_D_full_20261219/current_D_full_20261219.bin`
+and to `D_before_WQHD_1.bin`. Therefore the existing B7 Ghidra C and TSV
+exports are byte-applicable to these three current physical regions; this
+is no longer an unread-sector uncertainty.
 
-The older marker-address audit identified a separate B7 function at
-B7:DDC7 (physical flash sector 0x7D000) with unresolved write destinations.
-Its historically reported caller sites are:
-- B7:C4B7 — physical sector 0x7C000;
-- B7:E7A9 — physical sector 0x7E000;
-- B7:FC0C — physical sector 0x7F000.
+## What the newly pinned code establishes
 
-The third sector, 0x7F000, is now independently verified. The current
-physical bytes and caller context in 0x7C000, 0x7D000 and 0x7E000 are not
-yet independently readback-pinned. The current full-image Ghidra exports
-are useful for preliminary inspection but do not replace those physical
-captures when deciding whether the indirect write can target DDF8.
+The current physical regions map to:
+- 0x7C000: B7:C4B7;
+- 0x7D000: B7:DDC7;
+- 0x7E000: B7:E7A9;
+- 0x7F000: B7:FC0C (already independently verified).
 
-This is outside the synchronous F15F/E030 refresh path. It is the remaining
-specific physical-code gap for the global DDF8 marker review; other
-unresolved indirect-pointer/event paths also remain subject to analysis.
+The decompiler export shows fixed writes in C4B7 and E7A9 to the D87x/DCxx
+state area. DDC7 also manipulates the DC2A..DC2F state. However, the
+instruction-level `docs/analysis/out/D_b7.tsv` export records unresolved
+memory destinations (`?`) for several DDC7 writes. The C decompilation
+does not provide enough provenance to turn every one of those destinations
+into a proven fixed XDATA address.
 
-## Next minimal acquisition
+More importantly, E7A9 can call FC0C. The current FC0C body contains an
+unresolved write at B7:FC12 (value `0x80`); its decompiler form is a write
+through a pointer parameter (`param_1 + 1`). The call chain includes
+B7:FC0C <- B7:E7A9/B7:EA3D <- B7:F41C. The incoming DPTR/pointer value at
+that event path has not yet been traced back to all callers. This is a
+concrete unresolved indirect-write path, not evidence that it writes DDF8,
+but it prevents a global non-use claim.
 
-Read only these three 4 KiB sectors from board D, using
-`tools/rtd_isp_read_verified.py` on I2C bus 5:
+The full-image direct-literal scan still finds no direct
+`MOV DPTR,#0xDDF8` reference. That does not exclude computed or inherited
+DPTR values. Do not confuse the code address B7:DDF8 (an instruction address
+inside the DDC7 routine) with XDATA address 0xDDF8; they are separate address
+spaces.
 
-- `0x7C000`
-- `0x7D000`
-- `0x7E000`
+## Next software-only analysis
 
-The verified reader must be used; do not use the legacy sequential reader.
-Each 256-byte chunk must pass its two-identical-read check. This is read-only:
-no erase, program, protection change or flash write is involved.
+No further board read is currently justified for this specific gap. Continue
+with static data-flow analysis of:
+1. the unresolved indirect stores in B7:DDC7;
+2. the DPTR/pointer provenance entering B7:FC0C through E7A9/EA3D/F41C;
+3. the upstream callers/dispatchers of F41C and any other unresolved indirect
+   writer paths identified by the all-bank scan.
 
-After these captures are committed, inspect B7:DDC7 and both caller contexts
-from the actual current bytes, then decide whether DDF8 can be retained,
-whether a different marker location is needed, or whether the global
-marker-safety claim must remain provisional.
+If the pointer values can be bounded away from XDATA 0xDDF8, record the
+proof and add a regression test. If they cannot, select a marker address
+with a defensible reservation proof or keep DDF8 provisional. Do not infer
+global safety merely from the three newly read sectors.
 
 ## Safety
 
-- DDF8 is currently proven clear only on the synchronous tested path.
-- No global non-use or hardware-register reservation claim is made.
+- DDF8 is proven clear only on the synchronous tested E030/A8CA path.
+- The 0x7C000/0x7D000/0x7E000 physical acquisition gap is closed.
+- Global computed/indirect access is not yet excluded.
 - The five-sector E030 candidate remains review-only, NOT FLASHED and
-  NOT AUTHORIZED.
+  NOT AUTHORIZED. No flash write has been performed.
