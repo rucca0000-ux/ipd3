@@ -373,6 +373,7 @@ class TestFullBankedF15FPath(unittest.TestCase):
     def test_current_f15f_runs_stage_a_and_stage_b(self):
         cpu = build_banked_current_f15f_cpu(2560, 1440)
         run_with_f15f_failure_context(cpu)
+        print("A8E6 entry context DPH,DPL,ACC,PSW,R0-R7,B:", [cpu.x.get(0xA8E6 + i, 0) for i in range(13)])
 
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
         self.assertEqual(get16(cpu.x, 0xDA21), 1440)
