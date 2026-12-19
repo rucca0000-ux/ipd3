@@ -1,5 +1,55 @@
 # D native A8CA horizontal-crop source package
 
+# Current baseline correction — 2026-12-19 full physical readback
+
+This section supersedes earlier statements below that treat the 2026-12-17
+individual sector captures as the current physical baseline.
+
+The new authoritative image is
+`readback_D_full_20261219/current_D_full_20261219.bin`:
+- size: 1,048,576 bytes;
+- SHA256: `99923f8fe7ba8c2e76d82afc90f25e2b0af20c9a2f085463f6b111c95d31a2f1`.
+
+All 24 sectors used by the E030 candidate are now sliced from this full image
+and independently SHA256-pinned in `tools/current_d_full_readback.py`.
+Six old individual captures differ from the full image: 0x3D000, 0x4F000,
+0x50000, 0x51000, 0x5D000 and 0x5F000. Do not use those older files as the
+candidate baseline. The candidate builder now reads only from the full image.
+
+Important correction for B5:FEF4:
+- The current full image has a 137-byte function at FEF4, not the older
+  123-byte helper described below.
+- Current B3:04AA still targets native B5:A8E6
+  (`90 A8 E6 02 02 28`); FEF4 is not the active B3:04AA destination until
+  the candidate redirects that bank-specific entry.
+- Current FEF4 checks 2560x1440 and sets DA15/DA16 to 1920 before calling
+  A8E6; after A8E6 it adds 0x0140 to D88A/B and updates DCF5 and live
+  VGIP 0x0014/0x0015. This corrects the earlier description that width was
+  changed only after A8E6.
+- The candidate still moves the width change earlier, before native A8CA,
+  and uses Stage B only for the post-A8E6 HStart correction and shadow sync.
+
+The current A8E6/FEE9 raw path remains pinned:
+`A8F2: 12 FE E9 50 55 D2 07`, with `FEE9: C3 22` (CLR C; RET).
+Therefore JNC is taken and skips the following SETB/LCALL AA45 on this path.
+The Ghidra call graph still lists the static A8E6 -> AA45 -> E94E relationship,
+but that static edge is unreachable under the pinned carry behavior. Stage B's
+explicit E94E call is retained for this reason; it is not an accidental
+duplicate of a reachable native call.
+
+The full-dump Ghidra export contains direct XDATA references to DDF4..DDF7,
+but no direct DDF8 reference in the nine bank exports. The 3,330 unresolved
+write records in the generated scan are not proof of writes to DDF8: their
+effective addresses are unresolved and must not be interpreted as XDATA
+addresses. Computed/indirect DDF8 access is still not fully excluded, so
+DDF8 remains provisional and the candidate remains review-only.
+
+The current full-readback audit is in
+`tests/test_D_full_readback_audit_20261219.py`. Candidate output defaults to
+`candidate_NOT_FLASHED_20261219/`. No flashable authorization is implied.
+
+---
+
 Status: source-only implementation and emulator tests. **Not flashable; not authorized for writing.**
 
 ## First target
