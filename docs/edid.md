@@ -128,6 +128,11 @@ limits on both interfaces:
   total: `25000, 30000, 3E000, 3F000, 5F000, 88000`.
 - No combined flash image is created. No flash write has been performed or
   authorized.
+- Static firmware analysis shows the R6=2 and R6=3 source-transition cases
+  both converge on the shared B3:F15F -> E030/A8CA and FCEA/A8E6 refresh path.
+  The firmware does not label which numeric case is HDMI versus Type-C, so
+  connector mapping still requires hardware observation. See
+  `docs/analysis/D_EDID_both_WQHD_candidate_20261220.md`.
 
 Hardware caveat: `docs/hardware.md` records the RTD2556VD nominal input/eDP
 output rating as 1920×1200@75. HDMI WQHD is experimental beyond that nominal
