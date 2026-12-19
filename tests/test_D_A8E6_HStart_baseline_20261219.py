@@ -67,15 +67,16 @@ class TestA8E6HStartBaseline(unittest.TestCase):
         }
         # A8E6's normal JNC path clears flag bit 1 through FCEA before
         # EAD6, so FCDB sees bit 1 clear and EAD6 applies the -2 adjustment.
-        for height, expected in cases.items():
+        for height, (expected_hstart, f9f2_result) in cases.items():
             with self.subTest(height=height):
                 cpu = run_real_f9f2_ead6(height)
                 self.assertEqual(
                     (cpu.x.get(0xD88A, 0), cpu.x.get(0xD88B, 0)),
-                    expected,
+                    expected_hstart,
                 )
-                self.assertEqual(cpu.R(6), expected[0])
-                self.assertEqual(cpu.R(7), expected[1])
+                # EAD6 adjusts D88A/B; the F9F2 result remains in R6/R7.
+                self.assertEqual(cpu.R(6), f9f2_result[0])
+                self.assertEqual(cpu.R(7), f9f2_result[1])
                 self.assertEqual(cpu.x.get(0x0010), 0)
                 self.assertIn((0xFCDE, 0x0010, 0), cpu.xdata_read_trace)
                 self.assertEqual(cpu.rd(0xD0) & 0x80, 0x80)
