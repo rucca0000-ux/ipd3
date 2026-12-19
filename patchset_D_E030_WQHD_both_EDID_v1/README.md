@@ -16,6 +16,11 @@ Stage-A and Stage-B refresh paths. The firmware does not label which R6
 value maps to HDMI versus Type-C; that connector mapping still requires
 hardware observation.
 
+The DDF8 marker address is inside the reset-cleared XDATA range
+0xD700-0xFCFF (B0:0000 -> B0:233A). Current D Ghidra exports have no
+global DDF8-DDFC symbols. This supports DDF8 being firmware-managed XDATA
+RAM, but the runtime indirect-writer audit remains provisional.
+
 Hardware caveat: the project hardware record lists the RTD2556VD nominal
 input/eDP output rating as 1920x1200@75. HDMI WQHD is experimental beyond
 that nominal resolution rating and has not been tested on board D.
