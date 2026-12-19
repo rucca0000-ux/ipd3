@@ -110,7 +110,7 @@ class TestCurrentDFullReadback(unittest.TestCase):
             j = i + 1
             while j < len(lines) and not re.match(r"^// @@ dev_b0 ", lines[j]):
                 j += 1
-            return "\\n".join(lines[i:j])
+            return "\n".join(lines[i:j])
 
         forbidden = re.compile(
             r"FUN_CODE_(?:1420|1432|1b0e|181d)\s*\(", re.I
