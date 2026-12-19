@@ -92,3 +92,42 @@ synchronous candidate path.
   open.
 - DDF8 remains provisional pending either a stronger register-map/source
   proof or explicit hardware validation. No flash write is authorized.
+
+## Raw 1B0E implicit-pointer follow-up (2026-12-19)
+
+The prior "implicit-argument" list has been narrowed by current-image raw
+instruction inspection. The decompiler omitted important side effects of
+several tiny register-setup helpers:
+
+- B4:A67C calls B4:A1CC immediately before its first 1B0E. Although the
+  C export shows A1CC as an empty function, its raw body is
+  `7B 01 7A D8 79 EF 22`, which sets R3:R2:R1 = 01:D8:EF. The caller sets
+  R6:R7 = 00:03 and R5=00. Therefore this first fill is XDATA D8EF..D8F1.
+  The next fill explicitly sets XDATA base D8F2 and length 8.
+- B7:C74E calls B7:99AB before 1B0E. The C export labels 99AB empty, but
+  its raw body is `7B 00 7A 00 79 2B 22`, setting R3:R2:R1 = 00:00:2B.
+  The caller sets R6:R7 = 00:10 and R5=FF. Since R3=0, 1B0E takes its
+  MOVX @R1 path and the low-byte destination sequence is 2B..3A; it cannot
+  address DDF8.
+- B7:C74E repeats the same 99AB setup immediately before calling B7:87F4.
+  At 87F4 entry, the raw 9A11 sequence saves incoming R3:R2:R1 into
+  D8B2..D8B4. The later 99E5 helper reloads those three bytes into
+  R3:R2:R1 immediately before 87F4's own 1B0E call. That second fill
+  therefore also uses low-byte range 2B..3A, not DDF8.
+- B2:879C sets R6:R7=00:10, R5=00 and R3:R2:R1=00:00:2B before its
+  1B0E call. This is another low-page MOVX @R1 fill, not a DDF8 access.
+
+The new regression `tests/test_DDF8_1B0E_implicit_pointer_provenance_20261219.py`
+pins these current raw byte sequences, including the common 1B0E mode
+dispatch and the register-preserving pointer handoff. This closes the
+specific B4:A67C, B7:C74E, B7:87F4 and B2:879C implicit-pointer questions.
+
+### Remaining 1B0E uncertainty
+
+B5:DC75 still calls 1B0E without local R3:R2:R1 setup. Its only Ghidra
+caller is B5:E3B5, which has no listed direct callers and no raw LCALL
+reference was found in the current full image. However, E3B5 may still be
+an indirect-dispatch target; its preceding B5:ABB7 and common dispatch
+calls have not yet been proven to leave a non-DDF8 pointer/mode. This
+single context remains open. Do not treat "no direct caller" as proof of
+dead code.
