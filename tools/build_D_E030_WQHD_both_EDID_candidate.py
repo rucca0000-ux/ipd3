@@ -328,6 +328,10 @@ def build_candidate(output_dir: Path) -> dict:
             "cleared_xdata_range": "0xD700-0xFCFF inclusive",
             "marker_address": "0xDDF8",
             "current_decomp_gap": "no DAT_EXTMEM_DDF8..DAT_EXTMEM_DDFC symbols in current dev_b0..dev_b8 exports",
+            "neighboring_xdata_access": {
+                "DDF8_direct_target_in_current_bank_TSV": False,
+                "DDFC": "B1:263D reads/writes a separate A5/00 status byte",
+            },
             "remaining_caveat": (
                 "This establishes that DDF8 is in the reset-cleared XDATA region, "
                 "but does not prove that no runtime indirect writer can target it."
