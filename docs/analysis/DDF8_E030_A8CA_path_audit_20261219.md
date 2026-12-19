@@ -134,13 +134,13 @@ The phrase "No direct callers" in the Ghidra table above means no caller was rec
 | B7:9EC9 | B7:433D |
 | B7:9F27 | B7:430D, B7:4319, B7:4325, B7:4331 |
 
-These are byte-pattern candidates, not yet verified instruction streams or proven reachable callsites. The full banked F15F emulator regression now explicitly asserts that none of these listed caller PCs executes during the synchronous candidate refresh path. This narrows the path-specific result, but does not close global reachability for other firmware states or interrupt/event paths.
+Each listed site is now pinned together with its preceding immediate DPTR load in the 181D provenance regression. The sequences are consistent with executable LCALL sites and all identified destinations are D8xx or D9xx. Ghidra still does not identify the surrounding code blocks as normal caller functions, so reachability outside the tested path remains unresolved. The full banked F15F emulator regression also asserts that none of these caller PCs executes during the synchronous candidate refresh path.
 
 The separate same-bank 181D reachability regression also resolves two decompiler edge cases in the B3:F15F graph:
 - B3:93C4 has a fixed 0xDA01 destination, not a DDF8 destination.
 - B3:7CA3 sets DPTR=0xD8CB before calling B3:B2DB; B3:B2DB is the raw six-byte thunk `E4 FC FD 02 18 1D`, which tail-jumps to B0:181D. Ghidra renders the inherited DPTR as `FUN_CODE_181d(0,0)`.
 
-The raw sweep also found MOV-DPTR-shaped references to B5:C715 in repeated low-page images and one additional bank region. Those have not yet been proven to be executable references; B5:C715 remains unresolved.
+The raw MOV-DPTR references to B5:C715 are the shared 0x080A dispatch stub. Raw callers at B3:5B55 and B2:52D0 reach that stub, which selects B5:C715. Its three 181D writes use DPTR=0xD8B4, 0xD8C0 and 0xD8BC; the decompiler's DAT_EXTMEM_D8C3 value is payload, not the destination.
 
 Regression coverage:
 - `tests/test_D_E030_full_banked_f15f_v1.py` pins the unclassified raw caller PCs as not executed in the full F15F trace.
