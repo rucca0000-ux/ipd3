@@ -86,6 +86,47 @@ class TestCurrentDFullReadback(unittest.TestCase):
         self.assertNotIn("DDF8", resolved)
         self.assertTrue({"DDF4", "DDF5", "DDF6", "DDF7"}.issubset(resolved))
 
+    def test_B8_dynamic_1432_helpers_are_bounded_or_disabled(self):
+        c_path = (
+            ROOT / "docs" / "analysis" / "current_D_full_20261219" /
+            "c" / "dev_b8.c"
+        )
+        lines = c_path.read_text(encoding="utf-8", errors="replace").splitlines()
+
+        def body(address):
+            i = next(
+                (n for n, line in enumerate(lines)
+                 if re.search(rf"@@ dev_b8 {address}\b", line, re.I)),
+                -1,
+            )
+            self.assertGreaterEqual(i, 0, f"missing B8 function {address}")
+            j = i + 1
+            while j < len(lines) and not re.match(r"^// @@ dev_b8 ", lines[j]):
+                j += 1
+            return "\n".join(lines[i:j])
+
+        caller_54f3 = body("54f3")
+        helper_5b76 = body("5b76")
+        self.assertIn("FUN_CODE_5b76(0,1,", caller_54f3)
+        self.assertIn("DAT_EXTMEM_d8db = param_1;", helper_5b76)
+        self.assertIn("DAT_EXTMEM_d8dc = param_2;", helper_5b76)
+        self.assertIn("CONCAT11(cVar1,cVar2)", helper_5b76)
+
+        caller_5d8f = body("5d8f")
+        helper_5738 = body("5738")
+        helper_58c1 = body("58c1")
+        helper_58c3 = body("58c3")
+        self.assertIn("FUN_CODE_58c1", caller_5d8f)
+        self.assertIn("FUN_CODE_58c3", caller_5d8f)
+        self.assertIn("FUN_CODE_5738", caller_5d8f)
+        self.assertIn("_1_2 = 0;", helper_58c1)
+        self.assertIn("_1_2 = 0;", helper_58c3)
+        self.assertIn("if (_1_2 != 1)", helper_5738)
+        self.assertLess(
+            helper_5738.index("if (_1_2 != 1)"),
+            helper_5738.index("FUN_CODE_1432"),
+        )
+
     def test_interrupt_vectors_do_not_reach_candidate_marker_writer_helpers(self):
         # 8051 interrupt vectors relevant to the current firmware image.
         self.assertEqual(self.dump[0x0003:0x0006], bytes.fromhex("02 24 5A"))
