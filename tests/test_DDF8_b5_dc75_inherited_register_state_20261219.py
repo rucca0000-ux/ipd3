@@ -16,7 +16,7 @@ from test_D_aspect_input_helper_v4 import CPUCarryPSW  # noqa: E402
 
 
 class TestB5DC75InheritedRegisterState(unittest.TestCase):
-    def test_b2_f8e4_leaves_r3_ff_after_actual_common_13b4_dispatch(self):
+    def test_b2_f8e4_and_feb5_pin_dc75_marker_write_range(self):
         dump = load_full_dump()
         banks = {
             bank: bytearray(dump[bank * 0x10000:(bank + 1) * 0x10000])
@@ -40,7 +40,34 @@ class TestB5DC75InheritedRegisterState(unittest.TestCase):
         cpu.run(0xF8E4)
         self.assertEqual(cpu.sp, 0x60, f"stack imbalance: {cpu.sp:#x}")
         self.assertEqual(cpu.iram[0x4C] & 0x0F, 2)
-        self.assertEqual((cpu.R(3), cpu.R(2), cpu.R(1)), (0x01, 0xD8, 0x9A))
+        # F8E4 ends with the mode-1 pointer E1:80, independently of
+        # the arbitrary incoming R1:R2:R3 values seeded above.
+        expected_pointer = (0x01, 0xE1, 0x80)
+        self.assertEqual((cpu.R(3), cpu.R(2), cpu.R(1)), expected_pointer)
+
+        # E3B5's next banked call is B2:FEB5 -> B4:FA49. Execute it too:
+        # it must not change the inherited fill pointer.
+        cpu.run(0xFEB5)
+        self.assertEqual(cpu.sp, 0x60, f"FEB5 stack imbalance: {cpu.sp:#x}")
+        self.assertEqual((cpu.R(3), cpu.R(2), cpu.R(1)), expected_pointer)
+
+        # Execute the exact B5:DC75 prologue through its real 1B0E call.
+        # Stop immediately after that call so later settings writes are out
+        # of scope. The only patch is a RET at DC84 after the 1B0E returns.
+        bank5 = bytearray(banks[5])
+        self.assertEqual(
+            bank5[0xDC81:0xDC84],
+            bytes.fromhex("12 1B 0E"),
+        )
+        bank5[0xDC84] = 0x22
+        cpu.code_banks[5] = bank5
+        cpu.iram[0x4C] = 5
+        cpu.xdata_write_trace.clear()
+        cpu.run(0xDC75)
+        self.assertEqual(cpu.sp, 0x60, f"DC75 stack imbalance: {cpu.sp:#x}")
+        actual = [address for _pc, address, _value in cpu.xdata_write_trace]
+        self.assertEqual(actual, list(range(0xE180, 0xE1C0)))
+        self.assertNotIn(0xDDF8, actual)
 
 
 if __name__ == "__main__":
