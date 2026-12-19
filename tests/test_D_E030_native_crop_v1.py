@@ -172,24 +172,32 @@ def run_stage_b(marker: int, direct_native: bool = False):
 
 
 def timing_loader_stub(width: int, height: int) -> bytes:
-    # Test stub for the shared B3:13B4 pre-A8CA setup/transfer routine; its live XDATA semantics are not emulated.
-    # It supplies the same DA15/16 and DA21/22 state that the native refresh
-    # routine has established before the E030 -> A8CA call.
-    return bytes([
-        0x90, 0xDA, 0x15, 0x74, (width >> 8) & 0xFF, 0xF0, 0xA3,
-        0x74, width & 0xFF, 0xF0,
-        0x90, 0xDA, 0x21, 0x74, (height >> 8) & 0xFF, 0xF0, 0xA3,
-        0x74, height & 0xFF, 0xF0,
-        0x90, 0xDA, 0x1D, 0x74, 0x06, 0xF0, 0xA3, 0x74, 0x00, 0xF0,
-        0x90, 0xDA, 0x23, 0x74, 0x00, 0xF0, 0xA3, 0x74, 0x00, 0xF0,
-        # Actual B0:13B4 post-call register/flag/DPTR state from the
-        # isolated instruction-level execution test.
-        0x90, 0xDA, 0x8E,
-        0x78, 0x27, 0x79, 0x10, 0x7A, 0xDA, 0x7B, 0x01,
-        0x7C, 0xDA, 0x7D, 0x01, 0x7E, 0x00, 0x7F, 0x00,
-        0x74, 0x01, 0x75, 0xD0, 0x80,
-        0x22,
-    ])
+    # Test model of the actual B0:13B4 pre-A8CA routine:
+    # it clears XDATA DA10..DA26, then the harness injects the detected
+    # active dimensions and current timing fingerprint.
+    code = bytearray.fromhex("90 DA 10")
+    for _ in range(0x17):
+        code.extend(bytes.fromhex("E4 F0 A3"))  # CLR A; MOVX @DPTR,A; INC DPTR
+
+    code.extend(bytes.fromhex(
+        "90 DA 15 74"
+    ))
+    code.extend([(width >> 8) & 0xFF])
+    code.extend(bytes.fromhex("F0 A3 74"))
+    code.append(width & 0xFF)
+    code.extend(bytes.fromhex("F0 90 DA 21 74"))
+    code.append((height >> 8) & 0xFF)
+    code.extend(bytes.fromhex("F0 A3 74"))
+    code.append(height & 0xFF)
+    code.extend(bytes.fromhex(
+        "F0 90 DA 1D 74 06 F0 A3 74 00 F0 "
+        "90 DA 23 74 00 F0 A3 74 00 F0 "
+        # Actual 13B4 post-call state.
+        "90 DA 8E "
+        "78 27 79 10 7A DA 7B 01 7C DA 7D 01 7E 00 7F 00 "
+        "74 01 75 D0 80 22"
+    ))
+    return bytes(code)
 
 
 def increment_xdata_stub(address: int) -> bytes:
