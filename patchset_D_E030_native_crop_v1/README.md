@@ -188,12 +188,26 @@ byte-identical to both the current full D image and the archived
 D_before_WQHD_1 image. This validates the current-byte applicability of the
 B7:C4B7, B7:DDC7 and B7:E7A9 Ghidra exports and closes that acquisition gap.
 
-The global DDF8 question remains open. In particular, B7:FC0C performs an
-indirect store through an incoming pointer; its DPTR provenance through the
-B0:6F90 -> B0:0426/024C bank-selection route and the B7:F41C/EA3D callers
-has not yet been fully established. B7:DDC7 also has unresolved effective
-write destinations in the instruction export. These are unresolved paths,
-not evidence that they write DDF8. See
+The former B7:FC0C and B7:DDC7 effective-destination gaps are now closed
+by current-image raw-instruction tests. FC0C calls F48B, which establishes
+DPTR=DC27; the following A3 makes the store destination DC28. DDC7's
+writes resolve to DC28..DC2A and the fixed DC2B/DC2D helper destinations.
+The shared 181D, 22D6 and 159F writer families have also been traced and
+bounded by their current callers. The implicit B5:DC75 -> 1B0E path now
+executes in the emulator with EF13 resetting the pointer to D87D, yielding
+only D87C and D87D..D8BC writes.
+
+The global DDF8 question is still open for two distinct indirect families:
+(1) B7:C2ED is reachable through a candidate thunk chain
+B2:FEEC -> B0:0EAC -> 024C/1F70; its first 1420 XDATA-mode write uses a
+caller-provided R2:R1 pointer, and dispatch reachability/argument bounds
+are not yet established; (2) B3 register helpers load the XDATA pointer
+descriptor DCCF:DCD0:DCD1 from runtime state before using 1420/13DA, and
+the descriptor's possible runtime values have not been bounded. Neither
+path is observed in the synchronous F15F -> E030 -> A8CA candidate trace,
+and the reviewed interrupt paths do not invoke these generic writers.
+Therefore the candidate's synchronous marker path is provisionally safe,
+but global DDF8 non-use is not certified. See
 `docs/analysis/DDF8_remaining_verified_readback_gate_20261219.md` and
 `docs/analysis/DDF8_indirect_writer_followup_20261219.md`.
 
