@@ -99,6 +99,7 @@ path. The candidate remains review-only.
 - Emulator provenance correction: `f75b334d4f23f4b37fa0f999ca364e986277ec8e`
 - Real 13B4 integration: `e4c68ca18a62d356e0d39f81f53a90529e2cb8ac`
 - Copy-content assertions and clean CI: `3ad3ec8756b542c6e2d49fb8d6462f28c552fc34`
-- GitHub Actions run #781: 132 tests passed.
+- GitHub Actions run #781: 132 tests passed after the real 13B4 integration.
+- Follow-up run #790: 132 tests passed after the 24-sector test-name cleanup; commit `49d047b98d1f6ca29b8cd7222c5647313bdf5c34`.
 
 No generated sector pairs were flashed. No flash write is authorized.
