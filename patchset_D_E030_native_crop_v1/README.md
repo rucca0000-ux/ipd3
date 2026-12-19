@@ -15,8 +15,8 @@
   `patchset_D_E030_WQHD_both_EDID_v1/README.md` and
   `docs/analysis/D_EDID_both_WQHD_candidate_20261220.md`.
 - The combined candidate changes 14 bytes in EDID sector 0x25000 and reuses
-  the existing five E030 code-sector pairs. GitHub Actions run `50510515767`
-  uploaded artifact `17318802327`.
+  the existing five E030 code-sector pairs. GitHub Actions run `50511241424`
+  uploaded artifact `17318438804`.
 - Hardware caveat: the project hardware record lists nominal
   RTD2556VD input/eDP output up to 1920x1200@75. HDMI WQHD is experimental
   beyond that nominal resolution rating and has not been tested on board D.
