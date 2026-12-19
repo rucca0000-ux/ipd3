@@ -9,6 +9,7 @@ class CPU:
         self.code_banks = None
         self.fixed_code_ranges = ()
         self.executed_pc_trace = []
+        self.xdata_write_trace = []
 
     def set_code_banks(self, banks, fixed_ranges=((0x1000, 0x2000),)):
         """Enable bank-aware code fetch with explicit fixed/common ranges.
@@ -114,7 +115,10 @@ class CPU:
             elif op == 0x90: self.dptr = b1 << 8 | b2; pc += 3
             elif op == 0xE5: self.A = self.rd(b1); pc += 2
             elif op == 0xE0: self.A = self.x.get(self.dptr, 0); pc += 1
-            elif op == 0xF0: self.x[self.dptr] = self.A; pc += 1
+            elif op == 0xF0:
+                self.xdata_write_trace.append((pc, self.dptr, self.A))
+                self.x[self.dptr] = self.A
+                pc += 1
             elif op == 0x04: self.A = (self.A + 1) & 0xFF; pc += 1
             elif op == 0x05: self.wr(b1, self.rd(b1) + 1); pc += 2  # INC direct
             elif op == 0xA3: self.dptr = (self.dptr + 1) & 0xFFFF; pc += 1
