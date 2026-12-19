@@ -201,7 +201,7 @@ The global DDF8 question is still open for two distinct indirect families:
 (1) B7:C2ED is reachable through a candidate thunk chain
 B2:FEEC -> B0:0EAC -> 024C/1F70; its first 1420 XDATA-mode write uses a
 caller-provided R2:R1 pointer, and dispatch reachability/argument bounds
-are not yet established; (2) B3 register helpers load the XDATA pointer
+are not yet established; (2) B2:C9EA/B2:D668 and B3 register helpers load the XDATA pointer
 descriptor DCCF:DCD0:DCD1 from runtime state before using 1420/13DA, and
 the descriptor's possible runtime values have not been bounded. Neither
 path is observed in the synchronous F15F -> E030 -> A8CA candidate trace,
