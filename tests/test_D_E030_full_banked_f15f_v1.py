@@ -29,7 +29,6 @@ from test_D_E030_native_crop_v1 import (
     get16,
     increment_xdata_stub,
     nonreturning_1937_stub,
-    timing_loader_stub,
 )
 
 
@@ -271,7 +270,7 @@ def current_readback_coverage_gaps(cpu):
             (0x9000, 0xA000), (0xA000, 0xB000),
             (0xC000, 0xD000), (0xD000, 0x10000),
         ),
-        # B4:5000..8FFF is reference-image coverage, not current physical readback.
+        # B4:5000..8FFF is sliced from the SHA256-pinned current full D image.
         4: ((0x5000, 0x6000), (0x7000, 0x9000), (0xE000, 0x10000)),
         5: (
             (0x0000, 0x1000), (0xA000, 0xB000),
@@ -419,6 +418,21 @@ class TestFullBankedF15FPath(unittest.TestCase):
         self.assertEqual([value for _pc, _address, value in ddf8_writes], [0, 1, 0])
         self.assertLess(ddf8_writes[0][0], ddf8_writes[1][0])
         self.assertLess(ddf8_writes[1][0], ddf8_writes[2][0])
+
+        # The actual current 13B4 dispatch copies the modeled upstream timing
+        # descriptor into DA10..DA26 at 1397. Stage A then changes only the
+        # WQHD width fields from 2560 to 1920; the height remains unchanged.
+        copy_writes = [
+            (address, value)
+            for pc, address, value in cpu.xdata_write_trace
+            if pc == 0x1397
+        ]
+        self.assertEqual(
+            [address for address, _value in copy_writes],
+            list(range(0xDA10, 0xDA27)),
+        )
+        self.assertEqual(copy_writes[5:7], [(0xDA15, width >> 8), (0xDA16, width & 0xFF)])
+        self.assertEqual(copy_writes[17:19], [(0xDA21, height >> 8), (0xDA22, height & 0xFF)])
 
         self.assertEqual(get16(cpu.x, 0xD88A), 0x0311)
         self.assertEqual(cpu.x[0xA8EE], 0x05)
