@@ -115,9 +115,41 @@ Additional thunk resolution:
 - B3:A3AA, B7:9E36, B7:9E9E, B7:9EA8, B7:9EC9, B7:9F27, and B2:687A are thunks with no direct callers in the Ghidra function table; their DPTR provenance remains unknown if reached through an indirect dispatch.
 - The B4:E25E and B5:C5E3 arithmetic writers receive D8xx base addresses at their known callers. Their computed offset ranges still need bounds, but neither helper is on the F15F/A8CA direct path.
 
+## Raw LCALL-pattern sweep correction — 2026-12-19
+
+The phrase "No direct callers" in the Ghidra table above means no caller was recorded in the Ghidra function export. It must not be read as proof that the raw image contains no call-shaped references. A separate byte-pattern sweep found these LCALL-shaped sequences in code regions that Ghidra did not identify as caller functions:
+
+| Target | Raw byte-pattern sites (bank:PC) |
+|---|---|
+| B2:687A | B2:6BCE, B2:97C0 |
+| B3:7B07 | B3:A201, B3:A22E |
+| B3:7B1C | B3:BEF8 |
+| B3:A3AA | B3:5AEF, B3:5B07, B3:5B4F |
+| B7:9E2A | B7:3D89, B7:3DE9 |
+| B7:9E36 | B7:3E47, B7:3EA5, B7:3F03, B7:3F61, B7:3FBF, B7:401D, B7:407B, B7:40D9, B7:4137, B7:4195, B7:41F3, B7:4251, B7:42AF |
+| B7:9E9E | B7:448F, B7:468D, B7:488B, B7:4A89, B7:4C8D, B7:4E82, B7:5077, B7:5269, B7:5443, B7:5614, B7:57DF, B7:59B0, B7:5B80, B7:5D5A, B7:5F34, B7:610E |
+| B7:9EA8 | B7:4511, B7:470F, B7:490D, B7:4B0B, B7:4D00, B7:4EF5, B7:50EA, B7:52DC, B7:54AD, B7:567E, B7:5849, B7:5A1A, B7:5BF7, B7:5DD1, B7:5FAB, B7:6185 |
+| B7:9EC9 | B7:433D |
+| B7:9F27 | B7:430D, B7:4319, B7:4325, B7:4331 |
+
+These are byte-pattern candidates, not yet verified instruction streams or proven reachable callsites. The full banked F15F emulator regression now explicitly asserts that none of these listed caller PCs executes during the synchronous candidate refresh path. This narrows the path-specific result, but does not close global reachability for other firmware states or interrupt/event paths.
+
+The separate same-bank 181D reachability regression also resolves two decompiler edge cases in the B3:F15F graph:
+- B3:93C4 has a fixed 0xDA01 destination, not a DDF8 destination.
+- B3:7CA3 sets DPTR=0xD8CB before calling B3:B2DB; B3:B2DB is the raw six-byte thunk `E4 FC FD 02 18 1D`, which tail-jumps to B0:181D. Ghidra renders the inherited DPTR as `FUN_CODE_181d(0,0)`.
+
+The raw sweep also found MOV-DPTR-shaped references to B5:C715 in repeated low-page images and one additional bank region. Those have not yet been proven to be executable references; B5:C715 remains unresolved.
+
+Regression coverage:
+- `tests/test_D_E030_full_banked_f15f_v1.py` pins the unclassified raw caller PCs as not executed in the full F15F trace.
+- `tests/test_DDF8_path_181D_reachability_20261219.py` checks the F15F and A8E6 same-bank 181D call graphs and the inherited D8CB pointer provenance.
+- The full F15F test still uses the documented A8E6 capture stub and hardware/scaler leaf stubs; these are not physical-display results.
+
+---
+
 ## Remaining work before DDF8 can be declared globally unused
 
-1. Trace the no-direct-caller computed writers/thunks (B3:7B07, B3:7B1C, B3:A3AA, B2:687A, B5:C715, B7:9E2A, B7:9E36, B7:9E9E, B7:9EA8, B7:9EC9, B7:9F27) through indirect dispatch tables.
+1. Determine whether the raw LCALL-shaped sites and MOV-DPTR references listed above are executable code, data, or indirect-dispatch targets; then trace their event/interrupt reachability. The synchronous F15F test currently shows none of those listed LCALL sites execute on that path.
 2. Bound the computed offset ranges at B4:E25E and B5:C5E3, whose known callers pass D8xx base structures, even though neither helper is on the F15F/A8CA path.
 3. Check interrupt and function-pointer paths for any route into the remaining helpers.
 4. Keep the direct DDF8 scan, raw pointer-provenance checks, and 13B4 execution test in CI.
