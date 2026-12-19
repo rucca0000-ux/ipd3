@@ -66,12 +66,19 @@ def capture_a8ca_stub() -> bytes:
     )
 
 
-def capture_and_run_a8e6_stub() -> bytes:
-    # At entry, DPTR is used as the XDATA capture base. The selector's
-    # actual entry DPTR is recorded as DPH/DPL at A8E6/A8E7.
-    # Then the stub models a runtime HStart baseline of 0x0234 and returns
-    # distinctive register values so the wrapper's save/restore is tested.
-    return bytes.fromhex(
+def a8e6_hstart_baseline(height: int) -> int:
+    """Current D F9F2 -> FCDB -> EAD6 baseline for the normal A8E6 branch."""
+    return max(0x000A, height - 0x03CD) - 2
+
+
+def capture_and_run_a8e6_stub(
+    baseline: int = 0x0234,
+    width: int = 1920,
+) -> bytes:
+    # This is a test stub, not the real A8E6 body. The default baseline remains
+    # synthetic for focused arithmetic tests. Full F15F integration passes the
+    # value independently reconstructed by test_D_A8E6_HStart_baseline.
+    prefix = bytes.fromhex(
         "C0 E0 C0 82 C0 83 "
         "90 A8 E6 "
         "D0 E0 F0 A3 D0 E0 F0 A3 D0 E0 F0 A3 "
@@ -79,16 +86,24 @@ def capture_and_run_a8e6_stub() -> bytes:
         "E8 F0 A3 E9 F0 A3 EA F0 A3 EB F0 "
         "A3 EC F0 A3 ED F0 A3 EE F0 A3 EF F0 A3 "
         "E5 F0 F0 "
-        # HStart baseline 0x0234 and width nibble 0x7.
-        "90 D8 8A 74 02 F0 A3 74 34 F0 "
-        "90 DC F5 74 72 F0 "
-        "90 00 14 F0 "
-        "90 00 15 74 34 F0 "
+    )
+    dcf5 = ((((width >> 8) & 0x0F) << 4) | ((baseline >> 8) & 0x0F))
+    middle = bytes([
+        # D88A/B = modeled A8E6 HStart baseline.
+        0x90, 0xD8, 0x8A, 0x74, (baseline >> 8) & 0xFF, 0xF0,
+        0xA3, 0x74, baseline & 0xFF, 0xF0,
+        # Packed width/HStart shadow and live VGIP mirrors.
+        0x90, 0xDC, 0xF5, 0x74, dcf5, 0xF0,
+        0x90, 0x00, 0x14, 0x74, dcf5, 0xF0,
+        0x90, 0x00, 0x15, 0x74, baseline & 0xFF, 0xF0,
+    ])
+    suffix = bytes.fromhex(
         # Distinctive A8E6 return context.
         "78 30 79 31 7A 32 7B 33 7C 34 7D 35 7E 36 7F 37 "
         "75 F0 99 75 D0 80 74 5A "
         "22"
     )
+    return prefix + middle + suffix
 
 
 def init_wqhd_xdata(marker: int = 0) -> dict[int, int]:
