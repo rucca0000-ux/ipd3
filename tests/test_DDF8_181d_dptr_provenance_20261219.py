@@ -61,8 +61,8 @@ class TestDDF8181DDPTRProvenance(unittest.TestCase):
         self.assert_bytes(0x15AAE, "90 D8 A3 12 60 D0")
 
     def test_b7_aa0d_inherits_d88e_after_9a3b_reads_d88a_to_d88d(self):
-        # 9A3B sets DPTR=D88A and reads four bytes, returning with DPTR=D88D.
-        # The caller's A3 advances to D88E immediately before 181D.
+        # 9A3B sets DPTR=D88A and reads the byte there, returning with DPTR=D88A.
+        # The caller's A3 advances to D88B immediately before 181D.
         self.assert_bytes(
             0x79A43,
             "F9 EC 48 F8 90 D8 8A E0 FF EB 4F FF EA FE E9 FD E8 FC 22",
