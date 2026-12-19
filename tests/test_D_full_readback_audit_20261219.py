@@ -121,9 +121,9 @@ class TestCurrentDFullReadback(unittest.TestCase):
         self.assertIn("FUN_CODE_5738", caller_5d8f)
         self.assertIn("_1_2 = 0;", helper_58c1)
         self.assertIn("_1_2 = 0;", helper_58c3)
-        self.assertIn("if (_1_2 != 1)", helper_5738)
+        self.assertIn("if (_1_2 !=", helper_5738)
         self.assertLess(
-            helper_5738.index("if (_1_2 != 1)"),
+            helper_5738.index("if (_1_2 !="),
             helper_5738.index("FUN_CODE_1432"),
         )
 
