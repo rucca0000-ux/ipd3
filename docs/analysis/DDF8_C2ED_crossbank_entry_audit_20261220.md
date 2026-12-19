@@ -159,3 +159,15 @@ provisional.
 CI confirmation: candidate workflow run `50512003742` executed the C2ED
 cross-bank regression successfully and generated artifact `17318839963`.
 The full test workflow run `50512003699` passed 210 tests.
+
+
+### Same FEEC/FEFC offsets in bank 7 are separate return stubs
+
+The B0:0E16 thunk also loads DPTR=FEEC, but dispatches through B0:024C
+to **bank 7**, not bank 2. B7:FEEC begins `C3 22` (CLR C; RET), so this
+path is a carry-return stub and does not enter the bank-2 C2ED chain.
+Likewise B0:0D98 dispatches to B7:FEFC, whose first byte is RET. These
+same-offset bank-7 stubs are not alternate C2ED entry paths.
+
+The C2ED regression pins both distinctions in addition to the bank-2 and
+bank-7 far-call wrappers.
