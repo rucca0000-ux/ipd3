@@ -48,8 +48,11 @@ Only the following E030 call to A8CA is redirected to the candidate FFDD
 pre-wrapper.
 
 The harness seeds a modeled 23-byte upstream timing descriptor at XDATA
-DA77..DA8D. The real current B0:13B4 dispatcher executes and copies those
-bytes to DA10..DA26. The test asserts:
+DA77..DA8D. The current B3:99EE producer (called from BF06/BFC8) routes its
+computed two-byte fields through B3:B852 into DA7C/DA7D and DA88/DA89.
+B0:13B4 then copies DA77..DA8D to DA10..DA26, mapping those pairs to
+DA15/DA16 and DA21/DA22 respectively. The real current B0:13B4 dispatcher
+executes in the full F15F test. The test asserts:
 
 - the actual write sequence covers exactly DA10 through DA26;
 - the writes execute at current code address 1397;
@@ -64,11 +67,12 @@ F15F path and executes the real 13B4 copy routine.
 ## Remaining simulation boundaries
 
 The timing descriptor at DA77..DA8D is seeded as a modeled result. The
-upstream input-detection producer (including the B3:99EE/BF06 measurement
-path and the real B3:921E caller frame) is not executed by this direct-root
-F15F harness. This test therefore proves the behavior after a supplied
-timing descriptor has been produced; it does not prove how every physical
-input mode is measured or classified.
+B3:99EE/BF06 producer is statically identified as the source of the two
+dimension pairs, but its hardware measurement operations and the real
+B3:921E caller frame are not executed by this direct-root F15F harness.
+This test therefore proves the behavior after a supplied timing descriptor
+has been produced; it does not prove how every physical input mode is
+measured or classified.
 
 The native A8E6 body remains a capture stub in the full integration harness.
 A8CA's hardware-facing scaler leaves remain stubbed, and live VGIP 0016/0017
