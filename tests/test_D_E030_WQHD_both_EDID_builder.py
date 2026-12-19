@@ -64,6 +64,8 @@ class TestDE030WQHDBothEDIDBuilder(unittest.TestCase):
             self.assertEqual(marker["cleared_xdata_range"], "0xD700-0xFCFF inclusive")
             self.assertEqual(marker["marker_address"], "0xDDF8")
             self.assertIn("runtime indirect writer", marker["remaining_caveat"])
+            self.assertFalse(marker["neighboring_xdata_access"]["DDF8_direct_target_in_current_bank_TSV"])
+            self.assertIn("A5/00 status byte", marker["neighboring_xdata_access"]["DDFC"])
 
     def test_hdmi_cta_fallback_data_is_preserved(self):
         with tempfile.TemporaryDirectory() as tmp:
