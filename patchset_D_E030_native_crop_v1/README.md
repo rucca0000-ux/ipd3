@@ -13,8 +13,14 @@ The new authoritative image is
 All 24 sectors used by the E030 candidate are now sliced from this full image
 and independently SHA256-pinned in `tools/current_d_full_readback.py`.
 Six old individual captures differ from the full image: 0x3D000, 0x4F000,
-0x50000, 0x51000, 0x5D000 and 0x5F000. Do not use those older files as the
-candidate baseline. The candidate builder now reads only from the full image.
+0x50000, 0x51000, 0x5D000 and 0x5F000. The forensic comparison now classifies
+five (3D000/4F000/50000/51000/5D000) as suspect 2026-12-17 reads: each matches
+the archived D pre-WQHD image up to a 256-byte chunk boundary, while the
+2026-12-19 full image matches that D baseline byte-for-byte. The remaining
+0x5F000 difference is the known v2 patch and matches the 2026-12-16 preflight
+readback exactly. Do not use the five suspect captures as candidate baseline.
+See `docs/analysis/D_sector_mismatch_forensics_20261219.md`. The candidate
+builder reads only from the 2026-12-19 full image.
 
 Important correction for B5:FEF4:
 - The current full image has a 137-byte function at FEF4, not the older
@@ -68,9 +74,22 @@ Exact 2560x1440 input -> centered 1920x1440 (16:9 C):
 - all 1440 vertical lines remain unchanged;
 - no EDID change, framebuffer or vertical crop.
 
-## Current physical D baseline
+## Historical 2026-12-16/17 partial-readback baseline (superseded)
 
-Use `readback_D_aspect_v4_20261216_095426/` as the source of truth for the available physical sectors. Do not use `D_before_WQHD_1.bin` as a current-sector base: its 00000 and 5F000 sectors differ from the current readback.
+**Do not use this section's old source-of-truth instructions.** It records the
+partial-sector state available before the 2026-12-19 full 1 MiB D readback.
+The authoritative current baseline is now
+`readback_D_full_20261219/current_D_full_20261219.bin`, validated by
+`tools/current_d_full_readback.py`. The old 2026-12-16 v4 readback remains
+useful for the known v2 `0x5F000` patch comparison only. The five suspect
+2026-12-17 sector captures are documented in
+`docs/analysis/D_sector_mismatch_forensics_20261219.md`.
+
+At the time, `readback_D_aspect_v4_20261216_095426/` was the source of truth
+for the partial physical sectors then available. The archived
+`D_before_WQHD_1.bin` is not a complete current image, but the 2026-12-19
+full image has since been proven byte-identical to it in sectors
+`0x3D000`, `0x4F000`, `0x50000`, `0x51000`, and `0x5D000`.
 
 Current B3 physical sector 30000 has:
 - 04A4 -> B2:FE9E through B3:01F2/1F20; leave this helper unchanged.
@@ -78,7 +97,10 @@ Current B3 physical sector 30000 has:
 
 Current B0 sector 00000 contains common low-address dispatch code; it is not a substitute for the B3-specific 04A4/04AA bytes in sector 30000.
 
-Current sector 5F000 already contains a 123-byte legacy helper at B5:FEF4 (ends at FF6E); FF6F..FFFF is erased (145 bytes). The helper calls A8E6 first, then—only for 2560x1440—adds 320 to the HStart produced by A8E6 and changes DA15/16 to 1920. Because it runs after E030/A8CA, both changes are too late to affect the native A8CA geometry. The new Stage A moves the width change before A8CA; the replacement Stage B retains only the post-A8E6 +320 correction.
+The 123-byte helper description in this historical note is superseded. The
+2026-12-19 full physical image contains a 137-byte current helper at B5:FEF4.
+The archived 123-byte `reference/helper_b5_fef4_v1_reference.hex` is retained
+only as a historical reference; it is not the current physical helper.
 
 Current sector 88000 is verified all 0xFF and is the intended location for the new B8:8000 Stage-A helper.
 
