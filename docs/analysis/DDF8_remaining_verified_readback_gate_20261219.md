@@ -69,9 +69,11 @@ physical-sector gap. The current software-audit status is:
 
 The identified C2ED and DCCF descriptor paths are now bounded away
 from DDF8. The global software proof still depends on closing any remaining
-unclassified indirect writer paths. Separately, no authoritative RTD2556VD
-register map has yet established whether XDATA DDF8 is safe scratch rather
-than a reserved hardware location.
+unclassified indirect writer paths. A later current-image reset audit now
+shows that DDF8 lies inside the firmware's startup-cleared XDATA range
+D700-FCFF, strongly supporting its role as XDATA RAM rather than a dedicated
+hardware control register. This does not prove that no runtime indirect
+writer can target it; see the 2026-12-20 update below.
 
 ### B0:003B instruction-boundary correction (2026-12-20)
 
@@ -243,3 +245,40 @@ body from the pinned D readback. Native A8E6 remains a controlled return-
 state stub in this unit test; see
 `docs/analysis/D_E030_execution_emulation_20261220.md` for scope and
 limitations.
+
+
+## 2026-12-20 reset-cleared XDATA and current-decomp audit
+
+The current D full-readback Ghidra exports are available under
+`docs/analysis/current_D_full_20261219/c/dev_b0.c` through `dev_b8.c`.
+Their source and pinned SHA are documented in
+`docs/analysis/current_D_full_20261219/README.md`. These are the current-D
+exports; the older `docs/analysis/c/D_b*.c` files are historical and must
+not be substituted.
+
+The reset vector at B0:0000 jumps to B0:233A. Current raw bytes at B0:233A:
+
+`78 FF E4 F6 D8 FD 90 D7 00 7F 00 7E 26 E4 F0 A3 DF FC DE FA`
+
+This performs the following:
+- clears internal RAM 0x00..0xFF;
+- sets DPTR to XDATA 0xD700;
+- runs 0x26 blocks of 256 zero writes, ending at XDATA 0xFCFF.
+
+Therefore XDATA 0xDDF8 is explicitly included in the reset-cleared region.
+This is strong firmware-level evidence that DDF8 is a RAM location suitable
+for initialization, not a dedicated control register that must retain a
+hardware setting.
+
+A scan of the current D Ghidra C exports across all nine banks finds
+global symbols DDF4..DDF7, DDFD, and DDFE, but no
+`DAT_EXTMEM_DDF8` through `DAT_EXTMEM_DDFC` symbols. The neighboring
+symbols are accounted for in the current exports. This is corroborating
+direct-symbol evidence only; it is not a complete proof against computed
+pointers or runtime indirect writes.
+
+Regression:
+`tests/test_DDF8_startup_xdata_clear_20261220.py`.
+The candidate builder records the same evidence in
+`marker_storage_evidence`, while retaining the explicit caveat that
+runtime indirect-writer exclusion is not complete.
