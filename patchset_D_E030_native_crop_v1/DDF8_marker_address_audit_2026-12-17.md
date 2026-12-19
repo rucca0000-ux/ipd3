@@ -272,3 +272,12 @@ private (for example, attach it directly to the conversation for analysis)
 and record only its SHA256 and derived audit results in the repository.
 Until that review is complete, DDF8 remains provisional and no flash
 authorization exists.
+
+### Current full-image literal scan — 2026-12-19
+
+The authoritative 1 MiB current D image was scanned byte-for-byte for
+`90 DD F8` (8051 `MOV DPTR,#0xDDF8`). There are zero occurrences.
+This is now pinned by
+`tests/test_DDF8_no_direct_dptr_literal_20261219.py`. This excludes a
+direct immediate-DPTR literal only; it does not exclude computed pointers,
+runtime descriptors, or indirect dispatch.
