@@ -431,8 +431,8 @@ class TestFullBankedF15FPath(unittest.TestCase):
             [address for address, _value in copy_writes],
             list(range(0xDA10, 0xDA27)),
         )
-        self.assertEqual(copy_writes[5:7], [(0xDA15, width >> 8), (0xDA16, width & 0xFF)])
-        self.assertEqual(copy_writes[17:19], [(0xDA21, height >> 8), (0xDA22, height & 0xFF)])
+        self.assertEqual(copy_writes[5:7], [(0xDA15, 0x0A), (0xDA16, 0x00)])
+        self.assertEqual(copy_writes[17:19], [(0xDA21, 0x05), (0xDA22, 0xA0)])
 
         self.assertEqual(get16(cpu.x, 0xD88A), 0x0311)
         self.assertEqual(cpu.x[0xA8EE], 0x05)
