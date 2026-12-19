@@ -72,8 +72,8 @@ class TestDDF814F1And1507PointerBounds(unittest.TestCase):
             "12 69 4B 90 D8 91 E0 FB A3 E4 75 F0 01 12 15 07 "
             "A9 F0 FA EF 02 14 20",
         )
-        self.assert_bytes(0x045730, "90 D8 8D E0 FB A3 E4 75 F0 01 12 15 07")
-        self.assert_bytes(0x045744, "90 D8 8D E0 FB A3 E4 75 F0 01 12 15 07")
+        self.assert_bytes(0x045726, "90 D8 8D E0 FB A3 E4 75 F0 01 12 15 07")
+        self.assert_bytes(0x04573A, "90 D8 8D E0 FB A3 E4 75 F0 01 12 15 07")
 
 
 if __name__ == "__main__":
