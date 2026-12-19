@@ -60,7 +60,7 @@ class TestDDF8Implicit1B0EProvenance(unittest.TestCase):
         # 87F4 saves incoming R3:R2:R1 in D8B2:B4 using 9A11.
         self.assert_bytes(
             0x787F4,
-            "90 D8 B1 EF F0 A3 EB 12 9A 11 F0",
+            "90 D8 B1 EF F0 A3 EB 12 9A 11 12 99 36",
         )
         # 99E5 reloads that exact saved pointer into R3:R2:R1.
         self.assert_bytes(
