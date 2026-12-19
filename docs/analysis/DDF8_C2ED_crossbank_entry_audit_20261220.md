@@ -46,20 +46,26 @@ The current readback independently confirms each edge:
 
 ## XDATA destination
 
-C2ED's first 1420 operation reloads the saved R3:R2:R1 tuple through EF47,
-sets A=1, and calls B0:1420. B7:1420's mode-1 branch is:
+C2ED contains two mode-1 1420 writes on its R7=3 path.
 
-`CJNE R3,#1,...; MOV DPL,R1; MOV DPH,R2; MOVX @DPTR,A; RET`
+1. The first reloads D884..D886 through EF47, sets A=1, and calls
+   B0:1420. For the direct caller's tuple R3:R2:R1=01:D8:7E, the target is
+   **XDATA 0xD87E**.
+2. The later path calls EF47 to reload D886, then EF6B adds five to R1
+   (and carries into R2 if needed) before calling 13DA. C2ED masks the
+   returned byte with 0xFE and calls 1420 with that same adjusted pointer.
+   For the direct caller, R3:R2:R1 becomes 01:D8:83, so the second target is
+   **XDATA 0xD883**.
 
-For the only direct caller found, this writes XDATA address **0xD87E**.
-Subsequent 1420 operations in this C2ED invocation reuse the saved
-D884..D886 pointer tuple; they do not change the target to DDF8. The
-separate 159F offset path is covered by
-`tests/test_DDF8_159f_offset_bounds_20261219.py`, which bounds the C2ED
-offsets to at most 0x01C8.
+The current raw bytes pin EF6B's pointer adjustment
+(`24 05 F9 E4 3A FA 02 13 DA`) and the second call sequence
+(`12 EF 47 12 EF 6B 54 FE 12 14 20`). Both destinations are in the D8xx
+working area and neither is DDF8. The separate 159F offset path is covered
+by `tests/test_DDF8_159f_offset_bounds_20261219.py`.
 
-Therefore the previously open C2ED first-1420 pointer concern is resolved
-for this direct cross-bank caller: its destination is D87E, not DDF8.
+Thus, for the one direct cross-bank caller, both observed 1420 writes are
+bounded to D87E and D883. This still does not exclude a computed/indirect
+entry that supplies a different pointer tuple.
 
 ## Limits and remaining uncertainty
 
