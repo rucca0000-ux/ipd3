@@ -212,10 +212,18 @@ a location whose semantics are better established.
 
 ## Remaining work before DDF8 can be declared globally unused
 
-1. Determine whether the remaining raw call-shaped and MOV-DPTR references are executable code, data, or indirect-dispatch targets; the identified 181D destinations now resolve to D8xx/D9xx/DA01, but global event/interrupt reachability is not yet proven.
-2. Finish tracing the cross-bank caller sets for 1420/1432/1B0E, especially implicit-argument/no-argument calls, and bound any dynamic destination ranges.
-3. Resolve the remaining no-direct-caller generic writer/function-pointer candidates (including B0:003B and B7:C2ED) and any non-181D DPTR writers.
-4. Keep the direct DDF8 scan, raw pointer-provenance checks, and 13B4/F15F execution tests in CI.
+1. Resolve the B7:C2ED indirect-dispatch candidate. B2:FEEC jumps to
+   B0:0EAC, which dispatches through 024C/1F70 to B7:C2ED. C2ED's first
+   1420 XDATA-mode write uses caller-supplied R2:R1; prove that the thunk
+   is unreachable or establish the argument bounds.
+2. Finish raw provenance for the remaining cross-bank 1420 callers and
+   register helpers (including B114/B121/B11F and ADA1/AF1D), and resolve
+   the no-direct-caller B0:003B writer candidate.
+3. Review any remaining non-181D DPTR writers and indirect event/interrupt
+   dispatch paths. The 1B0E implicit paths listed in the caller inventory,
+   including B5:DC75, are now resolved away from DDF8.
+4. Keep the direct DDF8 scan, raw pointer-provenance checks, and 13B4/F15F
+   execution tests in CI.
 
 ## Safety state
 
