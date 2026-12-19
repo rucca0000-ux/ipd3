@@ -24,7 +24,7 @@ class TestDDF8StartupXDataClear(unittest.TestCase):
         # MOV DPTR,#D700; R7=0; R6=26; zero each byte, 256 times per block,
         # for 0x26 blocks. This covers D700..FCFF inclusive.
         self.assertEqual(
-            self.image[0x233A:0x2351],
+            self.image[0x233A:0x234E],
             bytes.fromhex(
                 "78 FF E4 F6 D8 FD 90 D7 00 7F 00 7E 26 "
                 "E4 F0 A3 DF FC DE FA"
