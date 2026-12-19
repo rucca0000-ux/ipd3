@@ -73,8 +73,7 @@ The hardware measurement producer itself is still not emulated, and the
 A8E6/scaler hardware leaves remain stubbed. The candidate reuses B5:FEF4,
 replacing its legacy helper; B0:04AA is an unreferenced direct-call duplicate
 in the nine-bank callgraph, but its indirect reachability is not globally
-excluded. See the provenance audit for this limitation. GitHub Actions run
-#781 passed 132 tests at commit `3ad3ec8756b542c6e2d49fb8d6462f28c552fc34`.
+excluded. See the provenance audit for this limitation. GitHub Actions run #781 passed 132 tests at commit `3ad3ec8756b542c6e2d49fb8d6462f28c552fc34`; follow-up run #790 also passed 132 tests after the 24-sector test-name cleanup.
 This is software validation only; no physical scaler/display validation or
 flash authorization is implied.
 
