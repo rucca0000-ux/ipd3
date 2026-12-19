@@ -62,12 +62,22 @@ physical-sector gap. The remaining global questions are:
 2. B2:C9EA/B2:D668 and B3 register helpers use the runtime
    DCCF:DCD0:DCD1 pointer descriptor with 1420/13DA. Its runtime value
    has not been bounded away from XDATA 0xDDF8.
-3. Resolve the remaining no-direct-caller B0:003B writer candidate and
-   any other non-181D indirect writers from the all-bank scan.
+3. B0:003B is closed as a false function boundary: the actual instruction
+   starts at 003A and writes fixed XDATA DBD3. Continue auditing any other
+   non-181D indirect writers from the all-bank scan.
 
 If these paths cannot be bounded, DDF8 remains globally provisional.
 This does not invalidate the synchronous E030 path-specific result; the
 reviewed interrupt vectors do not invoke these generic writer paths.
+
+### B0:003B instruction-boundary correction (2026-12-20)
+
+The apparent B0:003B no-caller writer was a one-byte Ghidra boundary error.
+The actual instruction at B0:003A is `MOV DPTR,#0xDBD3; MOV A,R7;
+MOVX @DPTR,A; RET`. Thus 003B is the DPH operand byte, and the only write
+target is fixed XDATA DBD3. Regression:
+`tests/test_DDF8_003B_misaligned_entry_20261220.py`. Detailed record:
+`docs/analysis/DDF8_003B_instruction_boundary_audit_20261220.md`.
 
 ## Safety
 
