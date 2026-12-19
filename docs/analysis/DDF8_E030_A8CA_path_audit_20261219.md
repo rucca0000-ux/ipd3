@@ -57,24 +57,25 @@ Other dynamic or incompletely resolved 181D callsites were found elsewhere in th
 
 | Bank:address | Caller information in Ghidra output | Current disposition |
 |---|---|---|
-| B1:60D0 | B1:584F; 584F callers E190/FED6 | Computed pointer from DAT_INTMEM_33..36; not in the direct F15F/A8CA call graph |
+| B1:60D0 | B1:584F; 584F callers E190/FED6 | Resolved: B1:584F sets DPTR=0xD8A3 before calling 60D0; 60D0 forwards R4-R7 to 181D without changing DPTR |
 | B2:687A | No direct callers | No argument recovered; not in the direct F15F/A8CA call graph |
 | B3:7B07 | No direct callers | Computed pointer; not in the direct F15F/A8CA call graph |
 | B3:7B1C | No direct callers | Computed pointer; not in the direct F15F/A8CA call graph |
-| B3:E5C6 | B3:D19D; D19D callers 96F7/BD35 | DPTR destination not recovered; not in the direct F15F/A8CA call graph |
+| B3:E5C6 | B3:D19D; D19D callers 96F7/BD35 | Resolved: DD4B loads DA01..DA04 and sets DPTR=0xD87E; E5C6 then calls 181D |
 | B4:E25E | B4:B202 and B4:D693; D693 called by B202 | Computed pointer; not in the direct F15F/A8CA call graph |
 | B5:8398 / C5E3 | C5E3 called by 8398; 8398 has no direct caller in the function table | Computed pointer; not in the direct F15F/A8CA call graph |
 | B5:C715 | No direct callers | Includes a computed DAT_EXTMEM_D8C3 destination; not in the direct F15F/A8CA call graph |
 | B7:9E2A | No direct callers | Computed pointer; not in the direct F15F/A8CA call graph |
 
-The table is a direct-call-graph assessment, not proof that no indirect dispatch or interrupt can reach these routines. B3:E5C6 is particularly worth retaining as an unresolved global case: it calls DD4B and then 181D without a recovered explicit destination. DD4B itself returns DAT_EXTMEM_DA04; the actual DPTR provenance for the following writer has not been established.
+The table is a direct-call-graph assessment, not proof that no indirect dispatch or interrupt can reach every remaining helper. The two apparently dynamic cases B1:60D0 and B3:E5C6 have now been resolved from raw current-image bytes: their destinations are D8A3 and D87E respectively. The raw-byte assertions are included in tests/test_D_E030_13b4_dynamic_xdata_audit.py.
 
 ## Remaining work before DDF8 can be declared globally unused
 
-1. Resolve the DPTR provenance at B3:E5C6 / B3:D19D and determine the possible destination range.
-2. Trace the computed pointer assembled in B1:60D0 and the values of DAT_INTMEM_33..36 at its callers.
-3. Continue auditing dynamic 181D writers and any indirect XDATA stores that are reachable through interrupt or function-pointer paths.
-4. Keep the direct DDF8 scan and the 13B4 path test in CI.
+1. Trace the remaining no-direct-caller computed writers B3:7B07, B3:7B1C, B5:C715, and B7:9E2A through any indirect dispatch tables.
+2. Determine whether B2:687A (no recovered arguments and no direct callers) is reachable through any indirect call path.
+3. Bound the computed offset ranges at B4:E25E and B5:C5E3, whose known direct callers pass D8xx base structures, even though neither helper is in the F15F/A8CA path.
+4. Check interrupt and function-pointer paths for any route into the remaining helpers.
+5. Keep the direct DDF8 scan, raw pointer-provenance checks, and 13B4 execution test in CI.
 
 ## Safety state
 
