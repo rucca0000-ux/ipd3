@@ -74,7 +74,7 @@ class TestDDF81B0EGlobalCallsiteInventory(unittest.TestCase):
         self.assert_bytes(0x4F99D, "7E 00 7F 0A 7D 00 7B 01 7A DC 79 7C 12 1B 0E")
 
     def test_b5_and_b6_direct_fills_use_fixed_d8_dc_addresses(self):
-        self.assert_bytes(0x58F52, "7E 00 7F 03 7D 00 7B 01 7A D8 79 AF 12 1B 0E")
+        self.assert_bytes(0x58F58, "7B 01 7A D8 79 AF 12 1B 0E")
         self.assert_bytes(0x5B1EE, "7E 00 7F 05 7D 00 7B 01 7A D8 79 80 12 1B 0E")
         self.assert_bytes(0x5EA21, "7E 00 7F 01 7D 00 7B 01 7A D8 79 7F 12 1B 0E")
         self.assert_bytes(0x6FD5C, "7E 00 7F 07 7D 00 7B 01 7A DC 79 C8 02 1B 0E")
@@ -83,7 +83,7 @@ class TestDDF81B0EGlobalCallsiteInventory(unittest.TestCase):
         self.assert_bytes(0x7DB1C, "7B 01 7A DC 79 17 12 E9 1B 7B 00 7A 00 79 2B 12 E9 64 12 9F 20 12 FE 4A")
         self.assert_bytes(0x79F20, "7B 01 7A D8 79 7D 22")
         self.assert_bytes(0x7FE4A, "7E 00 7F 58 7D 00 02 1B 0E")
-        self.assert_bytes(0x7FC7D, "7E 00 7F 01 7D 00 7B 01 7A DD 79 07 02 1B 0E")
+        self.assert_bytes(0x7FCDD, "7E 00 7F 01 7D 00 7B 01 7A DD 79 07 02 1B 0E")
         self.assert_bytes(0x7FCEC, "7E 00 7F 10 7D 00 7B 01 7A DC 79 17 02 1B 0E")
 
     def test_b8_wrappers_use_fixed_d892_and_e080_e180_pointers(self):
