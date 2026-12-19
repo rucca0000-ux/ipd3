@@ -78,7 +78,7 @@ class TestDDF8Implicit1B0EProvenance(unittest.TestCase):
 
     def test_common_1b0e_mode_dispatch_is_unchanged(self):
         # R3==1 selects DPTR=R2:R1; R3==0 selects MOVX @R1;
-        # R3==FE selects MOVX @R0. Keep the branch bytes pinned so the
+        # R3==FE also selects MOVX @R1. Keep the branch bytes pinned so the
         # provenance assertions above retain their documented meaning.
         self.assert_bytes(
             0x1B0E,
