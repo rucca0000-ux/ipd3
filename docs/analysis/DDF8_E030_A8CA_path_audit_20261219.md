@@ -223,3 +223,31 @@ a location whose semantics are better established.
 - Global DDF8 non-use is not proven.
 - The E030 native-crop candidate remains NOT FLASHED.
 - No flash write or additional physical read is requested by this audit.
+
+## Additional cross-bank findings — 2026-12-19
+
+The former B5:DC75 implicit-argument concern is now closed by
+`tests/test_DDF8_b5_dc75_inherited_register_state_20261219.py`. The test
+executes B2:F8E4 -> B2:FEB5 -> B5:DC75; EF13 resets R3:R2:R1 to 01:D8:7D
+immediately before 1B0E. The observed writes are D87C and D87D..D8BC,
+not DDF8.
+
+A different candidate remains open: B7:C2ED has no direct LCALL caller in
+the Ghidra table, but B0:0EAC dispatches to it through 024C(0xC2ED), and
+B2:FEEC is an LJMP thunk to B0:0EAC in the B2:FEE8..FEF4 thunk sequence.
+C2ED's first 1420 operation appears to use XDATA mode 1 with a
+caller-supplied R2:R1 destination derived from parameters saved in
+D884..D886. The indirect dispatch reachability and argument bounds have
+not yet been established. The 159F bounds test covers C2ED's separate
+159F calls only; it does not clear this 1420 operation.
+
+### Correction: B5:DDF1 is current code
+
+An earlier historical note incorrectly said physical 0x5DDF1 was erased.
+The current full dump and independently verified 0x5D000 sector both
+contain executable B5:DDF1 code there. It sets DPTR=D87E, calls 9D76 to
+write D87E..D881, then writes at D882 and XDATA 0x0035. The TSV
+instruction address CODE:DDF8 is B5 code address DDF8, not XDATA 0xDDF8.
+The new test `test_DDF8_b5_ddf1_code_address_not_xdata_20261219.py`
+pins this distinction. This correction does not alter the path-specific
+F15F/A8CA trace result.
