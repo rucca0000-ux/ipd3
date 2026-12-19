@@ -9,6 +9,7 @@ on:
       - "tools/build_D_E030_WQHD_both_EDID_candidate.py"
       - "tools/build_D_E030_native_crop_candidate.py"
       - "tests/test_D_E030_WQHD_both_EDID_builder.py"
+      - "tests/test_D_E030_both_input_convergence_20261220.py"
       - "patchset_D_E030_native_crop_v1/source/**"
       - "readback_D_full_20261219/current_D_full_20261219.bin"
   workflow_dispatch:
