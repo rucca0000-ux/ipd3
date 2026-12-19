@@ -46,9 +46,9 @@ POST_A8E6_HSTART_ENTRY:
     MOVX A,@DPTR
     JZ POST_A8E6_NO_CROP
 
-    ; The physical A8E6 body calls FEE9 (CLR C; RET) immediately before
-    ; JNC A94C, so its AA45/E94E width-shadow path is always skipped.
-    ; Reuse the native E94E routine explicitly for the crop case only.
+    ; FEE9 clears CY, so A8E6 selects its normal A94C branch. That branch
+    ; calls AA45/FCEA/E94E before F9F2/EAD6 later reuses R6/R7 for HStart.
+    ; This is a final post-A8E6 width-shadow resync for the crop case only.
     ; AA45's native calling convention is R6/R7 = DA15/DA16.
     MOV DPTR,#0xDA15
     MOVX A,@DPTR
