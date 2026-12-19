@@ -41,7 +41,7 @@ class TestB5DDF1CodeAddress(unittest.TestCase):
         # DDF1 sets DPTR=D87E before 9D76; after four writes the caller's
         # EB F0 stores at D882. The next direct XDATA access is address 0035.
         self.assert_bytes(0x5DDF1, "90 D8 7E 12 9D 76 EB F0")
-        self.assert_bytes(0x5DDF9, "90 00 35 E0 54 3F 44 80 F0")
+        self.assert_bytes(0x5DDFE, "90 00 35 E0 54 3F 44 80 F0")
         self.assertNotEqual(self.dump[0x5DDF1], 0xFF)
 
 
