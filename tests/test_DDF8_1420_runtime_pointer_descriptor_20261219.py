@@ -44,7 +44,7 @@ class TestDDF81420RuntimePointerDescriptor(unittest.TestCase):
         self.assert_bytes(0x2ADDC, "24 02 F9 E4 3A FA 02 13 DA")
         # C9EA and D668 are real callers of the generic 1420 write helper.
         self.assert_bytes(
-            0x2C9FA,
+            0x2C9FE,
             "12 AD A1 12 AF 1D 44 01 80 24 12 AD A1 12 AF 1D 44 02",
         )
         self.assert_bytes(
