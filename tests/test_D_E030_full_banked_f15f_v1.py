@@ -7,7 +7,15 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "patches"))
 sys.path.insert(0, str(ROOT / "tests"))
 
-from current_d_full_readback import read_sector as read_current_sector
+from current_d_full_readback import (
+    EXPECTED_SECTOR_SHA256,
+    read_sector as read_current_sector,
+)
+
+EXPECTED_CURRENT_SECTOR_SHA256 = {
+    f"{address:05X}": digest
+    for address, digest in EXPECTED_SECTOR_SHA256.items()
+}
 
 from test_D_E030_native_crop_v1 import (
     CPUCarryPSW,
