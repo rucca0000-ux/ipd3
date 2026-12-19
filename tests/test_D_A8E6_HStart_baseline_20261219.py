@@ -74,7 +74,7 @@ class TestA8E6HStartBaseline(unittest.TestCase):
                 self.assertEqual(cpu.R(6), expected[0])
                 self.assertEqual(cpu.R(7), expected[1])
                 self.assertEqual(cpu.x.get(0x0010), 0)
-                self.assertIn((0xFCDF, 0x0010, 0), cpu.xdata_read_trace)
+                self.assertIn((0xFCDE, 0x0010, 0), cpu.xdata_read_trace)
                 self.assertEqual(cpu.rd(0xD0) & 0x80, 0x80)
 
     def test_fcdb_mode_bit_one_suppresses_the_ead6_minus_two(self):
