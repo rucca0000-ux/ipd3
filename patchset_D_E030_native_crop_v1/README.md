@@ -1,5 +1,30 @@
 # D native A8CA horizontal-crop source package
 
+# Latest development update — 2026-12-20
+
+- The Stage-A/Stage-B instruction-level regression now executes the prepared
+  helper logic and the actual native B5:E94E machine-code body. Native A8E6
+  is a controlled return-state stub in this test; hardware/scaler behavior
+  is not simulated. GitHub Actions run `50508151369` passed 196 tests.
+- The full test workflow including the new both-input EDID builder passed
+  **201 tests** in run `50508927477`.
+- A separate six-sector combined candidate now prepares WQHD preferred
+  timings on both HDMI and Type-C while preserving HDMI CTA fallback modes.
+  It is documented in
+  `patchset_D_E030_WQHD_both_EDID_v1/README.md` and
+  `docs/analysis/D_EDID_both_WQHD_candidate_20261220.md`.
+- The combined candidate changes 14 bytes in EDID sector 0x25000 and reuses
+  the existing five E030 code-sector pairs. GitHub Actions run `50508927499`
+  uploaded artifact `17318186626`.
+- Hardware caveat: the project hardware record lists nominal
+  RTD2556VD input/eDP output up to 1920x1200@75. HDMI WQHD is experimental
+  beyond that nominal resolution rating and has not been tested on board D.
+- The earlier five-sector code-only candidate is unchanged. Neither
+  candidate is flashed or authorized for writing.
+
+---
+
+
 ## Latest software audit — 2026-12-19
 
 - GitHub Actions run `50482841135` passed all **184 tests** at commit
@@ -87,6 +112,8 @@ The current full-readback audit is in
 Status: source-only implementation and emulator tests. **Not flashable; not authorized for writing.**
 
 ## First target
+
+For the code-only E030 patchset (which leaves EDID sector 0x25000 untouched):
 
 Exact 2560x1440 input -> centered 1920x1440 (16:9 C):
 - horizontal active width becomes 1920;
