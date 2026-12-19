@@ -10,6 +10,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 from current_d_full_readback import (
     EXPECTED_SECTOR_SHA256,
+    load_full_dump,
     read_sector as read_current_sector,
 )
 
@@ -49,24 +50,28 @@ EXPECTED_REFERENCE_SECTOR_SHA256 = {
 }
 
 
-def read_reference_sector(name):
+def read_current_reference_sector(name):
+    """Load a non-candidate code sector from the pinned current 2026-12-19 dump.
+
+    These seven sectors were historically sourced from D_before_WQHD_1.bin.
+    The full-image forensic audit established that the old and current images
+    differ only in sectors 00000, 25000, 5F000 and BB000. Pin their unchanged
+    per-sector hashes here, but take the bytes from the current full dump.
+    """
     import hashlib
 
     if name not in ("36000", "37000", "3C000", "45000", "47000", "48000", "4E000"):
-        raise AssertionError(f"unexpected reference sector: {name}")
-    image = (ROOT / "D_before_WQHD_1.bin").read_bytes()
-    if len(image) != 0x100000:
-        raise AssertionError(f"bad historical D image size: {len(image):#x}")
+        raise AssertionError(f"unexpected current reference sector: {name}")
+    image = load_full_dump()
     address = int(name, 16)
     data = image[address:address + 0x1000]
     actual = hashlib.sha256(data).hexdigest()
     expected = EXPECTED_REFERENCE_SECTOR_SHA256[name]
-    if actual != expected:
+    if len(data) != 0x1000 or actual != expected:
         raise AssertionError(
-            f"reference D sector {name} hash mismatch: {actual} != {expected}"
+            f"current full D sector {name} hash mismatch: {actual} != {expected}"
         )
     return data
-
 
 def build_banked_current_f15f_cpu(width, height):
     # Fixed selector window is 0x1000..0x1FFF. The low 4 KiB and the
@@ -103,9 +108,9 @@ def build_banked_current_f15f_cpu(width, height):
 
     # Bank 3: historical reference pages executed by the full F15F path.
     banks[3][0x6000:0x8000] = (
-        read_reference_sector("36000") + read_reference_sector("37000")
+        read_current_reference_sector("36000") + read_current_reference_sector("37000")
     )
-    banks[3][0xC000:0xD000] = read_reference_sector("3C000")
+    banks[3][0xC000:0xD000] = read_current_reference_sector("3C000")
 
     # Bank 3: real F15F -> EFAF/E030 -> FCEA path, caller, and helpers.
     banks[3][0x9000:0xA000] = read_sector(
@@ -158,12 +163,12 @@ def build_banked_current_f15f_cpu(width, height):
 
     # Bank 4: 8000 page comes from the saved D reference image, not a fresh
     # physical readback. It is emulator reference coverage, not a patch target.
-    banks[4][0x5000:0x6000] = read_reference_sector("45000")
+    banks[4][0x5000:0x6000] = read_current_reference_sector("45000")
     banks[4][0x7000:0x9000] = (
-        read_reference_sector("47000") + read_reference_sector("48000")
+        read_current_reference_sector("47000") + read_current_reference_sector("48000")
     )
     # B4:E000..EFFF is a saved reference page reached by this path.
-    banks[4][0xE000:0xF000] = read_reference_sector("4E000")
+    banks[4][0xE000:0xF000] = read_current_reference_sector("4E000")
     # Post-refresh helper code reached by the real F15F tail is a current readback.
     banks[4][0xF000:0x10000] = read_sector(
         "readback_D_F15F_completion_20261217", "4F000"
