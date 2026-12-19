@@ -47,6 +47,32 @@ class TestDDF8StartupXDataClear(unittest.TestCase):
                 symbol = f"DAT_EXTMEM_dd{address & 0xFF:02x}"
                 self.assertNotRegex(source, re.compile(re.escape(symbol), re.I))
 
+
+    def test_current_disassembly_has_no_direct_dDF8_target_but_dDFC_is_distinct(self):
+        outdir = ROOT / "docs" / "analysis" / "current_D_full_20261219" / "out"
+        self.assertTrue(outdir.is_dir())
+        direct_d_df8 = []
+        ddfc_hits = []
+        for bank in range(9):
+            rows = (outdir / f"dev_b{bank}.tsv").read_text(encoding="utf-8").splitlines()
+            for row in rows:
+                fields = row.split("\\t")
+                if len(fields) >= 5 and fields[3] in ("R", "W"):
+                    if fields[4].upper() == "DDF8":
+                        direct_d_df8.append((bank, row))
+                    if fields[4].upper() == "DDFC":
+                        ddfc_hits.append((bank, row))
+        self.assertEqual(direct_d_df8, [])
+        self.assertTrue(any(bank == 1 and "CODE:263D" in row and row.split("\\t")[3:5] == ["W", "DDFC"] for bank, row in ddfc_hits))
+        # B1:263D manipulates a separate DDFC status byte (A5/00), not DDF8.
+        self.assertIn(
+            bytes.fromhex(
+                "90 DD FC E0 B4 A5 02 80 15 74 A5 F0 80 09 "
+                "90 DD FC E0 B4 A5 09 E4 F0"
+            ),
+            self.image[0x1263D:0x12660],
+        )
+
     def test_adjacent_current_global_symbols_are_accounted_for(self):
         cdir = ROOT / "docs" / "analysis" / "current_D_full_20261219" / "c"
         combined = "\n".join(
