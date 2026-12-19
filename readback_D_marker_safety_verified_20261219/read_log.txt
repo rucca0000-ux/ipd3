@@ -1,0 +1,110 @@
+JEDEC ID: 5e 60 14
+
+retry chunk 0x07C000: identical read not yet confirmed (1/5)
+256/4096 bytes
+retry chunk 0x07C100: identical read not yet confirmed (1/5)
+512/4096 bytes
+retry chunk 0x07C200: identical read not yet confirmed (1/5)
+768/4096 bytes
+retry chunk 0x07C300: identical read not yet confirmed (1/5)
+1024/4096 bytes
+retry chunk 0x07C400: identical read not yet confirmed (1/5)
+1280/4096 bytes
+retry chunk 0x07C500: identical read not yet confirmed (1/5)
+1536/4096 bytes
+retry chunk 0x07C600: identical read not yet confirmed (1/5)
+1792/4096 bytes
+retry chunk 0x07C700: identical read not yet confirmed (1/5)
+2048/4096 bytes
+retry chunk 0x07C800: identical read not yet confirmed (1/5)
+2304/4096 bytes
+retry chunk 0x07C900: identical read not yet confirmed (1/5)
+2560/4096 bytes
+retry chunk 0x07CA00: identical read not yet confirmed (1/5)
+2816/4096 bytes
+retry chunk 0x07CB00: identical read not yet confirmed (1/5)
+3072/4096 bytes
+retry chunk 0x07CC00: identical read not yet confirmed (1/5)
+3328/4096 bytes
+retry chunk 0x07CD00: identical read not yet confirmed (1/5)
+3584/4096 bytes
+retry chunk 0x07CE00: identical read not yet confirmed (1/5)
+3840/4096 bytes
+retry chunk 0x07CF00: identical read not yet confirmed (1/5)
+4096/4096 bytes
+JEDEC ID: 5e 60 14
+verified read 4096 bytes in 1.6s -> readback_D_marker_safety_verified_20261219/sector_7C000.bin
+
+retry chunk 0x07D000: identical read not yet confirmed (1/5)
+256/4096 bytes
+retry chunk 0x07D100: identical read not yet confirmed (1/5)
+512/4096 bytes
+retry chunk 0x07D200: identical read not yet confirmed (1/5)
+768/4096 bytes
+retry chunk 0x07D300: identical read not yet confirmed (1/5)
+1024/4096 bytes
+retry chunk 0x07D400: identical read not yet confirmed (1/5)
+1280/4096 bytes
+retry chunk 0x07D500: identical read not yet confirmed (1/5)
+1536/4096 bytes
+retry chunk 0x07D600: identical read not yet confirmed (1/5)
+
+retry chunk 0x07D600: identical read not yet confirmed (2/5)
+
+retry chunk 0x07D600: identical read not yet confirmed (3/5)
+1792/4096 bytes
+retry chunk 0x07D700: identical read not yet confirmed (1/5)
+2048/4096 bytes
+retry chunk 0x07D800: identical read not yet confirmed (1/5)
+2304/4096 bytes
+retry chunk 0x07D900: identical read not yet confirmed (1/5)
+2560/4096 bytes
+retry chunk 0x07DA00: identical read not yet confirmed (1/5)
+2816/4096 bytes
+retry chunk 0x07DB00: identical read not yet confirmed (1/5)
+3072/4096 bytes
+retry chunk 0x07DC00: identical read not yet confirmed (1/5)
+3328/4096 bytes
+retry chunk 0x07DD00: identical read not yet confirmed (1/5)
+3584/4096 bytes
+retry chunk 0x07DE00: identical read not yet confirmed (1/5)
+3840/4096 bytes
+retry chunk 0x07DF00: identical read not yet confirmed (1/5)
+4096/4096 bytes
+JEDEC ID: 5e 60 14
+verified read 4096 bytes in 1.7s -> readback_D_marker_safety_verified_20261219/sector_7D000.bin
+
+retry chunk 0x07E000: identical read not yet confirmed (1/5)
+256/4096 bytes
+retry chunk 0x07E100: identical read not yet confirmed (1/5)
+512/4096 bytes
+retry chunk 0x07E200: identical read not yet confirmed (1/5)
+768/4096 bytes
+retry chunk 0x07E300: identical read not yet confirmed (1/5)
+1024/4096 bytes
+retry chunk 0x07E400: identical read not yet confirmed (1/5)
+1280/4096 bytes
+retry chunk 0x07E500: identical read not yet confirmed (1/5)
+1536/4096 bytes
+retry chunk 0x07E600: identical read not yet confirmed (1/5)
+1792/4096 bytes
+retry chunk 0x07E700: identical read not yet confirmed (1/5)
+2048/4096 bytes
+retry chunk 0x07E800: identical read not yet confirmed (1/5)
+2304/4096 bytes
+retry chunk 0x07E900: identical read not yet confirmed (1/5)
+2560/4096 bytes
+retry chunk 0x07EA00: identical read not yet confirmed (1/5)
+2816/4096 bytes
+retry chunk 0x07EB00: identical read not yet confirmed (1/5)
+3072/4096 bytes
+retry chunk 0x07EC00: identical read not yet confirmed (1/5)
+3328/4096 bytes
+retry chunk 0x07ED00: identical read not yet confirmed (1/5)
+3584/4096 bytes
+retry chunk 0x07EE00: identical read not yet confirmed (1/5)
+3840/4096 bytes
+retry chunk 0x07EF00: identical read not yet confirmed (1/5)
+4096/4096 bytes
+JEDEC ID: 5e 60 14
+verified read 4096 bytes in 1.6s -> readback_D_marker_safety_verified_20261219/sector_7E000.bin
