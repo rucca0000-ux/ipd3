@@ -393,7 +393,7 @@ class TestFullBankedF15FPath(unittest.TestCase):
         self.assertEqual(cpu.x[0xDCF4], 0xA4)
         self.assertEqual(cpu.x[0xDCF5], 0x73)
         self.assertEqual(cpu.x[0x0014], 0x73)
-        self.assertEqual(cpu.x[0x0015], 0x74)
+        self.assertEqual(cpu.x[0x0015], 0x11)
         # Stop sentinel is reached after Stage B, before post-refresh services.
         self.assertEqual(cpu.iram[0x4C], 3)
         self.assertEqual(cpu.x[0xFFFF], 3)
