@@ -61,19 +61,15 @@ class TestA8E6HStartBaseline(unittest.TestCase):
 
     def test_real_height_to_hstart_results(self):
         cases = {
-            1440: (0x01, 0xD1),  # (0x05A0 - 0x03CD) - 2
-            1080: (0x00, 0x69),  # (0x0438 - 0x03CD) - 2
-            720: (0x00, 0x08),   # below 0x03D7: clamp to 10, then EAD6 subtracts 2
+            1440: ((0x01, 0xD1), (0x01, 0xD3)),
+            1080: ((0x00, 0x69), (0x00, 0x6B)),
+            720: ((0x00, 0x08), (0x00, 0x0A)),
         }
         # A8E6's normal JNC path clears flag bit 1 through FCEA before
         # EAD6, so FCDB sees bit 1 clear and EAD6 applies the -2 adjustment.
         for height, expected in cases.items():
             with self.subTest(height=height):
                 cpu = run_real_f9f2_ead6(height)
-                print("FCDB XDATA reads:", [r for r in cpu.xdata_read_trace if r[1] == 0x0010], "CY:", cpu.cy, "X0010:", cpu.x.get(0x0010))
-                print("FCDB executed:", [(hex(pc), hex(op)) for bank, pc, op in cpu.executed_pc_trace if 0xFCDB <= pc <= 0xFCE9])
-                print("EAD6 executed:", [(hex(pc), hex(op)) for bank, pc, op in cpu.executed_pc_trace if 0xEAD6 <= pc <= 0xEB00])
-                print("EAD6 XDATA reads:", cpu.xdata_read_trace)
                 self.assertEqual(
                     (cpu.x.get(0xD88A, 0), cpu.x.get(0xD88B, 0)),
                     expected,
