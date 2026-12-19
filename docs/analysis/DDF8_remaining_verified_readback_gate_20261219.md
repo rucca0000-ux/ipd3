@@ -99,3 +99,18 @@ These findings close the previously named DDC7/FC0C/1B0E leads only.
 They do not establish a universal proof for every indirect XDATA writer
 in every firmware bank. The E030 candidate therefore remains review-only,
 NOT FLASHED and NOT AUTHORIZED until the broader writer review and CI pass.
+
+### Additional pointer-helper review
+
+The 14F1/1507 pointer-update paths have now been bounded by raw current-image
+tests. 14F1's dynamic cases resolve to D9E5..DAE4 or to D880/D886/D88C;
+the other reviewed callsites use fixed D8xx/DB71 bases. 1507's reviewed
+paths use D88F, D892, or D88E. The new regression test passed in Actions
+run 50479965681.
+
+One broad helper remains under review: B0:181D writes four bytes through
+the current DPTR, and the current image contains 171 raw LCALL patterns to
+it, including bank copies. The C export can make the payload arguments look
+like pointer arguments, so the destination must be recovered from DPTR
+provenance at each caller. Do not treat this helper as globally cleared
+until that caller grouping is complete.
