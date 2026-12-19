@@ -38,8 +38,9 @@ Important correction for B5:FEF4:
 The current A8E6/FEE9 raw path is:
 `A8F2: 12 FE E9 50 55 D2 07`, with `FEE9: C3 22` (CLR C; RET).
 JNC is therefore taken to the normal branch at A94C. The immediate
-`A8F7: D2 07; LCALL AA45` sequence is skipped, but A94C itself begins
-`C2 07; LCALL AA45`. Thus the normal A8E6 path **does call AA45/FCEA/E94E**.
+`A8F7: D2 07; LCALL AA45` sequence is skipped. A94C first clears A and
+zeroes D87C/D87D, then executes `C2 07; LCALL AA45` at A953. Thus the
+normal A8E6 path **does call AA45/FCEA/E94E**.
 AA45 loads DA15/DA16 into R6/R7 and calls E94E.
 
 That native E94E call occurs before the later F9F2/EAD6 HStart calculation,
