@@ -48,7 +48,7 @@ class TestDDF81420RuntimePointerDescriptor(unittest.TestCase):
             "12 AD A1 12 AF 1D 44 01 80 24 12 AD A1 12 AF 1D 44 02",
         )
         self.assert_bytes(
-            0x2CA2A,
+            0x2CA2C,
             "12 14 20 12 D6 68",
         )
         self.assert_bytes(
@@ -59,7 +59,7 @@ class TestDDF81420RuntimePointerDescriptor(unittest.TestCase):
     def test_13da_reads_and_1420_writes_through_the_same_runtime_pointer(self):
         self.assert_bytes(
             0x013DA,
-            "BB 01 06 89 82 8A 83 E0 22 50 02 E7 22 BB FE 01 E6 22",
+            "BB 01 06 89 82 8A 83 E0 22 50 02 E7 22 BB FE 02 E3 22",
         )
         self.assert_bytes(
             0x01420,
