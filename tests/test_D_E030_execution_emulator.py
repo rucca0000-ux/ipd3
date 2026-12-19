@@ -70,7 +70,10 @@ A8E6_STUB = bytes.fromhex(
     "90 DC F5 F0 "
     "90 00 14 F0 "
     # Mirror the native HStart low byte.
-    "90 D8 8B E0 90 00 15 F0 22"
+    "90 D8 8B E0 90 00 15 F0 "
+    # Native A8E6 width-shadow state after its E94E path.
+    "90 DC F4 74 A0 F0 90 00 16 F0 "
+    "90 DA 16 E0 90 00 17 F0 22"
 )
 
 def native_e94e_bytes() -> bytes:
@@ -188,8 +191,8 @@ class TestDE030Execution(unittest.TestCase):
         self.assertEqual(cpu.x[0xDA16], 0x80)
 
         # The helper restores the complete A8E6 return context.
-        self.assertEqual(cpu.A, 0xD1)
-        self.assertEqual(cpu.dptr, 0x0015)
+        self.assertEqual(cpu.A, 0x80)
+        self.assertEqual(cpu.dptr, 0x0017)
         self.assertEqual(cpu.R(5), 0x70)
         self.assertEqual([cpu.R(i) for i in (0, 1, 2, 3, 4, 6, 7)],
                          [0x10, 0x11, 0x12, 0x13, 0x14, 0x16, 0x17])
@@ -206,14 +209,15 @@ class TestDE030Execution(unittest.TestCase):
         self.assertEqual(cpu.x[0x0014], 0xA1)
         self.assertEqual(cpu.x[0x0015], 0xD1)
         self.assertEqual(cpu.x[0xDDF8], 0x00)
-        # E94E was skipped: its native width-shadow destinations remain unchanged.
-        self.assertEqual(cpu.x[0xDCF4], 0x55)
+        # Native A8E6 already established these width shadows; the helper
+        # correctly skips its extra E94E call when the marker is clear.
+        self.assertEqual(cpu.x[0xDCF4], 0xA0)
         self.assertEqual(cpu.x[0x0016], 0xA0)
-        self.assertEqual(cpu.x[0x0017], 0x55)
+        self.assertEqual(cpu.x[0x0017], 0x00)
         self.assertEqual(cpu.x[0xDA15], 0x0A)
         self.assertEqual(cpu.x[0xDA16], 0x00)
-        self.assertEqual(cpu.A, 0xD1)
-        self.assertEqual(cpu.dptr, 0x0015)
+        self.assertEqual(cpu.A, 0x00)
+        self.assertEqual(cpu.dptr, 0x0017)
         self.assertEqual(cpu.R(5), 0xA0)
         self.assertEqual(cpu.iram[0xF0], 0x66)
         self.assertEqual(cpu.iram[0xD0], 0x25)
