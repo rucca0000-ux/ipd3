@@ -63,7 +63,7 @@ class TestDDF8StartupXDataClear(unittest.TestCase):
                     if fields[4].upper() == "DDFC":
                         ddfc_hits.append((bank, row))
         self.assertEqual(direct_d_df8, [])
-        self.assertTrue(any(bank == 1 and "CODE:263D" in row and row.split("\t")[3:5] == ["W", "DDFC"] for bank, row in ddfc_hits))
+        self.assertTrue(any(bank == 1 and "code:263d" in row.lower() and row.split("\t")[3:5] == ["W", "DDFC"] for bank, row in ddfc_hits))
         # B1:263D manipulates a separate DDFC status byte (A5/00), not DDF8.
         self.assertIn(
             bytes.fromhex(
