@@ -195,7 +195,7 @@ def timing_loader_stub(width: int, height: int) -> bytes:
         # Actual 13B4 post-call state.
         "90 DA 8E "
         "78 27 79 10 7A DA 7B 01 7C DA 7D 01 7E 00 7F 00 "
-        "74 01 75 D0 80 22"
+        "74 01 75 F0 10 75 D0 80 22"
     ))
     return bytes(code)
 
