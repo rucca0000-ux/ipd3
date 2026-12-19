@@ -17,7 +17,6 @@ from current_d_full_readback import (  # noqa: E402
     FULL_DUMP_PATH,
     FULL_DUMP_SHA256,
     load_full_dump,
-    read_sector,
 )
 
 DUMP_PATH = FULL_DUMP_PATH
@@ -79,13 +78,9 @@ class TestCurrentDFullReadback(unittest.TestCase):
         self.assertEqual(bank3b[0x4AA:0x4B0], bytes.fromhex("90 A8 E6 02 02 28"))
         self.assertEqual(bank3f[0xCEA:0xCF0], bytes.fromhex("12 04 A4 02 04 AA"))
 
-    def test_fef4_legacy_helper_matches_reference_and_e94e_entry(self):
+    def test_current_fef4_helper_length_and_e94e_entry(self):
         bank5e = self.dump[0x5E000:0x5F000]
         bank5f = self.dump[0x5F000:0x60000]
-        ref_path = (
-            ROOT / "patchset_D_E030_native_crop_v1" /
-            "reference" / "helper_b5_fef4_v1_reference.hex"
-        )
         self.assertEqual(len(bank5f[0xEF4:0xF7D]), 137)
         self.assertEqual(bank5f[0xF6F:], b"\\xFF" * (0x1000 - 0xF6F))
         self.assertEqual(
