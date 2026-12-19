@@ -25,6 +25,9 @@ emulator_module = load_module(
     "project_emu8051", ROOT / "A_aspect_force_window_v1_package" / "emu8051.py"
 )
 CPU = emulator_module.CPU
+readback_module = load_module(
+    "current_d_full_readback", ROOT / "tools" / "current_d_full_readback.py"
+)
 
 
 def assemble_source(name: str, base: int) -> bytes:
@@ -70,10 +73,14 @@ A8E6_STUB = bytes.fromhex(
     "90 D8 8B E0 90 00 15 F0 22"
 )
 
-E94E_STUB = bytes.fromhex(
-    # Record the R6/R7 width-shadow arguments supplied by Stage B.
-    "90 DD F0 EE F0 A3 EF F0 22"
-)
+def native_e94e_bytes() -> bytes:
+    full_dump = readback_module.load_full_dump()
+    code = full_dump[0x5E94E:0x5E991]
+    if len(code) != 0x43 or code[:8] != bytes.fromhex("AD 07 AC 06 90 00 14 E0"):
+        raise AssertionError("current native E94E body does not match the pinned entry")
+    if code[-1] != 0x22:
+        raise AssertionError("current native E94E body no longer ends in RET")
+    return code
 
 
 class TestDE030Execution(unittest.TestCase):
@@ -142,7 +149,7 @@ class TestDE030Execution(unittest.TestCase):
         stage_b = builder.assemble_source("post_a8e6_hstart_wrapper.asm", 0xFEF4)
         image = image_with(
             (0xA8E6, A8E6_STUB),
-            (0xE94E, E94E_STUB),
+            (0xE94E, native_e94e_bytes()),
             (0xFEF4, stage_b),
         )
         xdata = {
@@ -151,8 +158,9 @@ class TestDE030Execution(unittest.TestCase):
             0xDA21: 0x05,
             0xDA22: 0xA0,
             0xDDF8: marker,
-            0xDDF0: 0xAA,
-            0xDDF1: 0xBB,
+            0xDCF4: 0x55,
+            0x0016: 0xA0,
+            0x0017: 0x55,
         }
         cpu = CPU(bytes(image), 0, xdata)
         cpu.sp = 0x53
@@ -172,8 +180,10 @@ class TestDE030Execution(unittest.TestCase):
         self.assertEqual(cpu.x[0x0014], 0x73)
         self.assertEqual(cpu.x[0x0015], 0x11)
         self.assertEqual(cpu.x[0xDDF8], 0x00)
-        self.assertEqual(cpu.x[0xDDF0], 0x07)
-        self.assertEqual(cpu.x[0xDDF1], 0x80)
+        # Native B5:E94E updates the packed width shadows from R6/R7.
+        self.assertEqual(cpu.x[0xDCF4], 0xA0)
+        self.assertEqual(cpu.x[0x0016], 0xA0)
+        self.assertEqual(cpu.x[0x0017], 0x80)
         self.assertEqual(cpu.x[0xDA15], 0x07)
         self.assertEqual(cpu.x[0xDA16], 0x80)
 
@@ -196,9 +206,10 @@ class TestDE030Execution(unittest.TestCase):
         self.assertEqual(cpu.x[0x0014], 0xA1)
         self.assertEqual(cpu.x[0x0015], 0xD1)
         self.assertEqual(cpu.x[0xDDF8], 0x00)
-        # E94E was skipped: its test-stub output sentinels remain unchanged.
-        self.assertEqual(cpu.x[0xDDF0], 0xAA)
-        self.assertEqual(cpu.x[0xDDF1], 0xBB)
+        # E94E was skipped: its native width-shadow destinations remain unchanged.
+        self.assertEqual(cpu.x[0xDCF4], 0x55)
+        self.assertEqual(cpu.x[0x0016], 0xA0)
+        self.assertEqual(cpu.x[0x0017], 0x55)
         self.assertEqual(cpu.x[0xDA15], 0x0A)
         self.assertEqual(cpu.x[0xDA16], 0x00)
         self.assertEqual(cpu.A, 0xD1)
