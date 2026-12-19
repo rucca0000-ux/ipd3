@@ -1,0 +1,94 @@
+# DDF8 indirect writer caller inventory — 2026-12-19
+
+This note supplements
+`docs/analysis/DDF8_E030_A8CA_path_audit_20261219.md`. It records the
+current full-D Ghidra C callsites for the generic non-181D writers. The
+candidate remains NOT FLASHED; the purpose is to bound possible writes to
+the provisional XDATA marker at DDF8.
+
+## Helper semantics
+
+- B0:1420 has an XDATA mode that writes one byte through R1/P2. Its C
+  decomp models the XDATA destination as `CONCAT11(param_3,param_2)`.
+- B0:1432 has an XDATA mode that writes one byte through R0/P2 or DPTR,
+  with the destination derived from its pointer/offset arguments.
+- B0:1B0E is a fill helper. In XDATA mode it writes a range beginning at
+  `param_2:param_1`; the length is supplied by its final count argument.
+- These helpers are common-code routines called from multiple bank-specific
+  functions. A single caller is not enough to certify the helper globally.
+
+## 1420 callers: current visible pointer provenance
+
+The Ghidra C exports show the following caller-side address setup:
+
+- B1:695E: the call is paired with D8A5/D8A6 state and the 9DAA value.
+- B2:90D8: `ADA4(0xD892)` precedes the write; the second write follows the
+  same D892 setup.
+- B2:F89D: the read/modify/write sequence is based on DCCF/DCD0/DCD1.
+- B2:C9EA and B2:D668: use ADA1/AF1D or ADDC helpers to access the current
+  D8xx register context.
+- B2:E7AC: uses ADA4(0xDCCF), ADDC and ADDE; the register context is DCxx.
+- B3:CEFB, C0C7, C725: use B114/B121/B11F register helpers.
+- B3:77EB and B3:5184: use the 6AE1 register helper.
+- B3:AC6D: calls B117(0xDCCF) before the write.
+- B3:B45C: the read/modify/write sequence is explicitly based on the 0x3004/
+  0x3005 device-register block.
+- B3:BFE8: calls A657(0xD87E) and 13DA before the write.
+- B3:E1FE: uses CA16 and 13DA with the DCCF context.
+- B4:5737/EB11/5723: use the D88E/D88D transfer context.
+- B4:5E57: uses the D84E/D84F context.
+- B4:A12E: uses FF67/FF68/FF69.
+- B4:F761: uses F4A1(0xD87F).
+- B4:ED2A: uses 5954(0xD869).
+- B5:F3FE: uses DCCF/DCD0/DCD1.
+- B5:D4ED: uses DCB7/DCB8.
+- B7:87F4: uses D8B1/D8B6/D8BC/D8C* state.
+
+No inspected 1420 caller explicitly supplies DDF8. Some register helpers (notably
+B114/B121/B11F and ADA1/AF1D) still need raw instruction-level pointer
+provenance if a global proof is required. B7:EF39, B7:F447, B7:9ED0,
+B7:CDD9 and B7:EBDC have no direct callers in the current function tables;
+B7:C2ED also has no direct caller and remains an indirect-dispatch question.
+
+## 1432 callers and dynamic destinations
+
+- B4:A153 writes using the D8FC/D8FD context.
+- B4:A12E writes using FF67/FF68/FF69.
+- B5:D4ED uses the DCB7/DCB8/DCB9 region.
+- B7:87F4 uses the D8B*/D8C* state.
+- B8:5B76 is reached from B8:54F3 with destination bounds 0 and 1.
+  Its destination loop therefore writes only XDATA 0x0000 and 0x0001.
+- B8:5738's copy branch requires its mode flag to equal 1. Its only caller,
+  B8:5D8F, calls B8:58C1/B8:58C3 first; both set that flag to zero. The
+  copy/write branch is therefore not taken on the known caller path.
+- B7:9ED0, B7:CDD9 and B7:F447 have no direct callers in the function tables.
+
+The B8 bounds/disabled-branch findings are static decompilation evidence; the
+raw caller bytes and flag state should be retained in regression tests before
+treating them as globally certified.
+
+## 1B0E fill callers
+
+Explicit XDATA-mode call expressions use the following ranges or bases:
+D88E, D8C8, D87E, D87C, D884, DC7C, D8A0 plus a caller-derived offset,
+DAAD, D8F2, DAAA, D880, D87F, DCC8, DC17, DD07, DC2E, D8AA and D883.
+No explicit literal DDF8 destination was found.
+
+Several callers invoke 1B0E with omitted/implicit arguments in the decompiler:
+B4:A67C, B5:DC75, B7:87F4 and B7:C74E. Their surrounding state is in D8xx
+buffers, but their complete register-level argument provenance is not yet
+pinned. The known F15F/A8CA path does not call these helpers; the remaining
+question is global reachability and unrelated runtime paths, not the
+synchronous candidate path.
+
+## Current conclusion
+
+- The F15F -> E030 -> A8CA -> A8E6 -> Stage-B synchronous emulator path
+  has no observed DDF8 writer other than the candidate marker itself.
+- The reviewed interrupt vector/helper paths do not call 1420, 1432, 1B0E
+  or 181D and do not contain a DDF8 write.
+- Global DDF8 non-use is **not** certified: implicit 1B0E calls, the
+  register-helper provenance above, and indirect-dispatch candidates remain
+  open.
+- DDF8 remains provisional pending either a stronger register-map/source
+  proof or explicit hardware validation. No flash write is authorized.
