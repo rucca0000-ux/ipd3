@@ -82,7 +82,7 @@ class TestCurrentDFullReadback(unittest.TestCase):
         bank5e = self.dump[0x5E000:0x5F000]
         bank5f = self.dump[0x5F000:0x60000]
         self.assertEqual(len(bank5f[0xEF4:0xF7D]), 137)
-        self.assertEqual(bank5f[0xF6F:], b"\\xFF" * (0x1000 - 0xF6F))
+        self.assertEqual(bank5f[0xF7D:], bytes([0xFF]) * (0x1000 - 0xF7D))
         self.assertEqual(
             bank5e[0x94E:0x956],
             bytes.fromhex("AD 07 AC 06 90 00 14 E0"),
@@ -91,7 +91,7 @@ class TestCurrentDFullReadback(unittest.TestCase):
     def test_stage_a_insertion_sector_is_still_erased(self):
         self.assertEqual(
             self.dump[0x88000:0x89000],
-            b"\\xFF" * 0x1000,
+            bytes([0xFF]) * 0x1000,
         )
 
 
