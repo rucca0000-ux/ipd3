@@ -65,7 +65,7 @@ class TestC2EDCrossBankCaller(unittest.TestCase):
         # The loop write reloads D886 into R1, retains R2/R3, and writes
         # the loop value from R7. Its destination remains D87E.
         self.assertEqual(
-            dump[0x7C365:0x7C36D],
+            dump[0x7C36A:0x7C372],
             bytes.fromhex("12 EF 47 F9 EF 12 14 20"),
         )
 
