@@ -115,6 +115,7 @@ class CPU:
             elif op == 0x90: self.dptr = b1 << 8 | b2; pc += 3
             elif 0x88 <= op <= 0x8F: self.wr(b1, self.R(op - 0x88)); pc += 2
             elif op == 0xE5: self.A = self.rd(b1); pc += 2
+            elif op == 0x93: self.A = self.fetch_code((self.dptr + self.A) & 0xFFFF); pc += 1  # MOVC A,@A+DPTR
             elif op == 0xE0: self.A = self.x.get(self.dptr, 0); pc += 1
             elif op == 0xF0:
                 self.xdata_write_trace.append((pc, self.dptr, self.A))
@@ -135,6 +136,7 @@ class CPU:
             elif op == 0x44: self.A |= b1; pc += 2
             elif op == 0x74: self.A = b1; pc += 2
             elif op == 0xE4: self.A = 0; pc += 1
+            elif op == 0x23: self.A = ((self.A << 1) | (self.A >> 7)) & 0xFF; pc += 1  # RL A
             elif op == 0xF4: self.A ^= 0xFF; pc += 1  # CPL A
             elif op == 0xB3: self.cy ^= 1; pc += 1  # CPL C
             elif 0xC8 <= op <= 0xCF:  # XCH A,Rn
@@ -174,6 +176,8 @@ class CPU:
             elif 0x08 <= op <= 0x0F: self.setR(op - 0x08, self.R(op - 0x08) + 1); pc += 1
             elif op == 0x75: self.wr(b1, b2); pc += 3
             elif op == 0xF5: self.wr(b1, self.A); pc += 2
+            elif op == 0xC5:  # XCH A,direct
+                value = self.rd(b1); self.wr(b1, self.A); self.A = value; pc += 2
             elif op == 0x10:  # JBC bit,rel
                 bit = b1
                 take = self.read_bit(bit)
@@ -221,6 +225,10 @@ class CPU:
                 pc += 3 + (rel(b2) if v != b1 else 0)
             elif op == 0xC4: self.A = ((self.A << 4) | (self.A >> 4)) & 0xFF; pc += 1
             elif op == 0xD5:
+            elif 0xD8 <= op <= 0xDF:  # DJNZ Rn,rel
+                n = (self.R(op - 0xD8) - 1) & 0xFF
+                self.setR(op - 0xD8, n)
+                pc += 2 + (rel(b1) if n else 0)
                 n = (self.rd(b1) - 1) & 0xFF; self.wr(b1, n); pc += 3 + (rel(b2) if n else 0)
             else: raise RuntimeError('opcode %02X at %04X' % (op, pc))
         return self
