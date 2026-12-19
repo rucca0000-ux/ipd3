@@ -143,10 +143,10 @@ class TestDDF8Path181DReachability(unittest.TestCase):
             (0x35B4C, "90 D8 B8 12 A3 AA"),
             (0x73D86, "90 D9 02 12 9E 2A"),
             (0x73DE6, "90 D9 06 12 9E 2A"),
-            (0x4B36F, "90 D8 DB 12 E2 5E"),
-            (0x4D6E2, "90 D8 EC 12 E2 5E"),
-            (0x583D4, "90 D8 8D 12 C5 E3"),
-            (0x58429, "90 D8 89 12 C5 E3"),
+            (0x4B372, "90 D8 DB 12 E2 5E"),
+            (0x4D6E5, "90 D8 EC 12 E2 5E"),
+            (0x583D7, "90 D8 8D 12 C5 E3"),
+            (0x5842C, "90 D8 89 12 C5 E3"),
         ]
 
         # Thunk 9E36 is called repeatedly with a monotonically increasing
@@ -195,7 +195,7 @@ class TestDDF8Path181DReachability(unittest.TestCase):
         # call and no nearby MOV DPTR is B7:A8B4; its decompilation resolves
         # the inherited destination to D882.
         b7_functions = parse_bank(7)
-        self.assertIn("FUN_CODE_181d(0xd882)", b7_functions["a8b4"].lower())
+        self.assertIn("fun_code_181d(0xd882)", b7_functions["a8b4"].lower())
 
     def test_d64e_and_f5e1_same_bank_paths_have_no_181d_calls(self):
         for bank, root in ((5, "d64e"), (7, "f5e1")):
