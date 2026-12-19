@@ -53,7 +53,7 @@ class TestC2EDCrossBankCaller(unittest.TestCase):
             bytes.fromhex("90 D8 87 EF F0 12 EF 47 F9 74 01 12 14 20"),
         )
 
-        # B0:1420, mode 1, writes A to XDATA [R2:R1].
+        # B7:1420, mode 1, writes A to XDATA [R2:R1].
         self.assertEqual(
             dump[0x71420:0x71429],
             bytes.fromhex("BB 01 06 89 82 8A 83 F0 22"),
