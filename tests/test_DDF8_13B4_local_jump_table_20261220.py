@@ -27,7 +27,7 @@ class Test13B4LocalJumpTable(unittest.TestCase):
         for bank in range(9):
             base = bank * 0x10000
             self.assertEqual(
-                dump[base + 0x13D4:base + 0x13D8],
+                dump[base + 0x13D6:base + 0x13DA],
                 dispatch_tail,
                 f"bank {bank}: 13B4 dispatch base/opcode changed",
             )
