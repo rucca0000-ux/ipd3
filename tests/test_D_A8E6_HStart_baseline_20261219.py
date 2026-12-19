@@ -57,9 +57,9 @@ class TestA8E6HStartBaseline(unittest.TestCase):
 
     def test_real_height_to_hstart_results(self):
         cases = {
-            1440: (0x01, 0xD3),  # 0x05A0 - 0x03CD
-            1080: (0x00, 0x6B),  # 0x0438 - 0x03CD
-            720: (0x00, 0x0A),   # below 0x03D7: clamp to 10
+            1440: (0x01, 0xD1),  # (0x05A0 - 0x03CD) - 2
+            1080: (0x00, 0x69),  # (0x0438 - 0x03CD) - 2
+            720: (0x00, 0x08),   # below 0x03D7: clamp to 10, then EAD6 subtracts 2
         }
         for height, expected in cases.items():
             with self.subTest(height=height):
