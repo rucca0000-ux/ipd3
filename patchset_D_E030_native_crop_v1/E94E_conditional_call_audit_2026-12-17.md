@@ -1,3 +1,25 @@
+# Superseding correction — 2026-12-19
+
+**The A8E6 -> AA45 -> E94E reachability conclusion in the 2026-12-17 audit below was wrong.** It examined only the immediate A8F7 call site and missed the normal branch selected by JNC.
+
+Current D raw path:
+- FEE9 is `C3 22` (`CLR C; RET`), so A8F5's `JNC A94C` is taken.
+- A94C begins with `C2 07; LCALL AA45` (clear the local flag, then call AA45).
+- Current Ghidra C for AA45 confirms it calls FCEA and then E94E with DA15/DA16.
+- With the local flag cleared, FCEA clears bit 1 of XDATA `0x0010`. FCDB later observes that bit and clears carry, which is part of the reconstructed normal EAD6 HStart path.
+
+Therefore native AA45/FCEA/E94E **is reachable** on the normal A8E6 path. The old statements below that AA45/E94E is skipped, that native A8E6 does not update DCF4/live 0016/0017, and that Stage B must call E94E because the native call is unreachable are superseded.
+
+The Stage B explicit E94E call is currently retained as a post-A8E6 width-shadow resynchronization: native AA45/E94E runs earlier, before F9F2/EAD6 reuses R6/R7 for HStart calculation. The explicit call reloads R6/R7 from DA15/DA16 after A8E6. Whether this second sync is strictly necessary or simply idempotent remains a separate validation item; do not describe it as a replacement for an unreachable native call.
+
+The corrected A8E6/F9F2/FCDB/EAD6 HStart baseline reconstruction is documented in
+`docs/analysis/D_A8E6_HStart_baseline_20261219.md` and tested by
+`tests/test_D_A8E6_HStart_baseline_20261219.py`.
+
+The remainder of this 2026-12-17 document is retained as historical audit context only where it does not conflict with this correction. No firmware write is authorized.
+
+---
+
 # D E94E conditional-call audit (2026-12-17)
 
 ## Scope
