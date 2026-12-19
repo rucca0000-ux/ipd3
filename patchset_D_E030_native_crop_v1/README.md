@@ -180,6 +180,24 @@ Stage B's explicit E94E call remains in the candidate as a post-A8E6 width-shado
 The five review-only orig/new sector pairs were generated locally under `candidate_NOT_FLASHED_20261217/` and were not committed to the repository. No combined flash image was created. No flash write has been performed. No flash authorization exists.
 ## DDF8 marker address audit (2026-12-17)
 
+### Physical-sector follow-up (2026-12-19)
+
+The previously missing D sectors 0x7C000, 0x7D000 and 0x7E000 have now
+been independently double-read from board D. Each 4096-byte capture is
+byte-identical to both the current full D image and the archived
+D_before_WQHD_1 image. This validates the current-byte applicability of the
+B7:C4B7, B7:DDC7 and B7:E7A9 Ghidra exports and closes that acquisition gap.
+
+The global DDF8 question remains open. In particular, B7:FC0C performs an
+indirect store through an incoming pointer; its DPTR provenance through the
+B0:6F90 -> B0:0426/024C bank-selection route and the B7:F41C/EA3D callers
+has not yet been fully established. B7:DDC7 also has unresolved effective
+write destinations in the instruction export. These are unresolved paths,
+not evidence that they write DDF8. See
+`docs/analysis/DDF8_remaining_verified_readback_gate_20261219.md` and
+`docs/analysis/DDF8_indirect_writer_followup_20261219.md`.
+
+
 The provisional one-shot marker uses XDATA `0xDDF8`. A scan of the historical 1 MiB D dump and all ten exact current-D sectors pinned by the candidate builder found no direct `MOV DPTR,#0xDDF8` byte sequence. The adjacent `0xDDF4..0xDDF7` range is used for 4-byte/2-byte objects, but no overlap with those observed accesses was found. This is **not** proof against computed/indirect access or differences in unread current firmware sectors; the marker address remains provisional pending stronger current-image data-flow review. See `DDF8_marker_address_audit_2026-12-17.md`. This does not authorize flashing.
 
 ## Stage-B entry-path integration (static order confirmed, 2026-12-17)
