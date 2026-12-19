@@ -34,6 +34,28 @@ class TestDDF81420RuntimePointerDescriptor(unittest.TestCase):
         self.assert_bytes(0x3B11F, "24 01 F9 E4 3A FA 02 13 DA")
         self.assert_bytes(0x3B121, "F9 E4 3A FA 02 13 DA")
 
+    def test_b2_ada1_af1d_addb_addc_share_the_same_descriptor(self):
+        self.assert_bytes(
+            0x2ADA1,
+            "90 DC CF E0 FB A3 E0 FA A3 E0 22",
+        )
+        self.assert_bytes(0x2AF1D, "F9 12 13 DA 54 F8 22")
+        self.assert_bytes(0x2ADDB, "E9 24 02 F9 E4 3A FA 02 13 DA")
+        self.assert_bytes(0x2ADDC, "24 02 F9 E4 3A FA 02 13 DA")
+        # C9EA and D668 are real callers of the generic 1420 write helper.
+        self.assert_bytes(
+            0x2C9FA,
+            "12 AD A1 12 AF 1D 44 01 80 24 12 AD A1 12 AF 1D 44 02",
+        )
+        self.assert_bytes(
+            0x2CA2A,
+            "12 14 20 12 D6 68",
+        )
+        self.assert_bytes(
+            0x2D670,
+            "FF 12 AD A1 12 AE 43 FE",
+        )
+
     def test_13da_reads_and_1420_writes_through_the_same_runtime_pointer(self):
         self.assert_bytes(
             0x013DA,
