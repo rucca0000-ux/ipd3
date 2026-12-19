@@ -92,7 +92,9 @@ class TestCurrentDFullReadback(unittest.TestCase):
         sys.path.insert(0, str(ROOT / "docs" / "analysis"))
         from i8051 import L
 
-        common_end = 0x26A5
+        # dev code banks use bank 0 for the shared 0x0000..0x26E0 region;
+        # nonzero-bank bytes below 0x26E1 are shadow/unused slices.
+        common_end = 0x26E1
         seen_functions = set()
         found = set()
         for bank in range(9):
@@ -114,7 +116,9 @@ class TestCurrentDFullReadback(unittest.TestCase):
                     continue
                 if size <= 0 or size > 0x10000:
                     continue
-                code_bank = 0 if start < common_end else bank
+                if bank != 0 and start < common_end:
+                    continue
+                code_bank = bank
                 key = (code_bank, start)
                 if key in seen_functions:
                     continue
@@ -171,6 +175,9 @@ class TestCurrentDFullReadback(unittest.TestCase):
             for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
                 cols = line.split("\t")
                 if len(cols) >= 6 and cols[3] == "W" and cols[4].upper().startswith("DDF"):
+                    instruction = int(cols[2].split(":")[1], 16)
+                    if bank != 0 and instruction < 0x26E1:
+                        continue
                     rows.append((cols[1].upper(), cols[2].upper(), cols[4].upper(), cols[5].upper()))
             return rows
 
@@ -184,9 +191,10 @@ class TestCurrentDFullReadback(unittest.TestCase):
             ["DDF6", "DDF7", "DDF6", "DDF7"],
         )
 
-        # Other direct writes in the adjacent DDF region are DDFD/DDFC/DDFE.
+        # Active banked writes in the adjacent DDF region are DDFD/DDFE.
+        # The raw B1:25E9 and B1:263D rows are below commonEnd=0x26E1
+        # and belong to the nonzero bank's shadow slice, not runtime code.
         adjacent = writes(1) + writes(7)
-        self.assertIn(("CODE:263D", "CODE:265F", "DDFC", "00"), adjacent)
         self.assertIn(("CODE:FFD9", "CODE:FFDE", "DDFE", "A5"), adjacent)
         self.assertIn(("CODE:FFE2", "CODE:FFED", "DDFE", "00"), adjacent)
         self.assertIn(("CODE:FF00", "CODE:FF04", "DDFD", "?"), adjacent)
