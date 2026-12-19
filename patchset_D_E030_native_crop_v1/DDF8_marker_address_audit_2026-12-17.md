@@ -1,3 +1,41 @@
+# Superseding full-image audit — 2026-12-19
+
+The 2026-12-17 partial-sector audit below is historical. It is superseded by
+the current 1 MiB D readback and the full-bank Ghidra exports:
+
+- Full image: `readback_D_full_20261219/current_D_full_20261219.bin`
+- SHA256: `99923f8fe7ba8c2e76d82afc90f25e2b0af20c9a2f085463f6b111c95d31a2f1`
+- Current analysis: `docs/analysis/current_D_full_20261219/c/dev_b0.c` through
+  `dev_b8.c`, plus the corresponding `out/dev_b*.tsv` tables.
+- Full-image guard: `tests/test_D_full_readback_audit_20261219.py`.
+
+The current full image contains no direct `90 DD F8` DPTR literal, and the
+resolved XDATA-reference tables contain no direct DDF8 reference. DDF4-DDF7
+references are present. The 3,330 generic unresolved DPTR-write records in
+the scan are **not** evidence of DDF8 writes; they remain unresolved until
+their pointer provenance is established.
+
+For the synchronous candidate path, the full F15F integration test executes
+the current 04A4/FE9E/D64E helper chain and records exactly three DDF8 writes,
+`[0,1,0]` (Stage A clear/set and Stage B consume/clear). The 13B4 routine's
+actual XDATA writes are DA10..DA26. A8CA's generic-writer calls use fixed
+D8B8/D87C destinations, and the A8E6 continuation's two 181D call expressions
+use fixed D8C7/D8CB arguments. The F15F integration test replaces the A8E6
+body with a capture stub, so the A8E6 result is static call-graph evidence,
+not a runtime A8E6 trace.
+
+This clears DDF8 provisionally for the synchronous E030/A8CA/A8E6 path, not
+globally. The computed/no-direct-caller writer thunks and interrupt or
+indirect-dispatch paths listed in
+`docs/analysis/DDF8_E030_A8CA_path_audit_20261219.md` remain open. The
+candidate remains NOT FLASHED; no flash write is authorized.
+
+The five 2026-12-17 sector files with 256-byte filler/shift signatures are
+readback artifacts, not evidence of firmware self-modification. See
+`docs/analysis/D_full_readback_discrepancy_forensics_20261219.md`.
+
+---
+
 # DDF8 one-shot marker address audit (2026-12-17)
 
 ## Scope
