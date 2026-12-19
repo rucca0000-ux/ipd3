@@ -59,6 +59,20 @@ effective addresses are unresolved and must not be interpreted as XDATA
 addresses. Computed/indirect DDF8 access is still not fully excluded, so
 DDF8 remains provisional and the candidate remains review-only.
 
+## Superseding emulator provenance and 13B4 integration update — 2026-12-19
+
+The full F15F emulator no longer falls back to historical D bytes for the
+seven bank-3/bank-4 pages listed in
+`docs/analysis/D_E030_current_full_dump_emulator_provenance_20261219.md`.
+Those pages are now sliced from the SHA256-checked current 1 MiB D dump.
+The real B0:13B4 dispatch also executes in the full F15F path; its modeled
+DA77..DA8D input descriptor is copied by current code into DA10..DA26 before
+Stage A. The upstream timing-detection producer is still not emulated, and
+the A8E6/scaler hardware leaves remain stubbed. GitHub Actions run #781 passed
+132 tests at commit `3ad3ec8756b542c6e2d49fb8d6462f28c552fc34`.
+This is software validation only; no physical scaler/display validation or
+flash authorization is implied.
+
 The current full-readback audit is in
 `tests/test_D_full_readback_audit_20261219.py`. Candidate output defaults to
 `candidate_NOT_FLASHED_20261219/`. No flashable authorization is implied.
@@ -130,7 +144,7 @@ Run from repository root:
 python3 -m unittest discover -s tests -v
 ```
 
-Tests include the current legacy 04AA helper using the actual current 5F000 readback, the actual current 5E000 E94E routine executed by the Stage-B emulator, current 00000/01000 selector and return code, current E030/A8CA bodies from sectors 3E000/3A000, the actual erased 88000 sector, and instruction-level Stage-A/Stage-B simulations. The shared B3:13B4 timing loader and hardware-facing scaler subroutines remain stubbed where documented.
+Tests include the current legacy 04AA helper using the actual current 5F000 readback, the actual current 5E000 E94E routine executed by the Stage-B emulator, current 00000/01000 selector and return code, current E030/A8CA bodies from sectors 3E000/3A000, the actual erased 88000 sector, and instruction-level Stage-A/Stage-B simulations. The full bank-aware F15F harness now executes the real B0:13B4 descriptor-copy dispatch; its upstream DA77..DA8D timing descriptor is seeded as a modeled input. The B3:99EE/BF06 timing-detection producer and hardware-facing scaler leaves remain stubbed where documented.
 
 These are software/emulator tests, not hardware/scaler/display validation.
 
