@@ -6,6 +6,7 @@ This is read-only. It does not build a candidate or write flash.
 from __future__ import annotations
 
 import hashlib
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -102,7 +103,7 @@ class TestCurrentDFullReadback(unittest.TestCase):
         def body(address):
             i = next(
                 (n for n, line in enumerate(lines)
-                 if re.search(rf"@@ dev_b0 {address}\\b", line, re.I)),
+                 if re.search(rf"@@ dev_b0 {address}\b", line, re.I)),
                 -1,
             )
             self.assertGreaterEqual(i, 0, f"missing interrupt/helper function {address}")
@@ -112,7 +113,7 @@ class TestCurrentDFullReadback(unittest.TestCase):
             return "\\n".join(lines[i:j])
 
         forbidden = re.compile(
-            r"FUN_CODE_(?:1420|1432|1b0e|181d)\\s*\\(", re.I
+            r"FUN_CODE_(?:1420|1432|1b0e|181d)\s*\(", re.I
         )
         for address in ("004e", "00e1", "245a", "2582", "25bd", "001b", "0026", "00c7"):
             text = body(address)
