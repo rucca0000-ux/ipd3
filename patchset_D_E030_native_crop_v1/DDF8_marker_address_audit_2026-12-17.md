@@ -24,6 +24,24 @@ use fixed D8C7/D8CB arguments. The F15F integration test replaces the A8E6
 body with a capture stub, so the A8E6 result is static call-graph evidence,
 not a runtime A8E6 trace.
 
+## Current adjacent DDF-register write map — 2026-12-19
+
+The current full-image ExtWrites exports resolve these nearby writes:
+
+- B8:743B writes exactly DDF4, DDF5, DDF6, DDF7.
+- B8:75C7 writes DDF6, DDF7, DDF6, DDF7.
+- B1:263D writes DDFC.
+- B1:25E9, B1:FFD9 and B1:FFE2 write DDFE.
+- B7:FF00 writes DDFD.
+
+The current regression test pins these exact write sets and confirms that none
+of them is DDF8. This is consistent with DDF8 being an unused gap between
+active DDF4..DDF7 and DDFC/DDFD/DDFE locations, but it is **not** a hardware
+register-map guarantee. No public RTD2556VD register description located so
+far establishes that DDF8 is safe as general-purpose scratch RAM. Therefore
+the marker address remains provisional despite the path-specific emulator
+evidence; no physical write is authorized.
+
 This clears DDF8 provisionally for the synchronous E030/A8CA/A8E6 path, not
 globally. The computed/no-direct-caller writer thunks and interrupt or
 indirect-dispatch paths listed in
