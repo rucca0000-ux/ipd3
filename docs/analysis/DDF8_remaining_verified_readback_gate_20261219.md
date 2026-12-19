@@ -33,42 +33,38 @@ The current physical regions map to:
 - 0x7C000: B7:C4B7;
 - 0x7D000: B7:DDC7;
 - 0x7E000: B7:E7A9;
-- 0x7F000: B7:FC0C (already independently verified).
+- 0x7F000: B7:FC0C.
 
-The decompiler export shows fixed writes in C4B7 and E7A9 to the D87x/DCxx
-state area. DDC7 also manipulates the DC2A..DC2F state. However, the
-instruction-level `docs/analysis/out/D_b7.tsv` export records unresolved
-memory destinations (`?`) for several DDC7 writes. The C decompilation
-does not provide enough provenance to turn every one of those destinations
-into a proven fixed XDATA address.
+The 7C/7D/7E/7F sectors are independently verified. The former DDC7 and
+FC0C unresolved-destination concerns are now closed by raw current-image
+tests:
+- FC0C calls F48B, which sets DPTR=DC27; the following A3 increments it
+  to DC28 before the store of 0x80.
+- DDC7's stores resolve to DC28..DC2F, with fixed helper bases DC2B/DC2D
+  and the final descriptor stored at D882..D884.
 
-More importantly, E7A9 can call FC0C. The current FC0C body contains an
-unresolved write at B7:FC12 (value `0x80`); its decompiler form is a write
-through a pointer parameter (`param_1 + 1`). The call chain includes
-B7:FC0C <- B7:E7A9/B7:EA3D <- B7:F41C. The incoming DPTR/pointer value at
-that event path has not yet been traced back to all callers. This is a
-concrete unresolved indirect-write path, not evidence that it writes DDF8,
-but it prevents a global non-use claim.
+The full-image direct-literal scan finds no `90 DD F8`
+(`MOV DPTR,#0xDDF8`) sequence; this is pinned by
+`tests/test_DDF8_no_direct_dptr_literal_20261219.py`. It does not exclude
+computed pointers or indirect dispatch. Do not confuse code address
+B7:DDF8 (an instruction address inside DDC7) with XDATA address 0xDDF8.
 
-The full-image direct-literal scan still finds no direct
-`MOV DPTR,#0xDDF8` reference. That does not exclude computed or inherited
-DPTR values. Do not confuse the code address B7:DDF8 (an instruction address
-inside the DDC7 routine) with XDATA address 0xDDF8; they are separate address
-spaces.
+## Remaining software-only analysis
 
-## Next software-only analysis
+No further board read is currently justified for the closed 7C/7D/7E
+physical-sector gap. The remaining global questions are:
+1. B7:C2ED's possible indirect entry through B2:FEEC -> B0:0EAC ->
+   024C/1F70. Its first 1420 XDATA-mode write uses caller-supplied R2:R1;
+   prove the thunk unreachable or bound its arguments.
+2. B2:C9EA/B2:D668 and B3 register helpers use the runtime
+   DCCF:DCD0:DCD1 pointer descriptor with 1420/13DA. Its runtime value
+   has not been bounded away from XDATA 0xDDF8.
+3. Resolve the remaining no-direct-caller B0:003B writer candidate and
+   any other non-181D indirect writers from the all-bank scan.
 
-No further board read is currently justified for this specific gap. Continue
-with static data-flow analysis of:
-1. the unresolved indirect stores in B7:DDC7;
-2. the DPTR/pointer provenance entering B7:FC0C through E7A9/EA3D/F41C;
-3. the upstream callers/dispatchers of F41C and any other unresolved indirect
-   writer paths identified by the all-bank scan.
-
-If the pointer values can be bounded away from XDATA 0xDDF8, record the
-proof and add a regression test. If they cannot, select a marker address
-with a defensible reservation proof or keep DDF8 provisional. Do not infer
-global safety merely from the three newly read sectors.
+If these paths cannot be bounded, DDF8 remains globally provisional.
+This does not invalidate the synchronous E030 path-specific result; the
+reviewed interrupt vectors do not invoke these generic writer paths.
 
 ## Safety
 
@@ -95,10 +91,11 @@ New regression coverage:
 - `tests/test_DDF8_1420_1432_dynamic_pointer_bounds_20261219.py`
 - `tests/test_DDF8_1B0E_global_callsite_inventory_20261219.py`
 
-These findings close the previously named DDC7/FC0C/1B0E leads only.
-They do not establish a universal proof for every indirect XDATA writer
-in every firmware bank. The E030 candidate therefore remains review-only,
-NOT FLASHED and NOT AUTHORIZED until the broader writer review and CI pass.
+These findings close the previously named DDC7/FC0C/1B0E/181D/22D6 leads
+only. They do not establish a universal proof for every indirect XDATA
+writer in every firmware bank. CI passed 184 tests in run 50482841135;
+the E030 candidate remains review-only, NOT FLASHED and NOT AUTHORIZED
+while the B7:C2ED and DCCF descriptor questions remain open.
 
 ### Additional pointer-helper review
 
@@ -108,12 +105,9 @@ the other reviewed callsites use fixed D8xx/DB71 bases. 1507's reviewed
 paths use D88F, D892, or D88E. The new regression test passed in Actions
 run 50479965681.
 
-One broad helper remains under review: B0:181D writes four bytes through
-the current DPTR, and the current image contains 171 raw LCALL patterns to
-it, including bank copies. The C export can make the payload arguments look
-like pointer arguments, so the destination must be recovered from DPTR
-provenance at each caller. Do not treat this helper as globally cleared
-until that caller grouping is complete.
+The B0:181D/22D6 caller groups are now resolved by current-image raw
+pointer-provenance tests. Their effective destinations are in the D8xx/D9xx
+and DA01 regions; they are no longer open items in this audit.
 
 ### 181D/22D6 follow-up
 
