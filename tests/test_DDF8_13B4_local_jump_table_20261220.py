@@ -22,7 +22,7 @@ class Test13B4LocalJumpTable(unittest.TestCase):
             "80 D2 80 FA 80 C6 80 D4 80 69 80 F2 80 33 80 10 "
             "80 A6 80 EA 80 9A 80 A8 80 DA 80 E2 80 CA 80 33"
         )
-        self.assertEqual(len(jump_table), 30)
+        self.assertEqual(len(jump_table), 32)
 
         for bank in range(9):
             base = bank * 0x10000
@@ -32,7 +32,7 @@ class Test13B4LocalJumpTable(unittest.TestCase):
                 f"bank {bank}: 13B4 dispatch base/opcode changed",
             )
             self.assertEqual(
-                dump[base + 0x1334:base + 0x1352],
+                dump[base + 0x1334:base + 0x1354],
                 jump_table,
                 f"bank {bank}: local 13B4 jump table changed",
             )
