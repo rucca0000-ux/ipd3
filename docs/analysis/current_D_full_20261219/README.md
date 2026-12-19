@@ -26,6 +26,27 @@ that directory explicitly through the `BANKS` environment variable to
 `docs/analysis/run_all.sh`. Do not rely on the default
 `docs/analysis/banks/*.bin` glob.
 
+## Reproducing the Ghidra bank analysis
+
+The current code banks are the first nine 64 KiB slices of the pinned full
+readback. Extract them to a fresh directory (do not use the historical
+`docs/analysis/banks` files):
+
+```bash
+python3 tools/extract_current_D_full_banks.py /tmp/current_D_full_20261219/banks
+
+BANKS="/tmp/current_D_full_20261219/banks/dev_b*.bin" \
+OUT="/tmp/current_D_full_20261219/ghidra-output" \
+PROJ_DIR="/tmp/current_D_full_20261219/ghidra-project" \
+GHIDRA="$HOME/tools/ghidra_12.x" \
+bash docs/analysis/run_all.sh
+```
+
+The extracted directory intentionally contains no legacy `.entries` files.
+`Seed.java` now tolerates missing seed files and uses the aggressive
+instruction finder. `run_all.sh` passes the seed directory corresponding to
+each imported bank and supports isolated output/project directories.
+
 ## Shared-code boundary
 
 The current `dev` bank layout uses `commonEnd = 0x26E1`. Runtime shared code
