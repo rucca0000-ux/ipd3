@@ -212,17 +212,21 @@ a location whose semantics are better established.
 
 ## Remaining work before DDF8 can be declared globally unused
 
-1. Resolve the B7:C2ED indirect-dispatch candidate. B2:FEEC jumps to
-   B0:0EAC, which dispatches through 024C/1F70 to B7:C2ED. C2ED's first
-   1420 XDATA-mode write uses caller-supplied R2:R1; prove that the thunk
-   is unreachable or establish the argument bounds.
-2. Finish raw provenance for the remaining cross-bank 1420 callers and
-   register helpers (including B114/B121/B11F and ADA1/AF1D), and resolve
-   the no-direct-caller B0:003B writer candidate.
-3. Review any remaining non-181D DPTR writers and indirect event/interrupt
-   dispatch paths. The 1B0E implicit paths listed in the caller inventory,
-   including B5:DC75, are now resolved away from DDF8.
-4. Keep the direct DDF8 scan, raw pointer-provenance checks, and 13B4/F15F
+1. B7:C2ED is now bounded for the current SPI image. The 024C wrappers all
+   load fixed DPTR targets; B2:FEEC selects B2:0EAC; the only direct LCALL
+   to B4:064E is B4:ED13. Its fixed tuple produces three writes at D87E,
+   D87E, and D883.
+2. B114/B121/B11F and ADA1/AF1D use the DCCF:DCD0:DCD1 descriptor. The
+   reset initialization table sets it to 01:DC:D2, so the 13DA/1420
+   register helpers access XDATA DCD2. No later direct descriptor store
+   has been identified.
+3. B0:003B is a false function boundary: the actual B0:003A instruction
+   writes fixed XDATA DBD3. B0:13B4 is a local 16-entry jump table, not an
+   arbitrary cross-bank dispatcher.
+4. Continue the residual all-bank review for any unclassified indirect
+   XDATA writers, and validate DDF8's hardware/register semantics against
+   an authoritative register map if one becomes available.
+5. Keep the direct DDF8 scan, raw pointer-provenance checks, and F15F/E030
    execution tests in CI.
 
 ## Safety state
@@ -269,3 +273,27 @@ image, but their runtime values have not been bounded away from DDF8.
 This is a global non-use uncertainty only; these B2/B3 register helpers
 are absent from the synchronous F15F -> E030 -> A8CA Stage-A/Stage-B
 trace, and the reviewed interrupt vectors do not call them.
+
+## 2026-12-20 cross-bank and startup-table closure
+
+The current full D readback was re-audited for the former C2ED and runtime
+pointer-descriptor uncertainties:
+
+- C2ED has one identified entry chain through B4:064E and B2:FEEC. The
+  only direct caller is B4:ED13, with R3:R2:R1=01:D8:7E and R7=03. Its
+  three 1420 writes target D87E, D87E, and D883.
+- The startup table at CODE:1DC9 writes 01:DC:D2 to DCCF:DCD0:DCD1.
+  The runtime descriptor therefore targets DCD2, not DDF8.
+- The 13B4 computed jump is confined to its fixed local table; B0:003B
+  is an operand byte inside the B0:003A fixed DBD3 writer.
+
+Regression suite run 50506843068 passed 191 tests. Detailed records and
+focused tests are in:
+- `docs/analysis/DDF8_C2ED_entry_path_exclusivity_20261220.md`
+- `docs/analysis/DDF8_startup_DCCF_descriptor_initialization_20261220.md`
+- `docs/analysis/DDF8_13B4_local_jump_table_audit_20261220.md`
+- `docs/analysis/DDF8_003B_instruction_boundary_audit_20261220.md`
+
+These close the named paths for the current SPI image. The E030 candidate
+remains NOT FLASHED and NOT AUTHORIZED; DDF8's hardware semantics remain a
+separate question from firmware writer reachability.
