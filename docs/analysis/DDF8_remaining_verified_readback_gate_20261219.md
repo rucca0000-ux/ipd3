@@ -232,3 +232,14 @@ Current full-readback regressions added and passing:
 
 GitHub Actions run 50506843068 completed successfully: 191 tests passed.
 The E030 candidate remains review-only, NOT FLASHED and NOT AUTHORIZED.
+
+## 2026-12-20 E030 execution-test update
+
+The E030 machine-code execution regression is now included in CI.
+GitHub Actions run 50508151369 passed **196 tests**, including
+`tests/test_D_E030_execution_emulator.py`. The test executes the Stage-A
+helper and FFDD wrapper, the Stage-B helper, and the actual native E94E
+body from the pinned D readback. Native A8E6 remains a controlled return-
+state stub in this unit test; see
+`docs/analysis/D_E030_execution_emulation_20261220.md` for scope and
+limitations.
