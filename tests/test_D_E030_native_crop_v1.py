@@ -489,10 +489,10 @@ class TestStageAStageBSharedDispatchOrder(unittest.TestCase):
         self.assertIn("fcea", callers.get("04aa", set()))
 
 
-class TestPhysicalE94EConditionalCall(unittest.TestCase):
+class TestPhysicalA8E6E94EPath(unittest.TestCase):
     """Static contract checks against current physical D sector readbacks."""
 
-    def test_a8e6_clears_carry_and_skips_aa45_e94e(self):
+    def test_a8e6_normal_branch_reaches_aa45_e94e(self):
         bank5a = read_current_sector(0x5A000)
         bank5f = read_current_sector(0x5F000)
         bank5e = read_current_sector(0x5E000)
@@ -503,6 +503,13 @@ class TestPhysicalE94EConditionalCall(unittest.TestCase):
         self.assertEqual(
             bank5a[0x8F2:0x8F9],
             bytes.fromhex("12 FE E9 50 55 D2 07"),
+        )
+        # JNC's target is A94C. That normal branch clears the local flag
+        # and calls AA45, even though the immediate A8F7 call is skipped.
+        self.assertEqual((0xA8F7 + 0x55) & 0xFFFF, 0xA94C)
+        self.assertEqual(
+            bank5a[0x953:0x958],
+            bytes.fromhex("C2 07 12 AA 45"),
         )
         # AA45 calls FCEA, loads DA15/16 into R6/R7, then calls E94E.
         self.assertEqual(
