@@ -167,12 +167,9 @@ def build_banked_current_f15f_cpu(width, height):
         "readback_D_aspect_v4_20261216_095426", "88000"
     )
 
-    # The real B0:13B4 dispatcher is executed and audited in its own
-    # instruction-level test. Here, place a behaviorally matched timing
-    # transfer stub in an unused bank-3 test cave so the full F15F path can
-    # inject the requested input dimensions without overwriting common code.
-    timing_stub = timing_loader_stub(width, height)
-    banks[3][0xFE00:0xFE00 + len(timing_stub)] = timing_stub
+    # The real B0:13B4 dispatcher remains installed. The modeled input timing
+    # descriptor is seeded in DA77..DA8D below; the real dispatcher copies it
+    # into DA10..DA26 before E030 enters A8CA.
 
     # Replace E030's native A8CA call with the candidate FFDD pre-wrapper.
     e030_sector = read_sector(
@@ -181,7 +178,7 @@ def build_banked_current_f15f_cpu(width, height):
     e030 = bytearray(e030_sector[0x30:0x30 + 79])
     if e030[0x10:0x13] != bytes.fromhex("12 13 B4"):
         raise AssertionError("unexpected current E030 setup call")
-    e030[0x10:0x13] = bytes.fromhex("12 FE 00")
+    # Keep the real LCALL B0:13B4 intact; replace only the following A8CA call.
     if e030[0x13:0x16] != bytes.fromhex("12 A8 CA"):
         raise AssertionError("unexpected current E030 A8CA callsite")
     e030[0x13:0x16] = bytes.fromhex("12 FF DD")
@@ -223,10 +220,15 @@ def build_banked_current_f15f_cpu(width, height):
     cpu.set_code_banks(banks, fixed_ranges=((0x1000, 0x2000),))
     cpu.iram[0x4C] = 3
     cpu.x[0xFFFF] = 3
-    cpu.x[0xDA7C] = 0x02
-    cpu.x[0xDA7D] = 0x80
-    cpu.x[0xDA88] = 0x01
-    cpu.x[0xDA89] = 0x5E
+    # Model the timing descriptor produced upstream by the input-detect
+    # path. The actual current B0:13B4 code copies these 23 bytes from
+    # DA77..DA8D to DA10..DA26; no timing-loader code is stubbed here.
+    source_timing = bytearray(0x17)
+    source_timing[5:7] = width.to_bytes(2, "big")   # DA7C/DA7D -> DA15/DA16
+    source_timing[13] = 0x06                        # DA84 -> DA1D
+    source_timing[17:19] = height.to_bytes(2, "big") # DA88/DA89 -> DA21/DA22
+    for offset, value in enumerate(source_timing):
+        cpu.x[0xDA77 + offset] = value
     cpu.x[0x0016] = 0xA5
     cpu.x[0x0017] = 0x5A
 
@@ -281,15 +283,13 @@ def current_readback_coverage_gaps(cpu):
     # Test-only hardware stubs and candidate code, not current flash bytes.
     stubs = {
         -1: (
-            (0x1100, 0x1104), (0x13B4, 0x13D0),
+            (0x1100, 0x1104),
             (0x1829, 0x1840), (0x1937, 0x1948),
         ),
         3: (
             (0x7C18, 0x7C1A), (0x7C5B, 0x7C5E),
             (0x7BAA, 0x7BAC), (0xF167, 0xF168),
-            (0xDA52, 0xDA80),
-            (0xFE00, 0xFE00 + len(timing_loader_stub(2560, 1440))),
-            (0xFFDD, 0x10000),
+            (0xDA52, 0xDA80), (0xFFDD, 0x10000),
         ),
         5: ((0xA8E6, 0xA8F0), (0xFEF4, 0x10000)),
         8: ((0x8000, 0x9000),),
@@ -373,6 +373,7 @@ class TestFullBankedF15FPath(unittest.TestCase):
         # between Stage A's marker set and Stage B's marker consumption.
         visited = {(bank, pc) for bank, pc, _op in cpu.executed_pc_trace}
         for point in (
+            (-1, 0x13B4), (-1, 0x1387), (-1, 0x1397),
             (3, 0xFCEA), (3, 0x04A4),
             (2, 0xFE9E), (2, 0x0DEC), (2, 0x0DF2),
             (5, 0xD64E), (5, 0x0BA6), (7, 0xF5E1),
