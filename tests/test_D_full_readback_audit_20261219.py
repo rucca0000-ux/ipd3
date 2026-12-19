@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -163,6 +164,22 @@ class TestCurrentDFullReadback(unittest.TestCase):
 
         # Timer1's helper path reaches 00C7 with a fixed FF4B pointer.
         self.assertEqual(self.dump[0x0026:0x002B], bytes.fromhex("90 FF 4B 01 C7"))
+
+    def test_current_D_bank_extractor_uses_pinned_full_dump(self):
+        from extract_current_D_full_banks import extract_banks
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output = Path(temp_dir)
+            results = extract_banks(DUMP_PATH, output)
+            self.assertEqual(len(results), 9)
+            for bank, _digest in results:
+                path = output / f"dev_b{bank}.bin"
+                self.assertEqual(path.stat().st_size, 0x10000)
+                self.assertEqual(
+                    path.read_bytes(),
+                    self.dump[bank * 0x10000:(bank + 1) * 0x10000],
+                )
+            self.assertEqual(list(output.glob("*.entries")), [])
 
     def test_current_D_bank7_decomp_matches_full_dump_not_legacy_bank_file(self):
         # Provenance pin: current D bank7:87F4 is taken from the 2026-12-19
