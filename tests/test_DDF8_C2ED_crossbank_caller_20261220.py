@@ -33,12 +33,12 @@ class TestC2EDCrossBankCaller(unittest.TestCase):
 
         # B4:064E -> B2:FEEC -> B0:0EAC -> B7:C2ED.
         self.assertEqual(
-            dump[0x064E:0x0654],
+            dump[0x4064E:0x40654],
             bytes.fromhex("90 FE EC 02 01 F2"),
         )
         self.assertEqual(dump[0x2FEEC:0x2FEEF], bytes.fromhex("02 0E AC"))
         self.assertEqual(
-            dump[0x00EAC:0x00EB2],
+            dump[0x20EAC:0x20EB2],
             bytes.fromhex("90 C2 ED 02 02 4C"),
         )
 
@@ -55,7 +55,7 @@ class TestC2EDCrossBankCaller(unittest.TestCase):
 
         # B0:1420, mode 1, writes A to XDATA [R2:R1].
         self.assertEqual(
-            dump[0x01420:0x01429],
+            dump[0x71420:0x71429],
             bytes.fromhex("BB 01 06 89 82 8A 83 F0 22"),
         )
 
