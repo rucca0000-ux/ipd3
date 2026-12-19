@@ -46,26 +46,30 @@ The current readback independently confirms each edge:
 
 ## XDATA destination
 
-C2ED contains two mode-1 1420 writes on its R7=3 path.
+C2ED has three static mode-1 1420 call sites on its R7=3 path:
 
-1. The first reloads D884..D886 through EF47, sets A=1, and calls
-   B0:1420. For the direct caller's tuple R3:R2:R1=01:D8:7E, the target is
-   **XDATA 0xD87E**.
-2. The later path calls EF47 to reload D886, then EF6B adds five to R1
+1. Initial write: EF47 reloads D886 into R1; R2/R3 retain D885/D884.
+   A is set to 1. The direct caller's tuple R3:R2:R1=01:D8:7E therefore
+   writes **XDATA 0xD87E**.
+2. Loop write: EF47 again reloads D886 into R1; the loop value is moved
+   from R7 into A before 1420. R2/R3 retain the original high byte and
+   mode, so each loop write also targets **XDATA 0xD87E**.
+3. Final status-bit update: EF47 reloads D886, then EF6B adds five to R1
    (and carries into R2 if needed) before calling 13DA. C2ED masks the
-   returned byte with 0xFE and calls 1420 with that same adjusted pointer.
-   For the direct caller, R3:R2:R1 becomes 01:D8:83, so the second target is
+   returned byte with 0xFE and calls 1420 with that adjusted pointer.
+   For the direct caller, R3:R2:R1 becomes 01:D8:83, so this writes
    **XDATA 0xD883**.
 
-The current raw bytes pin EF6B's pointer adjustment
-(`24 05 F9 E4 3A FA 02 13 DA`) and the second call sequence
-(`12 EF 47 12 EF 6B 54 FE 12 14 20`). Both destinations are in the D8xx
-working area and neither is DDF8. The separate 159F offset path is covered
-by `tests/test_DDF8_159f_offset_bounds_20261219.py`.
+The raw bytes pin the loop sequence
+(`12 EF 47 F9 EF 12 14 20`), EF6B's pointer adjustment
+(`24 05 F9 E4 3A FA 02 13 DA`), and the final call sequence
+(`12 EF 47 12 EF 6B 54 FE 12 14 20`). All three call sites are therefore
+bounded to D87E or D883 for the one direct cross-bank caller. Neither
+destination is DDF8. The separate 159F offset path is covered by
+`tests/test_DDF8_159f_offset_bounds_20261219.py`.
 
-Thus, for the one direct cross-bank caller, both observed 1420 writes are
-bounded to D87E and D883. This still does not exclude a computed/indirect
-entry that supplies a different pointer tuple.
+This result does not exclude a computed/indirect entry that supplies a
+different pointer tuple.
 
 ## Limits and remaining uncertainty
 
