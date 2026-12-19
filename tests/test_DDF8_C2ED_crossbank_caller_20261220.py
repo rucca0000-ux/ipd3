@@ -111,9 +111,9 @@ class TestC2EDCrossBankCaller(unittest.TestCase):
             bytes.fromhex("F8 74 07 90 FF FF F5 4C F0 E8 22"),
         )
         # Same offset FEEC in bank 7 is a different carry-return stub,
-        # reached by the B0:0E16 thunk; it is not the bank-2 C2ED path.
+        # reached by the B0:0E10 thunk; it is not the bank-2 C2ED path.
         self.assertEqual(
-            dump[0x00E16:0x00E1C],
+            dump[0x00E10:0x00E16],
             bytes.fromhex("90 FE EC 02 02 4C"),
         )
         self.assertEqual(dump[0x7FEEC:0x7FEEE], bytes.fromhex("C3 22"))
