@@ -40,8 +40,7 @@ class TestB5DC75InheritedRegisterState(unittest.TestCase):
         cpu.run(0xF8E4)
         self.assertEqual(cpu.sp, 0x60, f"stack imbalance: {cpu.sp:#x}")
         self.assertEqual(cpu.iram[0x4C] & 0x0F, 2)
-        self.assertEqual(cpu.R(3), 0xFF)
-        self.assertNotEqual(cpu.R(2), 0xDD)
+        self.assertEqual((cpu.R(3), cpu.R(2), cpu.R(1)), (0x01, 0xD8, 0x9A))
 
 
 if __name__ == "__main__":
