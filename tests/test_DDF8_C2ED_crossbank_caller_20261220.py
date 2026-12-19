@@ -62,15 +62,22 @@ class TestC2EDCrossBankCaller(unittest.TestCase):
         # First 1420 writes A=1 to the caller pointer D8:7E.
         self.assertEqual((0xD8 << 8) | 0x7E, 0xD87E)
 
-        # The later C2ED path calls EF47 (R1=D886), then EF6B adds five
-        # to R1 and tail-calls 13DA. The following 1420 therefore writes
-        # through the same mode/high byte at D8:(7E+5) = D883.
-        self.assertEqual(dump[0x7EF6B:0x7EF74], bytes.fromhex(
-            "24 05 F9 E4 3A FA 02 13 DA"
-        ))
+        # The loop write reloads D886 into R1, retains R2/R3, and writes
+        # the loop value from R7. Its destination remains D87E.
+        self.assertEqual(
+            dump[0x7C365:0x7C36D],
+            bytes.fromhex("12 EF 47 F9 EF 12 14 20"),
+        )
+
+        # The final status-bit update reloads D886, then EF6B adds five to
+        # R1 (carrying into R2 if needed) before the 13DA/1420 pair.
+        self.assertEqual(
+            dump[0x7EF6B:0x7EF74],
+            bytes.fromhex("24 05 F9 E4 3A FA 02 13 DA"),
+        )
         self.assertEqual(
             dump[0x7C3C9:0x7C3D4],
-            bytes.fromhex("12 EF 47 12 EF 6B 54 FE 12 14 20 22"),
+            bytes.fromhex("12 EF 47 12 EF 6B 54 FE 12 14 20"),
         )
         self.assertEqual((0xD8 << 8) | (0x7E + 5), 0xD883)
         self.assertNotEqual(0xD87E, 0xDDF8)
