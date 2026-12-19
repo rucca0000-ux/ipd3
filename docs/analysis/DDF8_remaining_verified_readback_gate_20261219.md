@@ -163,3 +163,29 @@ descriptor value itself is not bounded away from DDF8. This remains a
 global audit uncertainty, not an observed write in the synchronous
 F15F/E030 candidate path. Test
 `test_DDF8_1420_runtime_pointer_descriptor_20261219.py` pins this path.
+
+
+### C2ED cross-bank caller follow-up (2026-12-20)
+
+The previous statement that B7:C2ED had no direct caller was an artifact of
+per-bank Ghidra call-graph output: the actual call crosses banks and was
+therefore omitted from D_b7.c's caller list. The current full readback has
+one direct LCALL 0x064E at physical 0x4ED13 (B4:ED13). The path is:
+
+`B4:ED13 -> B4:064E -> B2:FEEC -> B0:0EAC -> B0:024C(0xC2ED) -> B7:C2ED`.
+
+At the call site, the caller explicitly loads R3:R2:R1=01:D8:7E and R7=03.
+C2ED saves that pointer tuple to D884..D886. Its mode-1 1420 write therefore
+targets XDATA D87E, not DDF8. The 159F offset subpath is independently
+bounded by `test_DDF8_159f_offset_bounds_20261219.py`.
+
+A complete raw-byte scan found one direct LCALL 064E, no direct LCALL 0EAC,
+and one LJMP 0EAC at B2:FEEC. This resolves the previously open
+caller-supplied-pointer concern for the direct cross-bank invocation.
+It does not yet exclude a computed/indirect entry to 064E or FEEC; a
+little-endian 064E-looking pair at B5:6688 remains unclassified and has
+no direct code reference to its apparent table base. Do not promote this
+to a global proof until the computed-dispatch possibility is closed.
+
+Regression: `tests/test_DDF8_C2ED_crossbank_caller_20261220.py`.
+Detailed trace: `docs/analysis/DDF8_C2ED_crossbank_entry_audit_20261220.md`.
