@@ -76,3 +76,69 @@ No conclusion about the effective FC0C pointer is made until those
 register/DPTR effects are traced. In particular, do not assume that the
 0xF41C target operand remains in DPTR, nor assume that it is overwritten:
 both possibilities require instruction-level confirmation.
+
+## Follow-up: DDC7/FC0C and the complete 1B0E callsite inventory
+
+Further instruction-level tracing on the current full D readback closes the
+previously unresolved FC0C pointer concern.
+
+### FC0C is not caller-pointer-relative
+
+B7:FC0C begins with an unconditional call to B7:F48B. F48B executes
+`MOV DPTR,#0xDC27; MOV A,#0x6E; MOVX @DPTR,A; RET`, leaving DPTR at
+0xDC27. FC0C then executes `INC DPTR; MOV A,#0x80; MOVX @DPTR,A`.
+Therefore the store previously represented by Ghidra as
+`*(param_1 + 1) = 0x80` is fixed at XDATA 0xDC28, regardless of the
+incoming pointer from F41C/EA3D/E7A9.
+
+The only current direct FC0C callsites are 0x7E7EC (from E7A9) and
+0x7EA78 (from EA3D). Both enter the same body, which resets DPTR through
+F48B before the store. The upstream DPTR state through F41C, DFE2, or the
+alternate 03B4 path therefore cannot redirect this FC0C write to DDF8.
+
+### DDC7's apparent pointer writes are fixed
+
+B7:DDC7 begins by reading DA77, then calls F48B and performs stores at
+DC28, DC29, and DC2A. Its later F492 calls are preceded by explicit
+`MOV DPTR,#0xDC2B` and `MOV DPTR,#0xDC2D`; F492 writes at DPTR and
+DPTR+1. The F472 call is preceded by `MOV DPTR,#0xDC2F`; F472 writes
+there and returns the fixed tuple 01:DC:27 for the final 0C00 dispatch.
+That dispatch copies the tuple into the D882..D884 descriptor. The two
+1454 calls in DDC7 are arithmetic-only and do not write memory.
+
+Thus the old unresolved DDC7 TSV entries were decompiler pointer-model
+artifacts; their effective addresses are fixed in the current instruction
+stream. Code address B7:DDF8 remains distinct from XDATA address 0xDDF8.
+
+### All 1B0E transfer sites and indirect pointer provenance
+
+The current-image scan inventories 29 direct LCALL and 16 LJMP transfers to
+B0:1B0E. The fixed-pointer callsites are pinned by
+`tests/test_DDF8_1B0E_global_callsite_inventory_20261219.py` and the
+existing DDC7/FC0C test. The additional non-obvious sources are now pinned
+by `tests/test_DDF8_1B0E_indirect_pointer_provenance_20261219.py`:
+
+- B2:2E883 inherits 01:D8:91 from the immediately preceding helper.
+- B4:4A68A calls A1CC, which explicitly returns 01:D8:EF.
+- B5:5DC81 calls EF13, which explicitly returns 01:D8:7D.
+- B7:78871 reloads R3:R2:R1 from D8B2..D8B4. Its sole caller path C74E
+  executes helper 99AB immediately before entering 87F4; 99AB sets
+  R3:R2:R1=00:00:2B. 87F4 saves that tuple to D8B2..D8B4, and 99E5
+  reloads it immediately before 1B0E. This is internal address 0x002B,
+  not XDATA mode 1 and not DDF8.
+- B7:7C7F4 calls 99AB directly; its destination is likewise 0x002B.
+
+The other inventoried callsites explicitly set their pointer bytes to fixed
+D8xx/DCxx/DDxx destinations or use the D88E common wrapper whose two B0
+callers set D8:8E. The one B7:FE50 tail-wrapper has no direct LCALL/LJMP
+reference to its entry address in the current image; it is not treated as a
+reachable call path without further evidence.
+
+### Current conclusion
+
+The specific DDC7, FC0C, and 1B0E paths previously identified as the main
+DDF8 collision risks now have instruction-level destination provenance
+away from XDATA 0xDDF8. This closes those specific leads; it does not by
+itself prove that every other indirect XDATA writer in every bank is
+incapable of addressing DDF8. The marker remains provisional pending the
+remaining global indirect-writer review and CI validation of the new tests.
