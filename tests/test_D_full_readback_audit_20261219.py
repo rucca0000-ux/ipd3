@@ -85,6 +85,30 @@ class TestCurrentDFullReadback(unittest.TestCase):
         self.assertNotIn("DDF8", resolved)
         self.assertTrue({"DDF4", "DDF5", "DDF6", "DDF7"}.issubset(resolved))
 
+    def test_current_D_bank7_decomp_matches_full_dump_not_legacy_bank_file(self):
+        # Provenance pin: current D bank7:87F4 is taken from the 2026-12-19
+        # full readback (flash offset 0x70000 + code address 0x87F4).
+        expected = bytes.fromhex(
+            "90 D8 B1 EF F0 A3 EB 12 9A 11 12 99 36 E0 90 D8"
+        )
+        self.assertEqual(self.dump[0x787F4:0x78804], expected)
+
+        c_path = (
+            ROOT / "docs" / "analysis" / "current_D_full_20261219" /
+            "c" / "dev_b7.c"
+        )
+        c_text = c_path.read_text(encoding="utf-8", errors="replace")
+        self.assertIn("DAT_EXTMEM_d8b1 = param_5;", c_text)
+        self.assertIn("FUN_CODE_9a11(param_3);", c_text)
+        self.assertIn("FUN_CODE_9936();", c_text)
+
+        # docs/analysis/banks/dev_b7.bin is a historical bank image, not the
+        # current D baseline. Prevent accidentally substituting it.
+        legacy = (
+            ROOT / "docs" / "analysis" / "banks" / "dev_b7.bin"
+        ).read_bytes()
+        self.assertNotEqual(legacy[0x87F4:0x8804], expected)
+
     def test_all_indirect_movx_r0_r1_sites_are_classified(self):
         # The ExtWrites.java scan covers MOVX @DPTR but not MOVX @R0/@R1.
         # Decode every Ghidra function range so these indirect forms cannot
