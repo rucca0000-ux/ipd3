@@ -387,6 +387,30 @@ class TestFullBankedF15FPath(unittest.TestCase):
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
         self.assertEqual(get16(cpu.x, 0xDA21), 1440)
         self.assertEqual(cpu.x[0xDDF8], 0)
+        # The real B3:FCEA -> 04A4 -> B2:FE9E helper chain executes
+        # between Stage A's marker set and Stage B's marker consumption.
+        visited = {(bank, pc) for bank, pc, _op in cpu.executed_pc_trace}
+        for point in (
+            (3, 0xFCEA), (3, 0x04A4),
+            (2, 0xFE9E), (2, 0x0DEC), (2, 0x0DF2),
+            (5, 0xD64E), (5, 0x0BA6), (7, 0xF5E1),
+            (5, 0xFEF4),
+        ):
+            self.assertIn(point, visited, f"missing real dispatch step {point}")
+
+        # Exact full-run XDATA trace: Stage A clears then sets DDF8;
+        # the intervening 04A4/B2:FE9E/B5:D64E path does not touch it;
+        # Stage B consumes it with the final clear. No hidden extra write.
+        ddf8_writes = [
+            (pc, address, value)
+            for pc, address, value in cpu.xdata_write_trace
+            if address == 0xDDF8
+        ]
+        self.assertEqual(len(ddf8_writes), 3, ddf8_writes)
+        self.assertEqual([value for _pc, _address, value in ddf8_writes], [0, 1, 0])
+        self.assertLess(ddf8_writes[0][0], ddf8_writes[1][0])
+        self.assertLess(ddf8_writes[1][0], ddf8_writes[2][0])
+
         self.assertEqual(get16(cpu.x, 0xD88A), 0x0311)
         self.assertEqual(cpu.x[0xA8EE], 0x05)
         self.assertEqual(cpu.x[0xA8EF], 0xA0)
