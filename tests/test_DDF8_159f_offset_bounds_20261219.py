@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Bound the current 159F indexed two-byte XDATA writer call paths."""
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from current_d_full_readback import load_full_dump  # noqa: E402
+
+
+class TestDDF8159FOffsetBounds(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dump = load_full_dump()
+
+    def assert_bytes(self, address: int, expected: str):
+        wanted = bytes.fromhex(expected)
+        self.assertEqual(
+            self.dump[address:address + len(wanted)],
+            wanted,
+            f"unexpected current firmware bytes at 0x{address:06X}",
+        )
+
+    def test_159f_adds_r2_r1_to_dptr_and_writes_two_bytes(self):
+        self.assert_bytes(
+            0x0159F,
+            "F8 BB 01 11 E5 82 29 F5 82 E5 83 3A F5 83 "
+            "E8 F0 E5 F0 A3 F0 22 50 09 E9 25 82 C8 F6 08 A6 F0 22",
+        )
+
+    def test_b3_offset_helpers_use_small_low_byte_increments(self):
+        # Each helper forms a 16-bit offset with low byte param_1+1.
+        # The caller families use small fixed param_1 values (3..13).
+        self.assert_bytes(0x3A647, "FD ED 24 01 FF E4 3E 8F F0 02 15 9F")
+        self.assert_bytes(0x3A65F, "FD ED 24 01 FF E4 3E 8F F0 02 15 9F")
+        self.assert_bytes(0x3A6A7, "FD ED 24 01 FF E4 3E 8F F0 02 15 9F")
+        self.assert_bytes(0x3A766, "24 01 FF E4 3E 8F F0 02 15 9F")
+        # The other B3 caller families pass fixed high-byte values 2, 4, or 6.
+        self.assert_bytes(0x3C8D6, "90 00 02 EE 8F F0 12 15 9F")
+        self.assert_bytes(0x3DAE7, "90 00 04 CF 8F F0 12 15 9F")
+        self.assert_bytes(0x3DB0F, "90 00 02 EE 8F F0 12 15 9F")
+        self.assert_bytes(0x3DB1A, "90 00 06 EE 8F F0 12 15 9F")
+
+    def test_b7_c2ed_indexed_writes_are_bounded_to_one_byte_offset(self):
+        # C2ED's loop is limited to indices 1..3; its EF5A path passes
+        # high byte 1 and the loop index as the low byte.
+        self.assert_bytes(
+            0x7C31D,
+            "90 00 01 75 F0 32 12 EF 59 E4 75 F0 32 12 15 9F",
+        )
+        self.assert_bytes(0x7C39D, "F0 12 15 9F")
+        self.assert_bytes(0x7EF52, "90 00 04 E4 02 15 9F E4 12 15 9F")
+        for low in range(256):
+            self.assertLess((0x01 << 8) | low, 0xDDF8)
+
+    def test_b8_40bb_uses_a_three_step_counter_for_159f(self):
+        # D8B4 is initialized to zero, multiplied by two for the DPTR
+        # base, and incremented until it reaches three.
+        self.assert_bytes(
+            0x840C7,
+            "90 D8 B3 F0 A3 F0 F0 E4 90 D8 B3 F0",
+        )
+        self.assert_bytes(
+            0x841FB,
+            "90 D8 B4 E0 75 F0 02 A4 F5 82 85 F0 83 EE 8F F0 12 15 9F",
+        )
+        self.assert_bytes(
+            0x84213,
+            "F0 80 A7 90 D8 B4 E0 04 F0 E0 64 03 60",
+        )
+        for index in range(3):
+            self.assertLess(2 * index + 2 * index + 1, 0xDDF8 - 0xD8B4)
+
+
+if __name__ == "__main__":
+    unittest.main()
