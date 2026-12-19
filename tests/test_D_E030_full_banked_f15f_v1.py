@@ -6,6 +6,7 @@ import warnings
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "patches"))
 sys.path.insert(0, str(ROOT / "tests"))
+sys.path.insert(0, str(ROOT / "tools"))
 
 from current_d_full_readback import (
     EXPECTED_SECTOR_SHA256,
