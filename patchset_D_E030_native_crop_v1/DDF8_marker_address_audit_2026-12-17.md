@@ -332,3 +332,9 @@ R3:R2:R1=01:D8:7E and R7=03. Two 0x064E-looking little-endian pairs at
 B0:CE2B and B5:6688 have no code xrefs in current bank TSVs and are not
 treated as active function pointers. The remaining computed-pointer entry
 possibility is theoretical and remains an explicit caveat.
+
+
+The additional FEEC-looking thunk at B0:0E16 is bank-specific: it dispatches
+to B7:FEEC, whose entry is `CLR C; RET`. B0:0D98 dispatches to B7:FEFC,
+a plain `RET`. Neither is the B4:064E -> B2:FEEC -> B0:0EAC -> B7:C2ED
+path. The current C2ED regression pins these bank distinctions.
