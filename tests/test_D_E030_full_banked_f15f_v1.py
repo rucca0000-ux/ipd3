@@ -398,6 +398,32 @@ class TestFullBankedF15FPath(unittest.TestCase):
         ):
             self.assertIn(point, visited, f"missing real dispatch step {point}")
 
+        # A raw byte sweep found direct-LCALL opcode patterns to several
+        # 181D wrappers from code regions that Ghidra did not list as callers.
+        # Pin that none of those unclassified callsites executes on this
+        # synchronous F15F refresh path; their global reachability remains open.
+        raw_callers = {
+            (2, 0x6BCE), (2, 0x97C0), (7, 0x75D8),
+            (3, 0xA201), (3, 0xA22E), (3, 0xBEF8),
+            (3, 0x5AEF), (3, 0x5B07), (3, 0x5B4F),
+            (7, 0x3D89), (7, 0x3DE9),
+            (7, 0x3E47), (7, 0x3EA5), (7, 0x3F03), (7, 0x3F61),
+            (7, 0x3FBF), (7, 0x401D), (7, 0x407B), (7, 0x40D9),
+            (7, 0x4137), (7, 0x4195), (7, 0x41F3), (7, 0x4251),
+            (7, 0x42AF), (7, 0x448F), (7, 0x468D), (7, 0x488B),
+            (7, 0x4A89), (7, 0x4C8D), (7, 0x4E82), (7, 0x5077),
+            (7, 0x5269), (7, 0x5443), (7, 0x5614), (7, 0x57DF),
+            (7, 0x59B0), (7, 0x5B80), (7, 0x5D5A), (7, 0x5F34),
+            (7, 0x610E), (7, 0x4511), (7, 0x470F), (7, 0x490D),
+            (7, 0x4B0B), (7, 0x4D00), (7, 0x4EF5), (7, 0x50EA),
+            (7, 0x52DC), (7, 0x54AD), (7, 0x567E), (7, 0x5849),
+            (7, 0x5A1A), (7, 0x5BF7), (7, 0x5DD1), (7, 0x5FAB),
+            (7, 0x6185), (7, 0x433D), (7, 0x430D), (7, 0x4319),
+            (7, 0x4325), (7, 0x4331),
+        }
+        self.assertFalse(sorted(visited & raw_callers),
+                         "unclassified 181D callsite executed in F15F path")
+
         # Exact full-run XDATA trace: Stage A clears then sets DDF8;
         # the intervening 04A4/B2:FE9E/B5:D64E path does not touch it;
         # Stage B consumes it with the final clear. No hidden extra write.
