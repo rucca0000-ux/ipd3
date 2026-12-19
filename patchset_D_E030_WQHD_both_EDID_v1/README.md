@@ -32,7 +32,7 @@ authorization and a fresh readback preflight.
 
 Detailed rationale and exact byte changes:
 `docs/analysis/D_EDID_both_WQHD_candidate_20261220.md`.
-Latest reproducible artifact: GitHub Actions run `50510515767`, artifact
-`17318802327`, ZIP SHA-256
-`dfc45492cee48015193407f7501c85b8de0677f2d36b2673a3e7953f09583055`.
-The full test workflow run `50510515821` passed 207 tests.
+Latest reproducible artifact: GitHub Actions run `50511241424`, artifact
+`17318438804`, ZIP SHA-256
+`8a0779f8343513d636492cabd13f9ac0d5c0effea3c467c8d0772d90b93551b5`.
+The full test workflow run `50511241479` passed 208 tests.
