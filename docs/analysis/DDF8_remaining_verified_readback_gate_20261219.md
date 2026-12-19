@@ -77,3 +77,25 @@ global safety merely from the three newly read sectors.
 - Global computed/indirect access is not yet excluded.
 - The five-sector E030 candidate remains review-only, NOT FLASHED and
   NOT AUTHORIZED. No flash write has been performed.
+
+## Software-audit update
+
+The 0x7C000/0x7D000/0x7E000 acquisition gap is closed, and subsequent
+instruction-level analysis has resolved the specific DDC7 and FC0C pointer
+concerns described above. In particular, FC0C resets DPTR through F48B and
+writes fixed XDATA 0xDC28; DDC7's stores resolve to DC28..DC2F and its final
+dispatch descriptor is D882..D884. The 1B0E inventory now covers 29 LCALL
+and 16 LJMP sites, including the non-obvious pointer helpers at B2:2E883,
+B4:4A68A, B5:5DC81, B7:78871, and B7:7C7F4. The latter two resolve to
+internal address 0x002B through the 99AB seed path.
+
+New regression coverage:
+- `tests/test_DDF8_1B0E_indirect_pointer_provenance_20261219.py`
+- `tests/test_DDF8_ddc7_fc0c_fixed_dptr_20261219.py`
+- `tests/test_DDF8_1420_1432_dynamic_pointer_bounds_20261219.py`
+- `tests/test_DDF8_1B0E_global_callsite_inventory_20261219.py`
+
+These findings close the previously named DDC7/FC0C/1B0E leads only.
+They do not establish a universal proof for every indirect XDATA writer
+in every firmware bank. The E030 candidate therefore remains review-only,
+NOT FLASHED and NOT AUTHORIZED until the broader writer review and CI pass.
