@@ -7,10 +7,17 @@ class CPU:
         self.iram = bytearray(256); self.sp = 0x60; self.cy = 0; self.steps = 0
         self.dptr = 0
 
+    @property
+    def cy(self):
+        return (self.iram[0xD0] >> 7) & 1
+
+    @cy.setter
+    def cy(self, value):
+        self.iram[0xD0] = (self.iram[0xD0] & 0x7F) | ((value & 1) << 7)
+
     # SFR/IRAM direct access
     def rd(self, a):
         if a == 0xE0: return self.iram[0xE0]
-        if a == 0xD0: return (self.iram[0xD0] & 0x7F) | (self.cy << 7)
         if a == 0x82: return self.dptr & 0xFF
         if a == 0x83: return self.dptr >> 8
         return self.iram[a]
@@ -19,9 +26,6 @@ class CPU:
         v &= 0xFF
         if a == 0x82: self.dptr = (self.dptr & 0xFF00) | v
         elif a == 0x83: self.dptr = (self.dptr & 0xFF) | v << 8
-        elif a == 0xD0:
-            self.iram[0xD0] = v
-            self.cy = (v >> 7) & 1
         else: self.iram[a] = v
 
     @property
