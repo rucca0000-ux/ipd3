@@ -6,7 +6,13 @@ D readbacks before Stage B. High-window targets are overlaid at their logical
 addresses for this non-colliding call path; this is not a general bank-fetch
 emulator or hardware validation.
 """
+import sys
 import unittest
+from pathlib import Path
+
+ROOT_LOCAL = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT_LOCAL / "tools"))
+from current_d_full_readback import read_sector as read_current_sector
 
 from test_D_E030_native_crop_v1 import (
     ROOT,
@@ -27,18 +33,10 @@ def run_continuous_crop_dispatch(width=2560, height=1440):
     # Stage B uses the current B3 selector/entry sectors and complete current
     # bank-5 E94E sectors. The actual B3:04AA bytes are pinned before applying
     # the candidate-only redirect to B5:FEF4.
-    sector3b = (
-        ROOT / "readback_D_E030_preflight_20261217" / "sector_30000.bin"
-    ).read_bytes()
-    sector3c = (
-        ROOT / "readback_D_E030_preflight_20261217" / "sector_31000.bin"
-    ).read_bytes()
-    sector5e = (
-        ROOT / "readback_D_E030_preflight_20261217" / "sector_5E000.bin"
-    ).read_bytes()
-    sector5f = (
-        ROOT / "readback_D_aspect_v4_20261216_095426" / "sector_5F000.bin"
-    ).read_bytes()
+    sector3b = read_current_sector(0x30000)
+    sector3c = read_current_sector(0x31000)
+    sector5e = read_current_sector(0x5E000)
+    sector5f = read_current_sector(0x5F000)
     if any(len(s) != 0x1000 for s in (sector3b, sector3c, sector5e, sector5f)):
         raise AssertionError("unexpected current-D sector size")
 
@@ -106,33 +104,15 @@ def run_current_b3_fcea_helper_path(cpu, gate_match=True):
     bytes. The high-window target functions are overlaid at their logical
     addresses; no two simultaneously executed high-window targets collide.
     """
-    sector2 = (
-        ROOT / "readback_D_E030_preflight_20261217" / "sector_20000.bin"
-    ).read_bytes()
-    sector2f = (
-        ROOT / "readback_D_E030_preflight_20261217" / "sector_2F000.bin"
-    ).read_bytes()
-    sector3b = (
-        ROOT / "readback_D_E030_preflight_20261217" / "sector_30000.bin"
-    ).read_bytes()
-    sector3f = (
-        ROOT / "readback_D_E030_preflight_20261217" / "sector_3F000.bin"
-    ).read_bytes()
-    sector31 = (
-        ROOT / "readback_D_E030_preflight_20261217" / "sector_31000.bin"
-    ).read_bytes()
-    sector5a = (
-        ROOT / "readback_D_E030_preflight_20261217" / "sector_5A000.bin"
-    ).read_bytes()
-    sector5d = (
-        ROOT / "readback_D_E030_preflight_20261217" / "sector_5D000.bin"
-    ).read_bytes()
-    sector5f = (
-        ROOT / "readback_D_aspect_v4_20261216_095426" / "sector_5F000.bin"
-    ).read_bytes()
-    sector7f = (
-        ROOT / "readback_D_E030_preflight_20261217" / "sector_7F000.bin"
-    ).read_bytes()
+    sector2 = read_current_sector(0x20000)
+    sector2f = read_current_sector(0x2F000)
+    sector3b = read_current_sector(0x30000)
+    sector3f = read_current_sector(0x3F000)
+    sector31 = read_current_sector(0x31000)
+    sector5a = read_current_sector(0x5A000)
+    sector5d = read_current_sector(0x5D000)
+    sector5f = read_current_sector(0x5F000)
+    sector7f = read_current_sector(0x7F000)
 
     # Pin the current bank-3 entry and the actual B2:FE9E entry.
     if sector3b[0x4A4:0x4AA] != bytes.fromhex("90 FE 9E 02 01 F2"):
@@ -155,9 +135,7 @@ def run_current_b3_fcea_helper_path(cpu, gate_match=True):
     # Current low-window bank selectors and return trampolines. Sector 31000
     # is byte-identical to 01000; these are the active 1F20/1F30/1F50/1F70
     # selector bodies used around the high-window calls.
-    if sector31 != (
-        ROOT / "readback_D_E030_preflight_20261217" / "sector_01000.bin"
-    ).read_bytes():
+    if sector31 != read_current_sector(0x01000):
         raise AssertionError("current 01000/31000 selector copies diverged")
     if sector31[0xF30:0xF3B] != bytes.fromhex(
         "F8 74 03 90 FF FF F5 4C F0 E8 22"
@@ -219,12 +197,8 @@ def run_current_b3_fcea_helper_path(cpu, gate_match=True):
 
 def run_candidate_stage_b(cpu):
     """Install and execute the candidate 04AA -> B5:FEF4 Stage-B path."""
-    sector5e = (
-        ROOT / "readback_D_E030_preflight_20261217" / "sector_5E000.bin"
-    ).read_bytes()
-    sector3b = (
-        ROOT / "readback_D_E030_preflight_20261217" / "sector_30000.bin"
-    ).read_bytes()
+    sector5e = read_current_sector(0x5E000)
+    sector3b = read_current_sector(0x30000)
     cpu.code[0xE000:0xF000] = sector5e
 
     # A8CA's hardware-facing scaler routines are stubbed; seed live VGIP
