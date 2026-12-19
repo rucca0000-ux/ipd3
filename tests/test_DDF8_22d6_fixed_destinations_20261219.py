@@ -28,11 +28,11 @@ class TestDDF822D6FixedDestinations(unittest.TestCase):
         self.assert_bytes(0x022D6, "A3 F0 A3 F0 A3 F0 22")
 
     def test_fixed_d884_seed_writes_only_d885_to_d887(self):
-        self.assert_bytes(0x01BDB, "E4 90 D8 84 F0 12 22 D6")
+        self.assert_bytes(0x01BD6, "E4 90 D8 84 F0 12 22 D6")
 
     def test_fixed_d889_seed_paths_write_d88b_to_d88d(self):
-        self.assert_bytes(0x02000, "E4 90 D8 89 F0 A3 F0 C2 06 12 22 D6")
-        self.assert_bytes(0x020F6, "E4 90 D8 89 F0 A3 F0 C2 06 12 22 D6")
+        self.assert_bytes(0x01FFB, "E4 90 D8 89 F0 A3 F0 C2 06 12 22 D6")
+        self.assert_bytes(0x020F1, "E4 90 D8 89 F0 A3 F0 C2 06 12 22 D6")
 
     def test_d8ae_four_byte_prefix_leaves_d8b2_for_22d6(self):
         self.assert_bytes(
