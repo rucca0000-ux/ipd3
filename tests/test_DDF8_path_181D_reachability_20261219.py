@@ -126,6 +126,77 @@ class TestDDF8Path181DReachability(unittest.TestCase):
                     bytes.fromhex(expected),
                 )
 
+    def test_all_unresolved_181d_wrappers_inherit_fixed_d8_d9_destinations(self):
+        from current_d_full_readback import load_full_dump
+        dump = load_full_dump()
+
+        # Raw callers of the previously unreferenced wrappers. Each caller
+        # loads the XDATA destination into DPTR before the wrapper call.
+        fixed_sites = [
+            (0x26BCB, "90 D8 7E 12 68 7A"),
+            (0x297BD, "90 D8 83 12 68 7A"),
+            (0x3A1FE, "90 D8 C7 12 7B 07"),
+            (0x3A22B, "90 D8 CB 12 7B 07"),
+            (0x3BEF5, "90 D8 9B 12 7B 1C"),
+            (0x35AEC, "90 D8 BC 12 A3 AA"),
+            (0x35B04, "90 D8 B0 12 A3 AA"),
+            (0x35B4C, "90 D8 B8 12 A3 AA"),
+            (0x73D86, "90 D9 02 12 9E 2A"),
+            (0x73DE6, "90 D9 06 12 9E 2A"),
+            (0x4B36F, "90 D8 DB 12 E2 5E"),
+            (0x4D6E2, "90 D8 EC 12 E2 5E"),
+            (0x583D4, "90 D8 8D 12 C5 E3"),
+            (0x58429, "90 D8 89 12 C5 E3"),
+        ]
+
+        # Thunk 9E36 is called repeatedly with a monotonically increasing
+        # D9xx destination range.
+        for pc, value in zip(
+            (0x73E44, 0x73EA2, 0x73F00, 0x73F5E, 0x73FBC,
+             0x7401A, 0x74078, 0x740D6, 0x74134, 0x74192,
+             0x741F0, 0x7424E, 0x742AC),
+            range(0x0A, 0x3B, 4),
+        ):
+            fixed_sites.append(
+                (pc, bytes((0x90, 0xD9, value, 0x12, 0x9E, 0x36)).hex(" "))
+            )
+
+        # Repeated D9xx record writers.
+        for pc in (
+            0x7448C, 0x7468A, 0x74888, 0x74A86, 0x74C8A, 0x74E7F,
+            0x75074, 0x75266, 0x75440, 0x75611, 0x757DC, 0x759AD,
+            0x75B7D, 0x75D57, 0x75F31, 0x7610B,
+        ):
+            fixed_sites.append((pc, "90 D9 4A 12 9E 9E"))
+        for pc in (
+            0x7450E, 0x7470C, 0x7490A, 0x74B08, 0x74CFD, 0x74EF2,
+            0x750E7, 0x752D9, 0x754AA, 0x7567B, 0x75846, 0x75A17,
+            0x75BF4, 0x75DCE, 0x75FA8, 0x76182,
+        ):
+            fixed_sites.append((pc, "90 D9 46 12 9E A8"))
+
+        fixed_sites.extend([
+            (0x7433A, "90 D9 4E 12 9E C9"),
+            (0x7430A, "90 D9 3E 12 9F 27"),
+            (0x74316, "90 D9 42 12 9F 27"),
+            (0x74322, "90 D9 46 12 9F 27"),
+            (0x7432E, "90 D9 4A 12 9F 27"),
+        ])
+
+        for address, expected in fixed_sites:
+            with self.subTest(address=hex(address)):
+                expected_bytes = bytes.fromhex(expected)
+                self.assertEqual(
+                    dump[address:address + len(expected_bytes)],
+                    expected_bytes,
+                )
+
+        # The only Ghidra function in this raw scan with a direct 181D
+        # call and no nearby MOV DPTR is B7:A8B4; its decompilation resolves
+        # the inherited destination to D882.
+        b7_functions = parse_bank(7)
+        self.assertIn("FUN_CODE_181d(0xd882)", b7_functions["a8b4"].lower())
+
     def test_d64e_and_f5e1_same_bank_paths_have_no_181d_calls(self):
         for bank, root in ((5, "d64e"), (7, "f5e1")):
             functions = parse_bank(bank)
