@@ -106,7 +106,7 @@ Other dynamic or incompletely resolved 181D callsites were found elsewhere in th
 | B7:9E2A | No direct callers | Computed pointer; no direct call path found |
 | B7:9E94 | B7:5C02 | Resolved thunk: caller sets DPTR=0xD94E before 9E94 calls 181D |
 
-The table is a direct-call-graph assessment, not proof that no indirect dispatch or interrupt can reach every remaining helper. The two apparently dynamic cases B1:60D0 and B3:E5C6 have now been resolved from raw current-image bytes: their destinations are D8A3 and D87E respectively. The raw-byte assertions are included in tests/test_D_E030_13b4_dynamic_xdata_audit.py.
+The table is a direct-call-graph assessment, not proof that no indirect dispatch or interrupt can reach every remaining helper. The two apparently dynamic cases B1:60D0 and B3:E5C6 have now been resolved from raw current-image bytes: their destinations are D8A3 and D87E respectively. The raw-byte assertions are included in `tests/test_D_E030_13b4_dynamic_xdata_audit.py`. Same-bank 181D reachability from F15F/A8E6 is checked by `tests/test_DDF8_path_181D_reachability_20261219.py`.
 
 
 Additional thunk resolution:
