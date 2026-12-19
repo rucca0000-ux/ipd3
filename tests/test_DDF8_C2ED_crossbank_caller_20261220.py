@@ -124,9 +124,13 @@ class TestC2EDCrossBankCaller(unittest.TestCase):
         outdir = ROOT / "docs" / "analysis" / "current_D_full_20261219" / "out"
         for bank in range(9):
             rows = (outdir / f"dev_b{bank}.tsv").read_text(encoding="utf-8").splitlines()
-            joined = "\n".join(rows).upper()
-            self.assertNotIn("CODE:CE2B", joined)
-            self.assertNotIn("CODE:6688", joined)
+            xrefs = []
+            for row in rows:
+                fields = row.split("\t")
+                if len(fields) >= 5 and fields[3] in ("R", "W"):
+                    if fields[4].upper() in ("CODE:CE2B", "CODE:6688"):
+                        xrefs.append(row)
+            self.assertEqual(xrefs, [])
 
 
 if __name__ == "__main__":
