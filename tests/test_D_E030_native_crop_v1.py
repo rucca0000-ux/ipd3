@@ -14,6 +14,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+from current_d_full_readback import read_sector as read_current_sector
+sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "patches"))
 sys.path.insert(0, str(ROOT / "tests"))
 
@@ -34,8 +36,8 @@ def common_d_code() -> tuple[bytearray, bytes]:
     # Seed un-read common code from the historical image, then override
     # both current physical B0 sectors used by the bank selector/trampolines.
     code[:0x26E1] = dump[:0x26E1]
-    sector0 = (ROOT / "readback_D_aspect_v4_20261216_095426" / "sector_00000.bin").read_bytes()
-    sector1 = (ROOT / "readback_D_E030_preflight_20261217" / "sector_01000.bin").read_bytes()
+    sector0 = read_current_sector(0x00000)
+    sector1 = read_current_sector(0x01000)
     code[:0x1000] = sector0
     code[0x1000:0x2000] = sector1
     return code, dump
@@ -124,9 +126,9 @@ def run_pre_a8ca(width: int, height: int, dptr: int = 0x1234):
 def run_stage_b(marker: int, direct_native: bool = False):
     code, _ = common_d_code()
     # Use current physical D readbacks for the 00000, 01000, 5E000 and 5F000 sectors.
-    sector0 = (ROOT / "readback_D_aspect_v4_20261216_095426" / "sector_00000.bin").read_bytes()
-    sector5 = (ROOT / "readback_D_aspect_v4_20261216_095426" / "sector_5F000.bin").read_bytes()
-    sector5e = (ROOT / "readback_D_E030_preflight_20261217" / "sector_5E000.bin").read_bytes()
+    sector0 = read_current_sector(0x00000)
+    sector5 = read_current_sector(0x5F000)
+    sector5e = read_current_sector(0x5E000)
     code[:0x1000] = sector0
     code[0xE000:0xF000] = sector5e
     code[0xF000:0x10000] = sector5
@@ -206,7 +208,7 @@ def nonreturning_1937_stub() -> bytes:
 def run_current_e030_refresh(width: int, height: int, cpu=None):
     code, dump = common_d_code()
     # Current physical sector 00000 is authoritative for selector entry code.
-    code[:0x1000] = (ROOT / "readback_D_aspect_v4_20261216_095426" / "sector_00000.bin").read_bytes()
+    code[:0x1000] = read_current_sector(0x00000)
     if cpu is None:
         x = {0xDDF8: 0, 0x4007: 0}
         cpu = CPUCarryPSW(code, 0, x)
@@ -216,7 +218,7 @@ def run_current_e030_refresh(width: int, height: int, cpu=None):
     # Execute the current physical D E030 body from sector 3E000. Replace only
     # its E043 LCALL A8CA with LCALL FFDD. The shared B3:13B4 setup/transfer
     # routine is stubbed; A8CA below is also loaded from current sector 3A000.
-    sector3e = (ROOT / "readback_D_E030_preflight_20261217" / "sector_3E000.bin").read_bytes()
+    sector3e = read_current_sector(0x3E000)
     e030 = bytearray(sector3e[0x30:0x30 + 79])
     if len(e030) != 79 or e030[0x10:0x13] != bytes.fromhex("12 13 B4"):
         raise AssertionError("unexpected D E030 prelude")
@@ -226,7 +228,7 @@ def run_current_e030_refresh(width: int, height: int, cpu=None):
     code[0xE030:0xE030 + len(e030)] = e030
 
     code[0x13B4:0x13B4 + len(timing_loader_stub(width, height))] = timing_loader_stub(width, height)
-    sector3a = (ROOT / "readback_D_E030_preflight_20261217" / "sector_3A000.bin").read_bytes()
+    sector3a = read_current_sector(0x3A000)
     a8ca = sector3a[0x8CA:0x8CA + 116]
     if len(a8ca) != 116:
         raise AssertionError("unexpected current D A8CA function length")
@@ -418,12 +420,8 @@ class TestStageAStageBSharedDispatchOrder(unittest.TestCase):
     """Prove Stage A and Stage B belong to the same ordered B3 refresh path."""
 
     def test_f15f_calls_e030_path_before_fcea_04aa_stage_b_path(self):
-        sector3e = (
-            ROOT / "readback_D_E030_preflight_20261217" / "sector_3E000.bin"
-        ).read_bytes()
-        sector3f = (
-            ROOT / "readback_D_E030_preflight_20261217" / "sector_3F000.bin"
-        ).read_bytes()
+        sector3e = read_current_sector(0x3E000)
+        sector3f = read_current_sector(0x3F000)
 
         # E030 calls native A8CA (the candidate replaces this with FFDD).
         self.assertEqual(sector3e[0x043:0x046], bytes.fromhex("12 A8 CA"))
@@ -463,15 +461,9 @@ class TestPhysicalE94EConditionalCall(unittest.TestCase):
     """Static contract checks against current physical D sector readbacks."""
 
     def test_a8e6_clears_carry_and_skips_aa45_e94e(self):
-        bank5a = (
-            ROOT / "readback_D_E030_preflight_20261217" / "sector_5A000.bin"
-        ).read_bytes()
-        bank5f = (
-            ROOT / "readback_D_aspect_v4_20261216_095426" / "sector_5F000.bin"
-        ).read_bytes()
-        bank5e = (
-            ROOT / "readback_D_E030_preflight_20261217" / "sector_5E000.bin"
-        ).read_bytes()
+        bank5a = read_current_sector(0x5A000)
+        bank5f = read_current_sector(0x5F000)
+        bank5e = read_current_sector(0x5E000)
 
         # A8E6: LCALL FEE9; JNC A94C; SETB 07; LCALL AA45.
         # FCBD may affect CY, but FEE9 unconditionally clears it before JNC.
@@ -498,15 +490,9 @@ class TestPhysicalE94EConditionalCall(unittest.TestCase):
         )
 
     def test_current_bank_selector_bytes_are_carry_neutral(self):
-        sector0 = (
-            ROOT / "readback_D_aspect_v4_20261216_095426" / "sector_00000.bin"
-        ).read_bytes()
-        sector1 = (
-            ROOT / "readback_D_E030_preflight_20261217" / "sector_01000.bin"
-        ).read_bytes()
-        sector3f = (
-            ROOT / "readback_D_E030_preflight_20261217" / "sector_3F000.bin"
-        ).read_bytes()
+        sector0 = read_current_sector(0x00000)
+        sector1 = read_current_sector(0x01000)
+        sector3f = read_current_sector(0x3F000)
 
         # Current FCEA stub: LCALL 04A4; LJMP 04AA.
         self.assertEqual(
