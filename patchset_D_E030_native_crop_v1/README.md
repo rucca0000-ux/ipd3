@@ -141,7 +141,7 @@ panel output. This includes `test_D_E030_continuous_dispatch_v1.py`, which execu
 
 ## Width-shadow audit status
 
-The current physical A8E6 calls FEE9, whose bytes are CLR C; RET, immediately before JNC A94C. Therefore AA45/E94E is skipped on this A8E6 path. Stage B explicitly invokes the current physical E94E routine for the crop case and the emulator executes that routine from the 5E000 readback. This closes the static width-shadow implementation gap; it does not replace hardware/scaler validation.
+The current physical A8E6 calls FEE9 (CLR C; RET) immediately before JNC A94C. JNC selects the normal A94C branch, which clears the local flag and calls AA45; AA45 calls FCEA and E94E. Native E94E is therefore reachable and runs before the later F9F2/EAD6 HStart calculation. Stage B's explicit E94E call is a post-A8E6 width-shadow resynchronization after A8E6 has reused R6/R7 for HStart, not a replacement for an unreachable native call. The 2026-12-19 correction audit supersedes the older conclusion. This remains static/emulator validation, not hardware/scaler validation.
 
 
 ## Current physical readback update (2026-12-17)
@@ -150,9 +150,9 @@ The six requested current-D sectors have now been imported under `readback_D_E03
 
 ### E94E width-shadow audit (2026-12-17)
 
-Current physical sector `0x5E000` was read and committed as `sector_5E000.bin` (SHA256 `90dc78702e16a242d946bba3768fb9f24a1a756bc4fa8e49398935f1a14987d3`). The bank-5 routine at E94E updates packed width fields in DCF5/DCF4 and live VGIP registers. Current sector `0x5A000` contains AA45 -> E94E at offset `0x0A50`. However, the current physical A8E6 body calls FEE9 at A8F2, and FEE9 is `C3 22` (CLR C; RET) at current sector-5F offset `0xEE9`. The following `JNC A94C` is therefore always taken, so AA45/E94E is skipped on this A8E6 path, regardless of incoming CY.
+Current physical sector `0x5E000` was read and committed as `sector_5E000.bin` (SHA256 `90dc78702e16a242d946bba3768fb9f24a1a756bc4fa8e49398935f1a14987d3`). The bank-5 routine at E94E updates packed width fields in DCF5/DCF4 and live VGIP registers. Current sector `0x5A000` contains AA45 -> E94E at offset `0x0A50`. The earlier conclusion in this 2026-12-17 section that AA45/E94E is skipped was incorrect: JNC selects A94C, whose normal branch calls AA45 after clearing the local flag.
 
-Stage B now explicitly calls the real E94E routine only when the WQHD crop marker is set, using AA45's native argument convention (R6/R7 = DA15/DA16), then applies the +320 HStart offset. The emulator loads and executes the current physical 5E000 E94E code and asserts DCF4/DCF5 plus live VGIP 0x0014/0x0015/0x0016/0x0017. See `E94E_conditional_call_audit_2026-12-17.md`. At the time of this note the B2:FE9E upstream helper path was not yet pinned; the later current-readback and full-dispatch update below supersedes that status. This is static analysis, not hardware/scaler validation.
+Stage B's explicit E94E call remains in the candidate as a post-A8E6 width-shadow resynchronization, using AA45's native argument convention (R6/R7 = DA15/DA16), then applying the +320 HStart offset. The current A8E6 path also calls native AA45/E94E earlier, before F9F2/EAD6 reuses R6/R7 for HStart. The emulator loads and executes the current physical 5E000 E94E code and asserts DCF4/DCF5 plus live VGIP 0x0014/0x0015/0x0016/0x0017. The second E94E call's strict necessity versus idempotence remains a separate audit item. See the superseding correction at the top of this README and `E94E_conditional_call_audit_2026-12-17.md`. This is static analysis, not hardware/scaler validation.
 
 The five review-only orig/new sector pairs were generated locally under `candidate_NOT_FLASHED_20261217/` and were not committed to the repository. No combined flash image was created. No flash write has been performed. No flash authorization exists.
 ## DDF8 marker address audit (2026-12-17)
