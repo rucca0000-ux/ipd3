@@ -487,4 +487,4 @@ The five legacy 256-byte-slip artifacts were traced to the old capture files, no
 
 The synchronous current D path `F15F -> EFAF -> E030 -> A8CA` has now been traced further. The A8CA body's direct 181D writes use fixed destinations D8B8 and D87C. The actual E030 B0:13B4 dispatch was instruction-level executed with its exact R0-R7 setup; its XDATA writes are DA10..DA26, with no DDF8 write. See `docs/analysis/DDF8_E030_A8CA_path_audit_20261219.md` and `tests/test_D_E030_13b4_dynamic_xdata_audit.py`.
 
-This only clears DDF8 provisionally for the synchronous E030/A8CA path. Global indirect writers, especially B3:E5C6 and B1:60D0, remain unresolved. DDF8 is not globally certified unused, and the candidate remains NOT FLASHED.
+This clears DDF8 provisionally for the synchronous E030/A8CA path. Follow-up raw-byte tracing also resolved B3:E5C6 to fixed D87E and B1:60D0 to fixed D8A3. Several no-direct-caller or indirect-dispatch writers remain open, so DDF8 is not globally certified unused and the candidate remains NOT FLASHED.
