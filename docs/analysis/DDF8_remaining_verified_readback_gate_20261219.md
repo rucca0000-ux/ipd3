@@ -114,3 +114,16 @@ it, including bank copies. The C export can make the payload arguments look
 like pointer arguments, so the destination must be recovered from DPTR
 provenance at each caller. Do not treat this helper as globally cleared
 until that caller grouping is complete.
+
+### 181D/22D6 follow-up
+
+The current-image 181D inventory (171 LCALL patterns including bank copies)
+has now been traced through the non-literal call paths: E25E callers set
+D8DB/D8EC, C5E3 callers set D88D/D889, 60D0 inherits D8A3, and the B7:AA0D
+path resolves to D88B after 9A3B plus A3. The other reviewed 181D path is
+fixed at D882. The 22D6 three-byte writer is confined to D885..D887,
+D88B..D88D, and D8B3..D8B5. Both regression suites passed in Actions run
+50480430372.
+
+The remaining next audit target is 159F and its computed-DPTR callers. No
+firmware write is authorized by this status update.
