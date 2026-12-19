@@ -85,6 +85,20 @@ class TestDDF8Path181DReachability(unittest.TestCase):
                 )
                 self.assertNotRegex(call, r"(?i)ddf8")
 
+        # One thunk is rendered as FUN_CODE_181d(0,0) because it inherits
+        # DPTR. The current raw B3:7CA3 caller sets DPTR=D8CB immediately
+        # before B3:B2DB, whose bytes tail-jump to the common 181D writer.
+        from current_d_full_readback import load_full_dump
+        dump = load_full_dump()
+        self.assertEqual(
+            dump[0x37CE3:0x37CE9],
+            bytes.fromhex("90 D8 CB 12 B2 DB"),
+        )
+        self.assertEqual(
+            dump[0x3B2DB:0x3B2E1],
+            bytes.fromhex("E4 FC FD 02 18 1D"),
+        )
+
     def test_d64e_and_f5e1_same_bank_paths_have_no_181d_calls(self):
         for bank, root in ((5, "d64e"), (7, "f5e1")):
             functions = parse_bank(bank)
