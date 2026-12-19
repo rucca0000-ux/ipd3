@@ -125,9 +125,32 @@ The current decompilation under
 This confirms the direct known path is fixed to D87E, not DDF8. The
 Ghidra caller list still does not show the thunk-mediated edge, as expected.
 
-The little-endian `4E 06` pair at B5:6688 remains unclassified data. Current
-Ghidra C/TSV exports contain no direct code reference to the table base
-0x6688, and raw code scans find no direct MOV DPTR/LCALL/LJMP to 0x6688.
-It is not treated as a proven function pointer table. The possibility of a
-computed/indirect entry to B4:064E or B2:FEEC with different arguments
-remains an explicit residual, not a confirmed DDF8 writer.
+Two little-endian `4E 06` pairs occur in data-looking regions at B0:CE2B
+and B5:6688. Neither has a code xref in the current Ghidra TSV exports;
+raw scans also find no direct MOV DPTR/LCALL/LJMP to either table base.
+They are not treated as proven function-pointer entries. A computed or
+indirect entry to B4:064E/B2:FEEC with different arguments remains an
+explicit theoretical residual, not a confirmed DDF8 writer.
+
+
+## Far-call trampoline mechanics (2026-12-20)
+
+The raw chain is not an indexed table dispatch. It is a nested far-call
+trampoline:
+- B4:064E loads DPTR=FEEC and jumps to B1:01F2.
+- B1:01F2 pushes the target/bank context; B0:1F20 selects bank 2 and returns
+  into the target address FEEC.
+- B2:FEEC is a direct LJMP to B0:0EAC.
+- B0:0EAC loads DPTR=C2ED and jumps to B0:024C.
+- B0:024C uses the matching far-call wrapper; B0:1F70 selects bank 7 and
+  returns into B7:C2ED.
+
+The regression now pins both bank-switch wrappers and confirms that the
+two 0x064E-looking data pairs at B0:CE2B and B5:6688 have no current TSV
+code xrefs:
+`tests/test_DDF8_C2ED_crossbank_caller_20261220.py`.
+
+This closes the interpretation of the confirmed far-call sequence. It does
+not mathematically exclude an unreferenced computed pointer being supplied
+at runtime, so the global indirect-writer gate remains explicitly
+provisional.
