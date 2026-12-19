@@ -25,9 +25,14 @@ class TestDDF81420And1432PointerBounds(unittest.TestCase):
         )
 
     def test_1432_caller_sets_mode_one_and_dc17_offset(self):
+        call_sites = [
+            i for i in range(len(self.dump) - 2)
+            if self.dump[i:i + 3] == bytes((0x12, 0x0E, 0x1C))
+        ]
+        self.assertEqual(call_sites, [0x2E975])
         # B2:E931 establishes R3:R2:R1=01:DC:17 before far-calling B0:68B7.
         self.assert_bytes(
-            0x2E96B,
+            0x2E96F,
             "7B 01 7A DC 79 17 12 0E 1C",
         )
         self.assert_bytes(0x00E1C, "90 68 B7 02 01 CE")
@@ -38,8 +43,8 @@ class TestDDF81420And1432PointerBounds(unittest.TestCase):
             "C0 D0 75 D0 10 90 D9 65 EB F0 A3 EA F0 A3 E9 F0",
         )
         # Both branches of 68B7 set R0=52 before invoking 63E3.
-        self.assert_bytes(0x068D4, "78 52 F6 90 FF 24 12 63 BD 12 63 E3")
-        self.assert_bytes(0x06904, "78 52 12 63 E3 12 63 D4")
+        self.assert_bytes(0x068D1, "78 52 F6 90 FF 24 12 63 BD 12 63 E3")
+        self.assert_bytes(0x0690F, "78 52 12 63 E3 12 63 D4")
 
     def test_63e3_and_1432_form_dc00_plus_base_plus_17(self):
         self.assert_bytes(0x063E3, "E6 06 F5 82 75 83 00 EF 02 14 32")
