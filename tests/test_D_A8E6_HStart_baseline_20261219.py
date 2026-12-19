@@ -72,6 +72,8 @@ class TestA8E6HStartBaseline(unittest.TestCase):
                 cpu = run_real_f9f2_ead6(height)
                 print("FCDB XDATA reads:", [r for r in cpu.xdata_read_trace if r[1] == 0x0010], "CY:", cpu.cy, "X0010:", cpu.x.get(0x0010))
                 print("FCDB executed:", [(hex(pc), hex(op)) for bank, pc, op in cpu.executed_pc_trace if 0xFCDB <= pc <= 0xFCE9])
+                print("EAD6 executed:", [(hex(pc), hex(op)) for bank, pc, op in cpu.executed_pc_trace if 0xEAD6 <= pc <= 0xEB00])
+                print("EAD6 XDATA reads:", cpu.xdata_read_trace)
                 self.assertEqual(
                     (cpu.x.get(0xD88A, 0), cpu.x.get(0xD88B, 0)),
                     expected,
