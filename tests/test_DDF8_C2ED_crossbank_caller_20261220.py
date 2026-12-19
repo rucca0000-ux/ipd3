@@ -124,6 +124,40 @@ class TestC2EDCrossBankCaller(unittest.TestCase):
         )
         self.assertEqual(dump[0x7FEFC], 0x22)
 
+
+    def test_all_FEEC_direct_thunks_are_the_two_known_bank_wrappers(self):
+        dump = load_full_dump()
+        pattern = bytes.fromhex("90 FE EC")
+        hits = [
+            offset for offset in range(len(dump) - len(pattern) + 1)
+            if dump[offset:offset + len(pattern)] == pattern
+        ]
+        expected = sorted(
+            bank * 0x10000 + offset
+            for bank in range(9)
+            for offset in (0x064E, 0x0E10)
+        )
+        self.assertEqual(hits, expected)
+        # 064E itself has one direct callsite and no direct jump/DPTR literal
+        # entry. The sole big-endian 06 4E pair is that LCALL operand.
+        self.assertEqual(
+            [i for i in range(len(dump) - 2) if dump[i:i + 3] == bytes.fromhex("12 06 4E")],
+            [0x4ED13],
+        )
+        self.assertEqual(
+            [i for i in range(len(dump) - 2) if dump[i:i + 3] == bytes.fromhex("02 06 4E")],
+            [],
+        )
+        self.assertEqual(
+            [i for i in range(len(dump) - 2) if dump[i:i + 3] == bytes.fromhex("90 06 4E")],
+            [],
+        )
+        self.assertEqual(
+            [i for i in range(len(dump) - 1) if dump[i:i + 2] == bytes.fromhex("06 4E")],
+            [0x4ED14],
+        )
+
+
     def test_little_endian_064e_looking_data_pairs_have_no_code_xrefs(self):
         dump = load_full_dump()
         pair = bytes.fromhex("4E 06")
