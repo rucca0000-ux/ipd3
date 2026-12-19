@@ -356,6 +356,10 @@ def build_candidate(output_dir: Path) -> dict:
         "Both range max pixel clock and HDMI VSDB max TMDS are 250 MHz.\n"
         "HDMI CTA fallback VICs are preserved; only its preferred DTD and clock limits change.\n"
         "Five E030 code sectors plus EDID sector 0x25000; six sector pairs total.\n"
+        "Static input-path audit: R6=2 and R6=3 both converge on the shared F15F crop path.\n"
+        "The firmware does not label which R6 branch is HDMI versus Type-C; confirm connector mapping on hardware.\n"
+        "DDF8 is in startup-cleared XDATA D700-FCFF; current bank TSVs have no direct DDF8 target.\n"
+        "DDFC is a separate A5/00 status byte; runtime indirect-writer exclusion for DDF8 remains provisional.\n"
         + HARDWARE_CAVEAT + "\n"
         "NOT FLASHED. NO AUTHORIZATION. No combined flash image is created.\n",
         encoding="utf-8",
@@ -365,7 +369,8 @@ def build_candidate(output_dir: Path) -> dict:
         "NOT FLASHED. NO FLASH AUTHORIZATION. DO NOT WRITE TO THE BOARD.\n"
         "Six orig/new sector pairs: 25000, 30000, 3E000, 3F000, 5F000, 88000.\n"
         "No combined flash image is created. HDMI CTA fallback VICs are preserved.\n"
-        "WQHD HDMI remains experimental beyond the RTD2556VD nominal resolution rating.\n",
+        "WQHD HDMI remains experimental beyond the RTD2556VD nominal resolution rating.\n"
+        "DDF8 is in startup-cleared XDATA; runtime indirect-writer audit remains provisional.\n",
         encoding="utf-8",
     )
     return manifest
