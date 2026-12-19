@@ -149,6 +149,28 @@ Regression coverage:
 
 ---
 
+## Adjacent DDF-register writes and marker-address caveat — 2026-12-19
+
+The current full-image ExtWrites exports show active writes in the same DDF
+address region:
+
+- B8:743B writes exactly DDF4..DDF7.
+- B8:75C7 writes DDF6/DDF7.
+- B1:263D writes DDFC.
+- B1:25E9, B1:FFD9 and B1:FFE2 write DDFE.
+- B7:FF00 writes DDFD.
+
+The current regression test pins these write sets and confirms none is
+DDF8. This supports the observation that DDF8 is a gap between the known
+DDF4..DDF7 and DDFC/DDFD/DDFE objects. It does **not** establish that DDF8
+is ordinary scratch RAM or a safe hardware register: no authoritative
+RTD2556VD register map has been found that defines this address. The
+marker therefore remains provisional even though its synchronous software
+path is validated. Do not flash until the address choice is accepted or
+replaced with a location whose semantics are better established.
+
+---
+
 ## Remaining work before DDF8 can be declared globally unused
 
 1. Determine whether the remaining raw call-shaped and MOV-DPTR references are executable code, data, or indirect-dispatch targets; the identified 181D destinations now resolve to D8xx/D9xx/DA01, but global event/interrupt reachability is not yet proven.
