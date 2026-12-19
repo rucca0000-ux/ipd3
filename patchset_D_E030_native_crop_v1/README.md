@@ -6,9 +6,9 @@
   helper logic and the actual native B5:E94E machine-code body. Native A8E6
   is a controlled return-state stub in this test; hardware/scaler behavior
   is not simulated. GitHub Actions run `50508151369` passed 196 tests.
-- The full test workflow including the both-input EDID builder and raw
-  source-transition convergence audit passed **204 tests** in run
-  `50509495469`.
+- The full test workflow including the both-input EDID builder, raw
+  source-transition convergence audit, and DDF8 startup-memory audit passed
+  **207 tests** in run `50510515821`.
 - A separate six-sector combined candidate now prepares WQHD preferred
   timings on both HDMI and Type-C while preserving HDMI CTA fallback modes.
   It is documented in
