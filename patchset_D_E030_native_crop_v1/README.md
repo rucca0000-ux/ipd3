@@ -8,7 +8,7 @@
   is not simulated. GitHub Actions run `50508151369` passed 196 tests.
 - The full test workflow including the both-input EDID builder, raw
   source-transition convergence audit, and DDF8 startup-memory audit passed
-  **208 tests** in run `50511241479`.
+  **208 tests** in run `50511447680`.
 - A separate six-sector combined candidate now prepares WQHD preferred
   timings on both HDMI and Type-C while preserving HDMI CTA fallback modes.
   It is documented in
