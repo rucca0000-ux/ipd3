@@ -13,7 +13,27 @@ Both are copied to the EDID SRAM at boot by code at bank 2 `0xF540` / `0xF555` (
 5859 / 5959`, length 0x100). The firmware has no code checksum (only the NVRAM setting items carry one), so changing
 these bytes does not break boot. Both are in the 4 KB sector `0x25000–0x25FFF`, which also holds code.
 
-## Content (both copies)
+## Current D-board readback (2026-12-19; source of truth)
+
+The pinned 1 MiB full readback has SHA-256
+`99923f8fe7ba8c2e76d82afc90f25e2b0af20c9a2f085463f6b111c95d31a2f1`.
+It shows that the two current 256-byte EDIDs are no longer identical:
+
+| Field | Type-C at `0x25859` | HDMI at `0x25959` |
+|---|---:|---:|
+| Preferred timing | 2560×1440 @ 59.951 Hz | 2048×1536 @ 60.001 Hz |
+| Pixel clock | 241.50 MHz | 197.27 MHz |
+| Range max pixel clock | 250 MHz | 200 MHz |
+| HDMI VSDB max TMDS | 225 MHz | 225 MHz |
+| CTA extension | minimal Type-C block | HDMI fallback VICs/DTD retained |
+
+Both base blocks and CTA extensions have valid checksums and declare no
+ audio. The old statement that both current copies use the 2048×1536
+preferred timing is historical; the current Type-C block already prefers
+WQHD. The exact offsets and decoded values come from the pinned full dump,
+not from the earlier EDID patchset.
+
+## Historical stock content (before the EDID corrections)
 
 - **ID:** manufacturer `TYT`, product 0x6410, week 25 / 2023, EDID 1.3.
 - **Preferred timing:** 2048×1536 @ 60.37 Hz, 205 MHz, H total 2198 (48/32/70), V total 1545 (3/5/1).
@@ -51,10 +71,10 @@ Audio Data Block (LPCM) and Speaker Allocation block were removed, the "basic au
 source treats the sink as DVI, and the Raspberry Pi then limits the pixel clock to 165 MHz, which rules out the native
 180 MHz mode. Sources now send no audio. The EDID read back from the bus (0x50) matched the new EDID byte for byte.
 
-## Corrected EDID (flashed)
+## Historical corrected EDID profile (before the 2026-12-19 Type-C WQHD change)
 
-Built with `tools/edid_patch.py` from the no-audio EDID above and flashed into both copies (HDMI and TYPEC). The live
-EDID read back from 0x50 matched byte for byte.
+Built with `tools/edid_patch.py` from the no-audio EDID above and flashed into both copies (HDMI and TYPEC) at an
+intermediate stage. This table is historical and is superseded for D by the pinned 2026-12-19 full readback below.
 
 | item | stock | now |
 |---|---|---|
@@ -91,3 +111,31 @@ whole 4 KB sector, a full patched image, and `edid_compare.txt` (decoded before/
 It refuses to run if the offsets do not hold a valid EDID (a different firmware build). With the measured limits a
 tighter set (only timings whose panel line rate lands in 82–101 kHz) would be more exact. `edid_decode.py` decodes
 any 256-byte EDID.
+## D E030 WQHD on both inputs (candidate prepared 2026-12-20; not flashed)
+
+A separate six-sector candidate now aligns the preferred timing and clock
+limits on both interfaces:
+
+- Both EDIDs prefer 2560×1440 @ 59.951 Hz, 241.50 MHz.
+- Both range descriptors allow 250 MHz; both HDMI VSDBs advertise 250 MHz
+  max TMDS.
+- HDMI's existing CTA fallback VICs and DTDs are preserved. The two EDID
+  blocks are therefore intentionally not byte-identical; replacing the
+  HDMI CTA extension with the smaller Type-C extension could remove console
+  fallback modes.
+- Exactly 14 bytes change in sector `0x25000`. The five E030 code sectors
+  are included unchanged from the code-only candidate, for six sector pairs
+  total: `25000, 30000, 3E000, 3F000, 5F000, 88000`.
+- No combined flash image is created. No flash write has been performed or
+  authorized.
+
+Hardware caveat: `docs/hardware.md` records the RTD2556VD nominal input/eDP
+output rating as 1920×1200@75. HDMI WQHD is experimental beyond that nominal
+resolution rating and has not been tested on D. The 250 MHz TMDS limit is a
+conservative advertisement, not proof of full HDMI-to-panel WQHD support.
+
+Builder: `tools/build_D_E030_WQHD_both_EDID_candidate.py`.
+Regression: `tests/test_D_E030_WQHD_both_EDID_builder.py`.
+Detailed byte map: `docs/analysis/D_EDID_both_WQHD_candidate_20261220.md`.
+GitHub Actions run `50508927499` uploaded artifact `17318186626`;
+the full test workflow `50508927477` passed 201 tests.
