@@ -45,8 +45,10 @@ class TestDDF8159FOffsetBounds(unittest.TestCase):
         self.assert_bytes(0x3DB1A, "90 00 06 EE 8F F0 12 15 9F")
 
     def test_b7_c2ed_indexed_writes_are_bounded_to_one_byte_offset(self):
-        # C2ED's loop is limited to indices 1..3; its EF5A path passes
-        # high byte 1 and the loop index as the low byte.
+        # C2ED has no direct caller in the current function table. This
+        # bounds only its 159F path if an indirect entry reaches it; the
+        # separate first 1420 mode-1 write remains an open DDF8 candidate.
+        # Its EF5A path passes high byte 1 and a low byte capped at 200.
         self.assert_bytes(
             0x7C31E,
             "90 00 01 75 F0 32 12 EF 59 E4 75 F0 32 12 15 9F",
