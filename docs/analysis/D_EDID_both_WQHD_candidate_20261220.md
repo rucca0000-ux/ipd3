@@ -75,5 +75,6 @@ Builder: `tools/build_D_E030_WQHD_both_EDID_candidate.py`.
 Builder tests: `tests/test_D_E030_WQHD_both_EDID_builder.py`.
 Input convergence test: `tests/test_D_E030_both_input_convergence_20261220.py`.
 
-GitHub Actions run 50508927499 uploaded artifact 17318186626.
-The full test workflow run 50509495469 passed 204 tests.
+GitHub Actions run 50509645741 uploaded artifact 17318650507 (ZIP SHA-256
+`47021b4876afb222192ff786de3790be09147e2d17cd8645604498637dcecf24`).
+The full test workflow run 50509645730 passed 204 tests.
