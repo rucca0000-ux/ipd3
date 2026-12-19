@@ -476,3 +476,8 @@ The byte-level comparison is documented in `docs/analysis/D_full_readback_discre
 Five old individual captures (0x3D000, 0x4F000, 0x50000, 0x51000, 0x5D000) are not genuine alternative firmware states: each has an exact matching prefix, then one 256-byte constant filler block (FF or 01), after which the rest of the file equals the current full-dump sector shifted backward by 256 bytes. This is a capture/readout alignment fault signature. The precise low-level cause remains unproven; those five files are forensic artifacts only and must not be used as firmware baselines.
 
 The 0x5F000 difference is distinct: the earlier capture differs in 126 bytes, all within the legacy helper region 0xEF4..0xF7C. The later post-v2 readback is byte-identical to the 2026-12-19 full dump and is documented as the known flashed-v2 state. No unexplained time-dependent mutation is evidenced by these six comparisons.
+
+
+## Future readback reliability
+
+The five legacy 256-byte-slip artifacts were traced to the old capture files, not to proven flash changes. The read-only acquisition tool has since been hardened: it re-seeks before each 256-byte chunk, checks I2C_RDWR message counts, and supports independent double-read verification with `--verify-chunks`. See `docs/analysis/D_full_readback_discrepancy_forensics_20261219.md`. This revised tool is software-tested but not yet physically validated; no new D read is requested at this stage.
