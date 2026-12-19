@@ -22,6 +22,7 @@ from test_D_E030_native_crop_v1 import (
     CPUCarryPSW,
     assembled,
     capture_and_run_a8e6_stub,
+    a8e6_hstart_baseline,
     common_d_code,
     da52_capture_stub,
     get16,
@@ -221,7 +222,8 @@ def build_banked_current_f15f_cpu(width, height):
     # logical space, which the bank-aware fetch model now resolves correctly.
     stage_b = assembled("post_a8e6_hstart_wrapper.asm", 0xFEF4)
     banks[5][0xFEF4:0xFEF4 + len(stage_b)] = stage_b
-    a8e6 = capture_and_run_a8e6_stub()
+    output_width = 1920 if width == 2560 else width
+    a8e6 = capture_and_run_a8e6_stub(a8e6_hstart_baseline(height), output_width)
     banks[5][0xA8E6:0xA8E6 + len(a8e6)] = a8e6
 
     # The active B3 low-page copy (not B0's distinct copy) is the 04AA hook.
@@ -385,7 +387,9 @@ class TestFullBankedF15FPath(unittest.TestCase):
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
         self.assertEqual(get16(cpu.x, 0xDA21), 1440)
         self.assertEqual(cpu.x[0xDDF8], 0)
-        self.assertEqual(get16(cpu.x, 0xD88A), 0x0374)
+        self.assertEqual(get16(cpu.x, 0xD88A), 0x0311)
+        self.assertEqual(cpu.x[0xA8EE], 0x05)
+        self.assertEqual(cpu.x[0xA8EF], 0xA0)
         self.assertEqual(cpu.x[0xDCF4], 0xA4)
         self.assertEqual(cpu.x[0xDCF5], 0x73)
         self.assertEqual(cpu.x[0x0014], 0x73)
@@ -415,11 +419,13 @@ class TestFullBankedF15FPath(unittest.TestCase):
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
         self.assertEqual(get16(cpu.x, 0xDA21), 1080)
         self.assertEqual(cpu.x[0xDDF8], 0)
-        self.assertEqual(get16(cpu.x, 0xD88A), 0x0234)
-        self.assertEqual(cpu.x[0xDCF5], 0x72)
+        self.assertEqual(get16(cpu.x, 0xD88A), 0x0069)
+        self.assertEqual(cpu.x[0xA8EE], 0x04)
+        self.assertEqual(cpu.x[0xA8EF], 0x38)
+        self.assertEqual(cpu.x[0xDCF5], 0x70)
         # Native A8E6/Stage B publish the unmodified HStart baseline into VGIP.
-        self.assertEqual(cpu.x[0x0014], 0x72)
-        self.assertEqual(cpu.x[0x0015], 0x34)
+        self.assertEqual(cpu.x[0x0014], 0x70)
+        self.assertEqual(cpu.x[0x0015], 0x69)
         self.assertEqual(cpu.iram[0x4C], 3)
         self.assertEqual(cpu.x[0xFFFF], 3)
         self.assertEqual(cpu.sp, 0x64)
