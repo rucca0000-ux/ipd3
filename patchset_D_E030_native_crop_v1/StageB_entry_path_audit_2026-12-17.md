@@ -2,7 +2,7 @@
 
 The previous full F15F runtime limitations below are partly superseded by `tests/test_D_E030_full_banked_f15f_v1.py`. That test now enters the real B3:F15F function, executes the current full-dump B3:FCEA -> B3:04A4 -> B2:FE9E -> B2:0DEC/0DF2 -> B5:D64E -> B5:0BA6 -> B7:F5E1 chain, and reaches the candidate B5:FEF4 Stage-B wrapper in one bank-aware CPU/XDATA state.
 
-The current DDF8 write trace for 2560x1440 is exactly `[0, 1, 0]`: Stage A clears and sets the marker, the intervening real 04A4 helper chain does not write it, and Stage B consumes it. All B2/B5/B7 sectors in that chain are sourced from the pinned 2026-12-19 full D readback. Latest CI run `50460602934` passed 126 tests at commit `a96460806a0cb3854b3b5489eaa2bcadb29caccc`.
+The current DDF8 write trace for 2560x1440 is exactly `[0, 1, 0]`: Stage A clears and sets the marker, the intervening real 04A4 helper chain does not write it, and Stage B consumes it. All B2/B5/B7 sectors in that chain are sourced from the pinned 2026-12-19 full D readback. Latest CI run `50461975591` passed 128 tests at commit `2b7a57cdabc8ef936f711b87b42cef00d50099b4`.
 
 Still open: this is software/emulator validation. The A8E6 body and hardware-facing scaler leaves remain stubbed in the full F15F harness; unrelated indirect writers and interrupt paths are not globally excluded; and no physical display behavior is established. No flash write is authorized.
 
