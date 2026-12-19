@@ -10,6 +10,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 from current_d_full_readback import (
     EXPECTED_SECTOR_SHA256,
+    load_full_dump,
     read_sector as read_current_sector,
 )
 
@@ -37,34 +38,15 @@ def read_sector(directory, name):
     return read_current_sector(int(name, 16))
 
 
-EXPECTED_REFERENCE_SECTOR_SHA256 = {
-    # Reference-image sectors, not fresh 2026-12-17 physical readbacks.
-    "36000": "8f055f499f46370dc2d1c2562567c7ae0c7ef67ffe2f93e6bef3723aee9d187d",
-    "37000": "ad4bb8353d03e12eea29ccd81734a9b5bfcf37a9877acc81b24ab08e7e24611b",
-    "3C000": "7b1c05889ea35d029d1b5cb2d2e153ff394b26522329d40cbd88b94420b0b188",
-    "45000": "e8d2dec8ce79c1c43cb9a244c48088acc4b2caa7393cb472ec9e461d2459227c",
-    "47000": "79a5541dccab033355ada4e1ad6cc7db730a73286927917c72271663a8d02341",
-    "48000": "679a7406db24e339aaddd113f1203f135204668beb722cb3862630bde1050378",
-    "4E000": "53939487dc012fe88ee31674cbe0d71909e7481bac9edc2970e73a318aff8535",
-}
-
-
-def read_reference_sector(name):
-    import hashlib
-
-    if name not in ("36000", "37000", "3C000", "45000", "47000", "48000", "4E000"):
-        raise AssertionError(f"unexpected reference sector: {name}")
-    image = (ROOT / "D_before_WQHD_1.bin").read_bytes()
-    if len(image) != 0x100000:
-        raise AssertionError(f"bad historical D image size: {len(image):#x}")
+def read_full_dump_sector(name):
+    # Every emulator source sector comes from the authoritative 2026-12-19
+    # physical D dump. load_full_dump() verifies the SHA256 of the entire 1 MiB
+    # image before any slice is returned; no historical bank image is used.
     address = int(name, 16)
+    image = load_full_dump()
     data = image[address:address + 0x1000]
-    actual = hashlib.sha256(data).hexdigest()
-    expected = EXPECTED_REFERENCE_SECTOR_SHA256[name]
-    if actual != expected:
-        raise AssertionError(
-            f"reference D sector {name} hash mismatch: {actual} != {expected}"
-        )
+    if len(data) != 0x1000:
+        raise AssertionError(f"bad current D sector length at 0x{address:05X}")
     return data
 
 
@@ -101,11 +83,11 @@ def build_banked_current_f15f_cpu(width, height):
         "readback_D_E030_preflight_20261217", "2F000"
     )
 
-    # Bank 3: historical reference pages executed by the full F15F path.
+    # Bank 3: these executed pages are sliced from the pinned current 1 MiB D dump.
     banks[3][0x6000:0x8000] = (
-        read_reference_sector("36000") + read_reference_sector("37000")
+        read_full_dump_sector("36000") + read_full_dump_sector("37000")
     )
-    banks[3][0xC000:0xD000] = read_reference_sector("3C000")
+    banks[3][0xC000:0xD000] = read_full_dump_sector("3C000")
 
     # Bank 3: real F15F -> EFAF/E030 -> FCEA path, caller, and helpers.
     banks[3][0x9000:0xA000] = read_sector(
@@ -156,14 +138,14 @@ def build_banked_current_f15f_cpu(width, height):
         "readback_D_aspect_v4_20261216_095426", "5F000"
     )
 
-    # Bank 4: 8000 page comes from the saved D reference image, not a fresh
-    # physical readback. It is emulator reference coverage, not a patch target.
-    banks[4][0x5000:0x6000] = read_reference_sector("45000")
+    # Bank 4: executed pages also come from the pinned current 1 MiB D dump.
+    # They are runtime dependencies, not candidate patch targets.
+    banks[4][0x5000:0x6000] = read_full_dump_sector("45000")
     banks[4][0x7000:0x9000] = (
-        read_reference_sector("47000") + read_reference_sector("48000")
+        read_full_dump_sector("47000") + read_full_dump_sector("48000")
     )
-    # B4:E000..EFFF is a saved reference page reached by this path.
-    banks[4][0xE000:0xF000] = read_reference_sector("4E000")
+    # B4:E000..EFFF is a current-D page reached by this path.
+    banks[4][0xE000:0xF000] = read_full_dump_sector("4E000")
     # Post-refresh helper code reached by the real F15F tail is a current readback.
     banks[4][0xF000:0x10000] = read_sector(
         "readback_D_F15F_completion_20261217", "4F000"
