@@ -156,9 +156,9 @@ at runtime, so the global indirect-writer gate remains explicitly
 provisional.
 
 
-CI confirmation: candidate workflow run `50512003742` executed the C2ED
-cross-bank regression successfully and generated artifact `17318839963`.
-The full test workflow run `50512003699` passed 210 tests.
+CI confirmation: candidate workflow run `50512419856` executed the C2ED
+cross-bank regression successfully and generated artifact `17318679964`.
+The full test workflow run `50512419847` passed 210 tests.
 
 
 ### Same FEEC/FEFC offsets in bank 7 are separate return stubs
