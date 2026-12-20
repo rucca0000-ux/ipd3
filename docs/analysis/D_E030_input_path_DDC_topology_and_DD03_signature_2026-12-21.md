@@ -119,3 +119,28 @@ Consequences:
 - A discriminator that assumes only 0x20 and 0x30 is unsafe.
 - Do not modify the multi-resolution candidate to branch on DD03 until the indirect dispatch to B5:CF23/CF2B is traced and the actual values are associated with the HDMI and USB-C connector states.
 - This is static evidence from the pinned current-D readback, not a runtime observation. It narrows the unresolved code path but does not remove the need for a targeted runtime comparison before choosing connector-specific offsets.
+
+
+## 2.3 Expanded DD03 signatures confirmed in the direct BD35 transition routine
+
+A focused extraction of the pinned current-D Ghidra export for B3:BD35 shows that the routine directly writes more high-nibble states than the initially discussed 0x20/0x30 pair:
+
+| BANK0_R6 | Preconditions / operation | DD03 high nibble written |
+|---:|---|---:|
+| 1 | BE18() != 0; D19D(1), DFE1(1) | 0x10 |
+| 2 | DD02 low 5 bits == 3; D19D(2), DFE1(2) | 0x20 |
+| 3 | DD02 low 5 bits == 3; D19D(3), DFE1(2) | 0x30 |
+| 4 | 0342() != 1; D19D(4), timer 0x13, DFE1(4) | 0x40 |
+| 5 | BE18() != 0; timer 0x14, DFE1(5) | 0x50 |
+| 8 | timer events 0x13/0x14/0x12, DFE1(8) | 0x80 |
+
+Thus 0x40 and 0x50 do not depend on the unresolved B5:CF23/CF2B fragments: the direct B3:BD35 routine itself emits those values on its R6=4 and R6=5 branches. The raw B5 fragments remain unresolved and may be separate, duplicate, or dead code, but they are no longer the only static explanation for those signatures.
+
+Important limits:
+- The routine clears DD03's high nibble at entry and then conditionally writes one of the signatures above.
+- The caller xref shows BD35 called from B3:96F7, but the decompiler's xref for 96F7 has no direct caller. The dispatch/reachability that supplies BANK0_R6 still needs reconstruction.
+- The numerical R6 values have not been mapped authoritatively to HDMI versus USB-C. Do not equate 0x20/0x30 or 0x40/0x50 with physical connectors yet.
+- B3:F403 remains a separate high-nibble writer, but its decompiled xref has no callers; do not assume it is active without finding its dispatch.
+- The common B3:921E state-2 tail clears DD03 bit 2 only, preserving the high nibble. That does not prove the signature survives all other event paths.
+
+This narrows the DD03 problem: the direct transition routine has a six-state signature family, while physical connector mapping and actual dispatch reachability remain open.
