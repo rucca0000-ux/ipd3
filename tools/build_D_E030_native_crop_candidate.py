@@ -178,8 +178,8 @@ def build_candidate(output_dir: Path) -> dict:
         "full_readback_sha256": FULL_DUMP_SHA256,
         "status": "PREPARED_NOT_FLASHED_NOT_AUTHORIZED",
         "board": "D",
-        "target": "2560x1440 -> centered 1920x1440 (horizontal crop only)",
-        "one_shot_marker": {
+        "target": "Exact horizontal center crops: 2560x1440->1920x1440; 1920x1080->1440x1080; 1920x1200->1600x1200",
+        "supported_input_modes": [\n            {"input": "2560x1440", "active": "1920x1440", "crop_each_side": 320, "marker": 1},\n            {"input": "1920x1080", "active": "1440x1080", "crop_each_side": 240, "marker": 2},\n            {"input": "1920x1200", "active": "1600x1200", "crop_each_side": 160, "marker": 3},\n        ],\n        "one_shot_marker": {
             "space": "internal RAM",
             "address": f"0x{MARKER_INTERNAL_RAM:02X}",
             "reset_cleared": True,
