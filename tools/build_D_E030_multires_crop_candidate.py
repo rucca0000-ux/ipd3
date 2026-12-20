@@ -45,7 +45,7 @@ def sha(data: bytes) -> str:
 
 
 def git_blob_sha(data: bytes) -> str:
-    return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\\0" + data).hexdigest()
+    return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
 
 
 def assemble_source(path: Path, base: int) -> bytes:
@@ -106,7 +106,7 @@ def build_candidate(output_dir: Path) -> dict:
         raise SystemExit("FAIL: current B8:741A output-window hook changed")
     if s87[0x5C3:0x5C6] != bytes.fromhex("02 71 2C"):
         raise SystemExit("FAIL: current B8:75C3 output-window hook changed")
-    if s87[0x700:0x9F6] != b"\\xFF" * (0x9F6 - 0x700):
+    if s87[0x700:0x9F6] != b"\xFF" * (0x9F6 - 0x700):
         raise SystemExit("FAIL: bank8:7700..79F5 is not an erased code/data cave")
 
     # Verify that the already-flashed WQHD code path is the expected baseline.
@@ -118,11 +118,11 @@ def build_candidate(output_dir: Path) -> dict:
         raise SystemExit("FAIL: flashed B3:04AA does not dispatch to Stage B")
     if s3e[0x43:0x46] != bytes.fromhex("12 FF DD"):
         raise SystemExit("FAIL: flashed E043 does not call the pre-A8CA wrapper")
-    if s3f[0xFDD:0x1000] == b"\\xFF" * 0x23:
+    if s3f[0xFDD:0x1000] == b"\xFF" * 0x23:
         raise SystemExit("FAIL: flashed FFDD wrapper is missing")
     if s5f[0xEF4:0xEF7] != bytes.fromhex("12 A8 E6"):
         raise SystemExit("FAIL: flashed Stage-B helper entry fingerprint changed")
-    if s88[0x28:] != b"\\xFF" * (0x1000 - 0x28):
+    if s88[0x28:] != b"\xFF" * (0x1000 - 0x28):
         raise SystemExit("FAIL: current WQHD helper sector has unexpected data beyond old helper")
 
     # Assemble all new code. The OSD helper is deliberately separated from
@@ -148,7 +148,7 @@ def build_candidate(output_dir: Path) -> dict:
         raise SystemExit(f"FAIL: OSD helper exceeds bank8 sector ({len(osd_helper)} bytes)")
     if len(stage_b) > 0x10C:
         raise SystemExit(f"FAIL: Stage B exceeds B5:FEF4..FFFF ({len(stage_b)} bytes)")
-    if b"\\x90\\xDD\\xF8" in osd_helper or b"\\x90\\xDD\\xF8" in stage_a:
+    if b"\x90\xDD\xF8" in osd_helper or b"\x90\xDD\xF8" in stage_a:
         raise SystemExit("FAIL: unsafe DDF8 direct-address sequence found in new helpers")
 
     targets = {}
@@ -167,7 +167,7 @@ def build_candidate(output_dir: Path) -> dict:
     t = bytearray(s5f)
     old_span = 137
     span = max(old_span, len(stage_b))
-    t[0xEF4:0xEF4 + span] = stage_b + b"\\xFF" * (span - len(stage_b))
+    t[0xEF4:0xEF4 + span] = stage_b + b"\xFF" * (span - len(stage_b))
     targets[0x5F000] = bytes(t)
 
     # Install output-window handler, five labels, and OSD entry wrapper in bank8.
@@ -277,14 +277,14 @@ def build_candidate(output_dir: Path) -> dict:
         "flash_authorized": False,
     }
     (output_dir / "manifest.prepared.json").write_text(
-        json.dumps(manifest, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
     )
     (output_dir / "PREPARED_NOT_FLASHED.txt").write_text(
-        "D E030 multi-resolution C/L/R patchset prepared for review only.\\n"
-        "NOT FLASHED. NO FLASH AUTHORIZATION. DO NOT WRITE TO THE BOARD.\\n"
-        "Five sector pairs: 00000, 28000, 5F000, 87000, 88000.\\n"
-        "The already-flashed WQHD sectors 30000, 3E000, 3F000 are verified and unchanged.\\n"
-        "EDID sector 25000 is excluded. No combined image is created.\\n",
+        "D E030 multi-resolution C/L/R patchset prepared for review only.\n"
+        "NOT FLASHED. NO FLASH AUTHORIZATION. DO NOT WRITE TO THE BOARD.\n"
+        "Five sector pairs: 00000, 28000, 5F000, 87000, 88000.\n"
+        "The already-flashed WQHD sectors 30000, 3E000, 3F000 are verified and unchanged.\n"
+        "EDID sector 25000 is excluded. No combined image is created.\n",
         encoding="utf-8",
     )
     return manifest
