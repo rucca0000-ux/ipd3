@@ -50,7 +50,7 @@ class TestDE030InternalRamMarker(unittest.TestCase):
         self.assertEqual(dump[0x234E:0x2351], bytes.fromhex("75 81 53"))
         self.assertLess(0x45, 0x53)
 
-    def test_no_static_direct_byte_reference_to_internal_ram_45(self):
+    def test_no_decompiler_symbol_or_r0_r1_immediate_pointer_to_internal_ram_45(self):
         dump = load_full_dump()
         for bank in range(9):
             source = (
@@ -59,8 +59,8 @@ class TestDE030InternalRamMarker(unittest.TestCase):
             ).read_text(encoding="utf-8").upper()
             self.assertNotIn("DAT_INTMEM_45", source)
 
-        # No direct MOV A,45 / MOV 45,A / MOV 45,#imm, nor R0/R1 immediate
-        # pointer setup to 45 appears in the pinned full readback.
+        # No immediate MOV R0,#45 or MOV R1,#45 setup appears in the pinned readback.
+        # The Ghidra C exports also contain no DAT_INTMEM_45 symbol.
         for pattern in ("78 45", "79 45"):
             self.assertNotIn(bytes.fromhex(pattern), dump, pattern)
 
