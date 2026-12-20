@@ -151,3 +151,51 @@ The revised implementation:
 The D7E0..D7EC range is a gap in the pinned current Ghidra XDATA symbol map, has no literal DPTR loads in the current full dump, lies below the CDD9 D87C/D801 circular-fill start, and is outside the documented 159F, 1420/1432, 1B0E and 181D runtime writer ranges audited in the existing DDF8 follow-up tests. A dedicated regression test pins these checks. This is scoped static evidence, not a claim that every possible indirect firmware write has been globally disproven.
 
 The stack-based alternative was not adopted: keeping the complete caller context on the stack across DA52/A8E6 and output-window calls could consume excessive reset-stack headroom. The existing transient push/store/pop approach is retained, with the scratch moved to the audited lower XDATA gap.
+
+## 12. HDMI / USB-C の座標差に関する再整理（2026-12-21）
+
+### 12.1 既知の座標・幅レジスタ
+
+現在のD E030経路で、水平入力geometryに直接関係する主要フィールドは既に特定されている。
+
+- DA15/DA16: 現在の入力active width。Stage AはWQHD 2560を検出し、1920へ変更する。
+- DA21/DA22: 入力active height。WQHD判定に使用する1440。現行Stage Aでは変更しない。
+- D88A/D88B: A8E6後に生成されるHStart。
+- DCF5: HStart/width上位ニブルを保持するpacked shadow。現行Stage Bが再構築する。
+- live VGIP 0x0014/0x0015: DCF5/HStartのlive側同期値。
+
+したがって「座標に対応する場所が不明」なのではない。入力幅・HStart・packed/live shadowの操作箇所は特定済みである。
+
+### 12.2 現在のDに実際に書き込まれた変更
+
+2026-12-20の実機書き込み記録により、現在のDは6-sector candidateを適用済みである。
+
+- EDID sector 0x25000: Type-CとHDMIの両方がpreferred 2560x1440を通知するよう変更。Type-Cは既にWQHD preferredだったため、主な新規変更はHDMI側DTDだが、Type-CのTMDS limit等も候補内で調整されている。
+- Code sectors 0x30000/0x3E000/0x3F000/0x5F000/0x88000: E030 Stage-A/Stage-B経路を実装。
+- Stage Aは2560x1440のactive geometryを検出するとDA15/16を1920へ変更。
+- Stage Bはmarkerが立っている場合、A8E6が生成したHStartへ+320を加算し、D88A/B、DCF5、live VGIP 0x0014/0x0015を同期する。
+
+この処理はHDMI専用分岐ではない。R6=2/3の両source-transition caseは共通F15F refresh pathへ合流し、その後のStage-A/Stage-Bを通ることがraw-code auditで確認されている。よって「現行DではHDMI側だけがWQHD crop codeに変更され、USB-C側は全く処理されていない」という説明は、現在の書き込み済みコードとは一致しない。
+
+### 12.3 それでも残る入力経路ごとの座標差
+
+実機目視記録では、WQHD時の表示領域は次のとおり。
+
+- HDMI: source x ≈ 640..2560（幅1920）
+- USB-C: source x ≈ 320..2240（幅1920）
+
+現行Stage Bは両経路に同じ+320を適用する。したがって、この差はStage Bの追加値そのものではなく、少なくともA8E6以前またはA8E6内で生成される入力経路別の基準HStartが320 pixel異なることを示唆する。これは既存の観測と整合するが、HStartの経路別ベース値を生成する上流writer/parameter slotはまだ静的に特定し切れていない。
+
+重要な区別:
+- EDIDコピーはHDMI 0x25959 とType-C 0x25859 に別々に存在する。
+- DA15/16、D88A/B、DCF5、VGIP 0x0014/0x0015は現在選択中入力のlive geometryを扱う。
+- HDMI/USB-Cごとに保持される設定値の格納先と、source transition時にlive geometryへロードするwriterは別途追跡が必要。
+- R6=2/3のどちらがHDMIかはまだ確定していない。推測でconnector-specific patchを作らない。
+
+### 12.4 次の解析方針（実機readback不要）
+
+まず現在のfull-D raw image/decompilationから、source transitionのR6=2/3それぞれについて、共通F15Fへ合流する前に書き込まれるHStart/geometry値のデータフローを逆追跡する。具体的にはDA17/18、DA1D/1E、DA27..2C、D87C/D、D88A/Bの全writer、parameter source、EEPROM/XDATA profile indexを調べ、HDMIとType-Cの別々の設定slotがあるかを確定する。
+
+その結果を使い、既存Stage A/Bの共通処理を変更するのではなく、必要な場合のみ入力経路別にHStart基準値または補正量を設定する設計へ進む。runtime snapshotや一時debug flashは、静的解析で保存領域/分岐元が特定できず、かつ追加情報が本当に必要と判明した場合に限る。
+
+この整理により、以前の「まずruntime snapshotを取得しなければ座標差を調べられない」という優先順位を撤回する。現段階ではユーザー側作業は不要。
