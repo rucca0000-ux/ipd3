@@ -179,7 +179,12 @@ def build_candidate(output_dir: Path) -> dict:
         "status": "PREPARED_NOT_FLASHED_NOT_AUTHORIZED",
         "board": "D",
         "target": "Exact horizontal center crops: 2560x1440->1920x1440; 1920x1080->1440x1080; 1920x1200->1600x1200",
-        "supported_input_modes": [\n            {"input": "2560x1440", "active": "1920x1440", "crop_each_side": 320, "marker": 1},\n            {"input": "1920x1080", "active": "1440x1080", "crop_each_side": 240, "marker": 2},\n            {"input": "1920x1200", "active": "1600x1200", "crop_each_side": 160, "marker": 3},\n        ],\n        "one_shot_marker": {
+        "supported_input_modes": [
+            {"input": "2560x1440", "active": "1920x1440", "crop_each_side": 320, "marker": 1},
+            {"input": "1920x1080", "active": "1440x1080", "crop_each_side": 240, "marker": 2},
+            {"input": "1920x1200", "active": "1600x1200", "crop_each_side": 160, "marker": 3},
+        ],
+        "one_shot_marker": {
             "space": "internal RAM",
             "address": f"0x{MARKER_INTERNAL_RAM:02X}",
             "reset_cleared": True,
