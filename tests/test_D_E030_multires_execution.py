@@ -79,14 +79,17 @@ def build_osd_reapply_code():
     code = build_code(hstart=0x01D1)
     helper = assemble_new("osd_reapply_multires_helper.asm", 0x8600)
     wrapper = assemble_new("osd_reapply_entry_wrapper.asm", 0x79F0)
+    output = assemble_new("aspect_output_hooks_multires.asm", 0x7700)
     code[0x8600:0x8600 + len(helper)] = helper
     code[0x79F0:0x79F0 + len(wrapper)] = wrapper
+    code[0x7700:0x7700 + len(output)] = output
     return code
 
 
-def run_osd_reapply(xdata: dict[int, int]):
+def run_osd_reapply(xdata: dict[int, int], marker: int):
     cpu = CPUCarryPSW(build_osd_reapply_code(), 0, xdata)
     cpu.sp = 0x53
+    cpu.iram[0x45] = marker
     cpu.run(0x79F0)
     return cpu
 
@@ -95,12 +98,6 @@ def prior_crop_state(mode_code: int, current_width: int, height: int):
     x = {0xD9D4: 1}
     put16(x, 0xDA15, current_width)
     put16(x, 0xDA21, height)
-    put16(x, 0xDA11, 0x1234)
-    put16(x, 0xDA1D, 0x0465)
-    put16(x, 0xDDF0, 0x1234)
-    put16(x, 0xDDF2, 0x0465)
-    x[0xDDE0] = 0xA5
-    x[0xDDE1] = mode_code
     for address in range(0xD87C, 0xD888):
         x[address] = 0x5A
     return x
@@ -211,7 +208,7 @@ class TestDE030MultiResolutionStageB(unittest.TestCase):
                 self.assertEqual(cpu.x[0x0014], cpu.x[0xDCF5])
                 expected_packed = (((width >> 8) & 0x0F) << 4) | ((expected >> 8) & 0x0F)
                 self.assertEqual(cpu.x[0xDCF5], expected_packed)
-                self.assertEqual(cpu.iram[0x45], 0)
+                self.assertEqual(cpu.iram[0x45], marker)
                 self.assertEqual(get16(cpu.x, 0xDA15), width)
                 self.assertEqual(get16(cpu.x, 0xDA21), height)
                 self.assertEqual(cpu.sp, 0x53)
@@ -227,11 +224,10 @@ class TestDE030MultiResolutionOSDReapply(unittest.TestCase):
     def test_wqhd_c_to_l_restores_source_then_applies_left_panel_geometry(self):
         x = prior_crop_state(mode_code=1, current_width=1920, height=1440)
         x[0xD9D4] = 2
-        cpu = run_osd_reapply(x)
+        cpu = run_osd_reapply(x, marker=1)
         self.assertEqual(get16(cpu.x, 0xDA15), 640)
         self.assertEqual(get16(cpu.x, 0xDA21), 1440)
-        self.assertEqual(cpu.x[0xDDE0], 0xA5)
-        self.assertEqual(cpu.x[0xDDE1], 2)
+        self.assertEqual(cpu.iram[0x45], 2)
         self.assertEqual(get16(cpu.x, 0xD88A), 0x01D1)
         self.assertEqual(get16(cpu.x, 0xDA29), 1364)
         self.assertEqual(get16(cpu.x, 0xDA2B), 684)
@@ -241,9 +237,9 @@ class TestDE030MultiResolutionOSDReapply(unittest.TestCase):
     def test_wqhd_c_to_r_moves_to_right_three_quarters(self):
         x = prior_crop_state(mode_code=1, current_width=1920, height=1440)
         x[0xD9D4] = 3
-        cpu = run_osd_reapply(x)
+        cpu = run_osd_reapply(x, marker=1)
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
-        self.assertEqual(cpu.x[0xDDE1], 3)
+        self.assertEqual(cpu.iram[0x45], 3)
         self.assertEqual(get16(cpu.x, 0xD88A), 0x0451)
         self.assertEqual(get16(cpu.x, 0xDA29), 0)
         self.assertEqual(get16(cpu.x, 0xDA2B), 2048)
@@ -252,9 +248,9 @@ class TestDE030MultiResolutionOSDReapply(unittest.TestCase):
     def test_1080p_c_to_r_uses_480_pixel_offset(self):
         x = prior_crop_state(mode_code=4, current_width=1440, height=1080)
         x[0xD9D4] = 3
-        cpu = run_osd_reapply(x)
+        cpu = run_osd_reapply(x, marker=4)
         self.assertEqual(get16(cpu.x, 0xDA15), 1440)
-        self.assertEqual(cpu.x[0xDDE1], 6)
+        self.assertEqual(cpu.iram[0x45], 6)
         self.assertEqual(get16(cpu.x, 0xD88A), 0x03B1)
         self.assertEqual(get16(cpu.x, 0xDA35), 1536)
         self.assertEqual(cpu.sp, 0x53)
@@ -262,10 +258,9 @@ class TestDE030MultiResolutionOSDReapply(unittest.TestCase):
     def test_switching_to_4x3_restores_full_source_width_and_clears_marker(self):
         x = prior_crop_state(mode_code=2, current_width=640, height=1440)
         x[0xD9D4] = 0
-        cpu = run_osd_reapply(x)
+        cpu = run_osd_reapply(x, marker=2)
         self.assertEqual(get16(cpu.x, 0xDA15), 2560)
-        self.assertEqual(cpu.x[0xDDE0], 0)
-        self.assertEqual(cpu.x[0xDDE1], 0)
+        self.assertEqual(cpu.iram[0x45], 0)
         self.assertEqual(get16(cpu.x, 0xDA29), 0)
         self.assertEqual(get16(cpu.x, 0xDA2B), 2048)
         self.assertEqual(cpu.sp, 0x53)
