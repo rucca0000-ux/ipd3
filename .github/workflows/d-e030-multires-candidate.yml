@@ -1,0 +1,31 @@
+name: D E030 multi-resolution C/L/R review candidate
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - d-e030-multires-crop-design-20261221
+    paths:
+      - "patchset_D_E030_multires_crop_v1/**"
+      - "tools/build_D_E030_multires_crop_candidate.py"
+      - "tools/asm8051_subset.py"
+      - "tools/build_aspect_v3_code.py"
+
+jobs:
+  build-review-candidate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Build review-only sector pairs
+        run: |
+          python3 tools/build_D_E030_multires_crop_candidate.py \
+            --output-dir /tmp/D_E030_multires_candidate
+      - name: Upload review-only candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: D-E030-multires-C-L-R-candidate-NOT-FLASHED
+          path: /tmp/D_E030_multires_candidate/
+          if-no-files-found: error
