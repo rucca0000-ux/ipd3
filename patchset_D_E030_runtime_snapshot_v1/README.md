@@ -58,6 +58,16 @@ The reserved snapshot area D7B0..D7CB and D7F0..D7F3 has no direct XDATA symbols
 
 1. Connect the PC to HDMI and select HDMI on the board before applying the diagnostic patch.
 2. Apply the four sectors individually in this exact order: 0x88000 (install helper), 0x5F000 (hook helper), 0x7D000 (select debug address), then 0x7F000 (enable debug interrupt). Do not use patch-set for this diagnostic: its fill-only-first sort classifies 0x7D000 as fill-only and may apply it before 0x88000.
+
+   Set REPO to the local repository and PKG to the extracted artifact directory, then run:
+
+       REPO="$HOME/ipd3"   # change to $HOME/pcb800869-rtd2556vd if that is the checkout
+       PKG="/path/to/extracted/D-E030-runtime-snapshot-diagnostic"
+       sudo python3 "$REPO/tools/rtd_isp_write.py" -b 5 patch 0x88000 "$PKG/sector_88000_new.bin" "$PKG/sector_88000_orig.bin"
+       sudo python3 "$REPO/tools/rtd_isp_write.py" -b 5 patch 0x5F000 "$PKG/sector_5F000_new.bin" "$PKG/sector_5F000_orig.bin"
+       sudo python3 "$REPO/tools/rtd_isp_write.py" -b 5 patch 0x7D000 "$PKG/sector_7D000_new.bin" "$PKG/sector_7D000_orig.bin"
+       sudo python3 "$REPO/tools/rtd_isp_write.py" -b 5 patch 0x7F000 "$PKG/sector_7F000_new.bin" "$PKG/sector_7F000_orig.bin"
+
 3. Set the board's input selection to fixed USB-C. Keep the WQHD iPad source connected. Power-cycle the board and wait for the WQHD picture to stabilize. The first WQHD refresh is captured in RAM.
 4. Switch the board to HDMI. This re-routes the MCU DDC slaves to the PC's HDMI cable.
 5. From the repository root, read the snapshot:
