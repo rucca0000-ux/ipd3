@@ -14,11 +14,16 @@ no DAT_INTMEM_45 symbol, and the pinned readback has no immediate
 MOV R0,#0x45 or MOV R1,#0x45 pointer setup. Regression:
 `tests/test_D_E030_internal_marker_safety_20261220.py`.
 
-The earlier artifacts 17318679964 (DDF8 marker), 17349933938 (stale DDF8 manifest),
-17349944235 (old marker metadata), and 17350721163 (overbroad marker caveat) and the historical branch
-`d-e030-candidate-prepared-20261219` are SUPERSEDED. Do not flash or use
-those older candidate files. Candidate snapshot branch: `d-e030-candidate-prepared-iram45-20261220` (source/tests snapshot; not flashed).\nCurrent review-only artifact: `17350712159` (run `50588313280`, ZIP SHA-256
-`502b93a87bcca6ac588b4b3a52f36a070ba8d67af0201079cf239f90d0bc4685`). Full suite: 216 tests passed in run `50588313229`.
+The earlier artifacts 17318679964 (DDF8 marker), 17349933938 (stale DDF8
+manifest), 17349944235 (older marker metadata), and 17350721163 (overbroad
+marker caveat), plus the historical branch
+`d-e030-candidate-prepared-20261219`, are SUPERSEDED. Do not flash or use
+those older candidate files.
+
+Candidate snapshot branch: `d-e030-candidate-prepared-iram45-20261220`.
+Current review-only artifact: `17350712159` (run `50588313280`, ZIP SHA-256
+`502b93a87bcca6ac588b4b3a52f36a070ba8d67af0201079cf239f90d0bc4685`).
+Full suite: 216 tests passed in run `50588313229`.
 The current source remains PREPARED/REVIEW ONLY; no flash write is authorized.
 
 # Latest development update — 2026-12-20
