@@ -17,7 +17,7 @@ Four 4 KiB sector pairs are generated:
 
 The two debug patch sites were checked against the pinned current-D 1 MiB readback and match the reference project's documented bytes exactly. They disable normal DDC/CI and select the Realtek debug slave at 7-bit address 0x35.
 
-The snapshot helper is called from the existing B5:FEF4 Stage-B wrapper using the same returning bank-8 selector (0x025E) already used by the flashed FFDD wrapper. It captures the native geometry **after A8E6 returns but before the existing +320 HStart offset**, so the current WQHD display geometry is preserved.
+The snapshot helper is called from the existing B5:FEF4 Stage-B wrapper using the same returning bank-8 selector (0x025E) already used by the flashed FFDD wrapper. It captures the native geometry **after A8E6 returns but before the existing +320 HStart offset**, so the current WQHD display geometry is preserved. The builder also asserts that the Stage-B machine code before and after the 15-byte snapshot-call insertion is byte-identical to the already-flashed WQHD helper; all existing geometry instructions remain unchanged.
 
 No EDID sector is modified. No vertical timing, active height, or scaling behavior is changed by the snapshot helper.
 
