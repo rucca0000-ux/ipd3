@@ -43,8 +43,7 @@ The five OSD modes remain ordered: 4:3, 16:9 C, 16:9 L, 16:9 R, 5:4. Existing mo
    - Detects exact active dimensions for 2560x1440, 1920x1080 and 1280x720.
    - Reads the OSD mode and writes only DA15/DA16 active width.
    - Does not change DA21/DA22.
-   - Sets IRAM 0x45 to a per-refresh marker code 1..12.
-   - Persists DDE0=0xA5 and DDE1=marker code, plus DA11/12 and DA1D/1E fingerprint in DDF0..DDF3 for later OSD reapply.
+   - Sets IRAM 0x45 to a persistent mode/timing marker code 1..12. A new input refresh clears and replaces this marker; Stage B leaves it intact for OSD reapply.
    - Uses ACC/DPTR and IRAM 0x45; the FFDD caller wrapper restores the saved PSW and caller context.
 
 2. **Stage B, B5:FEF4, after native A8E6**
@@ -52,13 +51,14 @@ The five OSD modes remain ordered: 4:3, 16:9 C, 16:9 L, 16:9 R, 5:4. Existing mo
    - Calls native A8E6 exactly once.
    - For nonzero IRAM 0x45, runs native E94E to synchronize width shadows, decodes the mode/timing offset, and applies that offset to the HStart actually produced by A8E6.
    - Rebuilds D88A/D88B, DCF5 and live VGIP 0x0014/0x0015.
-   - Clears only IRAM 0x45. DDE0/DDE1 remain persistent so an OSD selection change can restore the original input width.
+   - Leaves IRAM 0x45 intact so an OSD selection change can restore the original input width. The next Stage-A input refresh clears/replaces it.
 
 3. **OSD reapply helper, B8:8600**
    - Replaces the B7:FEFB return path through B0:0DFE and the B8:79F0 wrapper.
-   - Uses DDE0/DDE1 and the DDF0..DDF3 timing fingerprint to restore the uncropped source width before applying a newly selected OSD mode.
+   - Uses IRAM 0x45 to identify the prior crop and restore the uncropped source width before applying a newly selected OSD mode.
    - Rebuilds geometry through native DA52 and A8E6 paths, reapplies the horizontal offset, and calls the output-window handler.
-   - Does not use XDATA DDF8.
+   - Saves/restores the 13-byte caller context in XDATA D7E0..D7EC. This range has no direct XDATA symbols or literal DPTR loads in the pinned D image and is outside the audited runtime writer ranges. It is reset-cleared at boot and used only after startup.
+- Does not use DDE0..DDF3 or XDATA DDF8; the CDD9 circular fill from D87C with count D801 can overwrite that upper XDATA region.
 
 4. **Output window and labels, B8:7700..79F5**
    - Reuses the previously tested v3 output-window handler and text wrappers.
