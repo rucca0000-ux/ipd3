@@ -22,6 +22,9 @@ SRC = PKG / "source"
 OLD_BUILDER = ROOT / "tools" / "build_D_E030_native_crop_candidate.py"
 
 POST_WQHD_HASHES = {
+    0x30000: "e185e74830ebcbd45c30fe323aa444bb7ff8e1b7142ad844304a9f1e2d4886d6",
+    0x3E000: "2e9900a73ce96eccf459c35a456707d32dfe9076774ee541fbd11da505f0979d",
+    0x3F000: "5a974c600ea2ed6a104f29c7e0bb19d216e55608af2754bc74a3ada86e426fe1",
     0x5F000: "c69216bcad055963389b4bf06caa50c840d18b1531ca42801c116f2e88eb9855",
     0x88000: "33293bebf26ac5a2ff36e0c00fb8856898478fab099327e6c912e52aa33d95c0",
 }
@@ -119,13 +122,35 @@ def build_candidate(output_dir: Path) -> dict:
             [sys.executable, str(OLD_BUILDER), "--output-dir", str(baseline_dir)],
             check=True,
         )
+        base_30 = load_sector(baseline_dir / "sector_30000_new.bin")
+        base_3e = load_sector(baseline_dir / "sector_3E000_new.bin")
+        base_3f = load_sector(baseline_dir / "sector_3F000_new.bin")
         base_5f = load_sector(baseline_dir / "sector_5F000_new.bin")
         base_88 = load_sector(baseline_dir / "sector_88000_new.bin")
 
-    if sha256(base_5f) != POST_WQHD_HASHES[0x5F000]:
-        raise SystemExit("FAIL: rebuilt WQHD sector 0x5F000 does not match post-write readback")
-    if sha256(base_88) != POST_WQHD_HASHES[0x88000]:
-        raise SystemExit("FAIL: rebuilt WQHD sector 0x88000 does not match post-write readback")
+    baseline_sectors = {
+        0x30000: base_30,
+        0x3E000: base_3e,
+        0x3F000: base_3f,
+        0x5F000: base_5f,
+        0x88000: base_88,
+    }
+    for address, data in baseline_sectors.items():
+        if sha256(data) != POST_WQHD_HASHES[address]:
+            raise SystemExit(f"FAIL: rebuilt WQHD sector 0x{address:05X} does not match post-write readback")
+
+    # Prove the already-flashed Stage-A and Stage-B dispatches reach the
+    # current helpers before preparing a snapshot-only patch.
+    if base_30[0x4AA:0x4B0] != bytes.fromhex("90 FE F4 02 02 28"):
+        raise SystemExit("FAIL: current WQHD B3:04AA dispatch does not target B5:FEF4")
+    if base_3e[0x43:0x46] != bytes.fromhex("12 FF DD"):
+        raise SystemExit("FAIL: current WQHD Stage-A callsite does not target B3:FFDD")
+    wrapper = assemble_source(
+        ROOT / "patchset_D_E030_native_crop_v1" / "source" / "ffdd_pre_a8ca_wrapper.asm",
+        0xFFDD,
+    )
+    if base_3f[0xFDD:0xFDD + len(wrapper)] != wrapper:
+        raise SystemExit("FAIL: current WQHD FFDD wrapper differs from pinned source")
 
     # Debug enable sites are unchanged by the six-sector WQHD patch.
     base_7d = full_dump[0x7D000:0x7E000]
@@ -257,6 +282,10 @@ def build_candidate(output_dir: Path) -> dict:
         "post_wqhd_baseline_sha256": {
             f"0x{address:05X}": sha256(data)
             for address, data in originals.items()
+        },
+        "current_wqhd_guard_sha256": {
+            f"0x{address:05X}": sha256(data)
+            for address, data in baseline_sectors.items()
         },
         "source_sha256": {p.name: sha256(p.read_bytes()) for p in source_files},
         "assembled_lengths": {
