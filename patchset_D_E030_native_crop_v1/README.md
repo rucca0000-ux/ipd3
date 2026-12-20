@@ -179,7 +179,7 @@ The exact 123-byte original helper is preserved in `reference/helper_b5_fef4_v1_
 
 ## Source
 
-- `source/pre_a8ca_width_helper.asm`: B8:8000 pre-A8CA width mutator. Matches DA15/16=0x0A00 and DA21/22=0x05A0; writes DA15/16=0x0780 and one-shot DDF8=1. Clears DDF8 on every refresh.
+- `source/pre_a8ca_width_helper.asm`: B8:8000 pre-A8CA width mutator. Matches DA15/16=0x0A00 and DA21/22=0x05A0; writes DA15/16=0x0780 and sets internal RAM marker 0x45=1. Clears marker 0x45 on every refresh.
 - `source/ffdd_pre_a8ca_wrapper.asm`: B3:FFDD 31-byte wrapper. Saves ACC, PSW, R0, DPL and DPH; calls common 025E; restores the original direct-call context; tail-jumps to native B3:A8CA.
 - `source/post_a8e6_hstart_wrapper.asm`: B5:FEF4 replacement for the existing helper. Calls A8E6 with DPTR=FFFF and preserves its return context. When internal RAM marker 0x45 marks the 2560x1440 crop, it calls the real B5:E94E routine with R6/R7 = DA15/DA16 to synchronize DCF4/DCF5 and live VGIP 0x0014/0x0015/0x0016/0x0017, then adds 0x0140 to HStart and clears marker 0x45.
 
@@ -488,7 +488,7 @@ The next software-only check is to exercise both the B7:F5E1 match and
 non-match exits, then verify the 1920x1080 Stage-A non-match continues through
 the same current FCEA/FE9E helper path without consuming a false crop marker.
 No board read or flash operation is required for that check.
-## Final software-path check before any hardware request (2026-12-17)
+## Historical DDF8-marker software-path check (2026-12-17; superseded 2026-12-20)
 
 CI run #515 passed all 90 tests. The added integration cases cover:
 - B7:F5E1 fingerprint match: B5:D64E executes its arithmetic path and returns;
@@ -616,11 +616,11 @@ The 0x5F000 difference is distinct: the earlier capture differs in 126 bytes, al
 The five legacy 256-byte-slip artifacts were traced to the old capture files, not to proven flash changes. The read-only acquisition tool has since been hardened: it re-seeks before each 256-byte chunk, checks I2C_RDWR message counts, and supports independent double-read verification with `--verify-chunks`. See `docs/analysis/D_full_readback_discrepancy_forensics_20261219.md`. This revised tool is software-tested but not yet physically validated; no new D read is requested at this stage.
 
 
-## DDF8 path-specific audit (2026-12-19)
+## Historical DDF8 path-specific audit (2026-12-19; marker decision superseded)
 
 The synchronous current D path `F15F -> EFAF -> E030 -> A8CA` has now been traced further. The A8CA body's direct 181D writes use fixed destinations D8B8 and D87C. The A8E6 continuation also has only two 181D call expressions with literal D8C7/D8CB arguments; its same-bank reachable call graph contains no additional 181D callsites with computed destinations. The actual E030 B0:13B4 dispatch was instruction-level executed with its exact R0-R7 setup; its XDATA writes are DA10..DA26, with no DDF8 write. See `docs/analysis/DDF8_E030_A8CA_path_audit_20261219.md`, `tests/test_D_E030_13b4_dynamic_xdata_audit.py`, `tests/test_D_A8E6_HStart_baseline_20261219.py`, and `tests/test_DDF8_path_181D_reachability_20261219.py`.
 
-The full F15F integration test records exactly three DDF8 writes `[0,1,0]` across Stage A clear/set and Stage B consume/clear, with the real 04A4/FE9E/D64E dispatch chain between them. Its A8E6 body is a capture stub, so the A8E6 181D result above is static call-graph evidence rather than an executed A8E6 trace. This clears DDF8 provisionally for the synchronous E030/A8CA/A8E6 path. Follow-up raw-byte tracing also resolved B3:E5C6 to fixed D87E and B1:60D0 to fixed D8A3. Several no-direct-caller or indirect-dispatch writers remain open, so DDF8 is not globally certified unused and the candidate remains NOT FLASHED.
+The earlier F15F integration test recorded exactly three DDF8 writes `[0,1,0]` across Stage A clear/set and Stage B consume/clear. That result only covered the synchronous E030/A8CA/A8E6 path; it did not cover the separate reachable CDD9 initialization writer documented in the 2026-12-20 correction at the top of this README. DDF8 is therefore rejected as a marker. The current integration tests use internal RAM 0x45 and verify the same Stage-A/Stage-B handoff through the real 04A4/FE9E/D64E dispatch chain. The A8E6 body remains a capture stub, so hardware-facing scaler behavior is still unvalidated.
 
 ## Execution-level verification (2026-12-20)
 
