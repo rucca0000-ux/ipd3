@@ -1,3 +1,24 @@
+# Superseding current-readback and HStart integration correction — 2026-12-20
+
+The older section below titled "Superseding full-bank F15F execution result and remaining gaps" still requests fresh reads of 0x3D000, 0x4F000 and 0x70000. That request is superseded: the authoritative complete 2026-12-19 1 MiB D readback has exact pinned hashes for all three sectors in `tools/current_d_full_readback.py`. The bank-aware F15F test's `read_sector()` compatibility wrapper reads from that pinned full image, not the suspect 2026-12-17 partial captures. Its executed-instruction coverage gate passes for both WQHD and 1920x1080. No new physical read of those three sectors is currently requested.
+
+The 2026-12-20 HStart test-harness correction is recorded in
+`docs/analysis/D_E030_HStart_integration_correction_20261220.md`.
+The smaller continuous Stage-A/Stage-B harness now uses the independently
+reconstructed native F9F2/EAD6 baseline instead of synthetic 0x0234.
+WQHD final HStart is 0x0311 (0x01D1 + 0x0140), with live VGIP 0x0015=0x11.
+The non-crop 1920x1080 path retains HStart 0x0069. Full CI run
+50591200781 passed all 216 tests at commit
+`aa8ec948fdb209ad343f5a24d2b37dbb1b5084f7`.
+
+The higher-level event root above B3:921E is still not emulated. The
+bank-aware F15F test supplies the call-entry context directly. A8E6 and
+hardware-facing scaler leaves remain stubbed in the integration harness;
+no physical display result is established. Candidate remains
+PREPARED_NOT_FLASHED_NOT_AUTHORIZED.
+
+---
+
 # Superseding full-bank F15F execution result — 2026-12-19
 
 The previous full F15F runtime limitations below are partly superseded by `tests/test_D_E030_full_banked_f15f_v1.py`. That test now enters the real B3:F15F function, executes the current full-dump B3:FCEA -> B3:04A4 -> B2:FE9E -> B2:0DEC/0DF2 -> B5:D64E -> B5:0BA6 -> B7:F5E1 chain, and reaches the candidate B5:FEF4 Stage-B wrapper in one bank-aware CPU/XDATA state.
