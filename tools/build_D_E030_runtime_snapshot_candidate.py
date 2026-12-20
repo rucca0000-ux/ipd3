@@ -95,9 +95,9 @@ def audit_snapshot_scratch(full_dump: bytes) -> None:
         raise SystemExit("FAIL: current-D Ghidra C exports are incomplete")
     for path in c_files:
         text = path.read_text(encoding="utf-8", errors="replace")
-        if re.search(r"DAT_EXTMEM_d7(?:b[0-9a-f]|c[0-9a-b]|f[0-3])\\b", text, re.I):
+        if re.search(r"DAT_EXTMEM_d7(?:b[0-9a-f]|c[0-9a-b]|f[0-3])\b", text, re.I):
             raise SystemExit(f"FAIL: XDATA snapshot slot is already symbolized in {path.name}")
-        if re.search(r"DAT_INTMEM_4D\\b", text, re.I):
+        if re.search(r"DAT_INTMEM_4D\b", text, re.I):
             raise SystemExit(f"FAIL: IRAM latch 0x4D is already used in {path.name}")
 
 
