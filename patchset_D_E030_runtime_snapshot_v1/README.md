@@ -57,7 +57,7 @@ The reserved snapshot area D7B0..D7CB and D7F0..D7F3 has no direct XDATA symbols
 ## Future hardware procedure — do not run until separately authorized
 
 1. Connect the PC to HDMI and select HDMI on the board before applying the diagnostic patch.
-2. Apply the four-sector package using the normal ISP patch-set workflow. The writer's fill-only-first sort installs the new B8:8100 helper before the non-fill sectors; among the two debug patches, 0x7D000 is applied before 0x7F000.
+2. Apply the four sectors individually in this exact order: 0x88000 (install helper), 0x5F000 (hook helper), 0x7D000 (select debug address), then 0x7F000 (enable debug interrupt). Do not use patch-set for this diagnostic: its fill-only-first sort classifies 0x7D000 as fill-only and may apply it before 0x88000.
 3. Set the board's input selection to fixed USB-C. Keep the WQHD iPad source connected. Power-cycle the board and wait for the WQHD picture to stabilize. The first WQHD refresh is captured in RAM.
 4. Switch the board to HDMI. This re-routes the MCU DDC slaves to the PC's HDMI cable.
 5. From the repository root, read the snapshot:
@@ -73,14 +73,14 @@ The reader only scans and reads the debug slave. It does not write XDATA or flas
 
 **Do not use rtd_isp_write.py patch-set --revert.** That command sorts sectors in ascending address order, but the debug firmware requires the interrupt patch to be restored before the debug-address patch.
 
-After capture, restore these sectors with individual patch commands, in exactly this order (from the package directory):
+After capture, restore these sectors with individual patch commands, in exactly this order: 0x7F000, 0x7D000, 0x5F000, 0x88000. Each command must pass the original sector as the new image and the diagnostic sector as the expected current image. Example, assuming PKG points to the extracted artifact directory and REPO points to the repository root:
 
-    sudo python3 tools/rtd_isp_write.py -b 5 patch 0x7F000 sector_7F000_orig.bin sector_7F000_new.bin
-    sudo python3 tools/rtd_isp_write.py -b 5 patch 0x7D000 sector_7D000_orig.bin sector_7D000_new.bin
-    sudo python3 tools/rtd_isp_write.py -b 5 patch 0x5F000 sector_5F000_orig.bin sector_5F000_new.bin
-    sudo python3 tools/rtd_isp_write.py -b 5 patch 0x88000 sector_88000_orig.bin sector_88000_new.bin
+    sudo python3 "$REPO/tools/rtd_isp_write.py" -b 5 patch 0x7F000 "$PKG/sector_7F000_orig.bin" "$PKG/sector_7F000_new.bin"
+    sudo python3 "$REPO/tools/rtd_isp_write.py" -b 5 patch 0x7D000 "$PKG/sector_7D000_orig.bin" "$PKG/sector_7D000_new.bin"
+    sudo python3 "$REPO/tools/rtd_isp_write.py" -b 5 patch 0x5F000 "$PKG/sector_5F000_orig.bin" "$PKG/sector_5F000_new.bin"
+    sudo python3 "$REPO/tools/rtd_isp_write.py" -b 5 patch 0x88000 "$PKG/sector_88000_orig.bin" "$PKG/sector_88000_new.bin"
 
-The first two commands restore the debug interrupt handler (0x7F000) before restoring the normal DDC/CI address selection (0x7D000). The last two restore the original WQHD Stage-B and Stage-A sectors.
+The first two commands restore the debug interrupt handler (0x7F000) before restoring the normal DDC/CI address selection (0x7D000). The last two restore the original WQHD Stage-B and Stage-A sectors. Apply commands use the reverse file order (diagnostic image as expected current, new diagnostic image as target) and must run in order 0x88000, 0x5F000, 0x7D000, 0x7F000.
 
 ## Safety boundary
 
