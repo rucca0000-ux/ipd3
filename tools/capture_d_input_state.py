@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 from datetime import datetime
 import os
+import pwd
 from pathlib import Path
 import re
 import time
@@ -38,8 +39,18 @@ REGISTERS = (
 )
 
 
+def invoking_user_home() -> Path:
+    sudo_user = os.environ.get("SUDO_USER")
+    if sudo_user:
+        try:
+            return Path(pwd.getpwnam(sudo_user).pw_dir)
+        except KeyError:
+            pass
+    return Path.home()
+
+
 def default_output_dir() -> Path:
-    home = Path.home()
+    home = invoking_user_home()
     for name in ("ダウンロード", "Downloads"):
         candidate = home / name
         if candidate.is_dir():
@@ -81,7 +92,13 @@ def main() -> int:
         parser.error("samples must be >=1 and delays must be >=0")
 
     label = re.sub(r"[^A-Za-z0-9_-]+", "_", args.label).strip("_") or "INPUT"
-    out_dir = Path(args.output_dir).expanduser() if args.output_dir else default_output_dir()
+    if args.output_dir:
+        requested_dir = Path(args.output_dir)
+        if str(requested_dir).startswith("~/"):
+            requested_dir = invoking_user_home() / str(requested_dir)[2:]
+        out_dir = requested_dir
+    else:
+        out_dir = default_output_dir()
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().astimezone().strftime("%Y%m%d_%H%M%S")
     output = out_dir / f"D_input_state_{label}_{stamp}.txt"
