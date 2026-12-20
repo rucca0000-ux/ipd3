@@ -415,6 +415,13 @@ class TestCurrentDFullReadback(unittest.TestCase):
             self.dump[0x3BD35:0x3BD45],
             bytes.fromhex("90 DD 03 E0 FF C4 54 0F FE EF 54 0F F0 AF 06 EF"),
         )
+        # Event 0x11 routes through the 05FA bank trampoline; event 0x12
+        # directly sets DD04 bit 1.
+        self.assertEqual(self.dump[0x5CF19:0x5CF1C], bytes.fromhex("02 05 FA"))
+        self.assertEqual(
+            self.dump[0x5CF1C:0x5CF24],
+            bytes.fromhex("90 DD 04 E0 44 02 F0 22"),
+        )
         # Other indirect state handlers set DD03 markers 0x40 and 0x50,
         # while the adjacent helper sets DD0E's low nibble to 1.
         self.assertEqual(
