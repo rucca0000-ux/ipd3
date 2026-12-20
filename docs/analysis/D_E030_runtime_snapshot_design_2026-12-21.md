@@ -74,3 +74,17 @@ The builder regenerates the current WQHD baseline through the pinned native-crop
 - Hardware test: not performed.
 - Full repository regression and diagnostic candidate build are running in GitHub Actions.
 - No user-side action is requested until both workflows pass and the sector manifest is independently reviewed.
+
+
+## Additional baseline guards and write ordering
+
+The diagnostic builder now pins the complete active WQHD dispatch chain, not just the two helper sectors:
+- 0x30000 hash e185e748...; B3:04AA must point to B5:FEF4.
+- 0x3E000 hash 2e9900a7...; the Stage-A callsite must point to B3:FFDD.
+- 0x3F000 hash 5a974c60...; the FFDD wrapper must match the pinned source and call B8:8000.
+- 0x5F000 hash c69216bc...; current WQHD Stage-B helper.
+- 0x88000 hash 33293beb...; current WQHD Stage-A helper.
+
+The first three are guard-only sectors and are not written by the diagnostic. The package still contains only four sector pairs: 0x5F000, 0x7D000, 0x7F000, and 0x88000.
+
+A write-order review found that the generic patch-set sort classifies the one-byte 0x7D000 EF->E4 change as fill-only. It can therefore sort 0x7D000 before the new 0x88000 helper. The package now forbids patch-set for both apply and revert. Required individual apply order is 0x88000, 0x5F000, 0x7D000, 0x7F000. Required restore order is 0x7F000, 0x7D000, 0x5F000, 0x88000. This preserves code-before-hook and the reference-mandated debug interrupt-before-address restoration.
