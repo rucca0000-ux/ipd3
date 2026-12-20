@@ -98,3 +98,20 @@ GitHub Actions run 50512419856 uploaded artifact 17318679964 (ZIP SHA-256
 `6157208aa8814923a0a237ba8a025d5fd7d576dcf91f4c9e6442f0b33ce4e4c5`).
 The full test workflow run 50512419847 passed 210 tests, including the
 DDF8 startup-memory, DDFC-distinction, and C2ED bank-trampoline regressions.
+
+
+## Latest reproducibility run (2026-12-20)
+
+The development branch head `bdcf38d75165eb21e16a02393981b8da8ca4e7c5`
+passed the full test workflow (run `50587447769`): **216 tests passed**.
+The dedicated combined-candidate workflow (run `50587447883`) also
+completed successfully. It rebuilt the six sector orig/new pairs from the
+pinned full readback, verified the EDID checksums and HDMI CTA fallback
+preservation, and uploaded artifact `17349933938`.
+
+Artifact ZIP SHA-256:
+`3bcab303ec36e0e3fef2a1a840fe5b3aeb85b0aa3828a1be406d95633a3fa7c0`.
+
+This supersedes the earlier run IDs above as the latest reproducibility
+evidence. It remains a review-only artifact: no flash image was created,
+and no hardware write was performed or authorized.
