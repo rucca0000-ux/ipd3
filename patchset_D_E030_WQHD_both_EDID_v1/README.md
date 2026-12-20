@@ -34,10 +34,10 @@ authorization and a fresh readback preflight.
 
 Detailed rationale and exact byte changes:
 `docs/analysis/D_EDID_both_WQHD_candidate_20261220.md`.
-Latest reproducible artifact: GitHub Actions run `50512419856`, artifact
-`17318679964`, ZIP SHA-256
+Latest reproducible artifact: GitHub Actions run `50587665059`, artifact
+`17349944235`, ZIP SHA-256
 `6157208aa8814923a0a237ba8a025d5fd7d576dcf91f4c9e6442f0b33ce4e4c5`.
-The full test workflow run `50512419847` passed 210 tests.
+The full test workflow run `50587665025` passed 216 tests, including the new internal-RAM marker safety regression.
 
 
 Latest reproducibility run on development branch head
