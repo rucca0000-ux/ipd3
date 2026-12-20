@@ -9,8 +9,10 @@ Raw instruction bytes were decoded from that image and cross-checked against
 `dev_b3.c`, and `dev_b5.c`.
 
 This resolves the origin of the `B3:96F7` first branch value. It does **not**
-yet identify which physical connector corresponds to the resulting state, and
-does not resolve the independent R6 context consumed by `B3:BD35`.
+yet identify which physical connector corresponds to the resulting state.
+A later raw-entry check also corrected the interpretation of R6 in `B3:BD35`:
+R6 is loaded from the high nibble of DD03 at that function's entry, so it is a
+scratch copy of the state marker, not an independent connector identifier.
 
 ## 1. The main-loop order is confirmed in raw code
 
@@ -88,32 +90,60 @@ states. This is consistent with the branches in the decompilation of
 `B3:96F7(param_1)`; `param_1` is the live R7 register value, not an ordinary
 stack-passed argument.
 
-## 4. What this does and does not establish
+## 4. BD35 consumes DD03's high-nibble state marker; R6 is only a temporary
+
+The raw entry at `B3:BD35` begins:
+
+`90 DD 03 E0 FF C4 54 0F FE EF 54 0F F0 AF 06 EF`
+
+This performs the following operations:
+1. read XDATA `DD03` into A;
+2. copy the original byte to R7;
+3. swap A and mask the high nibble into the low nibble;
+4. copy that high-nibble value into R6;
+5. write the original low nibble back to `DD03`, thereby clearing its high
+   nibble;
+6. copy the saved marker from R6 into R7 for the subsequent branch tests.
+
+Therefore the C decompiler's `BANK0_R6` comparisons in BD35 are comparisons of
+the DD03 high-nibble marker. R6 is not a separately sampled connector ID.
+BD35 recognizes marker values 1, 2, 3, 4, 5, 8 and may write new high-nibble
+markers such as 0x10, 0x20, 0x30, 0x40, 0x50, or 0x80.
+
+Other current-image code also writes DD03's high nibble: B3:921E sets 0x10 in
+one path; B3:F403 writes a caller-supplied marker; and small code blocks at
+B5:CF24 and B5:CF2E set 0x40 and 0x50. DD03 is therefore a state-machine marker
+with multiple producers, not a direct connector identity field.
+
+## 5. What this does and does not establish
 
 Established:
 - the exact producer chain for the 96F7 R7 branch value;
 - the two normal R7 states (2 and 3) generated from DD0E low-nibble states 2
   and 1, respectively;
 - the fact that the bank dispatchers do not overwrite R6/R7 between B71E and
-  96F7.
+  96F7;
+- BD35 reads its branch code from DD03's high nibble and uses R6 only as a
+  temporary copy of that marker.
 
 Not established:
 - whether query ID 0 returning R7=1 corresponds to HDMI or USB-C;
-- whether the complementary query result corresponds to the other connector;
-- the physical meaning of R6=2/3/4/5/8 when BD35 executes;
-- whether R6 is changed by state-specific helpers inside 96F7 or by earlier
-  periodic handlers.
+- which physical input/event sets DD03 markers 2 or 3;
+- which runtime DD03 marker is stable after an input has settled, because
+  several routines can update or clear it;
+- the exact relationship between the DD0E-derived R7 event code and the
+  DD03-derived state marker.
 
-Do not yet encode R7=2/3 as HDMI/USB-C. The values are proven internal event
-states, not proven connector identities.
+Do not encode either R7=2/3 or DD03 marker=2/3 as HDMI/USB-C yet. They are
+proven internal state codes, not proven connector identities.
 
-## 5. Next static targets
+## 6. Next static targets
 
 1. Trace the query-0 result through the `B5:BD26` interior entry and its
    `BC90` helper/jump-table path; determine what hardware condition it reads.
-2. Trace the source-specific R6 context through `B71E`, the relevant
-   `96F7` branch, and into `BD35`.
-3. Compare that result with the common refresh path and the already observed
+2. Trace all producers of DD03 high-nibble markers, including indirect/table
+   entries, and determine which markers represent input-change states.
+3. Compare those markers with the common refresh path and the already observed
    HDMI/USB-C native HStart difference.
 4. Only then construct the connector selector and per-mode HStart deltas.
 
