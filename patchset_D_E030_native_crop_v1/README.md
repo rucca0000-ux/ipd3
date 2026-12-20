@@ -14,9 +14,10 @@ no DAT_INTMEM_45 symbol, and the pinned readback has no direct byte access
 or R0/R1 immediate pointer setup to 0x45. Regression:
 `tests/test_D_E030_internal_marker_safety_20261220.py`.
 
-The earlier candidate artifact 17318679964 and the historical branch
-`d-e030-candidate-prepared-20261219` use DDF8 and are SUPERSEDED. Do not
-flash or use those older candidate files. The current source remains
+The earlier artifacts 17318679964 (DDF8 marker) and 17349933938 (new IRAM
+code but stale DDF8 manifest) and the historical branch
+`d-e030-candidate-prepared-20261219` are SUPERSEDED. Do not flash or use
+those older candidate files. The current source remains
 PREPARED/REVIEW ONLY; no flash write is authorized.
 
 # Latest development update — 2026-12-20
