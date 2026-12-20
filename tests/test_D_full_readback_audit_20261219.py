@@ -409,6 +409,27 @@ class TestCurrentDFullReadback(unittest.TestCase):
             bytes.fromhex("F8 74 05 90 FF FF F5 4C F0 E8 22"),
         )
 
+        # BD35 copies DD03's high nibble into R6/R7, clears that nibble
+        # in XDATA, then branches on the saved marker. R6 is scratch here.
+        self.assertEqual(
+            self.dump[0x3BD35:0x3BD45],
+            bytes.fromhex("90 DD 03 E0 FF C4 54 0F FE EF 54 0F F0 AF 06 EF"),
+        )
+        # Other indirect state handlers set DD03 markers 0x40 and 0x50,
+        # while the adjacent helper sets DD0E's low nibble to 1.
+        self.assertEqual(
+            self.dump[0x5CF24:0x5CF2E],
+            bytes.fromhex("90 DD 03 E0 54 0F 44 40 F0 22"),
+        )
+        self.assertEqual(
+            self.dump[0x5CF2E:0x5CF38],
+            bytes.fromhex("90 DD 03 E0 54 0F 44 50 F0 22"),
+        )
+        self.assertEqual(
+            self.dump[0x5CF38:0x5CF43],
+            bytes.fromhex("90 DD 0E E0 54 F0 44 01 F0 22"),
+        )
+
         # 96F7 consumes R7 directly after its first state helper.
         self.assertEqual(
             self.dump[0x396F7:0x39704],
