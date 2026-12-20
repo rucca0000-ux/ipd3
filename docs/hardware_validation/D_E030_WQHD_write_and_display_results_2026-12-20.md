@@ -220,3 +220,101 @@ PC側のデスクトップ/テストパターンが信号内に黒帯を含ん�
 - 事前readback照合commit: `6bec5764c8cc30f333717ec4139412f813cacc64`
 - 今回の実機結果記録branch: `d-e030-wqhd-hardware-results-20261220`
 - 書き込み後のreadback/logはユーザー側作業ディレクトリ `/tmp/D_E030_WQHD_candidate_download_20261220` に存在する。現時点でGitHubへ実バイナリ/ログを追加アップロードしたとは扱わない。
+
+
+## 10. 1920x1080 letterbox現象の追加調査・仮説修正 (2026-12-20)
+
+### 10.1 先行する参照元記録の発見
+
+Libraryに保存されていた `RTD2556VD_letterbox_feasibility_2026-12-13.md` を再確認したところ、ユーザーが記憶していた「PC側で特殊な形式の1920x1080を送った場合だけletterboxが成立する」という参照元の事例が特定できた。
+
+上流 `patapovich/pcb800869-rtd2556vd` の `docs/aspect-ratio.md` に基づく既知の成功例は、通常のCEA 1080p60ではなく、1920x1080 activeを保ったままVtotalを1500に拡張したカスタムtimingである。
+
+上流記録の具体値:
+- H active: 1920
+- V active: 1080
+- H total: 2200
+- V total: 1500
+- Pixel Clock: 198 MHz
+- Refresh: 60 Hz
+- Raspberry Pi設定例:
+  ```
+  hdmi_group=2
+  hdmi_mode=87
+  hdmi_timings=1920 0 88 44 148 1080 0 3 5 412 0 0 0 60 0 198000000 3
+  ```
+
+上流記録では、実測16:9画像がパネルの行198..1350に表示されたと報告されている。
+
+### 10.2 なぜこのtimingならletterboxが可能なのか
+
+上流実装で使われるframe-sync関係:
+```
+DVtotal = input Vtotal × output picture height / input picture height
+```
+
+2048x1536パネルで16:9を横幅いっぱいに表示する出力窓は2048x1152。
+
+通常CEA 1080p60:
+```
+DVtotal = 1125 × 1152 / 1080 = 1200
+```
+上流ファームウェアの縮小高さwindow受け入れ条件 `DVtotal >= 1553` に届かず、通常CEA 1080p60ではframe-sync line-buffer経路のletterbox条件を満たさない。
+
+特殊Vtotal=1500:
+```
+DVtotal = 1500 × 1152 / 1080 = 1600
+```
+これは1553以上となり、上流の条件を通過する。198 MHz、Htotal=2200、Vtotal=1500なら、
+```
+198,000,000 / (2200 × 1500) = 60 Hz
+```
+であり、active解像度とrefresh表示は1920x1080@60のまま、blankingだけが通常より大幅に長い信号となる。
+
+したがって、今回のPCで見えた上下黒帯付き16:9表示は、この特殊timingが入力されていた場合に説明できる。これはフレームバッファの存在を示すものではなく、line-buffer/frame-sync経路が入力側から十分なvertical totalを受け取った結果として説明可能。
+
+### 10.3 今回のD E030候補が1920x1080を直接変更したか
+
+今回書き込んだE030コードのsourceとinstruction-level testを再確認した。
+
+Stage A (`B8:8000`) の実装は:
+- marker internal RAM `0x45` を最初に0へクリア。
+- input active width `DA15/DA16 == 0x0A00` (2560) を照合。
+- input active height `DA21/DA22 == 0x05A0` (1440) を照合。
+- 両方が完全一致した場合に限り、DA15/DA16を1920 (`0x0780`) に変更しmarkerを1にする。
+- 垂直active sizeは変更しない。
+
+したがって1920x1080はStage Aのmatch条件に一致せず、入力active width/heightは変更されない。Stage B (`B5:FEF4`) はmarkerが1の場合だけWQHD crop用にHStartへ+320を加える。marker=0の1920x1080ではA8E6を呼んでnative処理を維持し、crop offsetを適用しない。
+
+実行エミュレーションの結果も以下の通り:
+- 2560x1440: output active width 1920、vertical size 1440 unchanged、marker 1
+- 1920x1080: width unchanged、vertical size unchanged、marker 0
+- 2560x1441 / 2561x1440: unchanged、marker 0
+
+今回のコードには、1920x1080のVtotalを1500へ書き換える処理、PCのtimingを変更する処理、またはletterbox windowを強制設定する処理は含まれない。EDID変更もHDMI側preferred DTDを2560x1440に差し替え、CTA fallback modesは維持する設計であり、特殊1080p timingをEDIDから追加してはいない。
+
+従って、今回の書き込みで「Dファームウェアが特殊1080pを新たに生成した」とは言えない。今回のPC表示が上流の既知例と同じ特殊timingであった可能性は高いが、現時点ではPCが実際にVtotal=1500 / 198 MHzを送っていたかは未測定であり、未確定。
+
+### 10.4 仮説の修正
+
+前節7.3の仮説B「PC GPU側ですでにletterboxを生成していた」は、今回の経緯と上流参照元に照らして主仮説から外す。PCとSwitchの差、同一PCで他の16:9解像度は縦長だったという観測、上流の特殊timing成功例を合わせると、まず検証すべきはPCの1920x1080出力timingのVtotalである。
+
+現時点の最有力説明:
+1. PCの1920x1080出力が通常CEA Vtotal=1125ではなく、上流成功例に近いVtotal=1500のcustom timingだった。
+2. D基板の既存line-buffer/frame-sync letterbox処理が、そのtimingを受けて16:9 windowを成立させた。
+3. Switchは通常のCEA 1080p timing (典型的にはVtotal=1125) を送っているため、同じletterbox条件を満たせず縦長になった。
+
+ただし、PC側の実際のtiming取得前に確定扱いしない。PCがVtotal=1500でなければ、別のtiming差またはファームウェア分岐を追加調査する。
+
+### 10.5 次の確認項目
+
+ファームウェア書き換えは不要。PC側の1920x1080表示中に、少なくとも次を取得する:
+- Pixel Clock
+- H active / H total
+- V active / V total
+- refresh rate
+- sync polarity
+- CTA VIC / HDMI AVI InfoFrame (取得可能なら)
+
+特に `Vtotal=1500` と `Pixel Clock=198 MHz` が確認できれば、上流の既知成功例とほぼ同一のtimingであり、今回の挙動の説明が強く裏付けられる。Vtotal=1125なら、この説明は棄却する。
+
