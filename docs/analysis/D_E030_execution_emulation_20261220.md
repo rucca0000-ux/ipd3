@@ -8,10 +8,10 @@ the D board was not flashed.
 
 ## Machine code used
 
-- Stage A: 45-byte helper assembled from
+- Stage A: 40-byte helper assembled from
   `source/pre_a8ca_width_helper.asm` at B8:8000.
 - Stage A wrapper: 31 bytes from prepared sector 0x3F000 at B3:FFDD.
-- Stage B: 142 bytes from prepared sector 0x5F000 at B5:FEF4.
+- Stage B: 138 bytes from prepared sector 0x5F000 at B5:FEF4.
 - Native E94E: 0x43 bytes from the pinned current D full readback at
   physical 0x5E94E..0x5E990, including its RET.
 - Native A8E6 was replaced by a controlled return-state stub. The stub
