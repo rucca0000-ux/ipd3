@@ -130,7 +130,7 @@ def build_candidate(output_dir: Path) -> dict:
     sys.path.insert(0, str(ROOT / "tools"))
     subprocess.run([sys.executable, str(ROOT / "tools" / "build_aspect_v3_code.py")], check=True)
     v3_build = ROOT / "patchset_D_aspect_horizontal_v3" / "build_preview"
-    output_handler = load_sector_prefix(v3_build / "aspect_output_hooks_v3.bin")
+    output_handler = assemble_source(SRC / "aspect_output_hooks_multires.asm", 0x7700)
     text_wrappers = (v3_build / "aspect_text_wrappers_v3.bin").read_bytes()
     text_labels = (v3_build / "aspect_text_labels_v3.bin").read_bytes()
     stage_a = assemble_source(SRC / "pre_a8ca_multires_width_helper.asm", 0x8000)
@@ -138,7 +138,7 @@ def build_candidate(output_dir: Path) -> dict:
     stage_b = assemble_source(SRC / "post_a8e6_multires_hstart_wrapper.asm", 0xFEF4)
     osd_wrapper = assemble_source(SRC / "osd_reapply_entry_wrapper.asm", 0x79F0)
 
-    if len(output_handler) != 178 or len(text_wrappers) != 100 or len(text_labels) != 348:
+    if not (0 < len(output_handler) <= 0x100) or len(text_wrappers) != 100 or len(text_labels) != 348:
         raise SystemExit("FAIL: unexpected output/text code lengths")
     if len(osd_wrapper) != 6 or osd_wrapper != bytes.fromhex("90 FE FB 02 86 00"):
         raise SystemExit(f"FAIL: unexpected OSD wrapper bytes: {osd_wrapper.hex(' ')}")
@@ -148,8 +148,11 @@ def build_candidate(output_dir: Path) -> dict:
         raise SystemExit(f"FAIL: OSD helper exceeds bank8 sector ({len(osd_helper)} bytes)")
     if len(stage_b) > 0x10C:
         raise SystemExit(f"FAIL: Stage B exceeds B5:FEF4..FFFF ({len(stage_b)} bytes)")
-    if b"\x90\xDD\xF8" in osd_helper or b"\x90\xDD\xF8" in stage_a:
-        raise SystemExit("FAIL: unsafe DDF8 direct-address sequence found in new helpers")
+    forbidden_xdata = [*range(0xDDE0, 0xDDF4), 0xDDF8]
+    for address in forbidden_xdata:
+        literal = bytes((0x90, address >> 8, address & 0xFF))
+        if literal in stage_a or literal in stage_b or literal in osd_helper or literal in output_handler:
+            raise SystemExit(f"FAIL: unsafe XDATA literal {address:04X} found in new code")
 
     targets = {}
     # B0:0DFE -> bank8:79F0 -> B8:8600 OSD reapply helper.
