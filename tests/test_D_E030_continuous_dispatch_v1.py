@@ -26,7 +26,7 @@ from test_D_E030_native_crop_v1 import (
 def run_continuous_crop_dispatch(width=2560, height=1440):
     # Stage A: execute current D E030/A8CA with the candidate pre-A8CA wrapper.
     cpu = run_current_e030_refresh(width, height)
-    expected_marker = 1 if (width, height) == (2560, 1440) else 0
+    expected_marker = {(2560, 1440): 1, (1920, 1080): 2, (1920, 1200): 3}.get((width, height), 0)
     if cpu.iram[0x45] != expected_marker:
         raise AssertionError("unexpected Stage-A marker state")
 
@@ -54,7 +54,8 @@ def run_continuous_crop_dispatch(width=2560, height=1440):
 
     stage_b = assembled("post_a8e6_hstart_wrapper.asm", 0xFEF4)
     cpu.code[0xFEF4:0xFEF4 + len(stage_b)] = stage_b
-    a8e6 = capture_and_run_a8e6_stub()
+    output_width = get16(cpu.x, 0xDA15)
+    a8e6 = capture_and_run_a8e6_stub(0x0234, output_width)
     cpu.code[0xA8E6:0xA8E6 + len(a8e6)] = a8e6
 
     # Current B3:04AA targets native B5:A8E6. The candidate redirects only
@@ -252,20 +253,38 @@ class TestCurrentB3FceaHelperIntegration(unittest.TestCase):
         self.assertEqual(cpu.x[0xFFFF], 3)
         self.assertEqual(cpu.sp, 0x60)
 
-    def test_1920x1080_nonmatch_keeps_marker_clear_through_real_helper_and_stage_b(self):
+    def test_1920x1080_crop_marker_survives_real_helper_and_stage_b(self):
         cpu = run_current_e030_refresh(1920, 1080)
         cpu = run_current_b3_fcea_helper_path(cpu, gate_match=True)
-        self.assertEqual(cpu.iram[0x45], 0)
-        self.assertEqual(get16(cpu.x, 0xDA15), 1920)
+        self.assertEqual(cpu.iram[0x45], 2)
+        self.assertEqual(get16(cpu.x, 0xDA15), 1440)
         self.assertEqual(get16(cpu.x, 0xDA21), 1080)
 
         cpu = run_candidate_stage_b(cpu)
-        self.assertEqual(get16(cpu.x, 0xDA15), 1920)
+        self.assertEqual(get16(cpu.x, 0xDA15), 1440)
         self.assertEqual(get16(cpu.x, 0xDA21), 1080)
-        self.assertEqual(get16(cpu.x, 0xD88A), 0x0234)
-        self.assertEqual(cpu.x[0xDCF5], 0x72)
-        self.assertEqual(cpu.x[0x0014], 0x72)
-        self.assertEqual(cpu.x[0x0015], 0x34)
+        self.assertEqual(get16(cpu.x, 0xD88A), 0x0324)
+        self.assertEqual(cpu.x[0xDCF5], 0x53)
+        self.assertEqual(cpu.x[0x0014], 0x53)
+        self.assertEqual(cpu.x[0x0015], 0x24)
+        self.assertEqual(cpu.iram[0x45], 0)
+        self.assertEqual(cpu.iram[0x4C], 3)
+        self.assertEqual(cpu.sp, 0x60)
+
+    def test_1920x1200_crop_marker_survives_real_helper_and_stage_b(self):
+        cpu = run_current_e030_refresh(1920, 1200)
+        cpu = run_current_b3_fcea_helper_path(cpu, gate_match=True)
+        self.assertEqual(cpu.iram[0x45], 3)
+        self.assertEqual(get16(cpu.x, 0xDA15), 1600)
+        self.assertEqual(get16(cpu.x, 0xDA21), 1200)
+
+        cpu = run_candidate_stage_b(cpu)
+        self.assertEqual(get16(cpu.x, 0xDA15), 1600)
+        self.assertEqual(get16(cpu.x, 0xDA21), 1200)
+        self.assertEqual(get16(cpu.x, 0xD88A), 0x02D4)
+        self.assertEqual(cpu.x[0xDCF5], 0x62)
+        self.assertEqual(cpu.x[0x0014], 0x62)
+        self.assertEqual(cpu.x[0x0015], 0xD4)
         self.assertEqual(cpu.iram[0x45], 0)
         self.assertEqual(cpu.iram[0x4C], 3)
         self.assertEqual(cpu.sp, 0x60)
