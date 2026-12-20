@@ -83,6 +83,7 @@ class CPU:
             elif 0xA8 <= op <= 0xAF: self.setR(op - 0xA8, self.rd(b1)); pc += 2
             elif 0x08 <= op <= 0x0F: self.setR(op - 0x08, self.R(op - 0x08) + 1); pc += 1
             elif op == 0x75: self.wr(b1, b2); pc += 3
+            elif op == 0xE5: self.A = self.rd(b1); pc += 2
             elif op == 0xF5: self.wr(b1, self.A); pc += 2
             elif op == 0xC0: self.push(self.rd(b1)); pc += 2
             elif op == 0xD0: self.wr(b1, self.pop()); pc += 2
