@@ -52,6 +52,11 @@ class TestDE030WQHDBothEDIDBuilder(unittest.TestCase):
             self.assertEqual(manifest["edid"]["hdmi"]["range_max_pixel_clock_mhz"], 250)
             self.assertEqual(manifest["edid"]["hdmi"]["hdmi_vsdb_max_tmds_mhz"], 250)
             self.assertEqual(manifest["edid"]["typec"]["hdmi_vsdb_max_tmds_mhz"], 250)
+            self.assertEqual(manifest["supported_input_modes"], [
+                {"input": "2560x1440", "active": "1920x1440", "crop_each_side": 320, "marker": 1},
+                {"input": "1920x1080", "active": "1440x1080", "crop_each_side": 240, "marker": 2},
+                {"input": "1920x1200", "active": "1600x1200", "crop_each_side": 160, "marker": 3},
+            ])
             convergence = manifest["input_path_convergence"]
             self.assertEqual(convergence["status"], "STATIC_COMMON_PATH_CONFIRMED")
             self.assertEqual(convergence["physical_connector_mapping"], "NOT_PROVEN_BY_STATIC_LABELS")
