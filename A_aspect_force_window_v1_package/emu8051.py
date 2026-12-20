@@ -18,13 +18,15 @@ class CPU:
     # SFR/IRAM direct access
     def rd(self, a):
         if a == 0xE0: return self.iram[0xE0]
+        if a == 0x81: return self.sp
         if a == 0x82: return self.dptr & 0xFF
         if a == 0x83: return self.dptr >> 8
         return self.iram[a]
 
     def wr(self, a, v):
         v &= 0xFF
-        if a == 0x82: self.dptr = (self.dptr & 0xFF00) | v
+        if a == 0x81: self.sp = v
+        elif a == 0x82: self.dptr = (self.dptr & 0xFF00) | v
         elif a == 0x83: self.dptr = (self.dptr & 0xFF) | v << 8
         else: self.iram[a] = v
 
@@ -50,6 +52,7 @@ class CPU:
             rel = lambda b: b - 256 if b > 127 else b
             if op == 0x90: self.dptr = b1 << 8 | b2; pc += 3
             elif op == 0xE0: self.A = self.x.get(self.dptr, 0); pc += 1
+            elif op in (0xE6, 0xE7): self.A = self.iram[self.R(op - 0xE6)]; pc += 1
             elif op == 0xF0: self.x[self.dptr] = self.A; pc += 1
             elif op == 0x04: self.A = (self.A + 1) & 0xFF; pc += 1
             elif op == 0xC4: self.A = ((self.A << 4) | (self.A >> 4)) & 0xFF; pc += 1
@@ -60,6 +63,10 @@ class CPU:
             elif op == 0x74: self.A = b1; pc += 2
             elif op == 0xE4: self.A = 0; pc += 1
             elif op == 0x14: self.A = (self.A - 1) & 0xFF; pc += 1
+            elif 0x18 <= op <= 0x1F:
+                n = op - 0x18
+                self.setR(n, (self.R(n) - 1) & 0xFF)
+                pc += 1
             elif op == 0x24 or 0x28 <= op <= 0x2F:
                 v = b1 if op == 0x24 else self.R(op - 0x28)
                 s = self.A + v; self.cy = s >> 8; self.A = s; pc += 2 if op == 0x24 else 1
