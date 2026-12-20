@@ -60,3 +60,21 @@ The 2026-12-20 display report records a position difference for the same iPad at
 The new candidate currently applies the same resolution/mode HStart offset to both input paths. Before considering it ready for flashing, capture the runtime XDATA timing/geometry registers on the current flashed firmware for HDMI and USB-C at the same 2560x1440 mode. Compare DA11/12, DA15/16, DA17/18, DA1D/1E, DA21/22, DA27/28, DA29..2C, D87C..D887, D88A..D88D, DCF4/5, live VGIP 0x0014..0x0017, D9D4 and DD02/DD03/DD5D. Use the read-only `tools/rtd_dbg.py` debug-I2C path.
 
 This capture is the next user-side requirement. It is read-only and does not alter firmware.
+
+
+## 2026-12-21 correction: direct runtime XDATA capture is not currently available
+
+This section supersedes the earlier sentence above that called for a read-only rtd_dbg.py capture as the next user-side requirement.
+
+The stock configuration does not expose the debug endpoint:
+- 0x35 is selected only when DDC/CI is disabled; the documented OSD configuration keeps DDC/CI enabled.
+- MCU DDC slaves are routed only to the currently selected input. With USB-C selected, the PC's HDMI DDC bus cannot read live XDATA.
+- The user's observed 0x35 NACK and EIO are consistent with these firmware rules; do not repeat the 0x35 scan/read or interpret it as proof of a bus-number error.
+
+The two reference debug-enable patch sites were checked directly against the pinned current-D 1 MiB readback and match byte-for-byte:
+- 0x7D8B1 currently contains EF (reference patch EF -> E4).
+- 0x7FDCF currently contains 12 E7 82 (reference patch 12 E7 82 -> 7F 00 00).
+
+These two patches disable normal DDC/CI and must be treated as a coordinated temporary pair. They have not been flashed or authorized. Even after enabling debug, the PC on HDMI cannot read USB-C-active XDATA through HDMI DDC. A firmware-side RAM snapshot must first capture the USB-C state and retain it across an input switch; then the board can return to HDMI and the PC can read the snapshot.
+
+The assistant is developing and statically auditing that snapshot approach. No user-side capture or flash operation is requested yet. When validated, the snapshot should include DA11/12, DA15/16, DA17/18, DA1D/1E, DA21/22, DA27/28, DA29..2C, D87C..D887, D88A..D88D, DCF4/5, live VGIP 0x0014..0x0017, D9D4 and DD02/DD03/DD5D.
