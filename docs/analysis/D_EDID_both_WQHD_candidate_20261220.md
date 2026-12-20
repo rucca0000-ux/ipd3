@@ -112,7 +112,7 @@ Artifact ZIP SHA-256:
 `c99102d140ebc505805380741ebb95c052e6ca438b8dc131e011b008ff8fdbf1`.
 
 This supersedes artifact `17349933938` (its manifest still described DDF8)
-and artifact `17318679964` (DDF8 marker). The current artifact is review-only:
+and artifact `17318679964` (DDF8 marker). Candidate snapshot branch: `d-e030-candidate-prepared-iram45-20261220`.\nThe current artifact is review-only:
 no combined flash image was created, and no hardware write was performed or
 authorized.
 
