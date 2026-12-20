@@ -199,3 +199,18 @@ The stack-based alternative was not adopted: keeping the complete caller context
 その結果を使い、既存Stage A/Bの共通処理を変更するのではなく、必要な場合のみ入力経路別にHStart基準値または補正量を設定する設計へ進む。runtime snapshotや一時debug flashは、静的解析で保存領域/分岐元が特定できず、かつ追加情報が本当に必要と判明した場合に限る。
 
 この整理により、以前の「まずruntime snapshotを取得しなければ座標差を調べられない」という優先順位を撤回する。現段階ではユーザー側作業は不要。
+### 12.5 A基板記録との照合と、EDID/geometryの区別
+
+Library update38 / update51のA基板記録では、1920x1080 crop v1はPC HDMI、Switch HDMI、iPad USB-Cで成功している。Aの入力crop helperはDA15/16・DA21/22のactive geometryを判定し、HStart/widthを変更する共通処理として記録されている。これらの実験記録は「HDMIとUSB-Cでcrop設定値が別々に必要だった」ことの証拠ではない。
+
+HDMIとUSB-Cで別々に保持されることが明確に実証されているのはEDIDコピーである。DではHDMI EDID 0x25959とType-C EDID 0x25859が独立しており、過去の混合EDID実験で入力別に異なる解像度候補を提示できた。
+
+したがって、過去の「入力別に設定が必要」という記憶は、まずEDIDの独立性とgeometry処理を切り分ける必要がある。Aのcrop v1が両入力で機能したことから、共通geometry処理そのものは両入力に適用できる。
+
+### 12.6 A8E6内のHStart基準値生成
+
+current_D_full_20261219のdev_b5.cを再確認した。A8E6 (B5:A8E6)内では、DA17/DA18がnative HStart計算の入力・結果として使われる。通常branchでDA17/18を読み、F9F2/DB9Aによるtiming依存計算後にDA17/18へ結果を書き戻し、その後EAD6を呼んでD88A/D88B側のgeometryを生成する。
+
+raw decompilation上、DA17/18への明示的な書き込みはこのA8E6経路に集中している。現時点では、HDMI用/USB-C用の独立したDA17/18保存slotがあるとは確認できていない。つまり、観測されたHStart差はA8E6へ入るtiming/state（例: DA11/12、DA1D/1E等）またはそれ以前のinput setupによって生成される可能性が高いが、具体的な上流値の出所はまだ追跡中。
+
+次の静的解析は、DA11/12・DA1D/1E・DA15/16・DA21/22のwriterとsource-transition R6=2/3の分岐前後を接続し、どの入力状態がA8E6のHStart基準値へ伝播するかを追う。ここでも実機readbackを前提とせず、raw full-D imageと既存decompilation/xrefを使う。
