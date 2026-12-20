@@ -250,7 +250,7 @@ Current physical sector `0x5E000` was read and committed as `sector_5E000.bin` (
 Stage B's explicit E94E call remains in the candidate as a post-A8E6 width-shadow resynchronization, using AA45's native argument convention (R6/R7 = DA15/DA16), then applying the +320 HStart offset. The current A8E6 path also calls native AA45/E94E earlier, before F9F2/EAD6 reuses R6/R7 for HStart. The emulator loads and executes the current physical 5E000 E94E code and asserts DCF4/DCF5 plus live VGIP 0x0014/0x0015/0x0016/0x0017. The second E94E call's strict necessity versus idempotence remains a separate audit item. See the superseding correction at the top of this README and `E94E_conditional_call_audit_2026-12-17.md`. This is static analysis, not hardware/scaler validation.
 
 The five review-only orig/new sector pairs were generated locally under `candidate_NOT_FLASHED_20261217/` and were not committed to the repository. No combined flash image was created. No flash write has been performed. No flash authorization exists.
-## DDF8 marker address audit (2026-12-17)
+## Historical DDF8 marker address audit (2026-12-17; superseded 2026-12-20)
 
 ### Physical-sector follow-up (2026-12-19)
 
@@ -284,7 +284,7 @@ but global DDF8 non-use is not certified. See
 `docs/analysis/DDF8_indirect_writer_followup_20261219.md`.
 
 
-The provisional one-shot marker uses XDATA `0xDDF8`. A scan of the historical 1 MiB D dump and all ten exact current-D sectors pinned by the candidate builder found no direct `MOV DPTR,#0xDDF8` byte sequence. The adjacent `0xDDF4..0xDDF7` range is used for 4-byte/2-byte objects, but no overlap with those observed accesses was found. This is **not** proof against computed/indirect access or differences in unread current firmware sectors; the marker address remains provisional pending stronger current-image data-flow review. See `DDF8_marker_address_audit_2026-12-17.md`. This does not authorize flashing.
+Historical design note (superseded): the provisional one-shot marker used XDATA `0xDDF8`. A scan of the historical 1 MiB D dump and all ten exact current-D sectors pinned by the candidate builder found no direct `MOV DPTR,#0xDDF8` byte sequence. The adjacent `0xDDF4..0xDDF7` range is used for 4-byte/2-byte objects, but no overlap with those observed accesses was found. This is **not** proof against computed/indirect access or differences in unread current firmware sectors; the marker address remains provisional pending stronger current-image data-flow review. See `DDF8_marker_address_audit_2026-12-17.md`. This does not authorize flashing.
 
 ## Stage-B entry-path integration (static order confirmed, 2026-12-17)
 
@@ -502,8 +502,7 @@ CI run #515 passed all 90 tests. The added integration cases cover:
 
 These are software-only emulation results. The current A8CA hardware-facing
 scaler routines remain stubbed, so panel timing and actual pixel placement
-are still unvalidated. The DDF8 marker is path-validated but not globally
-proven unused because other historical indirect-writer paths remain unresolved.
+are still unvalidated. The former DDF8 marker was only path-validated, not globally safe. It is now rejected due to the separate CDD9 writer documented at the top of this README; current E030 uses internal RAM 0x45.
 Do not flash the existing local candidate directory: regenerate it from the
 updated fifteen-sector builder after syncing the local branch, and only
 proceed to a board test after explicit authorization.
