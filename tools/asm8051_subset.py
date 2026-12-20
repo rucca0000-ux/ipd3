@@ -35,6 +35,8 @@ def parse(source: str):
 def size(op: str, arg: str) -> int:
     u = arg.upper()
     if op in ("PUSH", "POP"):
+        if u not in DIRECT and not re.fullmatch(r"0X[0-9A-F]+|[0-9]+", u):
+            raise ValueError(f"unsupported direct operand: {arg}")
         return 2
     if op == "MOV":
         if re.fullmatch(r"A,R[0-7]|R[0-7],A", u):
@@ -91,9 +93,11 @@ def assemble(source: str, base: int) -> tuple[bytes, dict[str, int]]:
             continue
         u = arg.upper()
         if op == "PUSH":
-            code.extend((0xC0, DIRECT[u]))
+            direct = DIRECT[u] if u in DIRECT else number(arg)
+            code.extend((0xC0, direct))
         elif op == "POP":
-            code.extend((0xD0, DIRECT[u]))
+            direct = DIRECT[u] if u in DIRECT else number(arg)
+            code.extend((0xD0, direct))
         elif op == "MOV" and re.fullmatch(r"(?:ACC|B|DPL|DPH|PSW),A", u):
             code.extend((0xF5, DIRECT[u.split(",", 1)[0]]))
         elif op == "MOV" and re.fullmatch(r"A,(?:0X[0-9A-F]+|[0-9]+)", u):
