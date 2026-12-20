@@ -104,7 +104,7 @@ No firmware sectors, candidate bytes, or flash state are changed by this analysi
 
 The earlier xref audit marked B5:CF2C and B5:CF36 as unresolved DD03 writers. The current full 1 MiB readback is present in the repository at `readback_D_full_20261219/current_D_full_20261219.bin` (SHA-256 `f8dc918ced3bb029ac15906be3732d4c9df4c701`). I inspected the actual bytes at flash offset `0x5CF10`, i.e. B5:CF10, rather than relying only on the decompiler.
 
-The byte sequence establishes two small routines:
+The byte sequence establishes two small code fragments:
 
 - B5:CF23: `90 DD 03 E0 54 0F 44 40 F0 22`
   - DPTR = DD03; read; retain low nibble; OR 0x40; write back; RET.
@@ -112,7 +112,7 @@ The byte sequence establishes two small routines:
 - B5:CF2B: `90 DD 03 E0 54 0F 44 50 F0 22`
   - Exact effect: `DD03 = (DD03 & 0x0F) | 0x50`.
 
-This resolves the *operation* of the two previously unresolved writes: they replace the DD03 high nibble with 0x40 or 0x50. The raw bank also contains a short LJMP table at B5:CF10..CF1B, and the two writer routines are not referenced by a direct LCALL/LJMP in the B5 bank scan. Their invocation appears to be through an indirect dispatch or another computed control-flow path; the caller and event timing remain unresolved.
+This resolves the *operation* of the two previously unresolved writes: they replace the DD03 high nibble with 0x40 or 0x50. The raw bank also contains a short LJMP table at B5:CF10..CF1B. A whole-image scan found no direct LCALL/LJMP targeting CF23 or CF2B and no unambiguous standalone pointer-table entries for either address. Apparent byte matches are overlaps inside unrelated big-endian address sequences (for example 23 CF 23 DE and 2B CF 2B DE), not pointers to CF23/CF2B. Therefore the fragments may be reached through computed control flow, embedded in a larger control structure, or be unreachable/dead code. Their actual caller and event timing remain unresolved; do not assume they are active writers.
 
 Consequences:
 - DD03 high-nibble values 0x20/0x30 are not the only possible source/state signatures. The current firmware also has direct paths that set 0x40/0x50.
