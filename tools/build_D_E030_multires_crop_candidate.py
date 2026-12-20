@@ -120,7 +120,7 @@ def build_candidate(output_dir: Path) -> dict:
         raise SystemExit("FAIL: flashed E043 does not call the pre-A8CA wrapper")
     if s3f[0xFDD:0x1000] == b"\xFF" * 0x23:
         raise SystemExit("FAIL: flashed FFDD wrapper is missing")
-    if s5f[0xEF4:0xEF7] != bytes.fromhex("12 A8 E6"):
+    if s5f[0xEF4:0xEFA] != bytes.fromhex("90 FF FF 12 A8 E6"):
         raise SystemExit("FAIL: flashed Stage-B helper entry fingerprint changed")
     if s88[0x28:] != b"\xFF" * (0x1000 - 0x28):
         raise SystemExit("FAIL: current WQHD helper sector has unexpected data beyond old helper")
