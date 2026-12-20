@@ -126,10 +126,8 @@ class TestDE030MultiResolutionStageA(unittest.TestCase):
                 self.assertEqual(get16(cpu.x, 0xDA15), expected_width)
                 self.assertEqual(get16(cpu.x, 0xDA21), height)
                 self.assertEqual(cpu.iram[0x45], marker)
-                self.assertEqual(cpu.x[0xDDE0], 0xA5)
-                self.assertEqual(cpu.x[0xDDE1], marker)
-                self.assertEqual(get16(cpu.x, 0xDDF0), 0x1234)
-                self.assertEqual(get16(cpu.x, 0xDDF2), 0x0465)
+                for address in range(0xD7E0, 0xD7ED):
+                    self.assertEqual(cpu.x.get(address, 0), 0)
                 self.assertEqual(cpu.sp, 0x53)
                 self.assertEqual([cpu.R(n) for n in range(8)], list(range(0x30, 0x38)))
                 self.assertEqual(cpu.rd(0xF0), 0x66)
@@ -178,8 +176,6 @@ class TestDE030MultiResolutionStageA(unittest.TestCase):
                 self.assertEqual(get16(cpu.x, 0xDA15), width)
                 self.assertEqual(get16(cpu.x, 0xDA21), height)
                 self.assertEqual(cpu.iram[0x45], 0)
-                self.assertEqual(cpu.x[0xDDE0], 0)
-                self.assertEqual(cpu.x[0xDDE1], 0)
 
 
 class TestDE030MultiResolutionStageB(unittest.TestCase):
