@@ -48,8 +48,8 @@ CEDC's jump table at B5:CEF5 maps event codes as follows:
 
 | Event code in D87D | Handler | Observed effect |
 |---:|---|---|
-| 0x11 | B5:CF19 | sets DD04 bit 1 |
-| 0x12 | B5:CF1C | sets DD04 bit 1 (separate handler path) |
+| 0x11 | B5:CF19 -> B0:05FA | banked trampoline to B3:ECF8; effect not yet decoded |
+| 0x12 | B5:CF1C | sets DD04 bit 1 |
 | 0x13 | B5:CF24 | sets DD03 high nibble to 0x40 |
 | 0x14 | B5:CF2E | sets DD03 high nibble to 0x50 |
 | 0x15 | B5:CF38 | sets DD0E low nibble to 1 |
