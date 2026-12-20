@@ -1,11 +1,11 @@
 ; Diagnostic-enhanced version of the already-flashed WQHD B5:FEF4 helper.
-; Calls native A8E6 exactly once, snapshots its native post-geometry before
-; applying the existing +320 HStart offset, then preserves the original
-; WQHD output behavior byte-for-byte in its geometry operations.
-; The snapshot block uses only ACC/DPTR and IRAM 0x4D. The full A8E6 return
-; context is already saved by the existing wrapper before the snapshot block.
+; Calls native A8E6 exactly once, then calls B8:8100 through the same common
+; bank-8 selector used by the existing FFDD wrapper. The snapshot helper
+; records native post-A8E6 geometry before the existing +320 HStart offset.
+; All existing WQHD geometry operations below remain unchanged.
 
 POST_A8E6_HSTART_SNAPSHOT_ENTRY:
+    ; Common 0228 has already selected bank 5 and supplied the native context.
     MOV DPTR,#0xFFFF
     LCALL 0xA8E6
 
@@ -32,77 +32,11 @@ POST_A8E6_HSTART_SNAPSHOT_ENTRY:
     PUSH DPH
     PUSH PSW
 
-    ; Complete the one-shot snapshot after native A8E6 but before +320.
-    MOV A,0x4D
-    CJNE A,#0xA5,POST_SNAPSHOT_SKIP
+    ; Snapshot helper is in bank 8 at 0x8100; 0x025E is the standard
+    ; returning bank-8 selector already used by the flashed FFDD wrapper.
+    MOV DPTR,#0x8100
+    LCALL 0x025E
 
-    MOV DPTR,#0xD87C
-    MOVX A,@DPTR
-    MOV DPTR,#0xD7C2
-    MOVX @DPTR,A
-
-    MOV DPTR,#0xD87D
-    MOVX A,@DPTR
-    MOV DPTR,#0xD7C3
-    MOVX @DPTR,A
-
-    MOV DPTR,#0xD88A
-    MOVX A,@DPTR
-    MOV DPTR,#0xD7C4
-    MOVX @DPTR,A
-
-    MOV DPTR,#0xD88B
-    MOVX A,@DPTR
-    MOV DPTR,#0xD7C5
-    MOVX @DPTR,A
-
-    MOV DPTR,#0xDCF4
-    MOVX A,@DPTR
-    MOV DPTR,#0xD7C6
-    MOVX @DPTR,A
-
-    MOV DPTR,#0xDCF5
-    MOVX A,@DPTR
-    MOV DPTR,#0xD7C7
-    MOVX @DPTR,A
-
-    MOV DPTR,#0x0014
-    MOVX A,@DPTR
-    MOV DPTR,#0xD7C8
-    MOVX @DPTR,A
-
-    MOV DPTR,#0x0015
-    MOVX A,@DPTR
-    MOV DPTR,#0xD7C9
-    MOVX @DPTR,A
-
-    MOV DPTR,#0x0016
-    MOVX A,@DPTR
-    MOV DPTR,#0xD7CA
-    MOVX @DPTR,A
-
-    MOV DPTR,#0x0017
-    MOVX A,@DPTR
-    MOV DPTR,#0xD7CB
-    MOVX @DPTR,A
-
-    MOV DPTR,#0xD88C
-    MOVX A,@DPTR
-    MOV DPTR,#0xD7F1
-    MOVX @DPTR,A
-
-    MOV DPTR,#0xD88D
-    MOVX A,@DPTR
-    MOV DPTR,#0xD7F2
-    MOVX @DPTR,A
-
-    ; 5A means the pre- and post-A8E6 records are both complete.
-    MOV DPTR,#0xD7F0
-    MOV A,#0x5A
-    MOVX @DPTR,A
-    MOV 0x4D,#0x5A
-
-POST_SNAPSHOT_SKIP:
     MOV A,0x45
     JZ POST_A8E6_NO_CROP
 
@@ -149,10 +83,11 @@ POST_SNAPSHOT_SKIP:
     MOV A,R7
     MOVX @DPTR,A
 
-    ; Consume the one-shot crop marker only after the existing offset is set.
+    ; Consume the one-shot marker only after the offset and shadows are set.
     MOV 0x45,#0x00
 
 POST_A8E6_NO_CROP:
+    ; Restore A8E6's return context before returning through common 1F30.
     POP PSW
     POP DPH
     POP DPL
