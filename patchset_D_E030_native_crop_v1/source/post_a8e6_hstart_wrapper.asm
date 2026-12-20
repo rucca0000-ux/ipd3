@@ -43,8 +43,7 @@ POST_A8E6_HSTART_ENTRY:
     PUSH DPH
     PUSH PSW
 
-    MOV DPTR,#0xDDF8
-    MOVX A,@DPTR
+    MOV A,0x45
     JZ POST_A8E6_NO_CROP
 
     ; FEE9 clears CY, so A8E6 selects its normal A94C branch. That branch
@@ -94,9 +93,7 @@ POST_A8E6_HSTART_ENTRY:
     MOVX @DPTR,A
 
     ; Consume the one-shot marker only after the offset and shadows are set.
-    MOV DPTR,#0xDDF8
-    CLR A
-    MOVX @DPTR,A
+    MOV 0x45,#0x00
 
 POST_A8E6_NO_CROP:
     ; Restore A8E6's return context before returning through common 1F30.
