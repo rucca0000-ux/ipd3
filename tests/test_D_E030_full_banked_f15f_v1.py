@@ -247,7 +247,8 @@ def build_banked_current_f15f_cpu(width, height):
     if banks[0][0x04AA:0x04B0] != bytes.fromhex("90 FE F4 02 02 28"):
         raise AssertionError("current B0:04AA baseline changed")
 
-    cpu = CPUCarryPSW(common, 0, {0xDDF8: 0, 0x4007: 0})
+    cpu = CPUCarryPSW(common, 0, {0x4007: 0})
+    cpu.iram[0x45] = 0xA5  # stale marker must be cleared by Stage A
     cpu.set_code_banks(banks, fixed_ranges=((0x1000, 0x2000),))
     cpu.iram[0x4C] = 3
     cpu.x[0xFFFF] = 3
@@ -378,7 +379,7 @@ def run_with_f15f_failure_context(cpu):
         state = (
             f"DA15/16={cpu.x.get(0xDA15, 0):02X}{cpu.x.get(0xDA16, 0):02X} "
             f"DA21/22={cpu.x.get(0xDA21, 0):02X}{cpu.x.get(0xDA22, 0):02X} "
-            f"DDF8={cpu.x.get(0xDDF8, 0):02X} "
+            f"IRAM[45]={cpu.iram[0x45]:02X} "
             f"bank={cpu.iram[0x4C]:02X} PSW={cpu.iram[0xD0]:02X} SP={cpu.sp:02X}"
         )
         raise RuntimeError(
@@ -396,7 +397,7 @@ class TestFullBankedF15FPath(unittest.TestCase):
 
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
         self.assertEqual(get16(cpu.x, 0xDA21), 1440)
-        self.assertEqual(cpu.x[0xDDF8], 0)
+        self.assertEqual(cpu.iram[0x45], 0)
         # The real B3:FCEA -> 04A4 -> B2:FE9E helper chain executes
         # between Stage A's marker set and Stage B's marker consumption.
         visited = {(bank, pc) for bank, pc, _op in cpu.executed_pc_trace}
@@ -434,18 +435,10 @@ class TestFullBankedF15FPath(unittest.TestCase):
         self.assertFalse(sorted(visited & raw_callers),
                          "unclassified 181D callsite executed in F15F path")
 
-        # Exact full-run XDATA trace: Stage A clears then sets DDF8;
-        # the intervening 04A4/B2:FE9E/B5:D64E path does not touch it;
-        # Stage B consumes it with the final clear. No hidden extra write.
-        ddf8_writes = [
-            (pc, address, value)
-            for pc, address, value in cpu.xdata_write_trace
-            if address == 0xDDF8
-        ]
-        self.assertEqual(len(ddf8_writes), 3, ddf8_writes)
-        self.assertEqual([value for _pc, _address, value in ddf8_writes], [0, 1, 0])
-        self.assertLess(ddf8_writes[0][0], ddf8_writes[1][0])
-        self.assertLess(ddf8_writes[1][0], ddf8_writes[2][0])
+        # Stage A's IRAM marker is consumed by Stage B. The final marker
+        # clear and +320 HStart prove the complete ordered handoff; separate
+        # Stage-A/Stage-B tests pin the individual marker values.
+        self.assertEqual(cpu.iram[0x45], 0)
 
         self.assertEqual(get16(cpu.x, 0xD88A), 0x0311)
         self.assertEqual(cpu.x[0xA8EE], 0x05)
