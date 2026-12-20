@@ -10,8 +10,8 @@ four-byte 181D writer at DPTR=D863, which writes through D866.
 The current source uses internal RAM byte 0x45 as the Stage-A/Stage-B
 one-shot marker. Reset sweeps internal RAM 0xFF down to 0x00 and then sets
 SP=0x53, leaving 0x45 below the stack. The current Ghidra C exports contain
-no DAT_INTMEM_45 symbol, and the pinned readback has no direct byte access
-or R0/R1 immediate pointer setup to 0x45. Regression:
+no DAT_INTMEM_45 symbol, and the pinned readback has no immediate
+MOV R0,#0x45 or MOV R1,#0x45 pointer setup. Regression:
 `tests/test_D_E030_internal_marker_safety_20261220.py`.
 
 The earlier artifacts 17318679964 (DDF8 marker) and 17349933938 (new IRAM
