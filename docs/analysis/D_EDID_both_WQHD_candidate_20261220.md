@@ -55,17 +55,23 @@ HDMI versus Type-C; the numeric connector mapping remains unproven and
 requires a hardware observation.
 
 
-## DDF8 marker storage evidence
+## One-shot marker storage correction (2026-12-20)
 
-The E030 Stage-A/Stage-B handoff marker is XDATA 0xDDF8. The current D
-reset routine at B0:233A clears XDATA 0xD700-0xFCFF, which includes DDF8.
-The current Ghidra exports for all nine banks contain no global symbols
-DDF8-DDFC. This strongly supports DDF8 being firmware-managed XDATA RAM.
-The current banked TSV disassembly has no direct XDATA target DDF8. It does
-show a separate B1:263D read/write of DDFC as an A5/00 status byte; this is
-not a DDF8 access. This does not prove that no runtime indirect writer can
-target DDF8, so that residual audit remains explicitly provisional. Regression:
-`tests/test_DDF8_startup_xdata_clear_20261220.py`.
+The earlier XDATA marker DDF8 is rejected. A reachable initialization path
+sets the CDD9 destination descriptor to D8:7C, then B3:D976 sets the CDD9
+count to 0xD801. Its wrapping XDATA write range includes DDF8, despite the
+absence of a direct DDF8 XDATA reference in the Ghidra tables.
+
+D866 is also rejected: B7:D45D calls the four-byte 181D writer with DPTR
+D863, covering D863-D866.
+
+The current E030 Stage-A/Stage-B handoff marker is internal RAM byte 0x45.
+Reset code at B0:233A clears internal RAM 0xFF down to 0x00, then sets SP=0x53;
+0x45 is below the stack. The current nine-bank Ghidra C exports contain no
+DAT_INTMEM_45 symbol, and the pinned readback has no direct MOV A,45,
+MOV 45,A, MOV 45,#imm, or R0/R1 immediate pointer setup to 0x45. The new
+regression is `tests/test_D_E030_internal_marker_safety_20261220.py`.
+This is static evidence only; it does not authorize flashing.
 
 ## Hardware qualification
 
