@@ -426,7 +426,7 @@ class TestCurrentDFullReadback(unittest.TestCase):
             bytes.fromhex("90 DD 03 E0 54 0F 44 50 F0 22"),
         )
         self.assertEqual(
-            self.dump[0x5CF38:0x5CF43],
+            self.dump[0x5CF38:0x5CF42],
             bytes.fromhex("90 DD 0E E0 54 F0 44 01 F0 22"),
         )
 
