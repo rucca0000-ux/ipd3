@@ -103,3 +103,7 @@ The builder:
 The instruction-level tests exercise the helper machine code, native E94E, caller-context preservation, OSD reapply and HStart arithmetic. They do not emulate the full scaler silicon or prove the resulting image on a physical panel. Hardware validation is still required before treating the implementation as complete.
 
 No flash operation is performed by this package.
+
+## CI artifact
+
+The branch workflow `.github/workflows/d-e030-multires-candidate.yml` builds the five-sector review package and uploads it as `D-E030-multires-C-L-R-candidate-NOT-FLASHED`. The artifact is a review aid only; it is not a write instruction or authorization.
