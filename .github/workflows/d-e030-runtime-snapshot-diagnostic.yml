@@ -1,0 +1,34 @@
+name: D E030 runtime snapshot diagnostic (review only)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - d-e030-runtime-snapshot-diagnostic-20261221
+    paths:
+      - "patchset_D_E030_runtime_snapshot_v1/**"
+      - "tools/build_D_E030_runtime_snapshot_candidate.py"
+      - "tools/read_D_E030_runtime_snapshot.py"
+      - "tests/test_D_E030_runtime_snapshot_candidate.py"
+      - ".github/workflows/d-e030-runtime-snapshot-diagnostic.yml"
+
+jobs:
+  validate-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Run full repository regression
+        run: python3 -m unittest discover -s tests -v
+      - name: Build review-only diagnostic sector pairs
+        run: |
+          python3 tools/build_D_E030_runtime_snapshot_candidate.py \
+            --output-dir /tmp/D_E030_runtime_snapshot_candidate
+      - name: Upload review-only diagnostic package
+        uses: actions/upload-artifact@v4
+        with:
+          name: D-E030-runtime-snapshot-diagnostic-NOT-FLASHED
+          path: /tmp/D_E030_runtime_snapshot_candidate/
+          if-no-files-found: error
