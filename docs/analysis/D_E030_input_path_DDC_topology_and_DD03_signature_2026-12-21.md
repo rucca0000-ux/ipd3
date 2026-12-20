@@ -77,6 +77,13 @@ The DD03 signature offers a candidate discriminator for a future Stage-A/Stage-B
 
 Do not change the existing candidate's HStart offsets solely from the approximate visual observations.
 
+
+## 3.1 Native A8E6 consumes input-path geometry state
+
+The pinned current-D decompilation of `B5:A8E6` shows that the native HStart/output-geometry path does not depend only on vertical active size. It reads and normalizes `DA17/DA18`, calls `F9F2` using timing-derived values, computes `D87C/D87D`, and then calls `EAD6` to write `D88A/D88B` and packed/live `DCF5` / `0x0014..0x0015`.
+
+Therefore, the 0x0140 visual displacement cannot safely be corrected by assuming that the HDMI and USB-C paths differ only by a fixed HStart offset. The capture must compare the input timing/geometry registers before choosing whether the correction belongs in DA11/12, DA17/18, the native A8E6-derived HStart, or the Stage-B delta. The current candidate's common +offset is intentionally left unchanged until that comparison is available.
+
 ## 4. Revised user-side capture gate
 
 If runtime data becomes necessary, request only one read-only capture initially:
