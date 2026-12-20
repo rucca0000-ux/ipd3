@@ -129,9 +129,25 @@ A new source package is being developed on this branch:
 
 - Stage A before native A8CA now recognizes WQHD, standard 1080p active dimensions and 720p; it sets C/L/R/5:4 input width and persistent OSD-reapply state.
 - Stage B after native A8E6 decodes marker codes 1..12 and applies the corresponding HStart offset.
-- An OSD-reapply helper at B8:8600 restores the original source width from the persistent timing fingerprint before applying a newly selected mode.
+- An OSD-reapply helper at B8:8600 restores the original source width from IRAM marker 0x45 before applying a newly selected mode. It uses D7E0..D7EC for caller-context scratch.
 - The output-window handler and five OSD labels are reused from the prior tested v3 routines.
-- The new path deliberately does not use DDF8. The one-shot Stage-B marker is IRAM 0x45; DDE0/DDE1 and DDF0..DDF3 preserve the OSD-reapply state.
+- The new path deliberately avoids DDF8 and DDE0..DDF3. IRAM 0x45 is the persistent marker; D7E0..D7EC is the 13-byte OSD caller-context scratch range.
 - Candidate construction starts from the exact 2026-12-20 flashed WQHD code-sector hashes and creates only five new sector pairs: 0x00000, 0x28000, 0x5F000, 0x87000 and 0x88000. The existing flashed sectors 0x30000, 0x3E000 and 0x3F000 are verified and left unchanged; EDID sector 0x25000 is excluded.
 
 Instruction-level tests cover all twelve timing/mode marker codes, unsupported timing pass-through, HStart/shadow synchronization, OSD C/L/R switching, 4:3 restoration, and the FFDD wrapper's caller-context preservation. This is software/emulator validation only; no physical D-board write or display validation has occurred.
+
+
+## 11. XDATA scratch safety correction
+
+The first OSD-reapply draft used DDE0..DDF3 for persistent mode state and caller context. This was rejected before candidate generation: the audited B2:A6FB -> B2:E886 -> B3:D976 -> CDD9 path uses destination D87C with count 0xD801, a wrapping XDATA fill that can overwrite the upper D8xx..FFFF region, including DDE0..DDF3.
+
+The revised implementation:
+- keeps the persistent crop/mode marker only in reset-cleared internal RAM 0x45;
+- uses D7E0..D7EC only for the 13-byte transient OSD caller-context save/restore;
+- leaves the marker set after Stage B so OSD reapply can restore the original width;
+- clears/replaces the marker on each new input refresh in Stage A;
+- avoids DDE0..DDF3 and DDF8 entirely.
+
+The D7E0..D7EC range is a gap in the pinned current Ghidra XDATA symbol map, has no literal DPTR loads in the current full dump, lies below the CDD9 D87C/D801 circular-fill start, and is outside the documented 159F, 1420/1432, 1B0E and 181D runtime writer ranges audited in the existing DDF8 follow-up tests. A dedicated regression test pins these checks. This is scoped static evidence, not a claim that every possible indirect firmware write has been globally disproven.
+
+The stack-based alternative was not adopted: keeping the complete caller context on the stack across DA52/A8E6 and output-window calls could consume excessive reset-stack headroom. The existing transient push/store/pop approach is retained, with the scratch moved to the audited lower XDATA gap.
