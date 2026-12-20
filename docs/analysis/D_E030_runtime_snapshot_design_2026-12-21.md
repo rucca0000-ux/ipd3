@@ -67,13 +67,19 @@ The 0x88000 change is fill-only and should be installed before non-fill sectors.
 
 The builder regenerates the current WQHD baseline through the pinned native-crop builder and checks the post-write hashes for 0x5F000 and 0x88000. The 0x7D000 and 0x7F000 sectors are sourced from the pinned 2026-12-19 full D readback, which was not modified by the six-sector WQHD write.
 
-## Current status
+## Final validation status
 
 - Branch: d-e030-runtime-snapshot-diagnostic-20261221
-- Candidate: not flashed, not authorized.
+- Latest documentation commit: 2b1b9b61d9f55b3dc3c7148d6fad73e6d6e24461.
+- Diagnostic build workflow: 50657883533 — SUCCESS.
+- Full repository test workflow: 50657883571 — SUCCESS, 238 tests.
+- Review-only artifact: 17378239962.
+- Artifact ZIP SHA-256: 1e2826f34c0be2d06982cfb3d6aea93e8ebac06c5992fb0a0d46bbec62927282.
+- Candidate status: PREPARED_NOT_FLASHED_NOT_AUTHORIZED.
 - Hardware test: not performed.
-- Full repository regression and diagnostic candidate build are running in GitHub Actions.
-- No user-side action is requested until both workflows pass and the sector manifest is independently reviewed.
+- Four sector pairs only; no combined image; EDID sector 0x25000 excluded.
+- The artifact manifest pins the active WQHD dispatch chain, snapshot layout, and explicit apply/restore sector orders.
+- No flash operation has been performed. The next user-side step is a temporary diagnostic flash, which requires explicit authorization before commands are issued.
 
 
 ## Additional baseline guards and write ordering
