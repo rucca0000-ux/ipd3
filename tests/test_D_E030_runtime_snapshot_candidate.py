@@ -200,13 +200,29 @@ class TestDE030RuntimeSnapshotCandidate(unittest.TestCase):
         self.assertIn("MOV 0x4D,#0x5A", source)
         self.assertIn("MOV A,0x45", source)
 
-    def test_reader_is_read_only_and_checks_debug_ack(self):
+    def test_reader_is_read_only_bounded_and_checks_debug_ack(self):
         source = (ROOT / "tools" / "read_D_E030_runtime_snapshot.py").read_text()
         self.assertIn('"scan"', source)
         self.assertIn('"read"', source)
         self.assertIn("0x35 Realtek debug: ACK", source)
+        self.assertIn("timeout=15", source)
         self.assertNotIn('"write"', source)
         self.assertNotIn("rtd_isp_write.py", source)
+
+    def test_iram_latch_is_reset_cleared_and_below_stack(self):
+        b0 = (
+            ROOT / "docs" / "analysis" / "current_D_full_20261219"
+            / "c" / "dev_b0.c"
+        ).read_text()
+        self.assertIn("puVar1 = (undefined1 *)0xff;", b0)
+        self.assertIn("while (puVar1 != (undefined1 *)0x0)", b0)
+        self.assertIn("SP = 0x53;", b0)
+        c_files = list(
+            (ROOT / "docs" / "analysis" / "current_D_full_20261219" / "c")
+            .glob("dev_b*.c")
+        )
+        self.assertTrue(c_files)
+        self.assertFalse(any("DAT_INTMEM_4D" in p.read_text() for p in c_files))
 
 
 if __name__ == "__main__":
