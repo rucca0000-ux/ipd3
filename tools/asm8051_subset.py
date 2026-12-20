@@ -41,6 +41,12 @@ def size(op: str, arg: str) -> int:
             return 1
         if re.fullmatch(r"(?:ACC|B|DPL|DPH|PSW),A", u):
             return 2
+        if re.fullmatch(r"A,(?:0X[0-9A-F]+|[0-9]+)", u):
+            return 2
+        if re.fullmatch(r"(?:0X[0-9A-F]+|[0-9]+),A", u):
+            return 2
+        if re.fullmatch(r"(?:0X[0-9A-F]+|[0-9]+),#(?:0X[0-9A-F]+|[0-9]+)", u):
+            return 3
         if re.fullmatch(r"R[0-7],#(?:0X[0-9A-F]+|[0-9]+)", u):
             return 2
         if u.startswith("DPTR,#"):
@@ -90,6 +96,13 @@ def assemble(source: str, base: int) -> tuple[bytes, dict[str, int]]:
             code.extend((0xD0, DIRECT[u]))
         elif op == "MOV" and re.fullmatch(r"(?:ACC|B|DPL|DPH|PSW),A", u):
             code.extend((0xF5, DIRECT[u.split(",", 1)[0]]))
+        elif op == "MOV" and re.fullmatch(r"A,(?:0X[0-9A-F]+|[0-9]+)", u):
+            code.extend((0xE5, number(arg.split(",", 1)[1])))
+        elif op == "MOV" and re.fullmatch(r"(?:0X[0-9A-F]+|[0-9]+),A", u):
+            code.extend((0xF5, number(arg.split(",", 1)[0])))
+        elif op == "MOV" and re.fullmatch(r"(?:0X[0-9A-F]+|[0-9]+),#(?:0X[0-9A-F]+|[0-9]+)", u):
+            direct, immediate = arg.split(",", 1)
+            code.extend((0x75, number(direct), number(immediate.split("#", 1)[1])))
         elif op == "MOV" and re.fullmatch(r"A,R[0-7]", u):
             code.append(0xE8 + int(u[-1]))
         elif op == "MOV" and re.fullmatch(r"R[0-7],A", u):
