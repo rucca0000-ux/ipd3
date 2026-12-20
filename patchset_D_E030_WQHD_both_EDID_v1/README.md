@@ -36,15 +36,16 @@ Detailed rationale and exact byte changes:
 `docs/analysis/D_EDID_both_WQHD_candidate_20261220.md`.
 Latest reproducible artifact: GitHub Actions run `50587665059`, artifact
 `17349944235`, ZIP SHA-256
-`6157208aa8814923a0a237ba8a025d5fd7d576dcf91f4c9e6442f0b33ce4e4c5`.
+`c99102d140ebc505805380741ebb95c052e6ca438b8dc131e011b008ff8fdbf1`.
 The full test workflow run `50587665025` passed 216 tests, including the new internal-RAM marker safety regression.
 
 
-Latest reproducibility run on development branch head
-`bdcf38d75165eb21e16a02393981b8da8ca4e7c5`:
-- Full test workflow `50587447769`: 216 tests passed.
-- Candidate build workflow `50587447883`: success.
-- Artifact `17349933938`, ZIP SHA-256
-  `3bcab303ec36e0e3fef2a1a840fe5b3aeb85b0aa3828a1be406d95633a3fa7c0`.
+Latest reproducibility run:
+- Candidate build commit `5ac028d1b1e59ffbbdbccb05c2b1e9e159780094`.
+- Full test workflow `50587665025`: 216 tests passed.
+- Candidate build workflow `50587665059`: success.
+- Artifact `17349944235`, ZIP SHA-256
+  `c99102d140ebc505805380741ebb95c052e6ca438b8dc131e011b008ff8fdbf1`.
 
+This supersedes artifact `17349933938` (stale DDF8 marker metadata).
 The artifact remains review-only and NOT FLASHED / NOT AUTHORIZED.
