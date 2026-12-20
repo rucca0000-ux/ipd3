@@ -19,6 +19,8 @@ The two debug patch sites were checked against the pinned current-D 1 MiB readba
 
 The snapshot helper is called from the existing B5:FEF4 Stage-B wrapper using the same returning bank-8 selector (0x025E) already used by the flashed FFDD wrapper. It captures the native geometry **after A8E6 returns but before the existing +320 HStart offset**, so the current WQHD display geometry is preserved. The builder also asserts that the Stage-B machine code before and after the 15-byte snapshot-call insertion is byte-identical to the already-flashed WQHD helper; all existing geometry instructions remain unchanged.
 
+The builder also verifies the already-flashed WQHD dispatch chain before producing these pairs: B3:04AA -> B5:FEF4, the Stage-A callsite -> B3:FFDD, and the FFDD wrapper -> B8:8000. It pins the current WQHD sectors 0x30000, 0x3E000, 0x3F000, 0x5F000 and 0x88000; only 0x5F000 and 0x88000 are part of the diagnostic sector pairs. This prevents a snapshot package from being prepared against an incompatible or incomplete WQHD baseline.
+
 No EDID sector is modified. No vertical timing, active height, or scaling behavior is changed by the snapshot helper.
 
 ## Snapshot trigger and latch
