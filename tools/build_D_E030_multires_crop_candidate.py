@@ -146,8 +146,8 @@ def build_candidate(output_dir: Path) -> dict:
         raise SystemExit(f"FAIL: Stage A overlaps OSD helper ({len(stage_a)} bytes)")
     if 0x8600 + len(osd_helper) > 0x9000:
         raise SystemExit(f"FAIL: OSD helper exceeds bank8 sector ({len(osd_helper)} bytes)")
-    if len(stage_b) > 0x10C:
-        raise SystemExit(f"FAIL: Stage B exceeds B5:FEF4..FFFF ({len(stage_b)} bytes)")
+    if len(stage_b) > 0x0F8:
+        raise SystemExit(f"FAIL: Stage B exceeds 248-byte guarded budget (268-byte region, 20-byte reserve): {len(stage_b)} bytes")
     forbidden_xdata = [*range(0xDDE0, 0xDDF4), 0xDDF8]
     for address in forbidden_xdata:
         literal = bytes((0x90, address >> 8, address & 0xFF))
