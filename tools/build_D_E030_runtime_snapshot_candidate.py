@@ -338,8 +338,9 @@ def build_candidate(output_dir: Path) -> dict:
         "PREPARED ONLY: NOT FLASHED; NO FLASH AUTHORIZATION.\n"
         "This diagnostic preserves the current WQHD Stage-A crop and Stage-B +320 HStart behavior.\n"
         "The snapshot is captured once after native A8E6 and before the +320 offset.\n"
-        "Apply debug-address sector 7D000 before debug-interrupt sector 7F000.\n"
-        "Restore in the opposite order: 7F000 first, then 7D000.\n"
+        "Apply individual sectors in order: 88000, 5F000, 7D000, 7F000.\n"
+        "Restore individual sectors in order: 7F000, 7D000, 5F000, 88000.\n"
+        "Do NOT use rtd_isp_write.py patch-set; its fill-only sort may apply 7D000 before 88000.\n"
         "Do NOT use rtd_isp_write.py patch-set --revert; its sort order is not the required restore order.\n"
         "No combined flash image is created; EDID sector 25000 is excluded.\n",
         encoding="utf-8",
