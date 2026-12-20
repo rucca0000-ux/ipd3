@@ -144,6 +144,6 @@ Regression: `tests/test_D_E030_WQHD_both_EDID_builder.py`.
 Detailed byte map: `docs/analysis/D_EDID_both_WQHD_candidate_20261220.md`.
 Current marker: internal RAM 0x45 (reset clears IRAM 0x00-0xFF; SP=0x53).
 DDF8 and D866 were rejected after reachable CDD9 and 181D writer audits.
-GitHub Actions run `50587665059` uploaded artifact `17349944235`;
-ZIP SHA-256 `c99102d140ebc505805380741ebb95c052e6ca438b8dc131e011b008ff8fdbf1`.
-The full test workflow `50587665025` passed 216 tests.
+GitHub Actions run `50588313280` uploaded artifact `17350712159`;
+ZIP SHA-256 `502b93a87bcca6ac588b4b3a52f36a070ba8d67af0201079cf239f90d0bc4685`.
+The full test workflow `50588313229` passed 216 tests.
