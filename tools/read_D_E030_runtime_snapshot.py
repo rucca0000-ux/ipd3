@@ -63,7 +63,7 @@ def run_dbg(bus: int, command: str, *args: str) -> str:
     )
     if result.returncode != 0:
         raise RuntimeError(
-            f"rtd_dbg.py {command} failed ({result.returncode})\\n"
+            f"rtd_dbg.py {command} failed ({result.returncode})\n"
             f"{result.stdout}{result.stderr}"
         )
     return result.stdout.strip()
@@ -110,7 +110,7 @@ def main() -> int:
     ]
     for address in DATA_ADDRESSES:
         lines.append(f"{address:04X}     {values[address]:02X}     {LABELS[address]}")
-    output.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+    output.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     print(scan)
     print(raw)
