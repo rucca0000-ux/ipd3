@@ -38,3 +38,13 @@ Latest reproducible artifact: GitHub Actions run `50512419856`, artifact
 `17318679964`, ZIP SHA-256
 `6157208aa8814923a0a237ba8a025d5fd7d576dcf91f4c9e6442f0b33ce4e4c5`.
 The full test workflow run `50512419847` passed 210 tests.
+
+
+Latest reproducibility run on development branch head
+`bdcf38d75165eb21e16a02393981b8da8ca4e7c5`:
+- Full test workflow `50587447769`: 216 tests passed.
+- Candidate build workflow `50587447883`: success.
+- Artifact `17349933938`, ZIP SHA-256
+  `3bcab303ec36e0e3fef2a1a840fe5b3aeb85b0aa3828a1be406d95633a3fa7c0`.
+
+The artifact remains review-only and NOT FLASHED / NOT AUTHORIZED.
