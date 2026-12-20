@@ -1,6 +1,6 @@
 ; D-board multi-resolution input geometry, bank8:8000.
 ; Called immediately before native A8CA by the current B3:FFDD wrapper.
-; Uses ACC/DPTR and internal RAM marker 0x45 only; preserves R0-R7, B, PSW.
+; Uses ACC/DPTR and internal RAM marker 0x45 only; preserves R0-R7 and B. The FFDD caller wrapper restores PSW.
 ; DDE0/DDE1 + DDF0..DDF3 are persistent OSD-reapply state.
 ;
 ; Marker codes:
