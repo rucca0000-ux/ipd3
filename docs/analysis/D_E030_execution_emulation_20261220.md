@@ -49,7 +49,7 @@ E94E body and produced:
 - DCF5 = 0x73
 - live VGIP 0x0014:0x0015 = 0x73:0x11
 - width shadows DCF4 / 0x0016 / 0x0017 = 0xA0 / 0xA0 / 0x80
-- one-shot marker DDF8 = 0
+- one-shot marker internal RAM 0x45 = 0
 
 With marker=0 and native HStart=0x01D1, the helper left HStart and
 native width shadows unchanged; DCF5 / 0x0014:0x0015 remained
