@@ -8,7 +8,13 @@ on:
       - ".github/workflows/d-e030-wqhd-both-edid.yml"
       - "tools/build_D_E030_WQHD_both_EDID_candidate.py"
       - "tools/build_D_E030_native_crop_candidate.py"
+      - "tools/asm8051_subset.py"
       - "tests/test_D_E030_WQHD_both_EDID_builder.py"
+      - "tests/test_D_E030_candidate_builder.py"
+      - "tests/test_D_E030_execution_emulator.py"
+      - "tests/test_D_E030_native_crop_v1.py"
+      - "tests/test_D_E030_full_banked_f15f_v1.py"
+      - "tests/test_D_E030_continuous_dispatch_v1.py"
       - "tests/test_D_E030_both_input_convergence_20261220.py"
       - "tests/test_DDF8_startup_xdata_clear_20261220.py"
       - "tests/test_DDF8_C2ED_crossbank_caller_20261220.py"
@@ -40,6 +46,16 @@ jobs:
         run: python3 -m unittest discover -s tests -p "test_DDF8_C2ED_crossbank_caller_20261220.py" -v
       - name: Run E030 internal marker safety regression
         run: python3 -m unittest discover -s tests -p "test_D_E030_internal_marker_safety_20261220.py" -v
+      - name: Run native E030 candidate builder regression
+        run: python3 -m unittest discover -s tests -p "test_D_E030_candidate_builder.py" -v
+      - name: Run E030 execution emulator regression
+        run: python3 -m unittest discover -s tests -p "test_D_E030_execution_emulator.py" -v
+      - name: Run E030 native crop integration regression
+        run: python3 -m unittest discover -s tests -p "test_D_E030_native_crop_v1.py" -v
+      - name: Run full banked F15F regression
+        run: python3 -m unittest discover -s tests -p "test_D_E030_full_banked_f15f_v1.py" -v
+      - name: Run continuous FCEA dispatch regression
+        run: python3 -m unittest discover -s tests -p "test_D_E030_continuous_dispatch_v1.py" -v
       - name: Build review-only sector pairs
         run: |
           python3 tools/build_D_E030_WQHD_both_EDID_candidate.py \
@@ -48,6 +64,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: D-E030-multimode-both-EDID-candidate-20261220
-          path: /tmp/d-e030-wqhd-both-edid-candidate/
+          path: /tmp/d-e030-multimode-both-edid-candidate/
           if-no-files-found: error
           retention-days: 30
