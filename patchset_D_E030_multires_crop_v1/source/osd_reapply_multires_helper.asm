@@ -1,36 +1,15 @@
 ; D-board OSD-reapply helper, bank8:8600.
-; Persistent crop state is held only in reset-cleared IRAM marker 0x45.
-; 0x51 records the stack address of the saved PSW while this helper is active.
-; No XDATA scratch addresses are used.
+; Persistent crop/mode state uses reset-cleared IRAM byte 0x45.
+; D7E0..D7EC is a 13-byte context scratch area outside known runtime
+; XDATA writer ranges (the D87C/D801 circular fill does not reach it).
 
 GEOM_ENTRY:
-    PUSH ACC
-    MOV A,R0
-    PUSH ACC
-    MOV A,R1
-    PUSH ACC
-    MOV A,R2
-    PUSH ACC
-    MOV A,R3
-    PUSH ACC
-    MOV A,R4
-    PUSH ACC
-    MOV A,R5
-    PUSH ACC
-    MOV A,R6
-    PUSH ACC
-    MOV A,R7
-    PUSH ACC
-    PUSH B
-    PUSH DPL
-    PUSH DPH
-    PUSH PSW
-    MOV A,0x81
-    MOV 0x51,A
+    LCALL SAVE_ENTRY_CONTEXT
     MOV R7,#0x00
     MOV A,0x45
     JNZ MARKER_PRESENT
     LJMP NO_MARKER
+
 MARKER_PRESENT:
     MOV A,0x45
     CJNE A,#0x01,CODE_2
@@ -156,6 +135,8 @@ CHECK_720_5Q:
     LJMP MODE_READ
 
 CHECK_DIM:
+    ; Stage-A clears/replaces marker 0x45 on every input timing refresh.
+    ; For an OSD-only change, verify current crop dimensions before restore.
     MOV DPTR,#0xDA21
     MOVX A,@DPTR
     XRL A,R0
@@ -398,7 +379,7 @@ SET_GEOMETRY:
     ; clears D87C..D887 via three 4-byte inline-zero copies before DA52.
     ; Repeat that initialization on every rebuild, including OSD reapply,
     ; because the preceding A8E6 pass may have repopulated these fields.
-    LCALL RESTORE_PEEK
+    LCALL RESTORE_ENTRY_CONTEXT
     MOV DPTR,#0xD87C
     CLR A
     MOVX @DPTR,A
@@ -437,7 +418,8 @@ SET_GEOMETRY:
     MOVX A,@DPTR
     MOV R7,A
     ; Restore original ACC after loading the four arguments.
-    LCALL RESTORE_ACC_ONLY
+    MOV DPTR,#0xD7EC
+    MOVX A,@DPTR
     LCALL CALL_DA52
     RET
 
@@ -548,126 +530,134 @@ DO_ADD:
 RETURN_HELPER:
     ; Reapply the final output window after input geometry is rebuilt.
     LCALL 0x7713
-    LJMP RESTORE_FINAL
+    LJMP RESTORE_ENTRY_CONTEXT
 
+; Save the complete original bank-call context to unused XDATA D7E0..D7EC.
 ; The temporary stack copy is removed before returning; all later helper
 ; work may use R0-R7 without losing the caller's original values.
-RESTORE_PEEK:
-    MOV A,0x51
-    MOV R0,A
-    MOV A,@R0
-    MOV B,A
-    MOV A,0xF0
-    MOV PSW,A
-    MOV A,0x51
-    MOV R0,A
-    DEC R0
-    MOV A,@R0
-    MOV DPH,A
-    DEC R0
-    MOV A,@R0
-    MOV DPL,A
-    DEC R0
-    MOV A,@R0
+SAVE_ENTRY_CONTEXT:
     PUSH ACC
-    DEC R0
-    MOV A,@R0
-    MOV R7,A
-    DEC R0
-    MOV A,@R0
-    MOV R6,A
-    DEC R0
-    MOV A,@R0
-    MOV R5,A
-    DEC R0
-    MOV A,@R0
-    MOV R4,A
-    DEC R0
-    MOV A,@R0
-    MOV R3,A
-    DEC R0
-    MOV A,@R0
-    MOV R2,A
-    DEC R0
-    MOV A,@R0
-    MOV R1,A
-    DEC R0
-    MOV A,@R0
-    MOV B,A
-    DEC R0
-    MOV A,@R0
+    MOV A,R0
     PUSH ACC
-    MOV A,0xF0
-    MOV R0,A
-    POP ACC
-    POP B
-    RET
+    MOV A,R1
+    PUSH ACC
+    MOV A,R2
+    PUSH ACC
+    MOV A,R3
+    PUSH ACC
+    MOV A,R4
+    PUSH ACC
+    MOV A,R5
+    PUSH ACC
+    MOV A,R6
+    PUSH ACC
+    MOV A,R7
+    PUSH ACC
+    PUSH B
+    PUSH DPL
+    PUSH DPH
+    PUSH PSW
 
-RESTORE_ACC_ONLY:
-    MOV A,0x51
-    MOV R0,A
-    DEC R0
-    DEC R0
-    DEC R0
-    MOV A,@R0
-    PUSH ACC
-    MOV A,0x51
-    MOV R0,A
-    DEC R0
-    DEC R0
-    DEC R0
-    DEC R0
-    DEC R0
-    DEC R0
-    DEC R0
-    DEC R0
-    DEC R0
-    DEC R0
-    DEC R0
-    MOV A,@R0
-    MOV B,A
-    MOV A,0x51
-    MOV R0,A
-    DEC R0
-    DEC R0
-    DEC R0
-    DEC R0
-    DEC R0
-    DEC R0
-    DEC R0
-    DEC R0
-    DEC R0
-    DEC R0
-    DEC R0
-    DEC R0
-    MOV A,@R0
-    PUSH ACC
-    MOV A,0xF0
-    MOV R0,A
     POP ACC
-    POP B
-    RET
+    MOV DPTR,#0xD7E0
+    MOVX @DPTR,A
+    INC DPTR
+    POP ACC
+    MOVX @DPTR,A
+    INC DPTR
+    POP ACC
+    MOVX @DPTR,A
+    INC DPTR
+    POP ACC
+    MOVX @DPTR,A
+    INC DPTR
+    POP ACC
+    MOVX @DPTR,A
+    INC DPTR
+    POP ACC
+    MOVX @DPTR,A
+    INC DPTR
+    POP ACC
+    MOVX @DPTR,A
+    INC DPTR
+    POP ACC
+    MOVX @DPTR,A
+    INC DPTR
+    POP ACC
+    MOVX @DPTR,A
+    INC DPTR
+    POP ACC
+    MOVX @DPTR,A
+    INC DPTR
+    POP ACC
+    MOVX @DPTR,A
+    INC DPTR
+    POP ACC
+    MOVX @DPTR,A
+    INC DPTR
+    POP ACC
+    MOVX @DPTR,A
+    PUSH ACC
 
-RESTORE_FINAL:
-    POP PSW
+    ; Restore original DPTR and ACC; PSW and R0-R7 were never changed.
+    MOV DPTR,#0xD7E2
+    MOVX A,@DPTR
+    PUSH ACC
+    MOV DPTR,#0xD7E1
+    MOVX A,@DPTR
+    PUSH ACC
     POP DPH
     POP DPL
-    POP B
     POP ACC
+    RET
+
+; Restore the original caller context. This is called before DA52 argument
+; loading, before A8E6, and by the final tail return.
+RESTORE_ENTRY_CONTEXT:
+    MOV DPTR,#0xD7E0
+    MOVX A,@DPTR
+    PUSH ACC
+    POP PSW
+    MOV DPTR,#0xD7E4
+    MOVX A,@DPTR
     MOV R7,A
-    POP ACC
+    INC DPTR
+    MOVX A,@DPTR
     MOV R6,A
-    POP ACC
+    INC DPTR
+    MOVX A,@DPTR
     MOV R5,A
-    POP ACC
+    INC DPTR
+    MOVX A,@DPTR
     MOV R4,A
-    POP ACC
+    INC DPTR
+    MOVX A,@DPTR
     MOV R3,A
-    POP ACC
+    INC DPTR
+    MOVX A,@DPTR
     MOV R2,A
-    POP ACC
+    INC DPTR
+    MOVX A,@DPTR
     MOV R1,A
-    POP ACC
+    INC DPTR
+    MOVX A,@DPTR
     MOV R0,A
+    MOV DPTR,#0xD7E3
+    MOVX A,@DPTR
+    PUSH ACC
+    POP B
+
+    ; Preserve ACC while restoring the original DPTR.
+    MOV DPTR,#0xD7EC
+    MOVX A,@DPTR
+    PUSH ACC
+    MOV DPTR,#0xD7E2
+    MOVX A,@DPTR
+    PUSH ACC
+    MOV DPTR,#0xD7E1
+    MOVX A,@DPTR
+    PUSH ACC
+    POP DPH
+    POP DPL
     POP ACC
     RET
