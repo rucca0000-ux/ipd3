@@ -41,7 +41,13 @@ The reference project documents two temporary firmware patches for its own board
 
 These patches are build-specific and intentionally disable normal DDC/CI. The reference documentation warns that restore order matters (interrupt patch first, address patch second), and that a wrong order can hold the DDC bus until power-cycle.
 
-**Do not apply these offsets to the user's D board.** The current D readback is a distinct build and all patch offsets must first be remapped and validated against its own binary, exact branch, and existing patchset. This is not a user action request. The reference documentation merely proves why the stock debug path is unavailable and what kind of firmware-level change would be required if runtime XDATA access becomes indispensable.
+I checked both offsets directly against the pinned current D full readback (SHA-256 prefix is the repository's current-D artifact):
+- flash 0x7D8B1 currently contains EF, exactly matching the documented EF -> E4 patch.
+- flash 0x7FDCF currently contains 12 E7 82, exactly matching the documented 12 E7 82 -> 7F 00 00 patch.
+
+Therefore these two documented patch sites are byte-for-byte aligned with the current D readback, not merely similar reference-build addresses. This does **not** authorize flashing them. They replace DDC/CI with debug and must be applied/restored as a coordinated pair in the documented order.
+
+A key remaining limitation is that the HDMI DDC bus only reaches the scaler's control slaves while HDMI is the selected input. Enabling 0x35 therefore allows live XDATA reads for the HDMI-selected state, but does not let the PC read the scaler while USB-C is selected. To compare USB-C runtime geometry without a USB-C AUX host, a firmware-side snapshot must first copy the required values into RAM that survives an input switch; the PC can then switch the board back to HDMI and read that snapshot. That snapshot mechanism must be designed and tested before any user-side operation is requested.
 
 The 0x4A ISP endpoint remains a separate hardware engine and is documented to halt the MCU while in ISP mode. It can read flash safely when used correctly, but it does not provide arbitrary live XDATA access.
 
