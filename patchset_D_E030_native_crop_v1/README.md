@@ -1,5 +1,21 @@
 # D native A8CA horizontal-crop source package
 
+## 2026-12-20 HStart integration correction
+
+The smaller continuous Stage-A/Stage-B test harness was corrected to use the
+native F9F2/EAD6 HStart baseline reconstructed from the current D machine code,
+rather than the historical synthetic 0x0234 stub value. For WQHD 2560x1440,
+the correct result is 0x01D1 + 0x0140 = 0x0311; for non-crop 1920x1080,
+the baseline remains 0x0069. The corrected full suite passed 216 tests in
+GitHub Actions run 50591200781 at commit
+`aa8ec948fdb209ad343f5a24d2b37dbb1b5084f7`.
+
+See `docs/analysis/D_E030_HStart_integration_correction_20261220.md`.
+This changes tests/documentation only; the prepared firmware sector bytes
+and existing candidate artifact are unchanged. The candidate remains
+PREPARED_NOT_FLASHED_NOT_AUTHORIZED.
+
+
 ## Critical marker correction — 2026-12-20
 
 The earlier XDATA marker DDF8 is unsafe: B2:A6FB sets the CDD9 destination
