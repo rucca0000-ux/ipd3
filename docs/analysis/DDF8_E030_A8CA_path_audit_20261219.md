@@ -12,7 +12,7 @@ four-byte 181D writer with DPTR=D863, writing D863-D866.
 The current E030 implementation uses internal RAM byte 0x45. Reset clears
 internal RAM 0xFF..0x00 and sets SP=0x53, so 0x45 is below the stack. The
 current Ghidra C exports have no DAT_INTMEM_45 symbol, and the pinned
-readback has no direct byte access or R0/R1 immediate pointer setup to 0x45.
+readback has no R0/R1 immediate pointer setup to 0x45.
 Regression: `tests/test_D_E030_internal_marker_safety_20261220.py`.
 No flash write is authorized.
 
