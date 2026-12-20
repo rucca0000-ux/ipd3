@@ -330,10 +330,26 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
         self.assertEqual(cpu.x[0xF200], 0x5A)
         self.assertEqual(cpu.sp, 0x60)
 
-    def test_pre_a8ca_unsupported_timing_passes_through(self):
+    def test_pre_a8ca_1920x1080_crops_to_1440x1080(self):
         cpu = run_pre_a8ca(1920, 1080)
-        self.assertEqual(get16(cpu.x, 0xDA15), 1920)
+        self.assertEqual(get16(cpu.x, 0xDA15), 1440)
         self.assertEqual(get16(cpu.x, 0xDA21), 1080)
+        self.assertEqual(cpu.iram[0x45], 2)
+        self.assertEqual(cpu.x[0xF200], 0x5A)
+        self.assertEqual(cpu.sp, 0x60)
+
+    def test_pre_a8ca_1920x1200_crops_to_1600x1200(self):
+        cpu = run_pre_a8ca(1920, 1200)
+        self.assertEqual(get16(cpu.x, 0xDA15), 1600)
+        self.assertEqual(get16(cpu.x, 0xDA21), 1200)
+        self.assertEqual(cpu.iram[0x45], 3)
+        self.assertEqual(cpu.x[0xF200], 0x5A)
+        self.assertEqual(cpu.sp, 0x60)
+
+    def test_pre_a8ca_unsupported_timing_passes_through(self):
+        cpu = run_pre_a8ca(1920, 1081)
+        self.assertEqual(get16(cpu.x, 0xDA15), 1920)
+        self.assertEqual(get16(cpu.x, 0xDA21), 1081)
         self.assertEqual(cpu.iram[0x45], 0)
         self.assertEqual(cpu.x[0xF200], 0x5A)
         self.assertEqual(cpu.sp, 0x60)
@@ -414,6 +430,26 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
         self.assertEqual(cpu.iram[0x4C], 3)
         self.assertEqual(cpu.x[0xFFFF], 3)
         self.assertEqual(cpu.sp, 0x60)
+
+    def test_current_e030_and_a8ca_crop_1920x1080(self):
+        cpu = run_current_e030_refresh(1920, 1080)
+        self.assertEqual(get16(cpu.x, 0xDA15), 1440)
+        self.assertEqual(get16(cpu.x, 0xDA21), 1080)
+        self.assertEqual(
+            [cpu.x[0xF510 + i] for i in range(4)],
+            [0x04, 0x38, 0x05, 0xA0],
+        )
+        self.assertEqual(cpu.iram[0x45], 2)
+
+    def test_current_e030_and_a8ca_crop_1920x1200(self):
+        cpu = run_current_e030_refresh(1920, 1200)
+        self.assertEqual(get16(cpu.x, 0xDA15), 1600)
+        self.assertEqual(get16(cpu.x, 0xDA21), 1200)
+        self.assertEqual(
+            [cpu.x[0xF510 + i] for i in range(4)],
+            [0x04, 0xB0, 0x06, 0x40],
+        )
+        self.assertEqual(cpu.iram[0x45], 3)
 
     def test_second_current_refresh_reloads_native_width_and_clears_stale_marker(self):
         cpu = run_current_e030_refresh(2560, 1440)
