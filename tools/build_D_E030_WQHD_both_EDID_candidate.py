@@ -322,21 +322,34 @@ def build_candidate(output_dir: Path) -> dict:
             ),
             "regression_test": "tests/test_D_E030_both_input_convergence_20261220.py",
         },
+        "one_shot_marker": {
+            "space": "internal RAM",
+            "address": "0x45",
+            "reset_cleared": True,
+            "reset_stack_pointer": "0x53",
+        },
         "marker_storage_evidence": {
-            "status": "STARTUP_CLEARED_XDATA_REGION",
+            "status": "INTERNAL_RAM_BELOW_RESET_STACK",
+            "space": "internal RAM",
+            "marker_address": "0x45",
             "reset_entry": "B0:0000 -> B0:233A",
-            "cleared_xdata_range": "0xD700-0xFCFF inclusive",
-            "marker_address": "0xDDF8",
-            "current_decomp_gap": "no DAT_EXTMEM_DDF8..DAT_EXTMEM_DDFC symbols in current dev_b0..dev_b8 exports",
-            "neighboring_xdata_access": {
-                "DDF8_direct_target_in_current_bank_TSV": False,
-                "DDFC": "B1:263D reads/writes a separate A5/00 status byte",
+            "reset_iram_clear_range": "0x00-0xFF inclusive",
+            "reset_stack_pointer": "0x53",
+            "below_stack": True,
+            "current_decomp_gap": "no DAT_INTMEM_45 symbol in current dev_b0..dev_b8 exports",
+            "direct_byte_access_in_current_decomp": False,
+            "r0_r1_immediate_pointer_setup_in_full_readback": False,
+            "rejected_xdata_markers": {
+                "0xDDF8": "CDD9 initialization path uses destination D8:7C and count 0xD801; the wrapping write range covers DDF8",
+                "0xD866": "B7:D45D calls four-byte 181D writer with DPTR D863, covering D863-D866",
             },
             "remaining_caveat": (
-                "This establishes that DDF8 is in the reset-cleared XDATA region, "
-                "but does not prove that no runtime indirect writer can target it."
+                "No direct internal-RAM 0x45 access or R0/R1 immediate pointer setup "
+                "was found in the pinned readback or current Ghidra C exports. "
+                "Arbitrary computed indirect internal-RAM pointers are not "
+                "mathematically excluded; Stage A clears the marker at entry."
             ),
-            "regression_test": "tests/test_DDF8_startup_xdata_clear_20261220.py",
+            "regression_test": "tests/test_D_E030_internal_marker_safety_20261220.py",
         },
         "hardware_caveat": HARDWARE_CAVEAT,
         "e030_sector_pairs": e030_manifest["sector_pairs"],
@@ -358,8 +371,9 @@ def build_candidate(output_dir: Path) -> dict:
         "Five E030 code sectors plus EDID sector 0x25000; six sector pairs total.\n"
         "Static input-path audit: R6=2 and R6=3 both converge on the shared F15F crop path.\n"
         "The firmware does not label which R6 branch is HDMI versus Type-C; confirm connector mapping on hardware.\n"
-        "DDF8 is in startup-cleared XDATA D700-FCFF; current bank TSVs have no direct DDF8 target.\n"
-        "DDFC is a separate A5/00 status byte; runtime indirect-writer exclusion for DDF8 remains provisional.\n"
+        "One-shot marker: internal RAM 0x45; reset clears IRAM 0x00-0xFF and sets SP=0x53.\n"
+        "Rejected XDATA markers: DDF8 (CDD9 range crosses it) and D866 (181D writes D863-D866).\n"
+        "Static marker audit: no DAT_INTMEM_45 symbol or R0/R1 immediate pointer setup to 0x45 was found.\n"
         + HARDWARE_CAVEAT + "\n"
         "NOT FLASHED. NO AUTHORIZATION. No combined flash image is created.\n",
         encoding="utf-8",
@@ -370,7 +384,8 @@ def build_candidate(output_dir: Path) -> dict:
         "Six orig/new sector pairs: 25000, 30000, 3E000, 3F000, 5F000, 88000.\n"
         "No combined flash image is created. HDMI CTA fallback VICs are preserved.\n"
         "WQHD HDMI remains experimental beyond the RTD2556VD nominal resolution rating.\n"
-        "DDF8 is in startup-cleared XDATA; runtime indirect-writer audit remains provisional.\n",
+        "Stage-A/Stage-B marker is internal RAM 0x45 (below reset SP=0x53).\n"
+        "DDF8 and D866 are rejected XDATA locations; see marker_storage_evidence in manifest.\n",
         encoding="utf-8",
     )
     return manifest
