@@ -61,20 +61,18 @@ def run_stage_a(width_hi: int, width_lo: int, height_hi: int, height_lo: int):
     return cpu
 
 
-A8E6_STUB = bytes.fromhex(
-    # Set native A8E6 HStart baseline to 0x01D1.
-    "90 D8 8A 74 01 F0 A3 74 D1 F0 "
-    # Pack the current input width nibble and HStart high nibble.
-    "90 DA 15 E0 54 0F C4 FD "
-    "90 D8 8A E0 54 0F 4D "
-    "90 DC F5 F0 "
-    "90 00 14 F0 "
-    # Mirror the native HStart low byte.
-    "90 D8 8B E0 90 00 15 F0 "
-    # Native A8E6 width-shadow state after its E94E path.
-    "90 DC F4 74 A0 F0 90 00 16 F0 "
-    "90 DA 16 E0 90 00 17 F0 22"
-)
+def a8e6_stub(baseline: int) -> bytes:
+    high, low = (baseline >> 8) & 0xFF, baseline & 0xFF
+    return bytes.fromhex(
+        f"90 D8 8A 74 {high:02X} F0 A3 74 {low:02X} F0 "
+        "90 DA 15 E0 54 0F C4 FD "
+        "90 D8 8A E0 54 0F 4D "
+        "90 DC F5 F0 "
+        "90 00 14 F0 "
+        "90 D8 8B E0 90 00 15 F0 "
+        "90 DC F4 74 A0 F0 90 00 16 F0 "
+        "90 DA 16 E0 90 00 17 F0 22"
+    )
 
 def native_e94e_bytes() -> bytes:
     full_dump = readback_module.load_full_dump()
@@ -95,9 +93,22 @@ class TestDE030Execution(unittest.TestCase):
         self.assertEqual(cpu.x[0xDA22], 0xA0)
         self.assertEqual(cpu.iram[0x45], 0x01)
 
+    def test_stage_a_crops_1920x1080_to_1440x1080(self):
+        cpu = run_stage_a(0x07, 0x80, 0x04, 0x38)
+        self.assertEqual((cpu.x[0xDA15], cpu.x[0xDA16]), (0x05, 0xA0))
+        self.assertEqual((cpu.x[0xDA21], cpu.x[0xDA22]), (0x04, 0x38))
+        self.assertEqual(cpu.iram[0x45], 0x02)
+
+    def test_stage_a_crops_1920x1200_to_1600x1200(self):
+        cpu = run_stage_a(0x07, 0x80, 0x04, 0xB0)
+        self.assertEqual((cpu.x[0xDA15], cpu.x[0xDA16]), (0x06, 0x40))
+        self.assertEqual((cpu.x[0xDA21], cpu.x[0xDA22]), (0x04, 0xB0))
+        self.assertEqual(cpu.iram[0x45], 0x03)
+
     def test_stage_a_rejects_nonmatching_width_or_height(self):
         for width_hi, width_lo, height_hi, height_lo in (
-            (0x07, 0x80, 0x04, 0x38),
+            (0x07, 0x80, 0x04, 0x39),
+            (0x07, 0x80, 0x04, 0xAF),
             (0x0A, 0x00, 0x05, 0xA1),
             (0x0A, 0x01, 0x05, 0xA0),
         ):
@@ -148,18 +159,21 @@ class TestDE030Execution(unittest.TestCase):
         self.assertEqual(cpu.iram[0xF0], 0x66)
         self.assertEqual(cpu.sp, 0x53)
 
-    def _run_stage_b(self, marker: int, width_hi: int):
+    def _run_stage_b(
+        self, marker: int, width_hi: int, width_lo: int,
+        height_hi: int, height_lo: int, baseline: int
+    ):
         stage_b = assemble_source("post_a8e6_hstart_wrapper.asm", 0xFEF4)
         image = image_with(
-            (0xA8E6, A8E6_STUB),
+            (0xA8E6, a8e6_stub(baseline)),
             (0xE94E, native_e94e_bytes()),
             (0xFEF4, stage_b),
         )
         xdata = {
             0xDA15: width_hi,
-            0xDA16: 0x80 if width_hi == 0x07 else 0x00,
-            0xDA21: 0x05,
-            0xDA22: 0xA0,
+            0xDA16: width_lo,
+            0xDA21: height_hi,
+            0xDA22: height_lo,
             0xDCF4: 0x55,
             0x0016: 0xA0,
             0x0017: 0x55,
@@ -176,7 +190,7 @@ class TestDE030Execution(unittest.TestCase):
         return cpu
 
     def test_stage_b_adds_320_and_updates_all_hstart_shadows(self):
-        cpu = self._run_stage_b(marker=1, width_hi=0x07)
+        cpu = self._run_stage_b(marker=1, width_hi=0x07, width_lo=0x80, height_hi=0x05, height_lo=0xA0, baseline=0x01D1)
         self.assertEqual(cpu.x[0xD88A], 0x03)
         self.assertEqual(cpu.x[0xD88B], 0x11)
         self.assertEqual(cpu.x[0xDCF5], 0x73)
@@ -201,8 +215,32 @@ class TestDE030Execution(unittest.TestCase):
         self.assertEqual(cpu.cy, 0)
         self.assertEqual(cpu.sp, 0x53)
 
+    def test_stage_b_adds_240_for_1920x1080(self):
+        cpu = self._run_stage_b(
+            marker=2, width_hi=0x05, width_lo=0xA0,
+            height_hi=0x04, height_lo=0x38, baseline=0x0069
+        )
+        self.assertEqual((cpu.x[0xD88A], cpu.x[0xD88B]), (0x01, 0x59))
+        self.assertEqual(cpu.x[0xDCF5], 0x51)
+        self.assertEqual(cpu.x[0x0014], 0x51)
+        self.assertEqual(cpu.x[0x0015], 0x59)
+        self.assertEqual((cpu.x[0xDA15], cpu.x[0xDA16]), (0x05, 0xA0))
+        self.assertEqual(cpu.iram[0x45], 0x00)
+
+    def test_stage_b_adds_160_for_1920x1200(self):
+        cpu = self._run_stage_b(
+            marker=3, width_hi=0x06, width_lo=0x40,
+            height_hi=0x04, height_lo=0xB0, baseline=0x00E1
+        )
+        self.assertEqual((cpu.x[0xD88A], cpu.x[0xD88B]), (0x01, 0x81))
+        self.assertEqual(cpu.x[0xDCF5], 0x61)
+        self.assertEqual(cpu.x[0x0014], 0x61)
+        self.assertEqual(cpu.x[0x0015], 0x81)
+        self.assertEqual((cpu.x[0xDA15], cpu.x[0xDA16]), (0x06, 0x40))
+        self.assertEqual(cpu.iram[0x45], 0x00)
+
     def test_stage_b_without_marker_leaves_native_hstart_unchanged(self):
-        cpu = self._run_stage_b(marker=0, width_hi=0x0A)
+        cpu = self._run_stage_b(marker=0, width_hi=0x0A, width_lo=0x00, height_hi=0x05, height_lo=0xA0, baseline=0x01D1)
         self.assertEqual(cpu.x[0xD88A], 0x01)
         self.assertEqual(cpu.x[0xD88B], 0xD1)
         self.assertEqual(cpu.x[0xDCF5], 0xA1)
