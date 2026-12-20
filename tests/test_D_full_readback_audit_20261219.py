@@ -344,6 +344,64 @@ class TestCurrentDFullReadback(unittest.TestCase):
             bytes.fromhex("AD 07 AC 06 90 00 14 E0"),
         )
 
+    def test_current_r7_input_state_chain_6e58_b71e_96f7(self):
+        # The periodic main loop executes B71E immediately before 96F7.
+        self.assertEqual(
+            self.dump[0x6F90:0x6FAE],
+            bytes.fromhex(
+                "12 6E 58 12 FE 96 50 F8 12 03 E4 12 03 EA 12 03 F0 "
+                "12 03 F6 12 03 FC 12 04 02 12 04 08 12 04 0E"
+            ),
+        )
+        # Banked stubs: B71E in bank 5, then 96F7 in bank 3.
+        self.assertEqual(self.dump[0x03EA:0x03F0], bytes.fromhex("90 B7 1E 02 02 28"))
+        self.assertEqual(self.dump[0x03F0:0x03F6], bytes.fromhex("90 96 F7 02 02 04"))
+
+        # 6E58 clears DD0E's high nibble, seeds R7=0, calls query 0,
+        # and compares the returned R7 (BF), not A, with 1.
+        self.assertEqual(
+            self.dump[0x6E70:0x6E8F],
+            bytes.fromhex(
+                "90 DD 0E E0 54 0F F0 E4 FF 12 04 5C 90 DD 0E E0 "
+                "BF 01 07 54 F0 44 02 F0 80 05 54 F0 44 01 F0"
+            ),
+        )
+
+        # B71E reads DD0E into R7 and branches on its low nibble.
+        self.assertEqual(
+            self.dump[0x5B71E:0x5B726],
+            bytes.fromhex("90 DD 0E E0 FF 54 0F 14"),
+        )
+        # With high nibble zero, the low-nibble-2 path explicitly selects R7=2.
+        self.assertEqual(self.dump[0x5B757:0x5B759], bytes.fromhex("7F 02"))
+        # The low-nibble-1 path selects command 3 before the B805/A2C6 helper.
+        self.assertEqual(self.dump[0x5B7B4:0x5B7B6], bytes.fromhex("7F 03"))
+        self.assertEqual(
+            self.dump[0x5B805:0x5B80F],
+            bytes.fromhex("12 A2 C6 90 DD 0E E0 54 0F 22"),
+        )
+
+        # A2C6 saves the selected command in D87C and dispatches command 2/3
+        # to the corresponding handlers, which reload the saved R7 value.
+        self.assertEqual(
+            self.dump[0x5A2C6:0x5A2D4],
+            bytes.fromhex("90 D8 7C EF F0 B4 0E 00 40 03 02 A3 FE 90 A2 DA"),
+        )
+        self.assertEqual(
+            self.dump[0x5A2E0:0x5A2E6],
+            bytes.fromhex("02 A3 6B 02 A3 2E"),
+        )
+        self.assertEqual(
+            self.dump[0x5A43C:0x5A44D],
+            bytes.fromhex("12 F7 8A 7F 01 12 BB B2 90 D8 7C E0 FF 12 E4 F8 22"),
+        )
+
+        # 96F7 consumes R7 directly after its first state helper.
+        self.assertEqual(
+            self.dump[0x396F7:0x39703],
+            bytes.fromhex("90 DD 02 E0 54 7F F0 12 03 42 EF 24 FE"),
+        )
+
     def test_stage_a_insertion_sector_is_still_erased(self):
         self.assertEqual(
             self.dump[0x88000:0x89000],
