@@ -66,7 +66,7 @@ class TestDE030WQHDBothEDIDBuilder(unittest.TestCase):
             self.assertEqual(marker["reset_iram_clear_range"], "0x00-0xFF inclusive")
             self.assertEqual(marker["reset_stack_pointer"], "0x53")
             self.assertTrue(marker["below_stack"])
-            self.assertFalse(marker["direct_byte_access_in_current_decomp"])
+            self.assertFalse(marker["decompiler_symbol_reference"])
             self.assertFalse(marker["r0_r1_immediate_pointer_setup_in_full_readback"])
             self.assertIn("CDD9", marker["rejected_xdata_markers"]["0xDDF8"])
             self.assertIn("181D", marker["rejected_xdata_markers"]["0xD866"])
