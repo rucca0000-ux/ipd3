@@ -344,10 +344,11 @@ def build_candidate(output_dir: Path) -> dict:
                 "0xD866": "B7:D45D calls four-byte 181D writer with DPTR D863, covering D863-D866",
             },
             "remaining_caveat": (
-                "No direct internal-RAM 0x45 access or R0/R1 immediate pointer setup "
-                "was found in the pinned readback or current Ghidra C exports. "
-                "Arbitrary computed indirect internal-RAM pointers are not "
-                "mathematically excluded; Stage A clears the marker at entry."
+                "No DAT_INTMEM_45 symbol appears in the current Ghidra C exports, "
+                "and no MOV R0/R1,#0x45 immediate pointer setup was found in the "
+                "pinned readback. Unclassified code/data and arbitrary computed "
+                "indirect internal-RAM pointers are not fully excluded; Stage A "
+                "clears the marker at entry."
             ),
             "regression_test": "tests/test_D_E030_internal_marker_safety_20261220.py",
         },
