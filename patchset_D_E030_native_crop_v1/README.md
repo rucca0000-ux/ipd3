@@ -17,7 +17,7 @@ or R0/R1 immediate pointer setup to 0x45. Regression:
 The earlier artifacts 17318679964 (DDF8 marker) and 17349933938 (new IRAM
 code but stale DDF8 manifest) and the historical branch
 `d-e030-candidate-prepared-20261219` are SUPERSEDED. Do not flash or use
-those older candidate files. Current review-only artifact: `17349944235` (run `50587665059`, ZIP SHA-256
+those older candidate files. Candidate snapshot branch: `d-e030-candidate-prepared-iram45-20261220` (source/tests snapshot; not flashed).\nCurrent review-only artifact: `17349944235` (run `50587665059`, ZIP SHA-256
 `c99102d140ebc505805380741ebb95c052e6ca438b8dc131e011b008ff8fdbf1`). Full suite: 216 tests passed in run `50587665025`.
 The current source remains PREPARED/REVIEW ONLY; no flash write is authorized.
 
