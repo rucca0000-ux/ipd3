@@ -148,11 +148,11 @@ def build_candidate(output_dir: Path) -> dict:
 
     if base_88[:len(old_stage_a)] != old_stage_a:
         raise SystemExit("FAIL: WQHD Stage-A bytes differ from the pinned old source")
-    if base_88[len(old_stage_a):] != b"\\xFF" * (0x1000 - len(old_stage_a)):
+    if base_88[len(old_stage_a):] != b"\xFF" * (0x1000 - len(old_stage_a)):
         raise SystemExit("FAIL: unexpected data beyond the WQHD Stage-A helper")
     if base_5f[0xEF4:0xEF4 + len(old_stage_b)] != old_stage_b:
         raise SystemExit("FAIL: WQHD Stage-B bytes differ from the pinned old source")
-    if base_5f[0xF7D:] != b"\\xFF" * (0x1000 - 0xF7D):
+    if base_5f[0xF7D:] != b"\xFF" * (0x1000 - 0xF7D):
         raise SystemExit("FAIL: unexpected data after the WQHD Stage-B helper")
 
     if len(stage_b) > 0x10C:
@@ -171,7 +171,7 @@ def build_candidate(output_dir: Path) -> dict:
     # Verify the reserved XDATA literals in the new snapshot helper are limited
     # to the documented source/destination map and status byte.
     allowed_d7 = set(SNAPSHOT_MAP) | {STATUS_ADDRESS}
-    for match in re.finditer(rb"\\x90\\xD7(.)", snapshot):
+    for match in re.finditer(rb"\x90\xD7(.)", snapshot):
         address = 0xD700 | match.group(1)[0]
         if address not in allowed_d7:
             raise SystemExit(f"FAIL: snapshot helper uses unapproved D7xx XDATA {address:04X}")
@@ -180,12 +180,12 @@ def build_candidate(output_dir: Path) -> dict:
     # wrapper; all other current WQHD geometry operations remain in its source.
     t5f = bytearray(base_5f)
     helper_span = max(len(old_stage_b), len(stage_b))
-    t5f[0xEF4:0xEF4 + helper_span] = stage_b + b"\\xFF" * (helper_span - len(stage_b))
+    t5f[0xEF4:0xEF4 + helper_span] = stage_b + b"\xFF" * (helper_span - len(stage_b))
 
     # Add the snapshot helper in an erased B8:8100 code cave. Existing
     # Stage-A bytes at B8:8000 remain unchanged, so this sector is fill-only.
     t88 = bytearray(base_88)
-    if t88[0x100:0x100 + len(snapshot)] != b"\\xFF" * len(snapshot):
+    if t88[0x100:0x100 + len(snapshot)] != b"\xFF" * len(snapshot):
         raise SystemExit("FAIL: B8:8100 snapshot code cave is not erased")
     t88[0x100:0x100 + len(snapshot)] = snapshot
 
@@ -286,17 +286,17 @@ def build_candidate(output_dir: Path) -> dict:
         "hardware_test_performed": False,
     }
     (output_dir / "manifest.prepared.json").write_text(
-        json.dumps(manifest, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
     )
     (output_dir / "PREPARED_NOT_FLASHED.txt").write_text(
-        "D E030 temporary runtime snapshot diagnostic sector pairs.\\n"
-        "PREPARED ONLY: NOT FLASHED; NO FLASH AUTHORIZATION.\\n"
-        "This diagnostic preserves the current WQHD Stage-A crop and Stage-B +320 HStart behavior.\\n"
-        "The snapshot is captured once after native A8E6 and before the +320 offset.\\n"
-        "Apply debug-address sector 7D000 before debug-interrupt sector 7F000.\\n"
-        "Restore in the opposite order: 7F000 first, then 7D000.\\n"
-        "Do NOT use rtd_isp_write.py patch-set --revert; its sort order is not the required restore order.\\n"
-        "No combined flash image is created; EDID sector 25000 is excluded.\\n",
+        "D E030 temporary runtime snapshot diagnostic sector pairs.\n"
+        "PREPARED ONLY: NOT FLASHED; NO FLASH AUTHORIZATION.\n"
+        "This diagnostic preserves the current WQHD Stage-A crop and Stage-B +320 HStart behavior.\n"
+        "The snapshot is captured once after native A8E6 and before the +320 offset.\n"
+        "Apply debug-address sector 7D000 before debug-interrupt sector 7F000.\n"
+        "Restore in the opposite order: 7F000 first, then 7D000.\n"
+        "Do NOT use rtd_isp_write.py patch-set --revert; its sort order is not the required restore order.\n"
+        "No combined flash image is created; EDID sector 25000 is excluded.\n",
         encoding="utf-8",
     )
     return manifest
