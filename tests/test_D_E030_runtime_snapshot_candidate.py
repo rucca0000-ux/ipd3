@@ -189,7 +189,7 @@ class TestDE030RuntimeSnapshotCandidate(unittest.TestCase):
         destinations = {
             int(value, 16)
             for value in re.findall(
-                r"MOV DPTR,#0x([0-9A-Fa-f]{4})\\s+MOVX @DPTR,A", source
+                r"MOV DPTR,#0x([0-9A-Fa-f]{4})\s+MOVX @DPTR,A", source
             )
         }
         allowed = set(range(0xD7B0, 0xD7CC)) | {
