@@ -392,8 +392,21 @@ class TestCurrentDFullReadback(unittest.TestCase):
             bytes.fromhex("02 A3 6B 02 A3 2E"),
         )
         self.assertEqual(
+            self.dump[0x5A36B:0x5A378],
+            bytes.fromhex("7F 02 12 FE ED 90 D8 7C E0 FF 12 E4 F8"),
+        )
+        self.assertEqual(
             self.dump[0x5A43C:0x5A44D],
             bytes.fromhex("12 F7 8A 7F 01 12 BB B2 90 D8 7C E0 FF 12 E4 F8 22"),
+        )
+        # The bank setters update only the bank marker; R6/R7 pass through.
+        self.assertEqual(
+            self.dump[0x1F30:0x1F3B],
+            bytes.fromhex("F8 74 03 90 FF FF F5 4C F0 E8 22"),
+        )
+        self.assertEqual(
+            self.dump[0x1F50:0x1F5B],
+            bytes.fromhex("F8 74 05 90 FF FF F5 4C F0 E8 22"),
         )
 
         # 96F7 consumes R7 directly after its first state helper.
