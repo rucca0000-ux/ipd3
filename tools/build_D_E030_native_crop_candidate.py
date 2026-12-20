@@ -14,6 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "patchset_D_E030_native_crop_v1"
+MARKER_INTERNAL_RAM = 0x45
 sys.path.insert(0, str(ROOT / "tools"))
 from asm8051_subset import assemble  # noqa: E402
 from current_d_full_readback import (  # noqa: E402
@@ -178,6 +179,12 @@ def build_candidate(output_dir: Path) -> dict:
         "status": "PREPARED_NOT_FLASHED_NOT_AUTHORIZED",
         "board": "D",
         "target": "2560x1440 -> centered 1920x1440 (horizontal crop only)",
+        "one_shot_marker": {
+            "space": "internal RAM",
+            "address": f"0x{MARKER_INTERNAL_RAM:02X}",
+            "reset_cleared": True,
+            "reset_stack_pointer": "0x53",
+        },
         "readback_sha256": {f"0x{k:05X}": sha256(v) for k, v in current.items()},
         "source_sha256": {p.name: sha256(p.read_bytes()) for p in source_files},
         "assembled_lengths": {
@@ -206,6 +213,8 @@ def build_candidate(output_dir: Path) -> dict:
         "NOT FLASHED. NO FLASH AUTHORIZATION. DO NOT WRITE TO THE BOARD.\n"
         "Five orig/new sector pairs only: 30000, 3E000, 3F000, 5F000, 88000.\n"
         "No combined flash image is created. EDID sector 25000 is excluded.\n"
+        "Stage-A/Stage-B one-shot marker: internal RAM 0x45 (below reset SP 0x53).\n"
+        "XDATA marker DDF8 is rejected because a reachable CDD9 path writes across it.\n"
         "Review manifest.prepared.json and rerun preflight before any separately authorized test.\n",
         encoding="utf-8",
     )
