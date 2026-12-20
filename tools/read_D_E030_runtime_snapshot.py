@@ -60,6 +60,7 @@ def run_dbg(bus: int, command: str, *args: str) -> str:
         [sys.executable, str(DBG_TOOL), "-b", str(bus), command, *args],
         capture_output=True,
         text=True,
+        timeout=15,
     )
     if result.returncode != 0:
         raise RuntimeError(
@@ -75,14 +76,19 @@ def main() -> int:
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
 
-    scan = run_dbg(args.bus, "scan")
-    if not re.search(r"0x35 Realtek debug: ACK", scan):
-        print("STOP: 0x35 debug slave did not ACK. Ensure HDMI is selected and diagnostic firmware is active.")
-        print(scan)
-        return 2
+    try:
+        scan = run_dbg(args.bus, "scan")
+        if not re.search(r"0x35 Realtek debug: ACK", scan):
+            print("STOP: 0x35 debug slave did not ACK. Ensure HDMI is selected and diagnostic firmware is active.")
+            print(scan)
+            return 2
 
-    address_args = [f"{a:04x}" for a in DATA_ADDRESSES]
-    raw = run_dbg(args.bus, "read", *address_args)
+        address_args = [f"{a:04x}" for a in DATA_ADDRESSES]
+        raw = run_dbg(args.bus, "read", *address_args)
+    except (RuntimeError, subprocess.TimeoutExpired) as exc:
+        print("STOP: debug read failed or timed out; no firmware write was attempted.")
+        print(exc)
+        return 2
     values = {}
     for line in raw.splitlines():
         m = re.fullmatch(r"([0-9A-Fa-f]{4}) = ([0-9A-Fa-f]{2})", line.strip())
