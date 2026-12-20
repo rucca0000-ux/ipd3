@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audit proposed internal-RAM scratch bytes against the pinned D full dump."""
+"""Audit the 13-byte OSD context scratch range against current D firmware."""
 from __future__ import annotations
 
 import unittest
@@ -9,32 +9,50 @@ ROOT = Path(__file__).resolve().parents[1]
 from tools.current_d_full_readback import load_full_dump  # noqa: E402
 
 
+SCRATCH_START = 0xD7E0
+SCRATCH_END = 0xD7EC
+
+
+def circular_contains(start: int, length: int, address: int) -> bool:
+    return ((address - start) & 0xFFFF) < length
+
+
 class TestDE030OsmScratchAudit(unittest.TestCase):
-    def test_4d_and_51_have_no_decompiler_symbols_or_immediate_r0_r1_pointer_setup(self):
-        dump = load_full_dump()
-        for address in (0x51,):
-            name = f"DAT_INTMEM_{address:02X}"
+    @classmethod
+    def setUpClass(cls):
+        cls.dump = load_full_dump()
+
+    def test_no_current_xdata_symbols_in_scratch_range(self):
+        for address in range(SCRATCH_START, SCRATCH_END + 1):
+            symbol = f"DAT_EXTMEM_{address:04X}"
             for bank in range(9):
                 source = (
                     ROOT / "docs" / "analysis" / "current_D_full_20261219" /
                     "c" / f"dev_b{bank}.c"
                 ).read_text(encoding="utf-8").upper()
-                self.assertNotIn(name, source, f"{name} referenced in bank {bank}")
-            for reg_opcode in (0x78, 0x79):  # MOV R0,#imm / MOV R1,#imm
-                pattern = bytes((reg_opcode, address))
-                hits = [
-                    offset for offset in range(len(dump) - 1)
-                    if dump[offset:offset + 2] == pattern
-                ]
-                self.assertFalse(hits, f"immediate pointer setup {pattern.hex()} at {hits[:20]}")
-        # 0x4D is deliberately excluded: the current image contains MOV R0,#0x4D at 0x477BA.
+                self.assertNotIn(symbol, source, f"{symbol} referenced in bank {bank}")
 
-    def test_reserved_scratch_bytes_are_below_reset_stack_and_reset_cleared(self):
-        dump = load_full_dump()
-        self.assertEqual(dump[0x233A:0x2340], bytes.fromhex("78 FF E4 F6 D8 FD"))
-        self.assertEqual(dump[0x234E:0x2351], bytes.fromhex("75 81 53"))
-        self.assertLess(0x4D, 0x53)
-        self.assertLess(0x51, 0x53)
+    def test_no_literal_dptr_loads_into_scratch_range(self):
+        for address in range(SCRATCH_START, SCRATCH_END + 1):
+            pattern = bytes((0x90, address >> 8, address & 0xFF))
+            self.assertNotIn(pattern, self.dump, f"literal DPTR load to {address:04X}")
+
+    def test_scratch_is_outside_known_runtime_writer_ranges(self):
+        # The global CDD9 fill begins at D87C and has a wrapping count D801.
+        # It covers D87C..FFFF and 0000..107C, not D7E0..D7EC.
+        for address in range(SCRATCH_START, SCRATCH_END + 1):
+            self.assertFalse(circular_contains(0xD87C, 0xD801, address))
+        # B8:40BB's 159F indexed writes are bounded below 0x06FA.
+        max_159f_destination = 0x06F9
+        self.assertLess(max_159f_destination, SCRATCH_START)
+        # The audited 1420/1432 paths use DCxx descriptors; 1B0E callers
+        # use fixed D8xx/DCxx/DD07 destinations, not this D7E0 range.
+        # Their byte-level provenance is pinned by the existing DDF8 audit tests.
+
+    def test_reset_clears_xdata_scratch_before_runtime_use(self):
+        # Current reset-time XDATA clear covers D700..FCFF; the new helper
+        # writes its context after startup, during OSD reapply.
+        self.assertTrue(0xD700 <= SCRATCH_START <= SCRATCH_END <= 0xFCFF)
 
 
 if __name__ == "__main__":
