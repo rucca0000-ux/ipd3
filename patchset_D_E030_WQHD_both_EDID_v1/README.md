@@ -34,18 +34,19 @@ authorization and a fresh readback preflight.
 
 Detailed rationale and exact byte changes:
 `docs/analysis/D_EDID_both_WQHD_candidate_20261220.md`.
-Latest reproducible artifact: GitHub Actions run `50587665059`, artifact
-`17349944235`, ZIP SHA-256
-`c99102d140ebc505805380741ebb95c052e6ca438b8dc131e011b008ff8fdbf1`.
-The full test workflow run `50587665025` passed 216 tests, including the new internal-RAM marker safety regression.
+Latest reproducible artifact: GitHub Actions run `50588313280`, artifact
+`17350712159`, ZIP SHA-256
+`502b93a87bcca6ac588b4b3a52f36a070ba8d67af0201079cf239f90d0bc4685`.
+The full test workflow run `50588313229` passed 216 tests, including the new internal-RAM marker safety regression.
 
 
 Latest reproducibility run:
 - Candidate build commit `5ac028d1b1e59ffbbdbccb05c2b1e9e159780094`.
-- Full test workflow `50587665025`: 216 tests passed.
-- Candidate build workflow `50587665059`: success.
-- Artifact `17349944235`, ZIP SHA-256
-  `c99102d140ebc505805380741ebb95c052e6ca438b8dc131e011b008ff8fdbf1`.
+- Full test workflow `50588313229`: 216 tests passed.
+- Candidate build workflow `50588313280`: success.
+- Artifact `17350712159`, ZIP SHA-256
+  `502b93a87bcca6ac588b4b3a52f36a070ba8d67af0201079cf239f90d0bc4685`.
 
-This supersedes artifact `17349933938` (stale DDF8 marker metadata).
+This supersedes artifacts `17349933938` (stale DDF8 metadata),
+`17349944235` (older marker metadata), and `17350721163` (overbroad marker caveat).
 The artifact remains review-only and NOT FLASHED / NOT AUTHORIZED.
