@@ -100,3 +100,22 @@ unchanged by this correction.
 - No flash write has been performed or authorized.
 
 Candidate status remains `PREPARED_NOT_FLASHED_NOT_AUTHORIZED`.
+
+## Candidate artifact integrity check
+
+The existing candidate artifact was downloaded from workflow run 50588313280
+and independently checked after the test-only correction:
+- ZIP SHA-256: `502b93a87bcca6ac588b4b3a52f36a070ba8d67af0201079cf239f90d0bc4685`.
+- ZIP integrity test: PASS.
+- All six orig/new pairs are exactly 4096 bytes.
+- Every orig/new SHA-256 and changed-byte count matches
+  `manifest.prepared.json`.
+- Changed bytes by sector: 0x25000=14, 0x30000=2, 0x3E000=2,
+  0x3F000=31, 0x5F000=129, 0x88000=40.
+- Manifest explicitly states no combined flash image, no flash performed,
+  and no authorization.
+
+The test-only commits and documentation commits do not modify any of these
+sector pairs. The next required user-side operation is a fresh, verified
+read-only capture of the six target sectors before any flash decision; see
+`docs/analysis/D_E030_preflash_readback_request_20261220.md`.
