@@ -337,7 +337,7 @@ def build_candidate(output_dir: Path) -> dict:
             "reset_stack_pointer": "0x53",
             "below_stack": True,
             "current_decomp_gap": "no DAT_INTMEM_45 symbol in current dev_b0..dev_b8 exports",
-            "direct_byte_access_in_current_decomp": False,
+            "decompiler_symbol_reference": False,
             "r0_r1_immediate_pointer_setup_in_full_readback": False,
             "rejected_xdata_markers": {
                 "0xDDF8": "CDD9 initialization path uses destination D8:7C and count 0xD801; the wrapping write range covers DDF8",
