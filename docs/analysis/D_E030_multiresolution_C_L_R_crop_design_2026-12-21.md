@@ -1,0 +1,112 @@
+# D基板 E030 複数解像度 C/L/R 水平クロップ設計（2026-12-21）
+
+## 状態
+
+- 対象基板: D / RTD2556VD / LP097QX1 2048x1536
+- 実機ベースライン: 2026-12-20 に書き込んだ WQHD 両入力EDID + E030 Stage-A/Stage-B の6-sector版
+- ユーザー申告: その書き込み以降、ファームウェア変更なし
+- 本記録は設計・静的解析段階。フラッシュ書き込みは行わない。
+- 基準ハードウェア記録: `docs/hardware_validation/D_E030_WQHD_write_and_display_results_2026-12-20.md`
+
+## 1. 目的
+
+16:9入力を4:3パネルで扱うため、縦方向の有効画素数を維持し、横方向のみを切り出す。C/L/RはHDMIスプリッター等で同一映像を2枚のパネルへ送り、左右それぞれ異なる水平領域を担当させる用途を含む。
+
+今回の対象解像度:
+- 2560x1440
+- 1920x1080
+
+両解像度でC/L/Rを利用可能にする。PC専用のVtotal=1500カスタム1080p検証は対象外。Switch/PS4等の標準1080p入力も対象に含める。
+
+## 2. 確定した幾何条件
+
+C（中央）の基本クロップ:
+| 入力 | 入力幅 | 入力高 | クロップ後幅 | クロップ後高 | 左端オフセット |
+|---|---:|---:|---:|---:|---:|
+| 2560x1440 | 2560 | 1440 | 1920 | 1440 | 320 |
+| 1920x1080 | 1920 | 1080 | 1440 | 1080 | 240 |
+
+式:
+- crop_width = input_height * 4 / 3
+- C_start = (input_width - crop_width) / 2
+- vertical_start = 0
+- vertical_height = input_height
+
+これにより、2560x1440では中央の1920x1440、1920x1080では中央の1440x1080を使用する。いずれも縦方向の切り出し・再サンプリングを行わない。パネル側への通常の表示拡大は既存スケーラー経路に任せる。
+
+## 3. L/R（二画面）仕様
+
+ユーザーはL/Rを、同一の16:9映像を2枚の液晶へ分配し、左側パネルにL、右側パネルにRを表示する用途として確認した。
+
+過去のユーザー承認仕様（update47）には次の入力側候補値が記録されている。これは重要な既存設計資料として保持するが、現在のE030経路に直接適用できると仮定しない。特に幅がCと異なるため、L/Rの実際の担当領域と出力windowの関係をコード・図面・過去の実機記録で再照合してから実装値を確定する。
+
+| 入力 | モード | DA15/16候補幅 | HStart候補加算 |
+|---|---|---:|---:|
+| 2560x1440 | L | 640 | 0 |
+| 2560x1440 | R | 1920 | 640 |
+| 1920x1080 | L | 480 | 0 |
+| 1920x1080 | R | 1440 | 480 |
+
+過去の出力window候補:
+| モード | HStart | HWidth | VStart | VHeight |
+|---|---:|---:|---:|---:|
+| 16:9 L | 1364 | 684 | 0 | 1536 |
+| 16:9 R | 0 | 2048 | 0 | 1536 |
+
+上記はupdate47由来の歴史的候補値であり、今回のWQHD E030 Stage-A/Stage-Bの入力window処理と混同しない。L/Rの担当範囲、オーバーラップ/境界、左右パネルの物理配置、出力windowを一体で検証する。
+
+## 4. 現在の書き込み済み処理の確認事項
+
+2026-12-20の実機書き込み記録では、6セクター `0x25000, 0x30000, 0x3E000, 0x3F000, 0x5F000, 0x88000` が更新され、独立二重readbackも候補hashと一致した。
+
+現在のE030 Stage-A helperの判定は厳密に2560x1440のみ:
+- DA15/16 = 0x0A00
+- DA21/22 = 0x05A0
+- 一致時のみDA15/16を0x0780へ変更し、内部RAM marker 0x45をセット
+
+Stage-Bはmarkerが立っている場合に限り、native A8E6後のHStartへ+320を適用する。したがって1920x1080は現状pass-throughであり、標準1080pでのC/L/Rは未実装。
+
+既存のmarker 0x45、native call順序、E94Eによるwidth-shadow更新、HStartのpacked/live shadow同期を壊さないこと。
+
+## 5. 実装方針
+
+1. 書き込み済み6-sector状態を唯一の実機基準とし、古いD_before_WQHDや未フラッシュ候補を現物の代替にしない。
+2. 既存Stage-Aの入力判定を複数解像度・モード判定へ拡張する設計を行う。必要に応じて内部RAM状態byteを複数フィールドに拡張するが、markerの生存性とreset/stack/interrupt安全性を再監査する。
+3. DA15/16の幅変更はnative A8CAより前に行う。
+4. native A8E6後に、該当ケースに応じた絶対HStartを設定し、D88A/B、DCF5、VGIP 0x0014/0x0015、および必要なwidth shadowを一貫して同期する。
+5. 1920x1080の判定はactive width/heightを基本とするが、同じactive sizeの標準CEA timingと特殊Vtotal=1500を誤って同一視しない。今回の水平crop自体はVtotal=1500を必要条件としない。タイミング情報の違いが処理に影響するかは実コードで確認する。
+6. 4:3や非対象timingではmarkerを必ずclearし、native pathを維持する。
+7. HDMI/Type-C双方のsource-transition経路が共通F15F refresh pathへ合流する既存静的証拠を維持しつつ、connector-specific assumptionsは追加しない。
+8. 候補作成前に、現行6-sectorの実際のNEW bytesを基準として、変更対象・空き領域・rollback pairを検証する。過去の別candidateのorig bytesを流用しない。
+
+## 6. 解析・テストの必須項目
+
+- 2560x1440 C: 1920幅 / offset 320
+- 1920x1080 C: 1440幅 / offset 240
+- 2560x1440 L/R、1920x1080 L/R: 過去仕様との整合を確定後、各モードの幅・開始位置・出力windowを個別に検証
+- 4:3 pass-through
+- 16:10等の非対象timing pass-through
+- 2560x1440/1920x1080のモード切替を連続実行した際のmarker stale防止
+- HDMI/Type-Cの両方のrefresh path
+- HStart 16-bit carry/overflow
+- DCF5/DCF4、D88A/B、VGIP 0x0014–0x0017の整合
+- ACC/PSW/R0-R7/B/DPTR/stackの保存・復帰
+- 実native E94E bodyを含む命令実行エミュレーション
+- unsupported timingで一切cropしないこと
+
+エミュレーターがstubに置き換えた関数の結果は、実機で確認済みの事実として扱わない。
+
+## 7. 安全条件
+
+- この作業ではフラッシュへ書き込まない。
+- ユーザーへの追加readback依頼は、現行書き込み済みコードの静的監査とソフトウェア検証を進め、追加データが本当に必要と判明した場合に限る。
+- 書き込み候補を作成しても、ユーザーの明示承認前に書き込まない。
+- 実機作業が必要になるまでは解析・実装・テストをアシスタント側で進める。
+
+## 8. 参照記録
+
+- `docs/hardware_validation/D_E030_WQHD_write_and_display_results_2026-12-20.md`
+- `docs/analysis/D_E030_execution_emulation_20261220.md`
+- `patchset_D_E030_native_crop_v1/source/pre_a8ca_width_helper.asm`
+- `patchset_D_E030_native_crop_v1/source/post_a8e6_hstart_wrapper.asm`
+- Library `PCB800869_RTD2556VD_統合継続記録_update47_2026-12-15.md`
