@@ -166,6 +166,18 @@ def build_candidate(output_dir: Path) -> dict:
         raise SystemExit("FAIL: Stage B lost native A8E6 or E94E path")
     if bytes.fromhex("75 45 00") not in stage_b:
         raise SystemExit("FAIL: Stage B no longer consumes the existing 0x45 marker")
+
+    # The only executable insertion into the flashed WQHD Stage-B helper is
+    # the 15-byte one-shot bank-8 call immediately after PUSH PSW. Every byte
+    # before and after it must match the original helper exactly.
+    push_psw = old_stage_b.find(bytes.fromhex("C0 D0"))
+    snapshot_call_len = 15
+    if push_psw < 0:
+        raise SystemExit("FAIL: original Stage-B PUSH PSW prologue was not found")
+    if stage_b[:push_psw + 2] != old_stage_b[:push_psw + 2]:
+        raise SystemExit("FAIL: Stage-B prologue changed before snapshot call")
+    if stage_b[push_psw + 2 + snapshot_call_len:] != old_stage_b[push_psw + 2:]:
+        raise SystemExit("FAIL: Stage-B geometry logic changed beyond snapshot call")
     if 0x100 + len(snapshot) > 0x600:
         raise SystemExit("FAIL: snapshot helper overlaps the existing future B8:8600 helper region")
 
