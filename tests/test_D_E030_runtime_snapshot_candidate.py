@@ -102,6 +102,14 @@ class TestDE030RuntimeSnapshotCandidate(unittest.TestCase):
             self.assertEqual(manifest["snapshot"]["status_xdata"]["address"], "0xD7F0")
             self.assertEqual(manifest["snapshot"]["status_xdata"]["complete"], "0x5A")
             self.assertEqual(len(manifest["snapshot"]["data"]), 31)
+            self.assertEqual(
+                set(manifest["current_wqhd_guard_sha256"]),
+                {"0x30000", "0x3E000", "0x3F000", "0x5F000", "0x88000"},
+            )
+            self.assertEqual(
+                manifest["current_wqhd_guard_sha256"]["0x30000"],
+                "e185e74830ebcbd45c30fe323aa444bb7ff8e1b7142ad844304a9f1e2d4886d6",
+            )
 
             sector5f = (out / "sector_5F000_new.bin").read_bytes()
             sector7d = (out / "sector_7D000_new.bin").read_bytes()
