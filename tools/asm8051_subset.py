@@ -37,7 +37,7 @@ def size(op: str, arg: str) -> int:
     if op in ("PUSH", "POP"):
         return 2
     if op == "MOV":
-        if re.fullmatch(r"A,R[0-7]|R[0-7],A|A,@R[01]", u):
+        if re.fullmatch(r"A,R[0-7]|R[0-7],A", u):
             return 1
         if re.fullmatch(r"(?:ACC|B|DPL|DPH|PSW),A", u):
             return 2
@@ -61,8 +61,6 @@ def size(op: str, arg: str) -> int:
         return 3
     if op in ("JC", "JNC", "JNZ", "JZ", "SJMP"):
         return 2
-    if op == "DEC" and re.fullmatch(r"R[0-7]", u):
-        return 1
     if op in ("INC", "CLR", "RET"):
         return 1
     if op == "SWAP" and u == "A":
@@ -107,8 +105,6 @@ def assemble(source: str, base: int) -> tuple[bytes, dict[str, int]]:
             code.extend((0x75, number(direct), number(immediate.split("#", 1)[1])))
         elif op == "MOV" and re.fullmatch(r"A,R[0-7]", u):
             code.append(0xE8 + int(u[-1]))
-        elif op == "MOV" and re.fullmatch(r"A,@R[01]", u):
-            code.append(0xE6 + int(u[-1]))
         elif op == "MOV" and re.fullmatch(r"R[0-7],A", u):
             code.append(0xF8 + int(u[1]))
         elif op == "MOV" and re.fullmatch(r"R[0-7],#(?:0X[0-9A-F]+|[0-9]+)", u):
@@ -144,8 +140,6 @@ def assemble(source: str, base: int) -> tuple[bytes, dict[str, int]]:
             code.extend((opcode, rel(pc + 2, labels[u])))
         elif op == "INC" and u == "DPTR":
             code.append(0xA3)
-        elif op == "DEC" and re.fullmatch(r"R[0-7]", u):
-            code.append(0x18 + int(u[-1]))
         elif op == "CLR" and u == "A":
             code.append(0xE4)
         elif op == "SWAP" and u == "A":
