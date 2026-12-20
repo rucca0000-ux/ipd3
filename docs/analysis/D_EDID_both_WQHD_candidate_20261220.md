@@ -94,9 +94,9 @@ Builder: `tools/build_D_E030_WQHD_both_EDID_candidate.py`.
 Builder tests: `tests/test_D_E030_WQHD_both_EDID_builder.py`.
 Input convergence test: `tests/test_D_E030_both_input_convergence_20261220.py`.
 
-GitHub Actions run 50587665059 uploaded artifact 17349944235 (ZIP SHA-256
-`c99102d140ebc505805380741ebb95c052e6ca438b8dc131e011b008ff8fdbf1`).
-The full test workflow run 50587665025 passed 216 tests, including the new internal-RAM marker safety regression and the
+GitHub Actions run 50588313280 uploaded artifact 17350712159 (ZIP SHA-256
+`502b93a87bcca6ac588b4b3a52f36a070ba8d67af0201079cf239f90d0bc4685`).
+The full test workflow run 50588313229 passed 216 tests, including the new internal-RAM marker safety regression and the
 DDF8 startup-memory, DDFC-distinction, and C2ED bank-trampoline regressions.
 
 
@@ -104,15 +104,16 @@ DDF8 startup-memory, DDFC-distinction, and C2ED bank-trampoline regressions.
 
 The candidate was built from development commit
 `5ac028d1b1e59ffbbdbccb05c2b1e9e159780094`. Full test workflow
-`50587665025` passed **216 tests**; dedicated candidate workflow
-`50587665059` completed successfully and uploaded artifact
-`17349944235`.
+`50588313229` passed **216 tests**; dedicated candidate workflow
+`50588313280` completed successfully and uploaded artifact
+`17350712159`.
 
 Artifact ZIP SHA-256:
-`c99102d140ebc505805380741ebb95c052e6ca438b8dc131e011b008ff8fdbf1`.
+`502b93a87bcca6ac588b4b3a52f36a070ba8d67af0201079cf239f90d0bc4685`.
 
-This supersedes artifact `17349933938` (its manifest still described DDF8)
-and artifact `17318679964` (DDF8 marker). Candidate snapshot branch: `d-e030-candidate-prepared-iram45-20261220`.\nThe current artifact is review-only:
+This supersedes artifacts `17349933938` (stale DDF8 manifest),
+`17349944235` (older marker metadata), `17350721163` (overbroad marker
+caveat), and `17318679964` (DDF8 marker). Candidate snapshot branch: `d-e030-candidate-prepared-iram45-20261220`.\nThe current artifact is review-only:
 no combined flash image was created, and no hardware write was performed or
 authorized.
 
