@@ -38,6 +38,27 @@ This establishes a promising way to distinguish the two transition classes witho
 
 **Not yet established:** which R6 value (2 or 3) corresponds to the physical HDMI connector and which corresponds to USB-C. The source-transition code labels the states numerically; do not assign connector names by guess.
 
+
+## 2.1 Global DD03-writer audit qualification
+
+The current full-D xref exports show additional direct DD03 writers beyond BD35 and 921E:
+- B3:96F7
+- B3:BD35
+- B3:921E
+- B3:D6A8
+- B3:F403
+- B3:F8FD
+- B5:CF2C and B5:CF36 (the B5 xref export marks the containing routine as unresolved)
+
+The decompiled B3 bodies show:
+- D6A8 clears bit 1 only (`DD03 &= 0xFD`), preserving the high nibble.
+- F8FD clears bit 0 only (`DD03 &= 0xFE`), preserving the high nibble.
+- F403 can replace the high nibble (`DD03 = (DD03 & 0x0F) | (param << 4)`) when DD5D is nonzero.
+- 96F7's fallback path can clear the high nibble; its R6=2/3 transition path avoids that fallback.
+- The B5:CF2C/CF36 writes have not yet been semantically reconstructed.
+
+Therefore the 0x20/0x30 signature is **preserved by the known 921E state-2 tail itself**, but it is not yet proven to remain untouched across every possible scheduled event or asynchronous path between the transition and E030. Before implementing source-path discrimination, reconstruct the B5 CF27 routine and establish the exact temporal relation of F403/other writers to the F15F refresh call. The current candidate must continue to use no connector-specific assumptions.
+
 ## 3. Implication for the current multi-resolution candidate
 
 The current candidate uses IRAM 0x45 as a persistent mode/timing marker (codes 1..12) and applies the same HStart offset to both source paths.
