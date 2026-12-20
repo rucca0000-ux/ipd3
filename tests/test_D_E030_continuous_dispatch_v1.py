@@ -27,7 +27,7 @@ def run_continuous_crop_dispatch(width=2560, height=1440):
     # Stage A: execute current D E030/A8CA with the candidate pre-A8CA wrapper.
     cpu = run_current_e030_refresh(width, height)
     expected_marker = 1 if (width, height) == (2560, 1440) else 0
-    if cpu.x.get(0xDDF8, 0) != expected_marker:
+    if cpu.iram[0x45] != expected_marker:
         raise AssertionError("unexpected Stage-A marker state")
 
     # Stage B uses the current B3 selector/entry sectors and complete current
@@ -89,7 +89,7 @@ class TestContinuousStageAStageB(unittest.TestCase):
         self.assertEqual(cpu.x[0xDCF4], 0xA4)
         self.assertEqual(cpu.x[0x0016], 0xA4)
         self.assertEqual(cpu.x[0x0017], 0x80)
-        self.assertEqual(cpu.x[0xDDF8], 0)
+        self.assertEqual(cpu.iram[0x45], 0)
         self.assertEqual(cpu.iram[0x4C], 3)
         self.assertEqual(cpu.x[0xFFFF], 3)
         self.assertEqual(cpu.sp, 0x60)
@@ -160,7 +160,7 @@ def run_current_b3_fcea_helper_path(cpu, gate_match=True):
 
     # Exercise either the successful or unsuccessful B7:F5E1 fingerprint
     # branch. The marker must survive either return path unchanged.
-    marker_before = cpu.x.get(0xDDF8, 0)
+    marker_before = cpu.iram[0x45]
     cpu.x[0xDA7C] = 0x02 if gate_match else 0x00
     cpu.x[0xDA7D] = 0x80
     cpu.x[0xDA88] = 0x01
@@ -177,7 +177,7 @@ def run_current_b3_fcea_helper_path(cpu, gate_match=True):
     cpu.code[0x0100:0x0104] = bytes.fromhex("12 FC EA 22")
     cpu.run(0x0100)
 
-    if cpu.x.get(0xDDF8, 0) != marker_before:
+    if cpu.iram[0x45] != marker_before:
         raise AssertionError("B2:FE9E helper path altered the Stage-A marker")
     if gate_match and (
         cpu.x.get(0xDCEF, 0) != 0x01 or cpu.x.get(0xDCF0, 0) != 0x90
@@ -227,7 +227,7 @@ class TestCurrentB3FceaHelperIntegration(unittest.TestCase):
         # returned to B3 and preserved Stage A's one-shot marker.
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
         self.assertEqual(get16(cpu.x, 0xDA21), 1440)
-        self.assertEqual(cpu.x[0xDDF8], 1)
+        self.assertEqual(cpu.iram[0x45], 1)
         self.assertEqual(cpu.iram[0x4C], 3)
         self.assertEqual(cpu.sp, 0x60)
 
@@ -240,14 +240,14 @@ class TestCurrentB3FceaHelperIntegration(unittest.TestCase):
         self.assertEqual(cpu.x[0xDCF4], 0xA4)
         self.assertEqual(cpu.x[0x0016], 0xA4)
         self.assertEqual(cpu.x[0x0017], 0x80)
-        self.assertEqual(cpu.x[0xDDF8], 0)
+        self.assertEqual(cpu.iram[0x45], 0)
         self.assertEqual(cpu.iram[0x4C], 3)
         self.assertEqual(cpu.sp, 0x60)
 
     def test_f5e1_nonmatch_exit_preserves_marker_and_restores_bank(self):
         cpu = run_current_e030_refresh(2560, 1440)
         cpu = run_current_b3_fcea_helper_path(cpu, gate_match=False)
-        self.assertEqual(cpu.x[0xDDF8], 1)
+        self.assertEqual(cpu.iram[0x45], 1)
         self.assertEqual(cpu.iram[0x4C], 3)
         self.assertEqual(cpu.x[0xFFFF], 3)
         self.assertEqual(cpu.sp, 0x60)
@@ -255,7 +255,7 @@ class TestCurrentB3FceaHelperIntegration(unittest.TestCase):
     def test_1920x1080_nonmatch_keeps_marker_clear_through_real_helper_and_stage_b(self):
         cpu = run_current_e030_refresh(1920, 1080)
         cpu = run_current_b3_fcea_helper_path(cpu, gate_match=True)
-        self.assertEqual(cpu.x[0xDDF8], 0)
+        self.assertEqual(cpu.iram[0x45], 0)
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
         self.assertEqual(get16(cpu.x, 0xDA21), 1080)
 
@@ -266,7 +266,7 @@ class TestCurrentB3FceaHelperIntegration(unittest.TestCase):
         self.assertEqual(cpu.x[0xDCF5], 0x72)
         self.assertEqual(cpu.x[0x0014], 0x72)
         self.assertEqual(cpu.x[0x0015], 0x34)
-        self.assertEqual(cpu.x[0xDDF8], 0)
+        self.assertEqual(cpu.iram[0x45], 0)
         self.assertEqual(cpu.iram[0x4C], 3)
         self.assertEqual(cpu.sp, 0x60)
 
