@@ -29,6 +29,11 @@ class TestDE030CandidateBuilder(unittest.TestCase):
                 "reset_cleared": True,
                 "reset_stack_pointer": "0x53",
             })
+            self.assertEqual(manifest["supported_input_modes"], [
+                {"input": "2560x1440", "active": "1920x1440", "crop_each_side": 320, "marker": 1},
+                {"input": "1920x1080", "active": "1440x1080", "crop_each_side": 240, "marker": 2},
+                {"input": "1920x1200", "active": "1600x1200", "crop_each_side": 160, "marker": 3},
+            ])
             self.assertFalse(manifest["flash_performed"])
             self.assertFalse(manifest["flash_authorized"])
             self.assertFalse(manifest["combined_flash_image_created"])
