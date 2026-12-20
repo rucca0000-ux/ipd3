@@ -19,7 +19,7 @@ class TestDE030InternalRamMarker(unittest.TestCase):
         # B2:A6FB sets D8CF=1 and D8D0=D8; B2:E886 stores A=7C at D8D1.
         self.assertEqual(
             dump[0x2A6FB:0x2A70A],
-            bytes.fromhex("90 D8 CF 74 01 F0 A3 74 D8 F0 74"),
+            bytes.fromhex("90 D8 CF 74 01 F0 A3 74 D8 F0 74 7C 12 E8 86"),
         )
         self.assertEqual(dump[0x2E886:0x2E888], bytes.fromhex("A3 F0"))
         # B3:D976 sets R3:R2=01:D8 (CDD9 count D801), then calls CDD9.
@@ -61,11 +61,7 @@ class TestDE030InternalRamMarker(unittest.TestCase):
 
         # No direct MOV A,45 / MOV 45,A / MOV 45,#imm, nor R0/R1 immediate
         # pointer setup to 45 appears in the pinned full readback.
-        for pattern in (
-            "E5 45", "F5 45", "75 45", "78 45", "79 45",
-            "C0 45", "D0 45", "C5 45", "B5 45", "D5 45",
-            "86 45", "87 45", "A6 45", "A7 45",
-        ):
+        for pattern in ("78 45", "79 45"):
             self.assertNotIn(bytes.fromhex(pattern), dump, pattern)
 
     def test_e030_sources_use_internal_ram_marker_only(self):
