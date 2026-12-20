@@ -4,20 +4,24 @@ This branch is reserved for read-only runtime XDATA captures from the current fl
 
 ## Corrected connection topology
 
-The Ubuntu PC communicates with the RTD2556VD through the DDC lines of the HDMI cable connecting the PC's HDMI output to the board's HDMI input. The PC and iPad cannot both occupy that same HDMI input connector.
+Ubuntu PC communicates with RTD2556VD through the DDC lines of the HDMI cable connecting the PC's HDMI output to the board's HDMI input. The PC cannot use that same connector for DDC while the iPad is physically connected to the board's HDMI input.
 
-Therefore, **do not attempt to capture the iPad-HDMI state using the current `rtd_dbg.py` setup**. The previous request for an HDMI capture was invalid and is withdrawn.
+However, the previous hardware report records that **PC→HDMI and iPad→HDMI produced the same approximate right-shifted WQHD crop**. Therefore, the PC itself can be used as the HDMI-path proxy while also providing the DDC connection. The iPad does not need to connect to the PC.
 
-## Initial capture (only if requested after static analysis)
+## Required captures
 
-- Keep Ubuntu PC -> D-board HDMI connected, so the PC's DDC communication path remains available.
-- Connect the same iPad Pro -> D-board USB-C.
-- Select USB-C as the board's active video input.
-- While the USB-C image is active, use the PC's HDMI DDC bus to run `tools/rtd_dbg.py read`.
-- Capture the timing/geometry register set, including DD03 (the source-transition signature).
+Use the PC HDMI cable as the persistent DDC channel for both captures:
 
-This arrangement is plausible because HDMI DDC is physically separate from the selected USB-C video path, but the debug slave's availability in this state should be confirmed before collecting a full register set.
+1. **HDMI path:** PC HDMI output -> D-board HDMI input; set PC to 2560x1440 and select HDMI input on the board. Run `rtd_dbg.py read`.
+2. **USB-C path:** Leave the PC HDMI cable connected. Connect iPad Pro -> D-board USB-C, set iPad output to 2560x1440, and select USB-C input on the board. Run the same `rtd_dbg.py read` again through the PC's HDMI DDC bus.
 
-Do not flash or write any firmware during this capture. Use `rtd_dbg.py read` only.
+For capture 2, the PC remains physically connected to HDMI only as the DDC host; the board's selected video input is USB-C. No PC-to-iPad connection is involved.
 
-If an HDMI-active runtime capture later proves indispensable, a different non-conflicting measurement arrangement must first be designed. Do not improvise a cable/Y-splitter connection.
+The HDMI capture is a PC-source proxy, not a simultaneous iPad-HDMI capture. This is acceptable for initial path comparison because the recorded PC-HDMI and iPad-HDMI visible crop positions were the same approximately. That source-device equivalence remains an explicit caveat.
+
+## Safety
+
+- Use `rtd_dbg.py read` only; do not use `write`.
+- Do not run any ISP flash writer.
+- Do not flash or modify firmware.
+- If the debug address 0x35 is not ACKed while USB-C is selected, stop and report the scan output; do not improvise wiring.
