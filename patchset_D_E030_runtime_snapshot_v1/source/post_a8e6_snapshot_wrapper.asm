@@ -34,9 +34,14 @@ POST_A8E6_HSTART_SNAPSHOT_ENTRY:
 
     ; Snapshot helper is in bank 8 at 0x8100; 0x025E is the standard
     ; returning bank-8 selector already used by the flashed FFDD wrapper.
+    MOV A,0x45
+    CJNE A,#0x01,POST_SNAPSHOT_SKIP
+    MOV A,0x4D
+    JNZ POST_SNAPSHOT_SKIP
     MOV DPTR,#0x8100
     LCALL 0x025E
 
+POST_SNAPSHOT_SKIP:
     MOV A,0x45
     JZ POST_A8E6_NO_CROP
 
