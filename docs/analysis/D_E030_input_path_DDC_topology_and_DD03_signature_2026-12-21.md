@@ -1,0 +1,72 @@
+# D E030 input-path identification and HDMI-DDC topology correction (2026-12-21)
+
+## Status
+
+- Analysis only; no firmware bytes changed.
+- No flash operation performed or authorized.
+- Supersedes the earlier proposed two-state runtime capture procedure that asked for an iPad-HDMI capture while using the same HDMI connector for PC DDC access.
+
+## 1. Physical PC-to-board connection (verified from repository)
+
+The Linux PC communicates with the RTD2556VD over the **DDC conductors of the same HDMI cable used to connect the PC's HDMI output to the board's HDMI input**. There is no independent USB ISP adapter in this workflow.
+
+Repository evidence:
+- `README.md`: patcher updates firmware through the HDMI cable; PC needs HDMI connected to board and HDMI DDC exposed as `/dev/i2c-N`.
+- `docs/patching.md`: while the board is connected and powered, the PC HDMI DDC bus should expose I2C addresses 0x37, 0x4A and 0x50.
+- `tools/rtd_dbg.py`: explicitly documents the Realtek debug I2C slave (7-bit 0x35) over the HDMI DDC bus.
+- `tools/rtd_isp_read.py`: accesses DDC ISP at I2C address 0x4A.
+
+Consequences:
+- PC HDMI -> board HDMI: PC can use the cable's DDC bus to read/write debug/ISP registers.
+- iPad HDMI -> board HDMI: the same physical HDMI connector is occupied by the iPad; the PC cannot simultaneously use that same connector's DDC bus through the current arrangement.
+- iPad USB-C -> board USB-C while PC HDMI -> board HDMI: the PC-to-HDMI DDC cable can remain connected while USB-C supplies the selected video input. A runtime read in this arrangement is plausible, but the board must be confirmed to keep the HDMI DDC debug slave responsive while USB-C is selected.
+
+The previous instruction to capture both iPad-HDMI and iPad-USB-C states through `rtd_dbg.py` was therefore invalid. Do not attempt the HDMI capture with the existing wiring.
+
+## 2. Static evidence for two source-transition signatures
+
+The pinned current-D Ghidra export `docs/analysis/current_D_full_20261219/c/dev_b3.c` and current-bank xref export show:
+
+1. `B3:BD35` is called by `B3:96F7`.
+2. In the R6=2 transition branch, BD35 calls `D19D(2)`, then `DFE1(2)`, and writes the low DD03 nibble back with high nibble `0x20`.
+3. In the R6=3 transition branch, BD35 calls `D19D(3)`, then `DFE1(2)`, and writes the low DD03 nibble back with high nibble `0x30`.
+4. `B3:921E` reads the shared state through `DD5D`. State 2 dispatches to the common `B3:F15F` refresh path.
+5. The common F15F path calls EFAF -> E030 -> A8CA and FCEA -> 04AA -> A8E6.
+6. On the state-2 path, the final `DD03 &= 0xFB` operation clears bit 2 but preserves the high nibble. The conditional `DD03 &= 0x0F` branch is gated by a DD02 bit-derived sign condition that is not satisfied on the successful F15F path described above.
+
+This establishes a promising way to distinguish the two transition classes without needing a simultaneous HDMI-source runtime capture: the high nibble of DD03 is set to 0x20 or 0x30 before the common refresh path and is statically preserved through the state-2 dispatch to the refresh routine.
+
+**Not yet established:** which R6 value (2 or 3) corresponds to the physical HDMI connector and which corresponds to USB-C. The source-transition code labels the states numerically; do not assign connector names by guess.
+
+## 3. Implication for the current multi-resolution candidate
+
+The current candidate uses IRAM 0x45 as a persistent mode/timing marker (codes 1..12) and applies the same HStart offset to both source paths.
+
+The 2026-12-20 hardware report records the same iPad at 2560x1440:
+- USB-C: approximate displayed source interval x=2/16..14/16.
+- HDMI: approximate displayed source interval x=4/16..16/16.
+
+Both intervals have the same approximate width (12/16), while HDMI is shifted right by approximately 2/16 of the 2560-pixel source (=320 pixels). This is an observation, not a precision measurement. It strongly suggests that the input-path-dependent native HStart baseline differs by about 0x0140, and a common Stage-B offset cannot center both paths.
+
+The DD03 signature offers a candidate discriminator for a future Stage-A/Stage-B implementation. Before modifying the candidate:
+- establish R6=2/3 connector mapping from an actual runtime read or another authoritative board-level record;
+- confirm the DD03 high nibble observed during a USB-C-active refresh;
+- audit all DD03 writers and the full transition ordering to ensure no intervening event overwrites the signature;
+- verify that OSD reapply retains or reconstructs the source-path discriminator, rather than relying on a transient flag that may have expired.
+
+Do not change the existing candidate's HStart offsets solely from the approximate visual observations.
+
+## 4. Revised user-side capture gate
+
+If runtime data becomes necessary, request only one read-only capture initially:
+- PC remains connected to the board's HDMI input, preserving the PC-to-board DDC channel.
+- iPad supplies video through USB-C.
+- Board input selection is USB-C.
+- PC runs `rtd_dbg.py read` over its HDMI DDC bus.
+- Include DD03 and the previously identified geometry/timing register set.
+
+Do not request an iPad-HDMI runtime capture through the same HDMI connector. If a direct HDMI-active runtime capture later proves indispensable, first develop a different non-conflicting measurement arrangement; do not ask the user to improvise a cable connection.
+
+## 5. Safety
+
+No firmware sectors, candidate bytes, or flash state are changed by this analysis. The existing multi-resolution artifact remains `PREPARED_NOT_FLASHED_NOT_AUTHORIZED`.
