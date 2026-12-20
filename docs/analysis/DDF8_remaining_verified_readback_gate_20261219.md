@@ -1,3 +1,23 @@
+# Superseding marker-storage correction — 2026-12-20
+
+This file remains a historical audit of the former XDATA marker DDF8; its
+path-specific findings do not establish that DDF8 is globally safe. A
+reachable B2:A6FB -> B2:E886 -> B3:D976 path sets the CDD9 destination to
+D8:7C and invokes CDD9 with count 0xD801. The resulting wrapping XDATA range
+includes DDF8, so DDF8 must not be used as the E030 marker.
+
+The alternative XDATA byte D866 is also occupied: B7:D45D calls the
+four-byte 181D writer with DPTR=D863, writing D863-D866.
+
+The current E030 implementation uses internal RAM byte 0x45. Reset clears
+internal RAM 0xFF..0x00 and sets SP=0x53, so 0x45 is below the stack. The
+current Ghidra C exports have no DAT_INTMEM_45 symbol, and the pinned
+readback has no direct byte access or R0/R1 immediate pointer setup to 0x45.
+Regression: `tests/test_D_E030_internal_marker_safety_20261220.py`.
+No flash write is authorized.
+
+---
+
 # DDF8 global-marker audit — physical sectors acquired; indirect-writer review open (2026-12-19)
 
 ## Current status
