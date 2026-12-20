@@ -152,7 +152,8 @@ def build_candidate(output_dir: Path) -> dict:
         raise SystemExit("FAIL: unexpected data beyond the WQHD Stage-A helper")
     if base_5f[0xEF4:0xEF4 + len(old_stage_b)] != old_stage_b:
         raise SystemExit("FAIL: WQHD Stage-B bytes differ from the pinned old source")
-    if base_5f[0xF7D:] != b"\xFF" * (0x1000 - 0xF7D):
+    old_stage_b_end = 0xEF4 + len(old_stage_b)
+    if base_5f[old_stage_b_end:] != b"\xFF" * (0x1000 - old_stage_b_end):
         raise SystemExit("FAIL: unexpected data after the WQHD Stage-B helper")
 
     if len(stage_b) > 0x10C:
