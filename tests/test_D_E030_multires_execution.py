@@ -137,6 +137,43 @@ class TestDE030MultiResolutionStageA(unittest.TestCase):
                 self.assertEqual([cpu.R(n) for n in range(8)], list(range(0x30, 0x38)))
                 self.assertEqual(cpu.rd(0xF0), 0x66)
 
+
+    def test_ffdd_wrapper_restores_full_native_a8ca_context(self):
+        image = bytearray(0x10000)
+        helper = assemble_new("pre_a8ca_multires_width_helper.asm", 0x8000)
+        wrapper_source = (
+            ROOT / "patchset_D_E030_native_crop_v1" / "source"
+            / "ffdd_pre_a8ca_wrapper.asm"
+        ).read_text(encoding="utf-8")
+        wrapper, _ = assemble(wrapper_source, 0xFFDD)
+        image[0x025E:0x0262] = bytes.fromhex("12 80 00 22")
+        image[0x8000:0x8000 + len(helper)] = helper
+        image[0xFFDD:0xFFDD + len(wrapper)] = wrapper
+        image[0xA8CA] = 0x22
+        x = {0xD9D4: 2}
+        put16(x, 0xDA15, 2560)
+        put16(x, 0xDA21, 1440)
+        cpu = CPUCarryPSW(bytes(image), 0, x)
+        cpu.sp = 0x53
+        cpu.A = 0x5A
+        cpu.dptr = 0x1234
+        cpu.wr(0xD0, 0xA5)
+        cpu.cy = 1
+        for n in range(8):
+            cpu.setR(n, 0x30 + n)
+        cpu.wr(0xF0, 0x66)
+        before_r = [cpu.R(n) for n in range(8)]
+        cpu.run(0xFFDD)
+        self.assertEqual(get16(cpu.x, 0xDA15), 640)
+        self.assertEqual(cpu.iram[0x45], 2)
+        self.assertEqual(cpu.A, 0x5A)
+        self.assertEqual(cpu.dptr, 0x1234)
+        self.assertEqual(cpu.rd(0xD0), 0xA5)
+        self.assertEqual(cpu.cy, 1)
+        self.assertEqual([cpu.R(n) for n in range(8)], before_r)
+        self.assertEqual(cpu.rd(0xF0), 0x66)
+        self.assertEqual(cpu.sp, 0x53)
+
     def test_native_4x3_and_unsupported_16x10_pass_through(self):
         for width, height, mode in ((2048, 1536, 0), (1920, 1200, 1), (2560, 1441, 1)):
             with self.subTest(width=width, height=height, mode=mode):
