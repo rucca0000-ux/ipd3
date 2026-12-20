@@ -139,3 +139,11 @@ the approved eight-case crop design:
 
 Static analysis and read-only diagnostic preparation only. Current D firmware
 remains unchanged. The capture utility is not a firmware patch.
+
+
+## Validation
+
+- Raw-byte assertions against the current 1 MiB D readback: 21/21 PASS.
+- GitHub Actions run `50664647251`: SUCCESS.
+- Test job: `python3 -m unittest discover -s tests -v`, 241 tests, all PASS.
+- No firmware was flashed or modified.
