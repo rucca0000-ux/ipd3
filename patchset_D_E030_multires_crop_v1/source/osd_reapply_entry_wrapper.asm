@@ -2,4 +2,4 @@
 ; Restore the original entry DPTR before tail-jumping to the OSD geometry helper.
 OSD_REAPPLY_ENTRY:
     MOV DPTR,#0xFEFB
-    LJMP 0x8200
+    LJMP 0x8600
