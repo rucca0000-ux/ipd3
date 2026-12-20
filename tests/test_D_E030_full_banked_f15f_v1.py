@@ -232,7 +232,7 @@ def build_banked_current_f15f_cpu(width, height):
     # logical space, which the bank-aware fetch model now resolves correctly.
     stage_b = assembled("post_a8e6_hstart_wrapper.asm", 0xFEF4)
     banks[5][0xFEF4:0xFEF4 + len(stage_b)] = stage_b
-    output_width = 1920 if width == 2560 else width
+    output_width = {(2560, 1440): 1920, (1920, 1080): 1440, (1920, 1200): 1600}.get((width, height), width)
     a8e6 = capture_and_run_a8e6_stub(a8e6_hstart_baseline(height), output_width)
     banks[5][0xA8E6:0xA8E6 + len(a8e6)] = a8e6
 
@@ -465,26 +465,51 @@ class TestFullBankedF15FPath(unittest.TestCase):
             gaps, f"executed code still lacks pinned D-image coverage: {gaps[:40]}"
         )
 
-    def test_current_f15f_1920x1080_keeps_native_geometry(self):
+    def test_current_f15f_1920x1080_crops_to_1440x1080(self):
         cpu = build_banked_current_f15f_cpu(1920, 1080)
         run_with_f15f_failure_context(cpu)
 
-        self.assertEqual(get16(cpu.x, 0xDA15), 1920)
+        self.assertEqual(get16(cpu.x, 0xDA15), 1440)
         self.assertEqual(get16(cpu.x, 0xDA21), 1080)
         self.assertEqual(cpu.iram[0x45], 0)
-        self.assertEqual(get16(cpu.x, 0xD88A), 0x0069)
+        self.assertEqual(get16(cpu.x, 0xD88A), 0x0159)
         self.assertEqual(cpu.x[0xA8EE], 0x04)
         self.assertEqual(cpu.x[0xA8EF], 0x38)
-        self.assertEqual(cpu.x[0xDCF5], 0x70)
-        # Native A8E6/Stage B publish the unmodified HStart baseline into VGIP.
-        self.assertEqual(cpu.x[0x0014], 0x70)
-        self.assertEqual(cpu.x[0x0015], 0x69)
+        self.assertEqual(cpu.x[0xDCF5], 0x51)
+        self.assertEqual(cpu.x[0x0014], 0x51)
+        self.assertEqual(cpu.x[0x0015], 0x59)
         self.assertEqual(cpu.iram[0x4C], 3)
         self.assertEqual(cpu.x[0xFFFF], 3)
         self.assertEqual(cpu.sp, 0x64)
         gaps = current_readback_coverage_gaps(cpu)
         warnings.warn(
             "F15F 1920x1080 unpinned sectors: "
+            + str(sorted({f"{bank * 0x10000 + (pc & 0xF000):05X}" for bank, pc in gaps}))
+            + f"; uncovered instruction bytes: {len(gaps)}"
+        )
+        self.assertFalse(
+            gaps, f"executed code still lacks current-D readback coverage: {gaps[:40]}"
+        )
+
+    def test_current_f15f_1920x1200_crops_to_1600x1200(self):
+        cpu = build_banked_current_f15f_cpu(1920, 1200)
+        run_with_f15f_failure_context(cpu)
+
+        self.assertEqual(get16(cpu.x, 0xDA15), 1600)
+        self.assertEqual(get16(cpu.x, 0xDA21), 1200)
+        self.assertEqual(cpu.iram[0x45], 0)
+        self.assertEqual(get16(cpu.x, 0xD88A), 0x0181)
+        self.assertEqual(cpu.x[0xA8EE], 0x04)
+        self.assertEqual(cpu.x[0xA8EF], 0xB0)
+        self.assertEqual(cpu.x[0xDCF5], 0x61)
+        self.assertEqual(cpu.x[0x0014], 0x61)
+        self.assertEqual(cpu.x[0x0015], 0x81)
+        self.assertEqual(cpu.iram[0x4C], 3)
+        self.assertEqual(cpu.x[0xFFFF], 3)
+        self.assertEqual(cpu.sp, 0x64)
+        gaps = current_readback_coverage_gaps(cpu)
+        warnings.warn(
+            "F15F 1920x1200 unpinned sectors: "
             + str(sorted({f"{bank * 0x10000 + (pc & 0xF000):05X}" for bank, pc in gaps}))
             + f"; uncovered instruction bytes: {len(gaps)}"
         )
