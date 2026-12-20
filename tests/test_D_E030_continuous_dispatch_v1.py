@@ -17,6 +17,7 @@ from current_d_full_readback import read_sector as read_current_sector
 from test_D_E030_native_crop_v1 import (
     ROOT,
     assembled,
+    a8e6_hstart_baseline,
     capture_and_run_a8e6_stub,
     get16,
     run_current_e030_refresh,
@@ -54,7 +55,12 @@ def run_continuous_crop_dispatch(width=2560, height=1440):
 
     stage_b = assembled("post_a8e6_hstart_wrapper.asm", 0xFEF4)
     cpu.code[0xFEF4:0xFEF4 + len(stage_b)] = stage_b
-    a8e6 = capture_and_run_a8e6_stub()
+    # Feed the independently reconstructed native F9F2/EAD6 HStart baseline
+    # for this input height; do not use the old synthetic 0x0234 default.
+    baseline = a8e6_hstart_baseline(height)
+    a8e6 = capture_and_run_a8e6_stub(
+        baseline=baseline, width=get16(cpu.x, 0xDA15)
+    )
     cpu.code[0xA8E6:0xA8E6 + len(a8e6)] = a8e6
 
     # Current B3:04AA targets native B5:A8E6. The candidate redirects only
@@ -82,7 +88,8 @@ class TestContinuousStageAStageB(unittest.TestCase):
 
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
         self.assertEqual(get16(cpu.x, 0xDA21), 1440)
-        self.assertEqual(get16(cpu.x, 0xD88A), 0x0374)
+        # Real 1440-line A8E6 baseline 0x01D1 + 320 crop = 0x0311.
+        self.assertEqual(get16(cpu.x, 0xD88A), 0x0311)
         self.assertEqual(cpu.x[0xDCF5], 0x73)
         self.assertEqual(cpu.x[0x0014], 0x73)
         self.assertEqual(cpu.x[0x0015], 0x74)
@@ -208,7 +215,12 @@ def run_candidate_stage_b(cpu):
     cpu.code[0x04AA:0x04B0] = bytes.fromhex("90 FE F4 02 02 28")
     stage_b = assembled("post_a8e6_hstart_wrapper.asm", 0xFEF4)
     cpu.code[0xFEF4:0xFEF4 + len(stage_b)] = stage_b
-    a8e6 = capture_and_run_a8e6_stub()
+    # Derive the baseline from the actual Stage-A vertical active size.
+    # This connects the real F9F2/EAD6 arithmetic audit to Stage-B integration.
+    height = get16(cpu.x, 0xDA21)
+    width = get16(cpu.x, 0xDA15)
+    baseline = a8e6_hstart_baseline(height)
+    a8e6 = capture_and_run_a8e6_stub(baseline=baseline, width=width)
     cpu.code[0xA8E6:0xA8E6 + len(a8e6)] = a8e6
 
     if sector3b[0x4AA:0x4B0] != bytes.fromhex("90 A8 E6 02 02 28"):
@@ -233,7 +245,7 @@ class TestCurrentB3FceaHelperIntegration(unittest.TestCase):
 
         cpu = run_candidate_stage_b(cpu)
 
-        self.assertEqual(get16(cpu.x, 0xD88A), 0x0374)
+        self.assertEqual(get16(cpu.x, 0xD88A), 0x0311)
         self.assertEqual(cpu.x[0xDCF5], 0x73)
         self.assertEqual(cpu.x[0x0014], 0x73)
         self.assertEqual(cpu.x[0x0015], 0x74)
@@ -262,10 +274,10 @@ class TestCurrentB3FceaHelperIntegration(unittest.TestCase):
         cpu = run_candidate_stage_b(cpu)
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
         self.assertEqual(get16(cpu.x, 0xDA21), 1080)
-        self.assertEqual(get16(cpu.x, 0xD88A), 0x0234)
-        self.assertEqual(cpu.x[0xDCF5], 0x72)
-        self.assertEqual(cpu.x[0x0014], 0x72)
-        self.assertEqual(cpu.x[0x0015], 0x34)
+        self.assertEqual(get16(cpu.x, 0xD88A), 0x0069)
+        self.assertEqual(cpu.x[0xDCF5], 0x70)
+        self.assertEqual(cpu.x[0x0014], 0x70)
+        self.assertEqual(cpu.x[0x0015], 0x69)
         self.assertEqual(cpu.iram[0x45], 0)
         self.assertEqual(cpu.iram[0x4C], 3)
         self.assertEqual(cpu.sp, 0x60)
