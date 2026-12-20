@@ -29,6 +29,7 @@ class TestDE030MultiResolutionCandidate(unittest.TestCase):
                 set(manifest["sector_pairs"]),
                 {"0x00000", "0x28000", "0x5F000", "0x87000", "0x88000"},
             )
+            self.assertLessEqual(manifest["assembled_lengths"]["stage_b_B5_FEF4"], 0x0F8)
             self.assertFalse(manifest["combined_flash_image_created"])
             self.assertFalse(manifest["flash_performed"])
             self.assertFalse(manifest["flash_authorized"])
