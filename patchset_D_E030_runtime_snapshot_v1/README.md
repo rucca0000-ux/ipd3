@@ -69,7 +69,7 @@ The reserved snapshot area D7B0..D7CB and D7F0..D7F3 has no direct XDATA symbols
        sudo python3 "$REPO/tools/rtd_isp_write.py" -b 5 patch 0x7F000 "$PKG/sector_7F000_new.bin" "$PKG/sector_7F000_orig.bin"
 
 3. Set the board's input selection to fixed USB-C. Keep the WQHD iPad source connected. Power-cycle the board and wait for the WQHD picture to stabilize. The first WQHD refresh is captured in RAM.
-4. Switch the board to HDMI. This re-routes the MCU DDC slaves to the PC's HDMI cable.
+4. Switch the board to HDMI. This re-routes the MCU DDC slaves to the PC's HDMI cable. Do not power-cycle between capture and readback; the snapshot is volatile RAM.
 5. From the repository root, read the snapshot:
 
     sudo python3 tools/read_D_E030_runtime_snapshot.py --bus 5 --output /tmp/D_E030_typec_snapshot.txt
