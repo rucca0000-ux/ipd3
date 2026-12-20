@@ -60,12 +60,25 @@ class TestDE030WQHDBothEDIDBuilder(unittest.TestCase):
                 [2, 3],
             )
             marker = manifest["marker_storage_evidence"]
-            self.assertEqual(marker["status"], "STARTUP_CLEARED_XDATA_REGION")
-            self.assertEqual(marker["cleared_xdata_range"], "0xD700-0xFCFF inclusive")
-            self.assertEqual(marker["marker_address"], "0xDDF8")
-            self.assertIn("runtime indirect writer", marker["remaining_caveat"])
-            self.assertFalse(marker["neighboring_xdata_access"]["DDF8_direct_target_in_current_bank_TSV"])
-            self.assertIn("A5/00 status byte", marker["neighboring_xdata_access"]["DDFC"])
+            self.assertEqual(marker["status"], "INTERNAL_RAM_BELOW_RESET_STACK")
+            self.assertEqual(marker["space"], "internal RAM")
+            self.assertEqual(marker["marker_address"], "0x45")
+            self.assertEqual(marker["reset_iram_clear_range"], "0x00-0xFF inclusive")
+            self.assertEqual(marker["reset_stack_pointer"], "0x53")
+            self.assertTrue(marker["below_stack"])
+            self.assertFalse(marker["direct_byte_access_in_current_decomp"])
+            self.assertFalse(marker["r0_r1_immediate_pointer_setup_in_full_readback"])
+            self.assertIn("CDD9", marker["rejected_xdata_markers"]["0xDDF8"])
+            self.assertIn("181D", marker["rejected_xdata_markers"]["0xD866"])
+            self.assertEqual(
+                manifest["one_shot_marker"],
+                {
+                    "space": "internal RAM",
+                    "address": "0x45",
+                    "reset_cleared": True,
+                    "reset_stack_pointer": "0x53",
+                },
+            )
 
     def test_hdmi_cta_fallback_data_is_preserved(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -115,8 +128,8 @@ class TestDE030WQHDBothEDIDBuilder(unittest.TestCase):
             )
             preflight = (out / "PREFLIGHT.txt").read_text(encoding="utf-8")
             self.assertIn("R6=2 and R6=3", preflight)
-            self.assertIn("DDF8 is in startup-cleared XDATA", preflight)
-            self.assertIn("runtime indirect-writer exclusion", preflight)
+            self.assertIn("One-shot marker: internal RAM 0x45", preflight)
+            self.assertIn("DDF8 (CDD9 range crosses it) and D866", preflight)
             self.assertIn("NOT FLASHED. NO AUTHORIZATION.", preflight)
             self.assertIn("1920x1200@75", manifest["hardware_caveat"])
 
