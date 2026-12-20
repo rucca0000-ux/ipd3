@@ -98,3 +98,24 @@ Do not request an iPad-HDMI runtime capture through the same HDMI connector. If 
 ## 5. Safety
 
 No firmware sectors, candidate bytes, or flash state are changed by this analysis. The existing multi-resolution artifact remains `PREPARED_NOT_FLASHED_NOT_AUTHORIZED`.
+
+
+## 2.2 Direct examination of the current D firmware bytes at B5:CF23/CF2B
+
+The earlier xref audit marked B5:CF2C and B5:CF36 as unresolved DD03 writers. The current full 1 MiB readback is present in the repository at `readback_D_full_20261219/current_D_full_20261219.bin` (SHA-256 `f8dc918ced3bb029ac15906be3732d4c9df4c701`). I inspected the actual bytes at flash offset `0x5CF10`, i.e. B5:CF10, rather than relying only on the decompiler.
+
+The byte sequence establishes two small routines:
+
+- B5:CF23: `90 DD 03 E0 54 0F 44 40 F0 22`
+  - DPTR = DD03; read; retain low nibble; OR 0x40; write back; RET.
+  - Exact effect: `DD03 = (DD03 & 0x0F) | 0x40`.
+- B5:CF2B: `90 DD 03 E0 54 0F 44 50 F0 22`
+  - Exact effect: `DD03 = (DD03 & 0x0F) | 0x50`.
+
+This resolves the *operation* of the two previously unresolved writes: they replace the DD03 high nibble with 0x40 or 0x50. The raw bank also contains a short LJMP table at B5:CF10..CF1B, and the two writer routines are not referenced by a direct LCALL/LJMP in the B5 bank scan. Their invocation appears to be through an indirect dispatch or another computed control-flow path; the caller and event timing remain unresolved.
+
+Consequences:
+- DD03 high-nibble values 0x20/0x30 are not the only possible source/state signatures. The current firmware also has direct paths that set 0x40/0x50.
+- A discriminator that assumes only 0x20 and 0x30 is unsafe.
+- Do not modify the multi-resolution candidate to branch on DD03 until the indirect dispatch to B5:CF23/CF2B is traced and the actual values are associated with the HDMI and USB-C connector states.
+- This is static evidence from the pinned current-D readback, not a runtime observation. It narrows the unresolved code path but does not remove the need for a targeted runtime comparison before choosing connector-specific offsets.
