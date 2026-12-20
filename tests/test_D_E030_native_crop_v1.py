@@ -110,7 +110,6 @@ def init_wqhd_xdata(marker: int = 0) -> dict[int, int]:
     x = {
         0xDA15: 0x0A, 0xDA16: 0x00,  # source width 2560
         0xDA21: 0x05, 0xDA22: 0xA0,  # source height 1440
-        0xDDF8: marker,
     }
     return x
 
@@ -125,10 +124,11 @@ def run_pre_a8ca(width: int, height: int, dptr: int = 0x1234):
     code[0xE030:0xE03A] = bytes.fromhex("12 FF DD 90 F2 00 74 5A F0 22")
     code[0xA8CA:0xA8CA + len(capture_a8ca_stub())] = capture_a8ca_stub()
 
-    x = {0xDDF8: 0xA5}
+    x = {}
     put16(x, 0xDA15, width)
     put16(x, 0xDA21, height)
     cpu = CPUCarryPSW(code, 0, x)
+    cpu.iram[0x45] = 0xA5  # stale internal marker must be cleared by Stage A
     cpu.iram[0x4C] = 3
     cpu.x[0xFFFF] = 3
     cpu.A = 0x22
@@ -166,13 +166,13 @@ def run_stage_b(marker: int, direct_native: bool = False):
             raise AssertionError("unexpected current D 04AA hook")
 
     x = {
-        0xDDF8: marker,
         0xDA15: 0x07, 0xDA16: 0x80,
         0xDA21: 0x05, 0xDA22: 0xA0,
         0xD88A: 0x00, 0xD88B: 0x00,
         0x0016: 0xA5, 0x0017: 0x5A,
     }
     cpu = CPUCarryPSW(code, 0, x)
+    cpu.iram[0x45] = marker
     cpu.iram[0x4C] = 3
     cpu.x[0xFFFF] = 3
     cpu.A = 0x44
@@ -242,8 +242,9 @@ def run_current_e030_refresh(width: int, height: int, cpu=None):
     # Current physical sector 00000 is authoritative for selector entry code.
     code[:0x1000] = read_current_sector(0x00000)
     if cpu is None:
-        x = {0xDDF8: 0, 0x4007: 0}
+        x = {0x4007: 0}
         cpu = CPUCarryPSW(code, 0, x)
+        cpu.iram[0x45] = 0xA5
         cpu.iram[0x4C] = 3
         cpu.x[0xFFFF] = 3
 
@@ -304,7 +305,7 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
         cpu = run_pre_a8ca(2560, 1440, dptr=0x1234)
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
         self.assertEqual(get16(cpu.x, 0xDA21), 1440)
-        self.assertEqual(cpu.x[0xDDF8], 1)
+        self.assertEqual(cpu.iram[0x45], 1)
         self.assertEqual(cpu.x[0xF100], 0x12)  # original DPH
         self.assertEqual(cpu.x[0xF101], 0x34)  # original DPL
         self.assertEqual(cpu.x[0xF102], 0x22)  # original ACC
@@ -323,7 +324,7 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
         cpu = run_pre_a8ca(2048, 1536)
         self.assertEqual(get16(cpu.x, 0xDA15), 2048)
         self.assertEqual(get16(cpu.x, 0xDA21), 1536)
-        self.assertEqual(cpu.x[0xDDF8], 0)
+        self.assertEqual(cpu.iram[0x45], 0)
         self.assertEqual(cpu.x[0xF102], 0x22)
         self.assertEqual(cpu.x[0xF103], 0x80)
         self.assertEqual(cpu.x[0xF200], 0x5A)
@@ -333,7 +334,7 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
         cpu = run_pre_a8ca(1920, 1080)
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
         self.assertEqual(get16(cpu.x, 0xDA21), 1080)
-        self.assertEqual(cpu.x[0xDDF8], 0)
+        self.assertEqual(cpu.iram[0x45], 0)
         self.assertEqual(cpu.x[0xF200], 0x5A)
         self.assertEqual(cpu.sp, 0x60)
 
@@ -360,7 +361,7 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
         self.assertEqual(wrapped.x[0xDCF4], 0xA4)
         self.assertEqual(wrapped.x[0x0016], 0xA4)
         self.assertEqual(wrapped.x[0x0017], 0x80)
-        self.assertEqual(wrapped.x[0xDDF8], 0)
+        self.assertEqual(wrapped.iram[0x45], 0)
 
         # DA15/DA16 and DA21/DA22 are not modified by Stage B.
         self.assertEqual(get16(wrapped.x, 0xDA15), 1920)
@@ -388,7 +389,7 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
         self.assertEqual(cpu.x.get(0xDCF4, 0), 0)
         self.assertEqual(cpu.x[0x0016], 0xA5)
         self.assertEqual(cpu.x[0x0017], 0x5A)
-        self.assertEqual(cpu.x[0xDDF8], 0)
+        self.assertEqual(cpu.iram[0x45], 0)
         self.assertEqual(cpu.A, 0x5A)
         self.assertEqual([cpu.R(n) for n in range(1, 8)], list(range(0x31, 0x38)))
         self.assertEqual(cpu.rd(0xF0), 0x99)
@@ -409,14 +410,14 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
         self.assertEqual(cpu.x[0xF514], 1)  # DA52 reached once
         self.assertEqual(cpu.x[0xF500], 3)  # three native 1829 calls
         self.assertEqual(cpu.x[0xF523], 1)  # non-returning 1937 tail reached
-        self.assertEqual(cpu.x[0xDDF8], 1)  # Stage B consumes this later
+        self.assertEqual(cpu.iram[0x45], 1)  # Stage B consumes this later
         self.assertEqual(cpu.iram[0x4C], 3)
         self.assertEqual(cpu.x[0xFFFF], 3)
         self.assertEqual(cpu.sp, 0x60)
 
     def test_second_current_refresh_reloads_native_width_and_clears_stale_marker(self):
         cpu = run_current_e030_refresh(2560, 1440)
-        self.assertEqual(cpu.x[0xDDF8], 1)
+        self.assertEqual(cpu.iram[0x45], 1)
         cpu = run_current_e030_refresh(1920, 1440, cpu)
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
         self.assertEqual(get16(cpu.x, 0xDA21), 1440)
@@ -427,7 +428,7 @@ class TestDNativeDispatchEntryContext(unittest.TestCase):
         self.assertEqual(cpu.x[0xF514], 2)
         self.assertEqual(cpu.x[0xF500], 6)
         self.assertEqual(cpu.x[0xF523], 2)
-        self.assertEqual(cpu.x[0xDDF8], 0)
+        self.assertEqual(cpu.iram[0x45], 0)
         self.assertEqual(cpu.iram[0x4C], 3)
         self.assertEqual(cpu.x[0xFFFF], 3)
         self.assertEqual(cpu.sp, 0x60)
