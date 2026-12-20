@@ -160,9 +160,6 @@ OFFSET_READY:
     MOV A,R7
     MOVX @DPTR,A
 
-    ; Consume only the per-refresh marker; DDE0/DDE1 remain persistent
-    ; for the OSD-reapply helper to restore the original source width.
-    MOV 0x45,#0x00
 
 POST_A8E6_NO_CROP:
     ; Restore A8E6's return context before returning through common 1F30.
