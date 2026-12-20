@@ -53,10 +53,10 @@ def run_stage_a(width_hi: int, width_lo: int, height_hi: int, height_lo: int):
         0xDA16: width_lo,
         0xDA21: height_hi,
         0xDA22: height_lo,
-        0xDDF8: 0xA5,
     }
     cpu = CPU(bytes(image), 0, xdata)
     cpu.sp = 0x53
+    cpu.iram[0x45] = 0xA5
     cpu.run(0x8000)
     return cpu
 
@@ -93,7 +93,7 @@ class TestDE030Execution(unittest.TestCase):
         self.assertEqual(cpu.x[0xDA16], 0x80)
         self.assertEqual(cpu.x[0xDA21], 0x05)
         self.assertEqual(cpu.x[0xDA22], 0xA0)
-        self.assertEqual(cpu.x[0xDDF8], 0x01)
+        self.assertEqual(cpu.iram[0x45], 0x01)
 
     def test_stage_a_rejects_nonmatching_width_or_height(self):
         for width_hi, width_lo, height_hi, height_lo in (
@@ -109,7 +109,7 @@ class TestDE030Execution(unittest.TestCase):
                 self.assertEqual(cpu.x[0xDA16], width_lo)
                 self.assertEqual(cpu.x[0xDA21], height_hi)
                 self.assertEqual(cpu.x[0xDA22], height_lo)
-                self.assertEqual(cpu.x[0xDDF8], 0x00)
+                self.assertEqual(cpu.iram[0x45], 0x00)
 
     def test_ffdd_wrapper_restores_original_call_context(self):
         stage_a = assemble_source("pre_a8ca_width_helper.asm", 0x8000)
@@ -139,7 +139,7 @@ class TestDE030Execution(unittest.TestCase):
 
         self.assertEqual(cpu.x[0xDA15], 0x07)
         self.assertEqual(cpu.x[0xDA16], 0x80)
-        self.assertEqual(cpu.x[0xDDF8], 0x01)
+        self.assertEqual(cpu.iram[0x45], 0x01)
         self.assertEqual(cpu.A, 0x5A)
         self.assertEqual(cpu.dptr, 0x1234)
         self.assertEqual(cpu.iram[0xD0], 0xA5)
@@ -160,13 +160,13 @@ class TestDE030Execution(unittest.TestCase):
             0xDA16: 0x80 if width_hi == 0x07 else 0x00,
             0xDA21: 0x05,
             0xDA22: 0xA0,
-            0xDDF8: marker,
             0xDCF4: 0x55,
             0x0016: 0xA0,
             0x0017: 0x55,
         }
         cpu = CPU(bytes(image), 0, xdata)
         cpu.sp = 0x53
+        cpu.iram[0x45] = marker
         cpu.iram[0xD0] = 0x25
         cpu.cy = 0
         cpu.iram[0xF0] = 0x66
@@ -182,7 +182,7 @@ class TestDE030Execution(unittest.TestCase):
         self.assertEqual(cpu.x[0xDCF5], 0x73)
         self.assertEqual(cpu.x[0x0014], 0x73)
         self.assertEqual(cpu.x[0x0015], 0x11)
-        self.assertEqual(cpu.x[0xDDF8], 0x00)
+        self.assertEqual(cpu.iram[0x45], 0x00)
         # Native B5:E94E updates the packed width shadows from R6/R7.
         self.assertEqual(cpu.x[0xDCF4], 0xA0)
         self.assertEqual(cpu.x[0x0016], 0xA0)
@@ -208,7 +208,7 @@ class TestDE030Execution(unittest.TestCase):
         self.assertEqual(cpu.x[0xDCF5], 0xA1)
         self.assertEqual(cpu.x[0x0014], 0xA1)
         self.assertEqual(cpu.x[0x0015], 0xD1)
-        self.assertEqual(cpu.x[0xDDF8], 0x00)
+        self.assertEqual(cpu.iram[0x45], 0x00)
         # Native A8E6 already established these width shadows; the helper
         # correctly skips its extra E94E call when the marker is clear.
         self.assertEqual(cpu.x[0xDCF4], 0xA0)
