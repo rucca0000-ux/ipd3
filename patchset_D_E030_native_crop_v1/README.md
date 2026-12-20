@@ -1,5 +1,24 @@
 # D native A8CA horizontal-crop source package
 
+## Critical marker correction — 2026-12-20
+
+The earlier XDATA marker DDF8 is unsafe: B2:A6FB sets the CDD9 destination
+descriptor to D8:7C, and B3:D976 calls CDD9 with count 0xD801. That wrapping
+write range includes DDF8. D866 was also rejected because B7:D45D calls the
+four-byte 181D writer at DPTR=D863, which writes through D866.
+
+The current source uses internal RAM byte 0x45 as the Stage-A/Stage-B
+one-shot marker. Reset sweeps internal RAM 0xFF down to 0x00 and then sets
+SP=0x53, leaving 0x45 below the stack. The current Ghidra C exports contain
+no DAT_INTMEM_45 symbol, and the pinned readback has no direct byte access
+or R0/R1 immediate pointer setup to 0x45. Regression:
+`tests/test_D_E030_internal_marker_safety_20261220.py`.
+
+The earlier candidate artifact 17318679964 and the historical branch
+`d-e030-candidate-prepared-20261219` use DDF8 and are SUPERSEDED. Do not
+flash or use those older candidate files. The current source remains
+PREPARED/REVIEW ONLY; no flash write is authorized.
+
 # Latest development update — 2026-12-20
 
 - The Stage-A/Stage-B instruction-level regression now executes the prepared
@@ -162,7 +181,7 @@ The exact 123-byte original helper is preserved in `reference/helper_b5_fef4_v1_
 
 - `source/pre_a8ca_width_helper.asm`: B8:8000 pre-A8CA width mutator. Matches DA15/16=0x0A00 and DA21/22=0x05A0; writes DA15/16=0x0780 and one-shot DDF8=1. Clears DDF8 on every refresh.
 - `source/ffdd_pre_a8ca_wrapper.asm`: B3:FFDD 31-byte wrapper. Saves ACC, PSW, R0, DPL and DPH; calls common 025E; restores the original direct-call context; tail-jumps to native B3:A8CA.
-- `source/post_a8e6_hstart_wrapper.asm`: B5:FEF4 replacement for the existing helper. Calls A8E6 with DPTR=FFFF and preserves its return context. When DDF8 marks the 2560x1440 crop, it calls the real B5:E94E routine with R6/R7 = DA15/DA16 to synchronize DCF4/DCF5 and live VGIP 0x0014/0x0015/0x0016/0x0017, then adds 0x0140 to HStart and clears the marker.
+- `source/post_a8e6_hstart_wrapper.asm`: B5:FEF4 replacement for the existing helper. Calls A8E6 with DPTR=FFFF and preserves its return context. When internal RAM marker 0x45 marks the 2560x1440 crop, it calls the real B5:E94E routine with R6/R7 = DA15/DA16 to synchronize DCF4/DCF5 and live VGIP 0x0014/0x0015/0x0016/0x0017, then adds 0x0140 to HStart and clears marker 0x45.
 
 ## Flash locations (planning only)
 
