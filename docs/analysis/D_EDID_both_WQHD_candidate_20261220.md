@@ -68,8 +68,8 @@ D863, covering D863-D866.
 The current E030 Stage-A/Stage-B handoff marker is internal RAM byte 0x45.
 Reset code at B0:233A clears internal RAM 0xFF down to 0x00, then sets SP=0x53;
 0x45 is below the stack. The current nine-bank Ghidra C exports contain no
-DAT_INTMEM_45 symbol, and the pinned readback has no direct MOV A,45,
-MOV 45,A, MOV 45,#imm, or R0/R1 immediate pointer setup to 0x45. The new
+DAT_INTMEM_45 symbol, and the pinned readback has no immediate MOV R0,#0x45 or MOV R1,#0x45
+pointer setup. The new
 regression is `tests/test_D_E030_internal_marker_safety_20261220.py`.
 This is static evidence only; it does not authorize flashing.
 
