@@ -1,0 +1,238 @@
+===== D BOARD PRE-FLASH READBACK =====
+DATE=2026-12-20T16:48:52+09:00
+COMMIT=e4ed350
+OUTPUT=/tmp/D_E030_preflash_20261220
+
+===== PASS 1 / SECTOR 0x25000 =====
+256/4096 bytes512/4096 bytes768/4096 bytes1024/4096 bytes1280/4096 bytes1536/4096 bytes1792/4096 bytes2048/4096 bytes2304/4096 bytes2560/4096 bytes2816/4096 bytes3072/4096 bytes3328/4096 bytes3584/4096 bytes3840/4096 bytes4096/4096 bytes
+JEDEC ID: 5e 60 14
+read 4096 bytes in 1.5s -> /tmp/D_E030_preflash_20261220/sector_25000_pass1.bin
+READ_EXIT_CODE=0
+FILE_SIZE=4096 FILE=/tmp/D_E030_preflash_20261220/sector_25000_pass1.bin
+
+===== PASS 1 / SECTOR 0x30000 =====
+256/4096 bytes512/4096 bytes768/4096 bytes1024/4096 bytes1280/4096 bytes1536/4096 bytes1792/4096 bytes2048/4096 bytes2304/4096 bytes2560/4096 bytes2816/4096 bytes3072/4096 bytes3328/4096 bytes3584/4096 bytes3840/4096 bytes4096/4096 bytes
+JEDEC ID: 5e 60 14
+read 4096 bytes in 1.6s -> /tmp/D_E030_preflash_20261220/sector_30000_pass1.bin
+READ_EXIT_CODE=0
+FILE_SIZE=4096 FILE=/tmp/D_E030_preflash_20261220/sector_30000_pass1.bin
+
+===== PASS 1 / SECTOR 0x3E000 =====
+256/4096 bytes512/4096 bytes768/4096 bytes1024/4096 bytes1280/4096 bytes1536/4096 bytes1792/4096 bytes2048/4096 bytes2304/4096 bytes2560/4096 bytes2816/4096 bytes3072/4096 bytes3328/4096 bytes3584/4096 bytes3840/4096 bytes4096/4096 bytes
+JEDEC ID: 5e 60 14
+read 4096 bytes in 1.6s -> /tmp/D_E030_preflash_20261220/sector_3E000_pass1.bin
+READ_EXIT_CODE=0
+FILE_SIZE=4096 FILE=/tmp/D_E030_preflash_20261220/sector_3E000_pass1.bin
+
+===== PASS 1 / SECTOR 0x3F000 =====
+256/4096 bytes512/4096 bytes768/4096 bytes1024/4096 bytes1280/4096 bytes1536/4096 bytesWARNING: chunk mismatch at 0x03F600 (attempt 1/3); retrying
+1792/4096 bytes2048/4096 bytes2304/4096 bytes2560/4096 bytes2816/4096 bytes3072/4096 bytes3328/4096 bytes3584/4096 bytes3840/4096 bytes4096/4096 bytes
+JEDEC ID: 5e 60 14
+read 4096 bytes in 1.7s -> /tmp/D_E030_preflash_20261220/sector_3F000_pass1.bin
+READ_EXIT_CODE=0
+FILE_SIZE=4096 FILE=/tmp/D_E030_preflash_20261220/sector_3F000_pass1.bin
+
+===== PASS 1 / SECTOR 0x5F000 =====
+256/4096 bytes512/4096 bytes768/4096 bytes1024/4096 bytes1280/4096 bytes1536/4096 bytes1792/4096 bytes2048/4096 bytes2304/4096 bytes2560/4096 bytes2816/4096 bytes3072/4096 bytes3328/4096 bytes3584/4096 bytes3840/4096 bytes4096/4096 bytes
+JEDEC ID: 5e 60 14
+read 4096 bytes in 1.5s -> /tmp/D_E030_preflash_20261220/sector_5F000_pass1.bin
+READ_EXIT_CODE=0
+FILE_SIZE=4096 FILE=/tmp/D_E030_preflash_20261220/sector_5F000_pass1.bin
+
+===== PASS 1 / SECTOR 0x88000 =====
+256/4096 bytes512/4096 bytes768/4096 bytes1024/4096 bytes1280/4096 bytes1536/4096 bytes1792/4096 bytes2048/4096 bytes2304/4096 bytes2560/4096 bytes2816/4096 bytes3072/4096 bytes3328/4096 bytes3584/4096 bytes3840/4096 bytes4096/4096 bytes
+JEDEC ID: 5e 60 14
+read 4096 bytes in 1.6s -> /tmp/D_E030_preflash_20261220/sector_88000_pass1.bin
+READ_EXIT_CODE=0
+FILE_SIZE=4096 FILE=/tmp/D_E030_preflash_20261220/sector_88000_pass1.bin
+
+===== PASS 2 / SECTOR 0x25000 =====
+256/4096 bytes512/4096 bytes768/4096 bytes1024/4096 bytes1280/4096 bytes1536/4096 bytes1792/4096 bytes2048/4096 bytes2304/4096 bytes2560/4096 bytes2816/4096 bytes3072/4096 bytes3328/4096 bytes3584/4096 bytes3840/4096 bytes4096/4096 bytes
+JEDEC ID: 5e 60 14
+read 4096 bytes in 1.5s -> /tmp/D_E030_preflash_20261220/sector_25000_pass2.bin
+READ_EXIT_CODE=0
+FILE_SIZE=4096 FILE=/tmp/D_E030_preflash_20261220/sector_25000_pass2.bin
+
+===== PASS 2 / SECTOR 0x30000 =====
+256/4096 bytes512/4096 bytes768/4096 bytes1024/4096 bytes1280/4096 bytes1536/4096 bytes1792/4096 bytes2048/4096 bytes2304/4096 bytes2560/4096 bytes2816/4096 bytes3072/4096 bytes3328/4096 bytes3584/4096 bytes3840/4096 bytes4096/4096 bytes
+JEDEC ID: 5e 60 14
+read 4096 bytes in 1.5s -> /tmp/D_E030_preflash_20261220/sector_30000_pass2.bin
+READ_EXIT_CODE=0
+FILE_SIZE=4096 FILE=/tmp/D_E030_preflash_20261220/sector_30000_pass2.bin
+
+===== PASS 2 / SECTOR 0x3E000 =====
+256/4096 bytes512/4096 bytes768/4096 bytes1024/4096 bytes1280/4096 bytes1536/4096 bytes1792/4096 bytes2048/4096 bytes2304/4096 bytes2560/4096 bytes2816/4096 bytes3072/4096 bytes3328/4096 bytes3584/4096 bytes3840/4096 bytes4096/4096 bytes
+JEDEC ID: 5e 60 14
+read 4096 bytes in 1.5s -> /tmp/D_E030_preflash_20261220/sector_3E000_pass2.bin
+READ_EXIT_CODE=0
+FILE_SIZE=4096 FILE=/tmp/D_E030_preflash_20261220/sector_3E000_pass2.bin
+
+===== PASS 2 / SECTOR 0x3F000 =====
+256/4096 bytes512/4096 bytes768/4096 bytes1024/4096 bytes1280/4096 bytes1536/4096 bytes1792/4096 bytes2048/4096 bytes2304/4096 bytes2560/4096 bytes2816/4096 bytes3072/4096 bytes3328/4096 bytes3584/4096 bytes3840/4096 bytes4096/4096 bytes
+JEDEC ID: 5e 60 14
+read 4096 bytes in 1.5s -> /tmp/D_E030_preflash_20261220/sector_3F000_pass2.bin
+READ_EXIT_CODE=0
+FILE_SIZE=4096 FILE=/tmp/D_E030_preflash_20261220/sector_3F000_pass2.bin
+
+===== PASS 2 / SECTOR 0x5F000 =====
+256/4096 bytes512/4096 bytes768/4096 bytes1024/4096 bytes1280/4096 bytes1536/4096 bytesWARNING: chunk mismatch at 0x05F600 (attempt 1/3); retrying
+1792/4096 bytes2048/4096 bytes2304/4096 bytes2560/4096 bytes2816/4096 bytes3072/4096 bytes3328/4096 bytes3584/4096 bytes3840/4096 bytes4096/4096 bytes
+JEDEC ID: 5e 60 14
+read 4096 bytes in 1.7s -> /tmp/D_E030_preflash_20261220/sector_5F000_pass2.bin
+READ_EXIT_CODE=0
+FILE_SIZE=4096 FILE=/tmp/D_E030_preflash_20261220/sector_5F000_pass2.bin
+
+===== PASS 2 / SECTOR 0x88000 =====
+256/4096 bytes512/4096 bytes768/4096 bytes1024/4096 bytes1280/4096 bytes1536/4096 bytes1792/4096 bytes2048/4096 bytes2304/4096 bytes2560/4096 bytes2816/4096 bytes3072/4096 bytes3328/4096 bytes3584/4096 bytes3840/4096 bytes4096/4096 bytes
+JEDEC ID: 5e 60 14
+read 4096 bytes in 1.5s -> /tmp/D_E030_preflash_20261220/sector_88000_pass2.bin
+READ_EXIT_CODE=0
+FILE_SIZE=4096 FILE=/tmp/D_E030_preflash_20261220/sector_88000_pass2.bin
+
+===== WHOLE-SECTOR COMPARISON =====
+MATCH: 0x25000
+MATCH: 0x30000
+MATCH: 0x3E000
+MATCH: 0x3F000
+MATCH: 0x5F000
+MATCH: 0x88000
+
+===== SHA256 =====
+201e3ce3a1a7e0458ac69008cd475fb6d8b9d8b0137cb690262fb07f751c6ac3  /tmp/D_E030_preflash_20261220/sector_25000_pass1.bin
+201e3ce3a1a7e0458ac69008cd475fb6d8b9d8b0137cb690262fb07f751c6ac3  /tmp/D_E030_preflash_20261220/sector_25000_pass2.bin
+75a0c23219affd3ffe6ca28668689b13c3583f2e5a20aff6523b1657de5f21a2  /tmp/D_E030_preflash_20261220/sector_30000_pass1.bin
+75a0c23219affd3ffe6ca28668689b13c3583f2e5a20aff6523b1657de5f21a2  /tmp/D_E030_preflash_20261220/sector_30000_pass2.bin
+f9a39836017cfeaf6fbe1b07fb926eb80748438da3ea262b429cde089943d9b8  /tmp/D_E030_preflash_20261220/sector_3E000_pass1.bin
+f9a39836017cfeaf6fbe1b07fb926eb80748438da3ea262b429cde089943d9b8  /tmp/D_E030_preflash_20261220/sector_3E000_pass2.bin
+64850441aeb82f45edaac822088b3b4a10dfc03ea5dd5a7e5d4d777b1f979785  /tmp/D_E030_preflash_20261220/sector_3F000_pass1.bin
+64850441aeb82f45edaac822088b3b4a10dfc03ea5dd5a7e5d4d777b1f979785  /tmp/D_E030_preflash_20261220/sector_3F000_pass2.bin
+9fe3a094c60a8dde47d69f286358719505a02876aa79e4be8d0fc57af2116300  /tmp/D_E030_preflash_20261220/sector_5F000_pass1.bin
+9fe3a094c60a8dde47d69f286358719505a02876aa79e4be8d0fc57af2116300  /tmp/D_E030_preflash_20261220/sector_5F000_pass2.bin
+f47a8ec3e9aff2318d896942282ad4fe37d6391c82914f54a5da8a37de1300c6  /tmp/D_E030_preflash_20261220/sector_88000_pass1.bin
+f47a8ec3e9aff2318d896942282ad4fe37d6391c82914f54a5da8a37de1300c6  /tmp/D_E030_preflash_20261220/sector_88000_pass2.bin
+
+===== FINAL STATUS =====
+READ_ERRORS=0
+COMPARE_ERRORS=0
+READBACK_DIRECTORY=/tmp/D_E030_preflash_20261220
+LOG_FILE=/tmp/D_E030_preflash_20261220/readback_terminal.log
+]666;vte.shell.postexec=0\]7;file://ubuntu/tmp/pcb800869-D-preflash-readonly-20261220\]0;ubuntu@ubuntu:/tmp/pcb800869-D-preflash-readonly-20261220\]666;vte.shell.precmd!\[?2004h]0;ubuntu@ubuntu: /tmp/pcb800869-D-preflash-readonly-20261220[01;32mubuntu@ubuntu[00m:[01;34m/tmp/pcb800869-D-preflash-readonly-20261220[00m$ [H[2J]0;ubuntu@ubuntu: /tmp/pcb800869-D-preflash-readonly-20261220[01;32mubuntu@ubuntu[00m:[01;34m/tmp/pcb800869-D-preflash-readonly-20261220[00m$ cd /tmp/pcb800869-D-preflash-readonly-20261220 || exit 1 
+
+SRC="/tmp/D_E030_preflash_20261220"
+DEST="readback_D_preflash_20261220"
+BRANCH="d-e030-preflash-readback-20261220"
+
+echo "===== PRE-UPLOAD SAFETY CHECK ====="
+
+if [ ! -d "$SRC" ]; then
+    echo "STOP: 読み出し元ディレクトリがありません"
+    exit 1
+fi
+
+if [ -e "$DEST" ]; then
+    echo "STOP: Git管理対象の保存先が既に存在します"
+    exit 1
+fi
+
+if git show-ref --verify --quiet "refs/heads/$BRANCH"; then
+    echo "STOP: ローカルブランチ $BRANCH が既に存在します"
+    exit 1
+fi
+
+if [ -n "$(git status --porcelain)" ]; then
+    echo "STOP: worktreeに未整理の変更があります"
+    git status --short
+    exit 1
+fi
+
+echo "===== COPY READBACK FILES ====="
+
+mkdir "$DEST" || exit 1
+
+cp "$SRC"/sector_*_pass*.bin "$DEST/" || exit 1
+cp "$SRC/readback_terminal.log" "$DEST/" || exit 1
+
+echo
+echo "===== VERIFY FILE COUNT AND SIZE ====="
+
+BIN_COUNT=$(find "$DEST" -maxdepth 1 -type f -name '*.bin' | wc -l)
+echo "BIN_COUNT=$BIN_COUNT"
+
+if [ "$BIN_COUNT" -ne 12 ]; then
+    echo "STOP: BINファイル数が12ではありません"
+    exit 1
+fi
+
+BAD_SIZE=0
+for f in "$DEST"/*.bin; do
+    SIZE=$(stat -c %s "$f")
+    if [ "$SIZE" -ne 4096 ]; then
+        echo "BAD_SIZE: $f ($SIZE bytes)"
+        BAD_SIZE=$((BAD_SIZE + 1))
+    fi
+done
+
+if [ "$BAD_SIZE" -ne 0 ]; then
+    echo "STOP: ファイルサイズ異常"
+    exit 1
+fi
+
+echo "SIZE_CHECK=PASS"
+
+echo
+[7mecho "===== CREATE TRACKING BRANCH ====="[27m
+
+[7mgit switch -c "$BRANCH" --track personal/d-e030-native-a8ca-impl-v1 || exit 1[27m
+
+[7mecho[27m
+[7mecho "===== STAGE READBACK ONLY ====="[27m
+
+[7mgit add "$DEST" || exit 1[27m
+[7mgit status --short[27m
+
+[7mecho[27m
+[7mecho "===== COMMIT ====="[27m
+
+[7mgit commit -m "Add verified D-board E030 preflash readbacks 2026-12-20" || exit 1[27m
+
+[7mecho[27m
+[7mecho "===== PUSH TO GITHUB ====="[27m
+
+[7mgit push personal "$BRANCH" || exit 1[27m
+
+[7mecho[27m
+[7mecho "===== FINAL STATUS ====="[27m
+
+[7mgit status --short --branch[27m
+[7mecho "UPLOAD_DIRECTORY=$DEST"[27m
+[7mecho "UPLOAD_BRANCH=$BRANCH"[27m
+[7mecho "UPLOAD_RESULT=COMMAND_COMPLETED"[27m[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[Aecho "===== CREATE TRACKING BRANCH ====="
+
+git switch -c "$BRANCH" --track personal/d-e030-native-a8ca-impl-v1 || exit 1
+
+echo
+echo "===== STAGE READBACK ONLY ====="
+
+git add "$DEST" || exit 1
+git status --short
+
+echo
+echo "===== COMMIT ====="
+
+git commit -m "Add verified D-board E030 preflash readbacks 2026-12-20" || exit 1
+
+echo
+echo "===== PUSH TO GITHUB ====="
+
+git push personal "$BRANCH" || exit 1
+
+echo
+echo "===== FINAL STATUS ====="
+
+git status --short --branch
+echo "UPLOAD_DIRECTORY=$DEST"
+echo "UPLOAD_BRANCH=$BRANCH"
+echo "UPLOAD_RESULT=COMMAND_COMPLETED"
+[?2004l]133;C\]666;vte.shell.preexec!\]133;C\]666;vte.shell.preexec!\]133;C\]666;vte.shell.preexec!\]133;C\]666;vte.shell.preexec!\]133;C\]666;vte.shell.preexec!\===== PRE-UPLOAD SAFETY CHECK =====
+]133;C\]666;vte.shell.preexec!\]133;C\]666;vte.shell.preexec!\]133;C\]666;vte.shell.preexec!\]133;C\]666;vte.shell.preexec!\]133;C\]666;vte.shell.preexec!\===== COPY READBACK FILES =====
+]133;C\]666;vte.shell.preexec!\]133;C\]666;vte.shell.preexec!\]133;C\]666;vte.shell.preexec!\
