@@ -6,13 +6,12 @@
 ; R0-R7, B, or PSW; the selector's R0/ACC side effects are handled by FFDD.
 ;
 ; First target only: exact 2560x1440 -> 1920x1440 horizontal input crop.
-; DDF8 is a one-shot marker consumed by the B5:FEF4 post-A8E6 wrapper.
+; Internal RAM 0x45 is the one-shot marker consumed by the B5:FEF4 post-A8E6 wrapper.
+; It is below the reset SP=0x53 and is cleared by the reset-time IRAM sweep.
 ; No vertical dimensions or EDID data are changed.
 
 PRE_A8CA_WIDTH_ENTRY:
-    MOV DPTR,#0xDDF8
-    CLR A
-    MOVX @DPTR,A
+    MOV 0x45,#0x00
 
     ; Require original source active width 0x0A00 (2560).
     MOV DPTR,#0xDA15
@@ -39,9 +38,7 @@ PRE_A8CA_WIDTH_ENTRY:
     MOVX @DPTR,A
 
     ; Mark exactly this A8CA -> E030 -> A8E6 sequence for +320 HStart.
-    MOV DPTR,#0xDDF8
-    MOV A,#0x01
-    MOVX @DPTR,A
+    MOV 0x45,#0x01
 
 PRE_A8CA_DONE:
     RET
