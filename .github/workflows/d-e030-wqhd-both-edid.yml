@@ -1,9 +1,9 @@
-name: D E030 WQHD both-input EDID candidate
+name: D E030 multimode both-input EDID candidate
 
 on:
   push:
     branches:
-      - d-e030-native-a8ca-impl-v1
+      - d-e030-multimode-16x9-16x10-20261220
     paths:
       - ".github/workflows/d-e030-wqhd-both-edid.yml"
       - "tools/build_D_E030_WQHD_both_EDID_candidate.py"
@@ -43,11 +43,11 @@ jobs:
       - name: Build review-only sector pairs
         run: |
           python3 tools/build_D_E030_WQHD_both_EDID_candidate.py \
-            --output-dir /tmp/d-e030-wqhd-both-edid-candidate
+            --output-dir /tmp/d-e030-multimode-both-edid-candidate
       - name: Upload review-only candidate artifact
         uses: actions/upload-artifact@v4
         with:
-          name: D-E030-WQHD-both-EDID-candidate-20261220
+          name: D-E030-multimode-both-EDID-candidate-20261220
           path: /tmp/d-e030-wqhd-both-edid-candidate/
           if-no-files-found: error
           retention-days: 30
