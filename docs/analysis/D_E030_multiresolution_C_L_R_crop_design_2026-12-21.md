@@ -110,3 +110,28 @@ Stage-Bはmarkerが立っている場合に限り、native A8E6後のHStartへ+3
 - `patchset_D_E030_native_crop_v1/source/pre_a8ca_width_helper.asm`
 - `patchset_D_E030_native_crop_v1/source/post_a8e6_hstart_wrapper.asm`
 - Library `PCB800869_RTD2556VD_統合継続記録_update47_2026-12-15.md`
+
+
+## 9. L/R composition clarification
+
+The historical L/R dimensions are now interpreted as a coordinated 1:3 source split across two same-size 4:3 panels, not equal half-width crops:
+
+- L panel: source left quarter (640 pixels at WQHD / 480 at 1080p) is displayed in the panel's rightmost 684 output pixels.
+- R panel: source right three quarters (1920 / 1440 pixels) is displayed across the full 2048-pixel output width.
+- Horizontal scale factors are approximately equal: 640/684 ≈ 1920/2048 and 480/684 ≈ 1440/2048.
+
+This explains the prior update47 input-width and output-window values and preserves them rather than replacing them with symmetric crops.
+
+## 10. Software implementation progress (2026-12-21)
+
+A new source package is being developed on this branch:
+`patchset_D_E030_multires_crop_v1/`.
+
+- Stage A before native A8CA now recognizes WQHD, standard 1080p active dimensions and 720p; it sets C/L/R/5:4 input width and persistent OSD-reapply state.
+- Stage B after native A8E6 decodes marker codes 1..12 and applies the corresponding HStart offset.
+- An OSD-reapply helper at B8:8600 restores the original source width from the persistent timing fingerprint before applying a newly selected mode.
+- The output-window handler and five OSD labels are reused from the prior tested v3 routines.
+- The new path deliberately does not use DDF8. The one-shot Stage-B marker is IRAM 0x45; DDE0/DDE1 and DDF0..DDF3 preserve the OSD-reapply state.
+- Candidate construction starts from the exact 2026-12-20 flashed WQHD code-sector hashes and creates only five new sector pairs: 0x00000, 0x28000, 0x5F000, 0x87000 and 0x88000. The existing flashed sectors 0x30000, 0x3E000 and 0x3F000 are verified and left unchanged; EDID sector 0x25000 is excluded.
+
+Instruction-level tests cover all twelve timing/mode marker codes, unsupported timing pass-through, HStart/shadow synchronization, OSD C/L/R switching, 4:3 restoration, and the FFDD wrapper's caller-context preservation. This is software/emulator validation only; no physical D-board write or display validation has occurred.
