@@ -135,7 +135,7 @@ PRE_WQHD_L:
     MOV A,#0x02
     MOVX @DPTR,A
     INC DPTR
-    CLR A
+    MOV A,#0x80
     MOVX @DPTR,A
     MOV 0x45,#0x02
     LJMP PRE_SAVE_STATE
