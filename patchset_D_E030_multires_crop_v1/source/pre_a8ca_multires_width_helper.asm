@@ -1,7 +1,7 @@
 ; D-board multi-resolution input geometry, bank8:8000.
 ; Called immediately before native A8CA by the current B3:FFDD wrapper.
 ; Uses ACC/DPTR and internal RAM marker 0x45 only; preserves R0-R7 and B. The FFDD caller wrapper restores PSW.
-; DDE0/DDE1 + DDF0..DDF3 are persistent OSD-reapply state.
+; IRAM 0x45 is the persistent mode/timing marker used by Stage B and OSD reapply.
 ;
 ; Marker codes:
 ;  1..3 = WQHD C/L/R, 4..6 = 1080p C/L/R,
@@ -11,12 +11,6 @@
 
 PRE_A8CA_MULTI_ENTRY:
     MOV 0x45,#0x00
-    MOV DPTR,#0xDDE0
-    CLR A
-    MOVX @DPTR,A
-    INC DPTR
-    MOVX @DPTR,A
-
     ; Eligible OSD modes are 1=C, 2=L, 3=R, 4=5:4. Mode 0 is 4:3.
     MOV DPTR,#0xD9D4
     MOVX A,@DPTR
@@ -255,29 +249,8 @@ PRE_720_INVALID:
     RET
 
 PRE_SAVE_STATE:
-    ; Persistent OSD marker and input timing fingerprint.
-    MOV DPTR,#0xDDE0
-    MOV A,#0xA5
-    MOVX @DPTR,A
-    INC DPTR
-    MOV A,0x45
-    MOVX @DPTR,A
-    MOV DPTR,#0xDA11
-    MOVX A,@DPTR
-    MOV DPTR,#0xDDF0
-    MOVX @DPTR,A
-    MOV DPTR,#0xDA12
-    MOVX A,@DPTR
-    MOV DPTR,#0xDDF1
-    MOVX @DPTR,A
-    MOV DPTR,#0xDA1D
-    MOVX A,@DPTR
-    MOV DPTR,#0xDDF2
-    MOVX @DPTR,A
-    MOV DPTR,#0xDA1E
-    MOVX A,@DPTR
-    MOV DPTR,#0xDDF3
-    MOVX @DPTR,A
+    ; Keep IRAM 0x45 set until the next input refresh or OSD change.
+    RET
 
 PRE_MULTI_DONE:
     RET
