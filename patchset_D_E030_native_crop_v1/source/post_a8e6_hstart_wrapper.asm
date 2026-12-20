@@ -1,121 +1,89 @@
-; D-board Stage B helper, B5:FEF4.
-; Current B3:04AA still targets native B5:A8E6. The candidate redirects
-; that B3-specific entry to this helper at B5:FEF4. The common selector
-; enters this helper from B3 and supplies the native
-; A8E6 entry context: DPTR=FFFF, ACC/R0=selector value, other registers
-; unchanged. Keep that context intact until the direct LCALL A8E6.
-;
-; After A8E6 returns, preserve its full return context while applying the
-; one-shot +320 horizontal HStart offset. DA15/DA16 are NOT modified here:
-; Stage A already changed the input width before native A8CA.
-;
-; DCF5 and live VGIP 0x0014 pack width[11:8] in the high nibble and
-; HStart[11:8] in the low nibble. 0x0015 mirrors HStart low byte.
+; Stage-B helper called immediately after native A8E6.
+; Marker selects the horizontal center-crop offset:
+;   1 -> +0x0140 (2560x1440 -> 1920x1440)
+;   2 -> +0x00F0 (1920x1080 -> 1440x1080)
+;   3 -> +0x00A0 (1920x1200 -> 1600x1200)
+; The native E94E call resynchronizes width shadow fields after A8E6.
 
-POST_A8E6_HSTART_ENTRY:
-    ; Common 0228 has already set DPTR=FFFF at native target entry.
-    ; FEE9 is CLR C; RET, so JNC selects A94C. This skips the immediate
-    ; A8F7 SETB/LCALL sequence, but A94C itself clears bit 07 and calls
-    ; AA45 -> FCEA -> E94E. MOV DPTR does not alter CY.
-    MOV DPTR,#0xFFFF
-    LCALL 0xA8E6
+POST_A8E6_HSTART_HELPER:
+    MOV A,0x45
+    JZ NO_CROP
 
-    ; Preserve A8E6's return context. Scratch R5/R6/R7 are restored below.
-    PUSH ACC
-    MOV A,R0
-    PUSH ACC
-    MOV A,R1
-    PUSH ACC
-    MOV A,R2
-    PUSH ACC
-    MOV A,R3
-    PUSH ACC
-    MOV A,R4
-    PUSH ACC
-    MOV A,R5
-    PUSH ACC
-    MOV A,R6
-    PUSH ACC
-    MOV A,R7
+    ; Preserve A8E6 caller context.
     PUSH ACC
     PUSH B
     PUSH DPL
     PUSH DPH
     PUSH PSW
+    PUSH 0x05
+    PUSH 0x06
+    PUSH 0x07
 
-    MOV A,0x45
-    JZ POST_A8E6_NO_CROP
-
-    ; FEE9 clears CY, so A8E6 selects its normal A94C branch. That branch
-    ; calls AA45/FCEA/E94E before F9F2/EAD6 later reuses R6/R7 for HStart.
-    ; This is a final post-A8E6 width-shadow resync for the crop case only.
-    ; AA45's native calling convention is R6/R7 = DA15/DA16.
-    MOV DPTR,#0xDA15
-    MOVX A,@DPTR
-    MOV R6,A
-    INC DPTR
-    MOVX A,@DPTR
-    MOV R7,A
+    ; Native width-shadow resynchronization.
     LCALL 0xE94E
 
-    ; Add 0x0140 (320 pixels) to the HStart actually produced by A8E6.
+    ; Select the crop offset after E94E, which may clobber R6/R7.
+    MOV A,0x45
+    CJNE A,#0x01,CHECK_MODE_2
+    MOV R7,#0x40
+    MOV R6,#0x01
+    SJMP APPLY_OFFSET
+
+CHECK_MODE_2:
+    CJNE A,#0x02,CHECK_MODE_3
+    MOV R7,#0xF0
+    MOV R6,#0x00
+    SJMP APPLY_OFFSET
+
+CHECK_MODE_3:
+    MOV R7,#0xA0
+    MOV R6,#0x00
+
+APPLY_OFFSET:
+    ; Add the selected horizontal crop offset to HStart.
     MOV DPTR,#0xD88B
     MOVX A,@DPTR
-    MOV R7,#0x40
     ADD A,R7
     MOVX @DPTR,A
     MOV R7,A
 
     MOV DPTR,#0xD88A
     MOVX A,@DPTR
-    MOV R6,#0x01
     ADDC A,R6
     MOVX @DPTR,A
 
-    ; Rebuild DCF5 = (DA15[11:8] << 4) | D88A[3:0].
-    MOV DPTR,#0xDA15
+    ; Update packed DCF5 and live VGIP HStart mirrors.
+    MOV DPTR,#0xDCF5
     MOVX A,@DPTR
-    ANL A,#0x0F
-    SWAP A
-    MOV R5,A
+    ANL A,#0xF0
+    MOV R6,A
     MOV DPTR,#0xD88A
     MOVX A,@DPTR
+    SWAP A
     ANL A,#0x0F
-    ORL A,R5
+    ORL A,R6
     MOV DPTR,#0xDCF5
     MOVX @DPTR,A
+
     MOV DPTR,#0x0014
     MOVX @DPTR,A
-
-    ; Mirror HStart low byte to live VGIP 0x0015.
+    MOV DPTR,#0xD88B
+    MOVX A,@DPTR
     MOV DPTR,#0x0015
-    MOV A,R7
     MOVX @DPTR,A
 
-    ; Consume the one-shot marker only after the offset and shadows are set.
     MOV 0x45,#0x00
 
-POST_A8E6_NO_CROP:
-    ; Restore A8E6's return context before returning through common 1F30.
+    ; Restore caller context.
+    POP 0x07
+    POP 0x06
+    POP 0x05
     POP PSW
     POP DPH
     POP DPL
     POP B
     POP ACC
-    MOV R7,A
-    POP ACC
-    MOV R6,A
-    POP ACC
-    MOV R5,A
-    POP ACC
-    MOV R4,A
-    POP ACC
-    MOV R3,A
-    POP ACC
-    MOV R2,A
-    POP ACC
-    MOV R1,A
-    POP ACC
-    MOV R0,A
-    POP ACC
+    RET
+
+NO_CROP:
     RET
