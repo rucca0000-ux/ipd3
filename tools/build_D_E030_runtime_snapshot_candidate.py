@@ -314,6 +314,9 @@ def build_candidate(output_dir: Path) -> dict:
             "restore_order": ["0x7F000", "0x7D000"],
             "do_not_use_patch_set_revert": True,
         },
+        "sector_apply_order": ["0x88000", "0x5F000", "0x7D000", "0x7F000"],
+        "sector_restore_order": ["0x7F000", "0x7D000", "0x5F000", "0x88000"],
+        "do_not_use_patch_set": True,
         "sector_pairs": sector_report,
         "patch_sites": {
             "0x5F000": "B5:FEF4 existing WQHD Stage-B wrapper; adds returning call to B8:8100 before +320 offset",
