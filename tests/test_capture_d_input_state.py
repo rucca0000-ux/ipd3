@@ -1,6 +1,8 @@
 import contextlib
 import io
+import os
 from pathlib import Path
+from types import SimpleNamespace
 import sys
 import unittest
 from unittest.mock import call, patch
@@ -22,6 +24,12 @@ class CaptureDInputStateTests(unittest.TestCase):
                 0xDB34, 0xDB3F, 0xDC5D, 0xDCB0,
             ],
         )
+
+    def test_output_home_is_invoking_user_home_under_sudo(self):
+        with patch.dict(os.environ, {"SUDO_USER": "testuser"}), patch.object(
+            capture.pwd, "getpwnam", return_value=SimpleNamespace(pw_dir="/home/testuser")
+        ):
+            self.assertEqual(capture.invoking_user_home(), Path("/home/testuser"))
 
     def test_collect_uses_only_reg_read(self):
         fake_bus = object()
