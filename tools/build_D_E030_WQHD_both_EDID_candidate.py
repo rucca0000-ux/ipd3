@@ -274,9 +274,14 @@ def build_candidate(output_dir: Path) -> dict:
         "status": "PREPARED_NOT_FLASHED_NOT_AUTHORIZED",
         "board": "D",
         "target": (
-            "2560x1440 preferred input on both HDMI and Type-C; E030 performs "
-            "centered horizontal crop to 1920x1440 before native panel scaling"
+            "2560x1440 preferred input on both HDMI and Type-C; E030 supports "
+            "exact horizontal center crops for WQHD, 1080p and 1200p inputs"
         ),
+        "supported_input_modes": [
+            {"input": "2560x1440", "active": "1920x1440", "crop_each_side": 320, "marker": 1},
+            {"input": "1920x1080", "active": "1440x1080", "crop_each_side": 240, "marker": 2},
+            {"input": "1920x1200", "active": "1600x1200", "crop_each_side": 160, "marker": 3},
+        ],
         "edid": {
             "typec": {
                 "current_preferred_timing": typec_timing,
@@ -367,6 +372,7 @@ def build_candidate(output_dir: Path) -> dict:
         "D E030 + WQHD-both-input EDID candidate preflight\n"
         "Base: pinned 2026-12-19 D full readback.\n"
         "Type-C and HDMI both prefer 2560x1440@59.95 (241.5 MHz).\n"
+        "E030 exact-mode crop support: 2560x1440->1920x1440 (320 px/side); 1920x1080->1440x1080 (240 px/side); 1920x1200->1600x1200 (160 px/side).\n"
         "Both range max pixel clock and HDMI VSDB max TMDS are 250 MHz.\n"
         "HDMI CTA fallback VICs are preserved; only its preferred DTD and clock limits change.\n"
         "Five E030 code sectors plus EDID sector 0x25000; six sector pairs total.\n"
