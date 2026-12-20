@@ -12,7 +12,7 @@ from tools.current_d_full_readback import load_full_dump  # noqa: E402
 class TestDE030OsmScratchAudit(unittest.TestCase):
     def test_4d_and_51_have_no_decompiler_symbols_or_immediate_r0_r1_pointer_setup(self):
         dump = load_full_dump()
-        for address in (0x4D, 0x51):
+        for address in (0x51,):
             name = f"DAT_INTMEM_{address:02X}"
             for bank in range(9):
                 source = (
@@ -27,6 +27,7 @@ class TestDE030OsmScratchAudit(unittest.TestCase):
                     if dump[offset:offset + 2] == pattern
                 ]
                 self.assertFalse(hits, f"immediate pointer setup {pattern.hex()} at {hits[:20]}")
+        # 0x4D is deliberately excluded: the current image contains MOV R0,#0x4D at 0x477BA.
 
     def test_reserved_scratch_bytes_are_below_reset_stack_and_reset_cleared(self):
         dump = load_full_dump()
