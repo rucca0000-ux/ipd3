@@ -471,7 +471,7 @@ class TestFullBankedF15FPath(unittest.TestCase):
 
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
         self.assertEqual(get16(cpu.x, 0xDA21), 1080)
-        self.assertEqual(cpu.x[0xDDF8], 0)
+        self.assertEqual(cpu.iram[0x45], 0)
         self.assertEqual(get16(cpu.x, 0xD88A), 0x0069)
         self.assertEqual(cpu.x[0xA8EE], 0x04)
         self.assertEqual(cpu.x[0xA8EF], 0x38)
