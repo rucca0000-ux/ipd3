@@ -142,5 +142,8 @@ conservative advertisement, not proof of full HDMI-to-panel WQHD support.
 Builder: `tools/build_D_E030_WQHD_both_EDID_candidate.py`.
 Regression: `tests/test_D_E030_WQHD_both_EDID_builder.py`.
 Detailed byte map: `docs/analysis/D_EDID_both_WQHD_candidate_20261220.md`.
+Current marker: internal RAM 0x45 (reset clears IRAM 0x00-0xFF; SP=0x53).
+DDF8 and D866 were rejected after reachable CDD9 and 181D writer audits.
 GitHub Actions run `50587665059` uploaded artifact `17349944235`;
-the full test workflow `50587665025` passed 216 tests.
+ZIP SHA-256 `c99102d140ebc505805380741ebb95c052e6ca438b8dc131e011b008ff8fdbf1`.
+The full test workflow `50587665025` passed 216 tests.
