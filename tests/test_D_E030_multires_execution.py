@@ -13,7 +13,6 @@ sys.path.insert(0, str(ROOT / "tests"))
 from asm8051_subset import assemble
 from test_D_aspect_input_helper_v4 import CPUCarryPSW, get16, put16
 import test_D_E030_native_crop_v1 as native
-import test_D_E030_execution_emulator as execution
 
 
 SRC = ROOT / "patchset_D_E030_multires_crop_v1" / "source"
@@ -75,7 +74,6 @@ def run_stage_b(marker: int, width: int, height: int):
 
 def build_osd_reapply_code():
     # Reuse the already-tested v4 output-window handler and common dispatch stubs.
-    code = bytearray(native.load_current_osd_test_image() if hasattr(native, "load_current_osd_test_image") else 0x10000)
     # Build the exact v4 harness image, then replace only its helper and OSD wrapper.
     from test_D_aspect_input_helper_v4 import build_code
     code = build_code(hstart=0x01D1)
