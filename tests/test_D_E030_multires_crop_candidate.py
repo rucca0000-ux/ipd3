@@ -54,7 +54,7 @@ class TestDE030MultiResolutionCandidate(unittest.TestCase):
             self.assertEqual(sector87[0x5C3:0x5C6], bytes.fromhex("02 77 0D"))
             self.assertEqual(sector87[0x9F0:0x9F6], bytes.fromhex("90 FE FB 02 86 00"))
             self.assertTrue(sector88[0x600:0x600 + manifest["assembled_lengths"]["osd_helper_B8_8600"]])
-            self.assertEqual(sector5f[0xEF4:0xEF7], bytes.fromhex("12 A8 E6"))
+            self.assertEqual(sector5f[0xEF4:0xEF7], bytes.fromhex("90 FF FF 12 A8 E6"))
 
     def test_geometry_table_has_expected_c_l_r_mapping(self):
         # This is the agreed source-window geometry, not a claim of hardware validation.
