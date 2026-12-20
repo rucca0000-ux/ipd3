@@ -16,10 +16,12 @@ Stage-A and Stage-B refresh paths. The firmware does not label which R6
 value maps to HDMI versus Type-C; that connector mapping still requires
 hardware observation.
 
-The DDF8 marker address is inside the reset-cleared XDATA range
-0xD700-0xFCFF (B0:0000 -> B0:233A). Current D Ghidra exports have no
-global DDF8-DDFC symbols. This supports DDF8 being firmware-managed XDATA
-RAM, but the runtime indirect-writer audit remains provisional.
+Marker correction (2026-12-20): the former XDATA marker DDF8 is
+rejected because a reachable CDD9 write range crosses it. D866 is also
+rejected because the four-byte 181D writer at B7:D45D covers D863-D866.
+The current E030 source uses internal RAM byte 0x45, below reset SP=0x53
+and cleared by the reset-time internal-RAM sweep. See
+`tests/test_D_E030_internal_marker_safety_20261220.py`.
 
 Hardware caveat: the project hardware record lists the RTD2556VD nominal
 input/eDP output rating as 1920x1200@75. HDMI WQHD is experimental beyond
