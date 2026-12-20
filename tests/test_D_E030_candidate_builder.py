@@ -23,6 +23,12 @@ class TestDE030CandidateBuilder(unittest.TestCase):
 
             self.assertEqual(manifest["status"], "PREPARED_NOT_FLASHED_NOT_AUTHORIZED")
             self.assertEqual(manifest["full_readback_sha256"], full_readback.FULL_DUMP_SHA256)
+            self.assertEqual(manifest["one_shot_marker"], {
+                "space": "internal RAM",
+                "address": "0x45",
+                "reset_cleared": True,
+                "reset_stack_pointer": "0x53",
+            })
             self.assertFalse(manifest["flash_performed"])
             self.assertFalse(manifest["flash_authorized"])
             self.assertFalse(manifest["combined_flash_image_created"])
