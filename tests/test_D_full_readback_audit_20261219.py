@@ -347,7 +347,7 @@ class TestCurrentDFullReadback(unittest.TestCase):
     def test_current_r7_input_state_chain_6e58_b71e_96f7(self):
         # The periodic main loop executes B71E immediately before 96F7.
         self.assertEqual(
-            self.dump[0x6F90:0x6FAE],
+            self.dump[0x6F90:0x6FB0],
             bytes.fromhex(
                 "12 6E 58 12 FE 96 50 F8 12 03 E4 12 03 EA 12 03 F0 "
                 "12 03 F6 12 03 FC 12 04 02 12 04 08 12 04 0E"
@@ -384,7 +384,7 @@ class TestCurrentDFullReadback(unittest.TestCase):
         # A2C6 saves the selected command in D87C and dispatches command 2/3
         # to the corresponding handlers, which reload the saved R7 value.
         self.assertEqual(
-            self.dump[0x5A2C6:0x5A2D4],
+            self.dump[0x5A2C6:0x5A2D6],
             bytes.fromhex("90 D8 7C EF F0 B4 0E 00 40 03 02 A3 FE 90 A2 DA"),
         )
         self.assertEqual(
@@ -398,7 +398,7 @@ class TestCurrentDFullReadback(unittest.TestCase):
 
         # 96F7 consumes R7 directly after its first state helper.
         self.assertEqual(
-            self.dump[0x396F7:0x39703],
+            self.dump[0x396F7:0x39704],
             bytes.fromhex("90 DD 02 E0 54 7F F0 12 03 42 EF 24 FE"),
         )
 
