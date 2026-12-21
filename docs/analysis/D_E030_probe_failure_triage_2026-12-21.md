@@ -76,3 +76,42 @@ Restore targets:
 Only these five sectors are restored. EDID 25000 and existing WQHD hook sectors 30000/3E000/3F000 remain untouched. The guarded runner verifies the current probe hashes before writing and independently verifies all five restored hashes after writing.
 
 No further integration firmware should be flashed until each subsystem has an isolated hardware validation.
+
+
+---
+
+## update74 correction — static ABI audit after exact restoration (2026-12-21)
+
+The five-sector pre-probe restore has completed successfully; see update73. The earlier Stage-A getter suspicion is downgraded.
+
+### Actual D getter path
+
+The earlier bank target notation was wrong. D full dump bytes show:
+- B1:0312 -> DPTR F8C9, dispatcher 0204.
+- B3:F8C9 reads DB0F into R7 and calls B3:F7B7.
+- B3:F7B7 calls B3:AB95 and B3:ABD9, then returns the lookup result in R7.
+- The getter clobbers A/R7/DPTR/PSW flags; dispatcher uses R0. It does not clobber R1-R6/B.
+- Stage A saves/restores R7 around the getter. The existing FFDD wrapper saves/restores ACC/PSW/R0/DPTR. This makes simple caller-context corruption by this getter unlikely. Continue checking Stage-A geometry values separately.
+
+### Highest-priority new suspicion: OSD helper -> A8E6 register contract
+
+In `osd_reapply_final_helper.asm`, SET_GEOMETRY loads R4/R5 from DA21/DA22 and R6/R7 from DA15/DA16 for DA52. CALL_A8E6 then invokes RESTORE_ENTRY_CONTEXT, which overwrites those registers with the OSD hook-entry values before dispatching A8E6.
+
+The real D B5:A8E6 routine uses R4-R7 in arithmetic. The native A8E6 call path is B3:E030 -> A8CA -> FCEA -> 04AA -> B5:A8E6. The OSD helper enters through B0:0DFE -> B8:79F0. It has not been proven that the OSD hook-entry R4-R7 equal the native A8E6 input registers. This is a serious potential ABI mismatch, not yet a proven root cause.
+
+The current test suite stubs A8E6 and does not assert its actual entry R4-R7. Add a test that captures the register values at the real A8E6 entry for both native and OSD-reapply paths.
+
+### OSD lookup redirect
+
+The D8C0..D8C2 far-pointer representation itself is consistent with B2:8794. However, the new lookup path adds bank8->bank2 dispatches compared with the original same-bank tail path. Audit R0 and all caller-live registers across both dispatcher/return-trampoline layers. This remains a plausible cause of OSD text corruption.
+
+### Updated ranking
+
+1. OSD reapply A8E6 R4-R7 input contract mismatch.
+2. OSD text lookup redirect register/dispatcher ABI.
+3. Output-hook stack/carry/return path.
+4. D7E0..D7EC runtime scratch collision.
+5. Stage-A geometry/marker logic (getter clobber itself downgraded).
+6. Plain label-length overflow remains low priority.
+
+Do not flash any new code while this static audit is incomplete.
