@@ -198,3 +198,18 @@ Added an emulation test that executes the actual D text-reader instruction chain
 All bytes in the 12 repeated slots for all five labels are compared against the expected glyph/FF bytes. GitHub Actions run 50852490594 passed 289 tests (5.154s).
 
 This establishes the emulated pointer/reader ABI for the candidate wrapper. It does not establish XDATA buffer runtime exclusivity, glyph ROM semantics, real display behavior, or hardware validation. E100..E153 remains an unconfirmed scratch candidate. No firmware was flashed. HDMI/USB-C failures remain separate and unresolved.
+
+
+## update80 — Stage-A source thunk clobbers live registers (2026-12-22)
+
+The earlier assumption that B1:0312 was a read-only active-input getter is disproven by raw D code.
+
+B1:0312 is `MOV DPTR,#F8C9; LJMP 0204`. B2:F8C9 calls EF9F on its non-R7==2 path. B2:EF9F executes `90 D8 9E 74 07 F0 E4 FB 7D 06 FF 22`, which writes D89E=07 and clobbers R3=00, R5=06, R7=00. Stage A preserves ACC/R7 but not R3/R5; outer FFDD wrapper also does not preserve R3/R5.
+
+Emulation of the exact B3:E030 -> B0:13B4 pre-A8CA context yields A=01, R0..R7=`27 10 DA 01 DA 01 00 00`, DPTR=DA8E, PSW=80, SP=53. Therefore R3=01, R5=01, R7=00 enter Stage A. The helper's call through F8C9 then clobbers R3/R5 and leaves R7=00; the helper compares R7 with 03/04, so no marker is selected and DA15 remains unchanged.
+
+A new test executes the real F8C9/EF9F code and Stage-A helper under this native context. CI run 50855322768 passed 292 tests (5.702s).
+
+This is a high-confidence Stage-A integration defect and a plausible cause of the black-screen/USB-C failure because live R3/R5 are corrupted before A8CA. EF9F also sets D89E=07, which feeds the B2:879C OSD character-count state and may contribute to text corruption. Hardware causality is not yet proven. The nested 083A bank-dispatch target still requires a separate audit.
+
+The v3 candidate builder is now explicitly `BLOCKED_NOT_FLASH_READY`. D remains at pre-probe WQHD+320; no new flash write or authorization.
