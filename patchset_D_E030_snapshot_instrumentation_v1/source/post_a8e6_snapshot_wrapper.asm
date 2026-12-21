@@ -3,7 +3,7 @@
 ; is set. It also captures native geometry for non-WQHD modes when armed.
 ; Snapshot helper: B8:8600, reached through the existing bank-8 dispatcher B0:025E.
 ; One-shot XDATA trigger/status: D7FF (A5=armed, 5A=captured).
-; Snapshot fields: D7E0..D7F5 (22 bytes). This is NOT the final multi-resolution firmware.
+; Snapshot fields: D7E0..D7F8 (25 bytes).. This is NOT the final multi-resolution firmware.
 
 POST_A8E6_HSTART_ENTRY:
     MOV DPTR,#0xFFFF
