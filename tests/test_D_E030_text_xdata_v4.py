@@ -59,7 +59,7 @@ class TestDTextXdataWrappers(unittest.TestCase):
 
     def test_wrapper_blob_layout_and_addresses(self):
         blob, hooks = self.blob, self.hooks
-        self.assertEqual(len(blob), 1497)
+        self.assertEqual(len(blob), 1502)
         self.assertLessEqual(CODE_BASE + len(blob), CODE_LIMIT)
         self.assertEqual(
             [h["wrapper"] for h in hooks],
