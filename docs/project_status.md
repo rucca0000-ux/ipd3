@@ -1,3 +1,17 @@
+# CURRENT STATE OVERRIDE — update72 (2026-12-21)
+
+- D probe firmware was physically written and independently verified on 2026-12-21, but user reports USB-C not recognized, HDMI black screen, and OSD text corruption.
+- Current physical state: probe firmware presumed active; **restoration is pending**. Do not use the stale update71 section below as current physical state.
+- Restore target: exact pre-probe D WQHD+320 five-sector baseline. Guarded restore branch: `d-wqhd320-restore-preprobe-20261221`; latest update72 commit before this status update: `fe186fc19bbd3e11f3e070d0a4db06ffba1dfa63`.
+- Restore ZIP: `D-board-WQHD320-restore-five-sectors.zip`, SHA256 `13b1d259db6299ebbdf53ef9fbfd51213b5fdd5e33d596f6419baae7488b0848`.
+- Runner: `tools/restore_D_WQHD320_preprobe.sh`. It writes only 00000/28000/5F000/87000/88000, after exact current-probe hash checks, and independently verifies restored baseline hashes. EDID 25000 and 30000/3E000/3F000 are excluded.
+- User has explicitly approved restoration. Do not request approval again for this exact five-sector restoration.
+- Do not power-cycle or perform further display tests until runner reports SUCCESS and all five independent readbacks pass.
+- Fault triage: `docs/analysis/D_E030_probe_failure_triage_2026-12-21.md`; integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update72_2026-12-21.md`.
+- After restoration, confirm original USB-C/HDMI/OSD behavior before any further firmware development.
+
+---
+
 # Project status — PCB800869 / RTD2556VD
 
 Updated: 2026-12-21
