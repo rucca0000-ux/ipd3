@@ -31,8 +31,8 @@ def build_wrapper_blob() -> tuple[bytes, list[dict[str, int | str]]]:
     descriptor_tail = bytes.fromhex(
         "90 D8 C0 "  # MOV DPTR,#D8C0
         "74 01 F0 A3 "  # mode=01, next descriptor byte
-        "74 E0 F0 A3 "  # descriptor high byte=E0
-        "74 3E F0 "  # low byte=3E; B2:9C56 leaves DPL=C2, so 3E+C2 wraps to 00 with carry
+        "74 E1 F0 A3 "  # XDATA base high byte=E1
+        "E4 F0 "  # XDATA base low byte=00
         "90 87 94 02 01 F2"  # LJMP bank2 dispatcher for B2:8794
     )
 
@@ -61,7 +61,7 @@ def build_wrapper_blob() -> tuple[bytes, list[dict[str, int | str]]]:
             f"text wrappers overflow bank8 code cave: "
             f"0x{CODE_BASE:04X}+{len(blob)} > 0x{CODE_LIMIT:04X}"
         )
-    if len(blob) != 1502:
+    if len(blob) != 1497:
         raise ValueError(f"unexpected wrapper blob length: {len(blob)}")
     return bytes(blob), hooks
 
