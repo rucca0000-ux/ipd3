@@ -1,6 +1,6 @@
 ; TEMPORARY one-shot XDATA snapshot helper, B8:8600.
 ; Host writes D7FF=A5 over the Realtek debug slave while HDMI is selected.
-; The next A8E6 geometry update copies the fields below into D7E0..D7EF.
+; The next A8E6 geometry update copies the fields below into D7E0..D7F5.
 ; D7FF is cleared before the copy and set to 5A only after a complete capture.
 ; This helper is read-only with respect to all source geometry registers.
 
@@ -97,6 +97,39 @@ SNAPSHOT_CAPTURE:
     MOV DPTR,#0x0017
     MOVX A,@DPTR
     MOV DPTR,#0xD7EF
+    MOVX @DPTR,A
+
+
+    ; D7F0 = packed D9D0 state (both nibbles).
+    MOV DPTR,#0xD9D0
+    MOVX A,@DPTR
+    MOV DPTR,#0xD7F0
+    MOVX @DPTR,A
+
+    ; D7F1..D7F2 = shared DC58/DC59 state used by several B1/B3 paths.
+    MOV DPTR,#0xDC58
+    MOVX A,@DPTR
+    MOV DPTR,#0xD7F1
+    MOVX @DPTR,A
+    MOV DPTR,#0xDC59
+    MOVX A,@DPTR
+    MOV DPTR,#0xD7F2
+    MOVX @DPTR,A
+
+    ; D7F3 = DD02 event/state flags.
+    MOV DPTR,#0xDD02
+    MOVX A,@DPTR
+    MOV DPTR,#0xD7F3
+    MOVX @DPTR,A
+
+    ; D7F4..D7F5 = DD0E/DD0F event/status state.
+    MOV DPTR,#0xDD0E
+    MOVX A,@DPTR
+    MOV DPTR,#0xD7F4
+    MOVX @DPTR,A
+    MOV DPTR,#0xDD0F
+    MOVX A,@DPTR
+    MOV DPTR,#0xD7F5
     MOVX @DPTR,A
 
     ; Mark the snapshot complete.
