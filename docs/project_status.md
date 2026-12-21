@@ -1,3 +1,23 @@
+# CURRENT STATE OVERRIDE — update73 (2026-12-21)
+
+- D board was restored to the exact pre-probe WQHD+320 five-sector baseline.
+- User-run restore runner completed SUCCESS. All five pre-write probe hashes matched; writer VERIFY PASS on all five; independent restore readback PASS on all five.
+- Restore checkout HEAD: `9d38d7df19f3392cc66b1b0445112eee27b1a56e`; restore execution log directory: `/tmp/D_WQHD320_restore_9Pklyb`.
+- Restored sectors and SHA256:
+  - 00000: `e185e74830ebcbd45c30fe323aa444bb7ff8e1b7142ad844304a9f1e2d4886d6`
+  - 28000: `e85a021a6fc601bddb9b03fb91677c000c683ebd7b50adc3436dd249273cbc90`
+  - 5F000: `c69216bcad055963389b4bf06caa50c840d18b1531ca42801c116f2e88eb9855`
+  - 87000: `6809126d6e456d31a4d7a051edfb9011371985e053ee113fa6a0d315bf8603b4`
+  - 88000: `33293bebf26ac5a2ff36e0c00fb8856898478fab099327e6c912e52aa33d95c0`
+- JEDEC `5e 60 14`; flash protection restored SR1 `FC` / SR2 `18`; WP `00`.
+- EDID 25000 and existing WQHD hook sectors 30000/3E000/3F000 were not touched by this restore.
+- User reports: 「ひとまず、元の状況に戻りました。」Individual HDMI/USB-C/OSD test details were not itemized; do not infer separate test outcomes.
+- Probe failure root cause remains unknown. Continue static source/dump audit; highest-priority hypothesis is Stage-A active-input getter caller-context preservation. OSD lookup ABI, D7E0..D7EC scratch collision, and output-hook stack/carry semantics remain open.
+- Do not flash any further firmware without a new explicit approval. Integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update73_2026-12-21.md`.
+- Update72 below is historical and its restoration-pending state is superseded by this update73 override.
+
+---
+
 # CURRENT STATE OVERRIDE — update72 (2026-12-21)
 
 - D probe firmware was physically written and independently verified on 2026-12-21, but user reports USB-C not recognized, HDMI black screen, and OSD text corruption.
