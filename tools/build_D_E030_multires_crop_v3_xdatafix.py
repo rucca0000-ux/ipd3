@@ -16,6 +16,7 @@ import hashlib
 import json
 import tempfile
 import zipfile
+import shutil
 from pathlib import Path
 
 from build_D_E030_multires_crop_v2_final import build_candidate as build_legacy
@@ -54,10 +55,12 @@ def load_pair(directory: Path, address: int) -> tuple[bytes, bytes]:
 
 
 def build_candidate(output_dir: Path) -> dict:
+    if output_dir.exists() and any(output_dir.iterdir()):
+        raise SystemExit(f"FAIL: output directory must be empty: {output_dir}")
     output_dir.mkdir(parents=True, exist_ok=True)
 
     with tempfile.TemporaryDirectory(prefix="d_e030_xdata_legacy_") as td:
-        intermediate = Path(td)
+        intermediate = Path(td) / "legacy"
         legacy_manifest = build_legacy(intermediate)
         pairs = {address: load_pair(intermediate, address) for address in SECTORS}
         original_00000, built_00000 = load_pair(intermediate, 0x00000)
