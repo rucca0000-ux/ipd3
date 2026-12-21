@@ -26,10 +26,8 @@ from emu8051 import CPU
 import test_D_E030_native_crop_v1 as native
 
 
-def run_wrapper(wrapper_address: int):
-    common, _dump = native.common_d_code()
+def run_wrapper(common: bytes, blob: bytes, wrapper_address: int):
     code = bytearray(common)
-    blob, _hooks = build_wrapper_blob()
     code[CODE_BASE:CODE_BASE + len(blob)] = blob
     # Stop after the wrapper's tail transfer to the native B2:8794 entry.
     code[0x01F2:0x01F5] = bytes.fromhex("02 7F F0")
@@ -39,8 +37,7 @@ def run_wrapper(wrapper_address: int):
     return cpu
 
 
-def read_native_13f3(dump: bytes, value: int) -> int:
-    common, _ = native.common_d_code()
+def read_native_13f3(common: bytes, dump: bytes, value: int) -> int:
     code = bytearray(common)
     code[0x13F3:0x13F3 + 45] = dump[0x13F3:0x13F3 + 45]
     cpu = CPU(bytes(code), 0, {XDATA_BASE + value: 0xA5})
@@ -52,8 +49,13 @@ def read_native_13f3(dump: bytes, value: int) -> int:
 
 
 class TestDTextXdataWrappers(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.common, cls.dump = native.common_d_code()
+        cls.blob, cls.hooks = build_wrapper_blob()
+
     def test_wrapper_blob_layout_and_addresses(self):
-        blob, hooks = build_wrapper_blob()
+        blob, hooks = self.blob, self.hooks
         self.assertEqual(len(blob), 1497)
         self.assertLessEqual(CODE_BASE + len(blob), CODE_LIMIT)
         self.assertEqual(
@@ -69,10 +71,10 @@ class TestDTextXdataWrappers(unittest.TestCase):
             )
 
     def test_each_wrapper_stages_all_12_language_slots(self):
-        blob, hooks = build_wrapper_blob()
+        blob, hooks = self.blob, self.hooks
         for name, hook in zip(ORDER, hooks):
             with self.subTest(name=name):
-                cpu = run_wrapper(int(hook["wrapper"]))
+                cpu = run_wrapper(self.common, self.blob, int(hook["wrapper"]))
                 expected = LABELS[name] * 12
                 self.assertEqual(cpu.x[0xD8C0], 0x01)
                 self.assertEqual(cpu.x[0xD8C1], 0xE1)
@@ -86,25 +88,24 @@ class TestDTextXdataWrappers(unittest.TestCase):
                 )
 
     def test_native_13f3_xdata_reader_reads_every_language_slot(self):
-        _common, dump = native.common_d_code()
-        blob, hooks = build_wrapper_blob()
-        for name, hook in zip(ORDER, hooks):
-            cpu = run_wrapper(int(hook["wrapper"]))
+        dump = self.dump
+        for name, hook in zip(ORDER, self.hooks):
+            cpu = run_wrapper(self.common, self.blob, int(hook["wrapper"]))
             expected = LABELS[name] * 12
             staged = bytes(cpu.x.get(XDATA_BASE + i, 0) for i in range(len(expected)))
             for offset, value in enumerate(expected):
                 with self.subTest(name=name, offset=offset):
-                    self.assertEqual(read_native_13f3(dump, offset), value)
+                    self.assertEqual(read_native_13f3(self.common, dump, offset), value)
             self.assertEqual(staged, expected)
 
     def test_xdata_buffer_is_reset_cleared_and_has_no_direct_movx_users(self):
-        _common, dump = native.common_d_code()
+        dump = self.dump
         self.assertEqual(len(dump), 0x100000)
         self.assertEqual(dump[0:3], bytes.fromhex("02 23 3A"))
         # Reset entry B0:233A clears 0x2600 bytes starting at D700:
         # 38 pages * 256 bytes => D700..FCFF inclusive.
         self.assertEqual(
-            dump[0x2341:0x2352],
+            dump[0x2340:0x234E],
             bytes.fromhex("90 D7 00 7F 00 7E 26 E4 F0 A3 DF FC DE FA"),
         )
         self.assertGreaterEqual(XDATA_BASE, 0xD700)
