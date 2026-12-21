@@ -1,10 +1,12 @@
 """Final D-board E030 horizontal-crop specification.
 
-Logical source windows are kept separate from the Stage-B HStart correction.
-The HDMI native A8E6 baseline is modeled as shifted right by W/8 relative
-to USB-C; this is supported at WQHD by the 2026-12-20 D-board hardware result.
-The 1080p W/8 correction is the proportional extension and must be confirmed
-during final panel validation. No vertical crop/scale is modeled here.
+Logical source windows are separate from the Stage-B HStart correction.
+The 2026-12-20 D hardware result directly establishes a +320-pixel effective
+HDMI displacement at WQHD relative to USB-C. The 1080p +240 correction is
+the proportional W/8 model, not a direct D-board measurement, and remains
+subject to final panel validation. No vertical crop/scale is modeled here.
+The D-specific B1:0312 -> B2:F8C9 active-input getter returns R7=3 (USB-C)
+or R7=4 (HDMI); Auto follows the actual active connector.
 """
 from dataclasses import dataclass
 
