@@ -30,7 +30,7 @@ The flash write-protect pin is MCU GPIO FE02 (pin 29, 0 = protected), reached in
 the scaler indirect port (F4 = register, F5 = data; register 9F selects the page).
 """
 import argparse, hashlib, os, re, sys, time
-from rtd_isp_read import Bus, ISP, enter_isp, resume, jedec
+from rtd_isp_read import Bus, ISP, enter_isp, resume, jedec, read_chunk
 
 SECTOR = 0x1000
 PAGE = 0x100
@@ -94,14 +94,35 @@ def wait_wip(b, timeout=3.0):
     raise RuntimeError('flash busy (WIP) timeout')
 
 
-def read(b, addr, length):
+def read(b, addr, length, chunk=256, tries=3):
+    """Read with an independent seek and double-read verification for every chunk.
+
+    A transient DDC/ISP transfer error must not be mistaken for flash corruption
+    during patch-set preflight, post-write verification, or rollback verification.
+    """
     data = bytearray()
-    prev = (addr - 1) & 0xFFFFFF
-    b.w(0x64, prev >> 16 & 0xFF); b.w(0x65, prev >> 8 & 0xFF); b.w(0x66, prev & 0xFF)
-    b.w(0x6A, 0x03)
-    b.r(0x70, 1)
     while len(data) < length:
-        data += b.r(0x70, min(256, length - len(data)))
+        cur = addr + len(data)
+        bank_left = 0x10000 - (cur & 0xFFFF)
+        n = min(chunk, bank_left, length - len(data))
+        block = None
+        for attempt in range(tries):
+            first = read_chunk(b, cur, n)
+            second = read_chunk(b, cur, n)
+            if first == second:
+                block = first
+                break
+            print(
+                '  READ MISMATCH at 0x%06X (attempt %d/%d); retrying'
+                % (cur, attempt + 1, tries),
+                file=sys.stderr,
+                flush=True,
+            )
+        if block is None:
+            raise RuntimeError(
+                'verified read failed after %d attempts at 0x%06X' % (tries, cur)
+            )
+        data.extend(block)
     return bytes(data)
 
 
