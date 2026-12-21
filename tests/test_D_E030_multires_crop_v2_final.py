@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tests"))
 
 from asm8051_subset import assemble
-from test_D_aspect_input_helper_v4 import CPUCarryPSW, get16, put16, build_code
+from test_D_aspect_input_helper_v4 import CPUCarryPSW, get16, put16
 import test_D_E030_native_crop_v1 as native
 
 SRC = ROOT / "patchset_D_E030_multires_crop_v2_final" / "source"
@@ -186,22 +186,27 @@ class TestFinalStageA(unittest.TestCase):
                 self.assertEqual(cpu.iram[0x45], 0)
 
     def test_ffdd_wrapper_restores_native_a8ca_context(self):
-        image = bytearray(0x10000)
+        common, _dump = native.common_d_code()
+        image = bytearray(common)
+        image[:0x1000] = native.read_current_sector(0x00000)
         helper = assemble_new("pre_a8ca_final_width_helper.asm", 0x8000)
         wrapper_source = (
             ROOT / "patchset_D_E030_native_crop_v1" / "source"
             / "ffdd_pre_a8ca_wrapper.asm"
         ).read_text(encoding="utf-8")
         wrapper, _ = assemble(wrapper_source, 0xFFDD)
-        image[0x025E:0x0262] = bytes.fromhex("12 80 00 22")
         image[0x8000:0x8000 + len(helper)] = helper
         image[0xFFDD:0xFFDD + len(wrapper)] = wrapper
         image[0xA8CA] = 0x22
-        x = {0xD9D4: 2, 0xD9D0: 0x40}
+        image[0xF8C9:0xF8CC] = bytes((0x7F, 4, 0x22))
+        self.assertEqual(image[0x0312:0x0318], bytes.fromhex("90 F8 C9 02 02 04"))
+        x = {0xD9D4: 2}
         put16(x, 0xDA15, 2560)
         put16(x, 0xDA21, 1440)
         cpu = CPUCarryPSW(bytes(image), 0, x)
         cpu.sp = 0x53
+        cpu.iram[0x4C] = 8
+        cpu.x[0xFFFF] = 8
         cpu.A = 0x5A
         cpu.dptr = 0x1234
         cpu.wr(0xD0, 0xA5)
@@ -270,7 +275,7 @@ class TestFinalOSDReapply(unittest.TestCase):
 
     def test_hdmi_wqhd_c_to_r(self):
         x = prior_crop_state(1920, 1440, 4, 3)
-        cpu = run_osd_reapply(x, marker=2)
+        cpu = run_osd_reapply(x, marker=2, active_port=4)
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
         self.assertEqual(cpu.iram[0x45], 4)
         self.assertEqual(get16(cpu.x, 0xD88A), 0x0451)
@@ -299,7 +304,7 @@ class TestFinalOSDReapply(unittest.TestCase):
 
     def test_input_switch_usb_c_to_hdmi_reselects_wqhd_marker(self):
         x = prior_crop_state(1920, 1440, 4, 1)
-        cpu = run_osd_reapply(x, marker=1, active_port=3)
+        cpu = run_osd_reapply(x, marker=1, active_port=4)
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
         self.assertEqual(cpu.iram[0x45], 2)
         self.assertEqual(get16(cpu.x, 0xD88A), 0x0311)
@@ -307,7 +312,7 @@ class TestFinalOSDReapply(unittest.TestCase):
 
     def test_input_switch_hdmi_to_usb_c_reselects_wqhd_marker(self):
         x = prior_crop_state(1920, 1440, 3, 1)
-        cpu = run_osd_reapply(x, marker=2)
+        cpu = run_osd_reapply(x, marker=2, active_port=3)
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
         self.assertEqual(cpu.iram[0x45], 1)
         self.assertEqual(get16(cpu.x, 0xD88A), 0x0311)
@@ -315,7 +320,7 @@ class TestFinalOSDReapply(unittest.TestCase):
 
     def test_usb_c_l_selection_restores_and_passes_through(self):
         x = prior_crop_state(1920, 1440, 3, 2)
-        cpu = run_osd_reapply(x, marker=1)
+        cpu = run_osd_reapply(x, marker=1, active_port=3)
         self.assertEqual(get16(cpu.x, 0xDA15), 2560)
         self.assertEqual(cpu.iram[0x45], 0)
         self.assertEqual(get16(cpu.x, 0xDA29), 0)
@@ -324,14 +329,14 @@ class TestFinalOSDReapply(unittest.TestCase):
 
     def test_unknown_active_input_restores_and_passes_through(self):
         x = prior_crop_state(1920, 1440, 5, 1)
-        cpu = run_osd_reapply(x, marker=2)
+        cpu = run_osd_reapply(x, marker=2, active_port=5)
         self.assertEqual(get16(cpu.x, 0xDA15), 2560)
         self.assertEqual(cpu.iram[0x45], 0)
         self.assertEqual(cpu.sp, 0x53)
 
     def test_5_4_output_mode_has_no_input_crop(self):
         x = prior_crop_state(1920, 1440, 4, 4)
-        cpu = run_osd_reapply(x, marker=2)
+        cpu = run_osd_reapply(x, marker=2, active_port=4)
         self.assertEqual(get16(cpu.x, 0xDA15), 2560)
         self.assertEqual(cpu.iram[0x45], 0)
         self.assertEqual(get16(cpu.x, 0xDA29), 64)
