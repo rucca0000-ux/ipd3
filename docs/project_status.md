@@ -78,3 +78,12 @@ The temporary XDATA snapshot path previously returned the high byte of the reque
 - The previously suggested HDMI-arm → USB-C-select → HDMI-return capture sequence was not proven end-to-end. Do not repeat it as an established procedure.
 - Latest user read-only result: D884=01, FF23=6A, D7FF=A5, D7E0..D7F9 all 00. No valid snapshot.
 - No additional user operation, XDATA write, re-arm, flash write, or restore is requested. Continue static code/routing analysis on the assistant side.
+
+## Update65 — temporary instrumentation and restoration clarification (2026-12-21)
+
+- The 2026-12-21 four-sector write was temporary snapshot instrumentation, not the final multi-resolution firmware. The pre-existing D WQHD +320 state was the base and remains the intended restore target.
+- Final multi-resolution source/tests were advanced, but actual board/panel validation was not complete. Instrumentation was introduced before the planned hardware validation; the capture approach then failed due to unresolved DDC routing/coexistence constraints.
+- Restoration package is retained in GitHub Actions artifact 17414825250 (ZIP SHA256 ef2994700436bebfeec75357937eadcbf7e79a83a90acfa7ed1c13ecf11ddbff, recorded expiry 2027-01-04 06:48:58Z). update61 verified all restore images match the original physical-sector SHA256 values.
+- Restore must be performed as three separate patch-set calls: restore_interrupt_first (0x7F000), restore_address_second (0x7D000), restore_code_last (0x5F000 + 0x88000). Then independently read all four sectors and compare to the original SHA256 values. No restore has yet been performed.
+- See update65 for exact original hashes and the complete restore procedure. Do not run a full-set revert or reorder the three steps.
+- Current physical state remains temporarily instrumented; no valid snapshot; final multi-resolution firmware not flashed.
