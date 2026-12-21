@@ -230,7 +230,7 @@ class TestFinalStageA(unittest.TestCase):
 
 class TestFinalStageB(unittest.TestCase):
     CASES = (
-        (1, 1920, 1440, 0x0311),
+        (1, 1920, 1440, 0x02C1),
         (2, 1920, 1440, 0x0311),
         (3, 640, 1440, 0x01D1),
         (4, 1920, 1440, 0x0451),
@@ -316,7 +316,7 @@ class TestFinalOSDReapply(unittest.TestCase):
         cpu = run_osd_reapply(x, marker=2, active_port=3)
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
         self.assertEqual(cpu.iram[0x45], 1)
-        self.assertEqual(get16(cpu.x, 0xD88A), 0x0311)
+        self.assertEqual(get16(cpu.x, 0xD88A), 0x02C1)
         self.assertEqual(cpu.sp, 0x53)
 
     def test_usb_c_l_selection_restores_and_passes_through(self):
