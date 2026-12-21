@@ -45,11 +45,11 @@ Snapshot field map:
 | D7EA-D7EB | DCF4-DCF5 | Packed geometry shadow |
 | D7EC-D7EF | 0014-0017 | Live VGIP shadow |
 
-Commands for later use, only after explicit approval and successful flash write:
+Commands for later use, only after explicit approval and successful flash write. Use rtd_dbg_halted.py, not the older rtd_dbg.py: the documented DDC protocol requires the MCU to be halted before fetching each read result. The helper queues 0x3A while running, waits 50 ms, sends 0x80 0x01, reads the result, then sends 0x80 0x00 in a finally block:
 
 ~~~sh
-python3 tools/rtd_dbg.py -b 5 write d7ff a5
-python3 tools/rtd_dbg.py -b 5 read d7e0 d7e1 d7e2 d7e3 d7e4 d7e5 d7e6 d7e7 d7e8 d7e9 d7ea d7eb d7ec d7ed d7ee d7ef d7ff
+python3 tools/rtd_dbg_halted.py -b 5 write d7ff a5
+python3 tools/rtd_dbg_halted.py -b 5 read d7e0 d7e1 d7e2 d7e3 d7e4 d7e5 d7e6 d7e7 d7e8 d7e9 d7ea d7eb d7ec d7ed d7ee d7ef d7ff
 ~~~
 
 For a USB-C capture, arm while HDMI is selected, switch to USB-C, wait for the

@@ -34,7 +34,13 @@ The failure was traced to the firmware's DDC/CI/debug-slave routing:
   HDMI cannot read the scaler's debug slave while USB-C is selected.
 
 The reference source document docs/ddc-i2c.md describes the two-byte-patch
-method. The current D full readback contains the exact expected original bytes:
+method. It also states that the MCU must be halted before the host fetches a
+0x3A read result. The older tools/rtd_dbg.py does not issue the 0x80 0x01/0x80 0x00
+halt/resume sequence, so it is not used for this measurement. The new
+ tools/rtd_dbg_halted.py queues the 0x3A read while the main loop is running,
+waits 50 ms, halts before fetching the result, then resumes in a finally block.
+A 0x3B write is sent while running and verified using the same halted-read
+sequence. The current D full readback contains the exact expected original bytes:
 - physical flash 0x7D8B1 / B7:D8B1: EF
 - physical flash 0x7FDCF / B7:FDCF: 12 E7 82
 

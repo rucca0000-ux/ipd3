@@ -248,6 +248,7 @@ def build_candidate(output_dir: Path) -> dict:
                 "0x7D000 second (restore DDC address selection)",
             ],
             "host_reads_require_hdmi_input_selected": True,
+            "read_protocol": "send 0x3A while MCU runs, wait 50 ms for the main-loop command, send 0x80 0x01 to halt before fetching the result, read one byte, then send 0x80 0x00 to resume; 0x3B writes are sent while running and verified with this read sequence.",
             "observed_bus5_scan_before_patch": {
                 "0x35": "NACK",
                 "0x37": "ACK",
@@ -324,8 +325,8 @@ def build_candidate(output_dir: Path) -> dict:
         "python3 tools/rtd_isp_write.py -b 5 patch-set \"$OUT/restore_code_last\"\n"
         "\n"
         "# Snapshot commands while HDMI is selected:\n"
-        "python3 tools/rtd_dbg.py -b 5 write d7ff a5\n"
-        "python3 tools/rtd_dbg.py -b 5 read d7e0 d7e1 d7e2 d7e3 d7e4 d7e5 d7e6 d7e7 d7e8 d7e9 d7ea d7eb d7ec d7ed d7ee d7ef d7ff\n",
+        "python3 tools/rtd_dbg_halted.py -b 5 write d7ff a5\n"
+        "python3 tools/rtd_dbg_halted.py -b 5 read d7e0 d7e1 d7e2 d7e3 d7e4 d7e5 d7e6 d7e7 d7e8 d7e9 d7ea d7eb d7ec d7ed d7ee d7ef d7ff\n",
         encoding="utf-8",
     )
     return manifest

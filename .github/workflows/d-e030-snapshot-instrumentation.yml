@@ -11,6 +11,8 @@ on:
       - "tools/current_d_full_readback.py"
       - "tools/asm8051_subset.py"
       - "tests/test_D_E030_snapshot_instrumentation.py"
+      - "tools/rtd_dbg_halted.py"
+      - "tests/test_rtd_dbg_halted.py"
       - "tests/test_D_E030_osd_scratch_audit.py"
       - "tests/test_D_E030_native_crop_v1.py"
   workflow_dispatch:
@@ -26,6 +28,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Test halted debug I2C read protocol
+        run: python3 -m unittest discover -s tests -p 'test_rtd_dbg_halted.py' -v
       - name: Run snapshot execution tests
         run: python3 -m unittest discover -s tests -p 'test_D_E030_snapshot_instrumentation.py' -v
       - name: Run expanded scratch audit
