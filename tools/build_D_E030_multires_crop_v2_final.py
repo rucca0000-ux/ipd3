@@ -97,6 +97,8 @@ def build_candidate(output_dir: Path) -> dict:
 
     # Verify current OSD entry points, mode-text lookup calls, and erased caves.
     s0, s28, s87 = current[0x00000], current[0x28000], current[0x87000]
+    if s0[0x0312:0x0318] != bytes.fromhex("90 F8 C9 02 02 04"):
+        raise SystemExit("FAIL: D B1:0312 active-input getter thunk fingerprint changed")
     if s0[0xDFE:0xE04] != bytes.fromhex("90 FE FB 02 02 4C"):
         raise SystemExit("FAIL: current B0:0DFE OSD reapply entry changed")
     for off, original, _patch in TEXT_LOOKUPS:
