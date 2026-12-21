@@ -132,7 +132,7 @@ def build_candidate(output_dir: Path) -> dict:
         raise RuntimeError(f"unexpected current Stage-B helper length: {len(base_stage_b)}")
     if len(instrumented_stage_b) != 152:
         raise RuntimeError(f"unexpected instrumented Stage-B helper length: {len(instrumented_stage_b)}")
-    if len(snapshot_helper) != 151:
+    if len(snapshot_helper) != 199:
         raise RuntimeError(f"unexpected snapshot helper length: {len(snapshot_helper)}")
     if instrumented_stage_b.count(bytes.fromhex("90 86 00 12 02 5E")) != 2:
         raise RuntimeError("expected exactly two calls to B8:8600 through B0:025E")
@@ -303,13 +303,13 @@ def build_candidate(output_dir: Path) -> dict:
             "trigger_xdata": "0xD7FF=0xA5",
             "complete_status": "0xD7FF=0x5A",
             "incomplete_status": "0xD7FF=0x00",
-            "data_range": "0xD7E0..0xD7EF",
+            "data_range": "0xD7E0..0xD7F5",
             "capture_timing": {
                 "WQHD_marker_0x45": "after native A8E6 and E94E, before the existing +320 HStart adjustment",
                 "other_modes": "after native A8E6, before returning from the wrapper",
             },
             "fields": [
-                {"offset": "0xD7E0", "source": "0xD9D4", "meaning": "current input/source selector"},
+                {"offset": "0xD7E0", "source": "0xD9D4", "meaning": "packed state byte: low three bits are OSD mode; bit 3/4 are separate state bits"},
                 {"offset": "0xD7E1", "source": "0xDD03", "meaning": "input/event marker"},
                 {"offset": "0xD7E2", "source": "0xDA15", "meaning": "active input width high"},
                 {"offset": "0xD7E3", "source": "0xDA16", "meaning": "active input width low"},
@@ -325,6 +325,12 @@ def build_candidate(output_dir: Path) -> dict:
                 {"offset": "0xD7ED", "source": "0x0015", "meaning": "live VGIP HStart low"},
                 {"offset": "0xD7EE", "source": "0x0016", "meaning": "live VGIP shadow byte 2"},
                 {"offset": "0xD7EF", "source": "0x0017", "meaning": "live VGIP shadow byte 3"},
+                {"offset": "0xD7F0", "source": "0xD9D0", "meaning": "packed two-nibble state; semantics under investigation"},
+                {"offset": "0xD7F1", "source": "0xDC58", "meaning": "shared state/scratch context"},
+                {"offset": "0xD7F2", "source": "0xDC59", "meaning": "shared state/scratch context"},
+                {"offset": "0xD7F3", "source": "0xDD02", "meaning": "event/state flags"},
+                {"offset": "0xD7F4", "source": "0xDD0E", "meaning": "event/status state"},
+                {"offset": "0xD7F5", "source": "0xDD0F", "meaning": "related event/status flags"},
             ],
         },
         "scratch_audit": {
@@ -367,7 +373,7 @@ def build_candidate(output_dir: Path) -> dict:
         "\n"
         "# Snapshot commands while HDMI is selected:\n"
         "python3 tools/rtd_dbg_halted.py -b 5 write d7ff a5\n"
-        "python3 tools/rtd_dbg_halted.py -b 5 read d7e0 d7e1 d7e2 d7e3 d7e4 d7e5 d7e6 d7e7 d7e8 d7e9 d7ea d7eb d7ec d7ed d7ee d7ef d7ff\n",
+        "python3 tools/rtd_dbg_halted.py -b 5 read d7e0 d7e1 d7e2 d7e3 d7e4 d7e5 d7e6 d7e7 d7e8 d7e9 d7ea d7eb d7ec d7ed d7ee d7ef d7f0 d7f1 d7f2 d7f3 d7f4 d7f5 d7ff\n",
         encoding="utf-8",
     )
     return manifest
