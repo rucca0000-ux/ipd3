@@ -53,6 +53,7 @@ def assemble_file(name: str, base: int) -> bytes:
 
 def run_snapshot_helper(xdata: dict[int, int], active_port: int = 4):
     # B1:0312 is the existing input-icon getter: R7=3 (USB-C), R7=4 (HDMI).
+    # The stub isolates the return-value contract; live scaler side effects remain a hardware check.
     image = bytearray(0x10000)
     helper = assemble_file("xdata_snapshot_helper.asm", 0x8600)
     image[0x8600:0x8600 + len(helper)] = helper
