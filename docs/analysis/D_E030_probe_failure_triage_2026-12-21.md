@@ -115,3 +115,26 @@ The D8C0..D8C2 far-pointer representation itself is consistent with B2:8794. How
 6. Plain label-length overflow remains low priority.
 
 Do not flash any new code while this static audit is incomplete.
+
+
+## update75 correction — OSD hook reachability and text-reader gaps
+
+The B0:0DFE hook's execution path is not proven:
+- Ghidra xref TSV shows B0:0DFE has direct caller B2:FEA4 only.
+- B2:FEA4 has no direct callers in the current xref output.
+- The known OSD event path E584 -> F3F8 calls B2:FEFB directly, bypassing B0:0DFE.
+- The current OSD test manually LCALLs B8:79F0, so it does not establish that real firmware reaches the patched B0:0DFE stub.
+
+Keep the A8E6 R4-R7 concern as a code-level risk, but do not rank it as the cause until FEA4's indirect reachability is established.
+
+Text lookup pointer ABI:
+- B2:80FE dispatches IDs 0x5B..0x5F through the 3-byte table to B2:8710/871D/872A/8736/8742.
+- B2:8794 reads D8C0..D8C2 into R3:R2:R1; the new wrapper's bank8:address pointer representation matches this structure.
+- Remaining uncertainty is the real far-reader path (879C/80FE/8794/9C56/13F3), actual bank-dispatch side effects, and whether the 12-copy label table and glyph bytes match native language/character indexing.
+- `test_D_aspect_text_v3.py` stubs dispatcher 01F2 as a direct jump to 8794, so it does not test real bank-switch return behavior or native far-text reading.
+
+Updated priority:
+1. Prove B0:0DFE hook reachability via FEA4 indirect caller graph.
+2. Verify text renderer's far-pointer read and label/glyph table format.
+3. Compare native and OSD-helper A8E6 R4-R7 only after hook reachability is confirmed.
+4. Continue Stage A/Stage B/output-hook caller-context audit and D7E0..D7EC runtime scratch review.
