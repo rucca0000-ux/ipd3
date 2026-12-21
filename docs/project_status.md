@@ -1,3 +1,19 @@
+# CURRENT STATE OVERRIDE — update78 (2026-12-22)
+
+- Physical D remains restored to exact pre-probe WQHD+320 five-sector baseline. No new flash write or authorization.
+- Current static-audit branch: `d-e030-text-xdata-fix-20261221`; code/test correction in progress after update77's intermediate pointer hypothesis was rechecked against the actual B2:879C call graph.
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update78_2026-12-22.md`.
+- Authoritative native renderer path: B2:879C -> 80FE -> text lookup wrapper -> 8794 -> 9D15 copies R3:R2:R1 to D89F..D8A1 -> 9B43 reloads descriptor and reads D8BD offset -> caller MOV DPL,A -> 9B37 sets DPH=0 -> B0:13F3.
+- Correct XDATA descriptor for E100 base is `D8C0:D8C1:D8C2 = 01:E1:00`. update77's intermediate `01:E0:3E` suggestion is wrong and superseded. Tests now model DPTR=character offset, R3=01, R2=E1, R1=00.
+- E100..E153 has no direct MOV DPTR/MOVX references in full dump scan and is reset-cleared, but dynamic/indirect access and runtime/interrupt collision remain unproven. Do not treat it as confirmed free.
+- Latest detailed audit: `docs/analysis/D_E030_text_xdata_pointer_audit_2026-12-22.md`; probe triage has update78 correction appended.
+- Previous CI run 50851316177 (288 tests PASS) predates this final pointer-path correction; rerun CI and record the new result.
+- OSD text memory-space mismatch remains the likely text corruption cause. HDMI black screen and USB-C no-detection remain separate, unresolved faults.
+- Next: confirm latest CI, then reproduce the complete B2:879C text-reader path in emulation and audit dynamic XDATA use. Continue Stage A/B and output-hook caller-context analysis. No flash until separate explicit approval.
+- update77 and earlier sections remain historical.
+
+---
+
 # CURRENT STATE OVERRIDE — update77 (2026-12-22)
 
 - Physical D remains restored to the exact pre-probe WQHD+320 five-sector baseline; user reports return to original condition. No flash write or new write authorization in this work.
