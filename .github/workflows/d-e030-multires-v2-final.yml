@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - d-e030-multires-final-scope-20261221
+      - d-e030-usbc-wqhd-hstart-probe-20261221
     paths:
       - "patchset_D_E030_multires_crop_v2_final/**"
       - "tools/build_D_E030_multires_crop_v2_final.py"
@@ -31,6 +32,6 @@ jobs:
       - name: Upload review-only candidate
         uses: actions/upload-artifact@v4
         with:
-          name: D-E030-multires-crop-v2-final-NOT-FLASHED
+          name: D-E030-USB-C-WQHD-HStart-minus80-probe-NOT-FLASHED
           path: /tmp/D_E030_multires_v2_final/
           if-no-files-found: error
