@@ -36,7 +36,7 @@ Snapshot field map:
 
 | Snapshot | Source | Meaning |
 |---|---|---|
-| D7E0 | D9D4 | Current input/source selector |
+| D7E0 | D9D4 | Packed state byte: low 3 bits are OSD mode; bit 3/4 are separate state bits |
 | D7E1 | DD03 | Input/event marker |
 | D7E2-D7E3 | DA15-DA16 | Active input width |
 | D7E4-D7E5 | DA17-DA18 | Native geometry state |
@@ -44,12 +44,16 @@ Snapshot field map:
 | D7E8-D7E9 | D88A-D88B | Native HStart |
 | D7EA-D7EB | DCF4-DCF5 | Packed geometry shadow |
 | D7EC-D7EF | 0014-0017 | Live VGIP shadow |
+| D7F0 | D9D0 | Packed two-nibble state; semantics under investigation |
+| D7F1-D7F2 | DC58-DC59 | Shared state/scratch context |
+| D7F3 | DD02 | Event/state flags |
+| D7F4-D7F5 | DD0E-DD0F | Event/status state and related flags |
 
 Commands for later use, only after explicit approval and successful flash write. Use rtd_dbg_halted.py, not the older rtd_dbg.py: the documented DDC protocol requires the MCU to be halted before fetching each read result. The helper queues 0x3A while running, waits 50 ms, sends 0x80 0x01, reads the result, then sends 0x80 0x00 in a finally block:
 
 ~~~sh
 python3 tools/rtd_dbg_halted.py -b 5 write d7ff a5
-python3 tools/rtd_dbg_halted.py -b 5 read d7e0 d7e1 d7e2 d7e3 d7e4 d7e5 d7e6 d7e7 d7e8 d7e9 d7ea d7eb d7ec d7ed d7ee d7ef d7ff
+python3 tools/rtd_dbg_halted.py -b 5 read d7e0 d7e1 d7e2 d7e3 d7e4 d7e5 d7e6 d7e7 d7e8 d7e9 d7ea d7eb d7ec d7ed d7ee d7ef d7f0 d7f1 d7f2 d7f3 d7f4 d7f5 d7ff
 ~~~
 
 For a USB-C capture, arm while HDMI is selected, switch to USB-C, wait for the
