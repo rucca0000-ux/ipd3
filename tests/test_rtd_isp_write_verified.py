@@ -56,8 +56,8 @@ class TestVerifiedWriterRead(unittest.TestCase):
         self.assertEqual(got, flash[0xFF80:0x10100])
         self.assertEqual(
             bus.chunk_starts,
-            [0xFF80, 0xFF80, 0xFF80, 0xFF80,
-             0x10000, 0x10000, 0x10080, 0x10080],
+            [0xFF80, 0xFF80, 0x10000, 0x10000,
+             0x10080, 0x10080],
         )
 
     def test_recovers_one_corrupt_read_and_returns_original_bytes(self):
