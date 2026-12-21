@@ -1,0 +1,78 @@
+# D E030 probe failure — initial fault triage (2026-12-21)
+
+対象: D board / probe flash state after artifact 17428471840
+Source branch: `d-e030-usbc-wqhd-hstart-probe-20261221`
+Source HEAD: `9fa8fb47dd1304dd214c6b2247040af49c0cf54e`
+
+## Observed failure
+
+User reports:
+- USB-C connection is not recognized at all.
+- HDMI produces a black screen.
+- Opening the aspect-ratio OSD menu causes garbled text.
+
+These symptoms indicate a broad firmware integration fault, not a simple horizontal positioning error.
+
+## Confirmed flash integrity
+
+The user-run guarded runner:
+- verified JEDEC ID `5e 60 14`;
+- matched all five pre-write sector hashes;
+- wrote sectors `00000, 28000, 5F000, 87000, 88000`;
+- reported writer VERIFY PASS for all five;
+- independently read back all five expected NEW hashes;
+- restored protection state SR1 FC / SR2 18.
+
+This rules out a simple failed/partial write in the recorded five-sector transaction. It does not prove that the code hooks or runtime behavior are correct.
+
+## Text length assessment
+
+The label builder defines 16:9 C/L/R as six visible glyph cells plus FF terminator; 4:3 and 5:4 are three visible cells plus terminator. The code's 12-cell OSD capacity is not exceeded by these labels. Total language data is 348 bytes (29 bytes per language × 12) at bank8:7880..79DB.
+
+Therefore a plain maximum-character-count overflow is low priority. Still unverified: glyph-ID validity, exact lookup ABI, far-pointer register semantics, language table ordering, and terminator behavior at the patched lookup sites.
+
+## High-priority code audit
+
+### Stage A getter call context
+
+File: `patchset_D_E030_multires_crop_v2_final/source/pre_a8ca_final_width_helper.asm`
+
+The pre-A8CA hook calls `LCALL 0x0312` to obtain active input. Around this call, it saves ACC and restores R7, but does not explicitly preserve R0-R6, B, DPTR, or PSW. The getter's actual clobber set has not yet been proven.
+
+By contrast, `osd_reapply_final_helper.asm` saves the full entry context in D7E0..D7EC before helper work. The asymmetry is suspicious. If the active-input getter clobbers any caller-live register or flags, the Stage-A hook may corrupt the native A8CA setup path. This is a hypothesis, not yet a confirmed root cause. Next audit: disassemble B1:0312 -> B2:F8C9, determine exact clobbers, and identify live registers at B3:FFDD/A8CA hook.
+
+### OSD text lookup redirects
+
+Five original text lookup functions at bank2:8710, 871D, 872A, 8736, 8742 are redirected to bank8:7800 wrappers. Each wrapper writes D8C0..D8C2 and tail-jumps to bank2:8794 through dispatcher 01F2. This path can explain OSD corruption if pointer bank/address or call/return conventions are wrong. Compare original lookup routines instruction-by-instruction and verify the dispatcher contract; do not infer correctness from successful assembly/tests.
+
+### OSD reapply scratch
+
+The OSD helper stores 13 bytes of caller context in XDATA D7E0..D7EC. Static dump review is not enough to prove that these bytes are globally unused at runtime. Audit all writes/references and lifetime/interrupt interactions before reuse.
+
+### Output window hooks
+
+The bank8:7700 handler replaces code at bank8:741A and 75C3, then returns into 741D, 7436, or 712C depending on carry/mode. Reconstruct original stack depth, saved-B ownership, carry semantics, and all return paths from disassembly. Unit tests do not fully prove the real caller stack state.
+
+## Working ranking (not root-cause findings)
+
+1. Stage-A getter caller-context preservation / getter clobber set.
+2. OSD lookup redirect and far-pointer ABI.
+3. Runtime collision in D7E0..D7EC scratch.
+4. Output-hook stack/carry/return-path mismatch.
+5. Simple label-length overflow (low priority; visible lengths are <=6 vs 12-cell capacity).
+
+## Recovery plan
+
+Restore the five sectors to exact pre-probe WQHD+320 baseline before further diagnosis. Restore ZIP SHA256:
+`13b1d259db6299ebbdf53ef9fbfd51213b5fdd5e33d596f6419baae7488b0848`.
+
+Restore targets:
+- 00000: `e185e74830ebcbd45c30fe323aa444bb7ff8e1b7142ad844304a9f1e2d4886d6`
+- 28000: `e85a021a6fc601bddb9b03fb91677c000c683ebd7b50adc3436dd249273cbc90`
+- 5F000: `c69216bcad055963389b4bf06caa50c840d18b1531ca42801c116f2e88eb9855`
+- 87000: `6809126d6e456d31a4d7a051edfb9011371985e053ee113fa6a0d315bf8603b4`
+- 88000: `33293bebf26ac5a2ff36e0c00fb8856898478fab099327e6c912e52aa33d95c0`
+
+Only these five sectors are restored. EDID 25000 and existing WQHD hook sectors 30000/3E000/3F000 remain untouched. The guarded runner verifies the current probe hashes before writing and independently verifies all five restored hashes after writing.
+
+No further integration firmware should be flashed until each subsystem has an isolated hardware validation.
