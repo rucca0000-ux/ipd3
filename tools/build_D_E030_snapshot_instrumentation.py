@@ -128,7 +128,7 @@ def build_candidate(output_dir: Path) -> dict:
     instrumented_stage_b = assemble_file(INSTRUMENTED_SOURCE, 0xFEF4)
     snapshot_helper = assemble_file(SNAPSHOT_SOURCE, 0x8600)
 
-    if len(base_stage_b) != 137:
+    if len(base_stage_b) != 138:
         raise RuntimeError(f"unexpected current Stage-B helper length: {len(base_stage_b)}")
     if len(instrumented_stage_b) != 152:
         raise RuntimeError(f"unexpected instrumented Stage-B helper length: {len(instrumented_stage_b)}")
