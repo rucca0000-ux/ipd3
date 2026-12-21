@@ -1,0 +1,141 @@
+; D-board final-scope Stage A, bank8:8000.
+; Runs before native A8CA through the already-installed B3:FFDD wrapper.
+; It changes input active width only; DA21/DA22 (vertical active) are untouched.
+;
+; D9D0[7:4] is the selected input-menu index:
+;   3 = fixed USB-C, 4 = fixed HDMI; Auto/other values pass through.
+; D9D4[2:0] is the aspect mode:
+;   0 = 4:3, 1 = 16:9 C, 2 = 16:9 L, 3 = 16:9 R, 4 = 5:4.
+;
+; Persistent IRAM marker 0x45:
+;   1 = WQHD USB-C C
+;   2 = WQHD HDMI C
+;   3 = WQHD HDMI L
+;   4 = WQHD HDMI R
+;   5 = 1080p USB-C C
+;   6 = 1080p HDMI C
+;   7 = 1080p HDMI L
+;   8 = 1080p HDMI R
+; USB-C L/R, Auto, 720p, 5:4 input crop and unsupported timings are pass-through.
+; Marker 0x45 is reset-cleared and below the configured stack pointer.
+
+PRE_A8CA_FINAL_ENTRY:
+    MOV 0x45,#0x00
+
+    ; Read aspect mode.
+    MOV DPTR,#0xD9D4
+    MOVX A,@DPTR
+    ANL A,#0x07
+    CJNE A,#0x01,PRE_MODE_L
+    ; C is supported on fixed USB-C and HDMI.
+    MOV DPTR,#0xD9D0
+    MOVX A,@DPTR
+    SWAP A
+    ANL A,#0x0F
+    CJNE A,#0x03,PRE_C_HDMI
+    MOV 0x45,#0x01
+    LJMP PRE_CHECK_TIMING
+PRE_C_HDMI:
+    CJNE A,#0x04,PRE_EXIT
+    MOV 0x45,#0x02
+    LJMP PRE_CHECK_TIMING
+
+PRE_MODE_L:
+    CJNE A,#0x02,PRE_MODE_R
+    ; L is HDMI-only.
+    MOV DPTR,#0xD9D0
+    MOVX A,@DPTR
+    SWAP A
+    ANL A,#0x0F
+    CJNE A,#0x04,PRE_EXIT
+    MOV 0x45,#0x03
+    LJMP PRE_CHECK_TIMING
+
+PRE_MODE_R:
+    CJNE A,#0x03,PRE_EXIT
+    ; R is HDMI-only.
+    MOV DPTR,#0xD9D0
+    MOVX A,@DPTR
+    SWAP A
+    ANL A,#0x0F
+    CJNE A,#0x04,PRE_EXIT
+    MOV 0x45,#0x04
+
+PRE_CHECK_TIMING:
+    ; Exact 2560x1440 active dimensions.
+    MOV DPTR,#0xDA15
+    MOVX A,@DPTR
+    CJNE A,#0x0A,PRE_TRY_1080
+    INC DPTR
+    MOVX A,@DPTR
+    JNZ PRE_TRY_1080
+    MOV DPTR,#0xDA21
+    MOVX A,@DPTR
+    CJNE A,#0x05,PRE_TRY_1080
+    INC DPTR
+    MOVX A,@DPTR
+    CJNE A,#0xA0,PRE_TRY_1080
+    LJMP PRE_WQHD
+
+PRE_TRY_1080:
+    ; Exact 1920x1080 active dimensions. No Vtotal=1500 requirement.
+    MOV DPTR,#0xDA15
+    MOVX A,@DPTR
+    CJNE A,#0x07,PRE_EXIT
+    INC DPTR
+    MOVX A,@DPTR
+    CJNE A,#0x80,PRE_EXIT
+    MOV DPTR,#0xDA21
+    MOVX A,@DPTR
+    CJNE A,#0x04,PRE_EXIT
+    INC DPTR
+    MOVX A,@DPTR
+    CJNE A,#0x38,PRE_EXIT
+    LJMP PRE_1080
+
+PRE_WQHD:
+    ; Marker 3 is HDMI L (640 px); all other WQHD markers use 1920 px.
+    MOV A,0x45
+    CJNE A,#0x03,PRE_WQHD_FULL
+    MOV DPTR,#0xDA15
+    MOV A,#0x02
+    MOVX @DPTR,A
+    INC DPTR
+    MOV A,#0x80
+    MOVX @DPTR,A
+    RET
+PRE_WQHD_FULL:
+    MOV DPTR,#0xDA15
+    MOV A,#0x07
+    MOVX @DPTR,A
+    INC DPTR
+    MOV A,#0x80
+    MOVX @DPTR,A
+    RET
+
+PRE_1080:
+    ; Convert provisional mode marker 1..4 to final marker 5..8.
+    MOV A,0x45
+    ADD A,#0x04
+    MOV 0x45,A
+    ; Marker 7 is HDMI L (480 px); all other 1080p markers use 1440 px.
+    CJNE A,#0x07,PRE_1080_FULL
+    MOV DPTR,#0xDA15
+    MOV A,#0x01
+    MOVX @DPTR,A
+    INC DPTR
+    MOV A,#0xE0
+    MOVX @DPTR,A
+    RET
+PRE_1080_FULL:
+    MOV DPTR,#0xDA15
+    MOV A,#0x05
+    MOVX @DPTR,A
+    INC DPTR
+    MOV A,#0xA0
+    MOVX @DPTR,A
+    RET
+
+PRE_EXIT:
+    MOV 0x45,#0x00
+    RET
