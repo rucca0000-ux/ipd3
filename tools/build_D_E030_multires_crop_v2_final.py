@@ -279,9 +279,9 @@ def build_candidate(output_dir: Path) -> dict:
         },
         "hstart_calibration_model": {
             "a8e6_native_baseline": "max(0x0A, active_height - 0x03CD) - 2",
-            "hdmi_native_baseline_shift": "active_width / 8",
-            "evidence": "WQHD D hardware result 2026-12-20: +320 path is centered on USB-C and displaced right on HDMI.",
-            "1080p_status": "240px shift is the proportional W/8 extension; final panel validation required.",
+            "hdmi_effective_path_displacement_model": "active_width / 8",
+            "evidence": "WQHD D hardware result 2026-12-20: +320 path is centered on USB-C and displaced right on HDMI; this establishes the effective WQHD correction, not the internal cause.",
+            "1080p_status": "240px shift is the proportional W/8 model; it is not a direct D-board measurement and requires final panel validation.",
         },
         "assembled_lengths": {
             "stage_a_B8_8000": len(stage_a),
