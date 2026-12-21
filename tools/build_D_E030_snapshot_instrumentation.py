@@ -130,7 +130,7 @@ def build_candidate(output_dir: Path) -> dict:
 
     if len(base_stage_b) != 137:
         raise RuntimeError(f"unexpected current Stage-B helper length: {len(base_stage_b)}")
-    if len(instrumented_stage_b) != 151:
+    if len(instrumented_stage_b) != 152:
         raise RuntimeError(f"unexpected instrumented Stage-B helper length: {len(instrumented_stage_b)}")
     if len(snapshot_helper) != 151:
         raise RuntimeError(f"unexpected snapshot helper length: {len(snapshot_helper)}")

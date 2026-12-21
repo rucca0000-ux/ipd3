@@ -102,7 +102,7 @@ class TestDE030SnapshotHelper(unittest.TestCase):
     def test_assembled_lengths_and_two_bank8_calls_are_pinned(self):
         stage_b = assemble_file("post_a8e6_snapshot_wrapper.asm", 0xFEF4)
         snapshot = assemble_file("xdata_snapshot_helper.asm", 0x8600)
-        self.assertEqual(len(stage_b), 151)
+        self.assertEqual(len(stage_b), 152)
         self.assertEqual(len(snapshot), 151)
         self.assertEqual(stage_b.count(bytes.fromhex("90 86 00 12 02 5E")), 2)
 

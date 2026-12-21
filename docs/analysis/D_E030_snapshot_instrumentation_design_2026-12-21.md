@@ -48,7 +48,7 @@ address second. The builder creates separate restore directories to enforce this
 ## 3. Snapshot hook
 
 The current WQHD Stage-B helper is 137 bytes at B5:FEF4. The instrumented
-version is 151 bytes and inserts a bank-8 call through the existing B0:025E
+version is 152 bytes and inserts a bank-8 call through the existing B0:025E
 dispatcher. The snapshot helper is 151 bytes at B8:8600.
 
 Capture timing:
