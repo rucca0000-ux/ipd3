@@ -66,7 +66,9 @@ POST_CROP_PRESENT:
     ; Signed 16-bit correction relative to the native A8E6 HStart baseline.
     MOV A,0x45
     CJNE A,#0x01,OFF_2
-    SJMP OFF_WQHD_POS
+    ; Diagnostic only: USB-C WQHD C is reduced by 80 px from the target +320.
+    ; If the displayed window moves, marker 1 reaches the live HStart path.
+    SJMP OFF_1080_POS
 OFF_2:
     CJNE A,#0x02,OFF_3
     SJMP OFF_ZERO
