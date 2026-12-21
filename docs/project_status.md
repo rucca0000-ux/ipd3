@@ -1,3 +1,19 @@
+# CURRENT STATE OVERRIDE — update80 (2026-12-22)
+
+- Physical D remains restored to exact pre-probe WQHD+320 five-sector baseline. No new flash write or authorization.
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update80_2026-12-22.md`.
+- Stage A source-detection defect identified: B1:0312 -> B2:F8C9 is not a read-only getter. F8C9 calls EF9F, which writes D89E=07 and clobbers R3=00/R5=06/R7=00.
+- Actual B3:E030 -> B0:13B4 pre-A8CA context in emulation: A=01, R0..R7=`27 10 DA 01 DA 01 00 00`, DPTR=DA8E, PSW=80, SP=53. Stage A therefore enters with R3=01,R5=01,R7=00; its F8C9 call destroys live R3/R5, returns R7=00, and its 03/04 comparisons never select a marker.
+- This is a high-confidence integration defect and plausible cause of HDMI black-screen / USB-C failure; hardware causality is not yet proven. D89E=07 may also contribute to OSD corruption because B2:879C uses it as character-count state.
+- GitHub Actions run 50855322768: 292 tests PASS (5.702s), including actual F8C9/EF9F and Stage A helper context tests.
+- v3 builder is `BLOCKED_NOT_FLASH_READY`; do not flash it. XDATA E100..E153 remains a candidate, not a confirmed free buffer.
+- Correct text descriptor remains 01:E1:00; full native reader chain emulation passes. OSD memory-space mismatch remains a separate defect.
+- HDMI black-screen / USB-C no-detection root cause remains under investigation. Next: identify a true read-only input source, map 083A nested bank dispatch, audit D89E, and redesign Stage A with full caller-live register preservation.
+- No new firmware candidate should be treated as flash-ready until these items and output-hook context are resolved.
+- update79 and earlier sections remain historical.
+
+---
+
 # CURRENT STATE OVERRIDE — update79 (2026-12-22)
 
 - Physical D remains restored to exact pre-probe WQHD+320 five-sector baseline. No new flash write or authorization.
