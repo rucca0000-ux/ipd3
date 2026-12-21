@@ -68,3 +68,13 @@ The temporary XDATA snapshot path previously returned the high byte of the reque
 - Snapshot instrumentation workflow run 50759761263: success.
 - Repo-wide test workflow run 50759761228: success.
 - Artifact expires 2027-01-04 06:48:58Z.
+
+
+## USB-C / DDC debug coexistence correction (2026-12-21)
+
+- Correction note: `docs/analysis/D_board_USB-C_DDC_debug_coexistence_correction_2026-12-21.md`.
+- DDC/ISP/debug slaves are routed only to the currently selected input. While Type-C is selected, HDMI DDC debug/ISP access is unavailable. This does not by itself prove whether a USB-C source and a PC HDMI debug cable can be physically connected simultaneously.
+- Earlier `/dev/i2c-5` mapping was identified as DP-3 rather than confirmed HDMI DDC. The later D884/FF23 responses on bus 5 do not independently establish connector mapping or USB-C coexistence. Bus mapping remains unresolved.
+- The previously suggested HDMI-arm → USB-C-select → HDMI-return capture sequence was not proven end-to-end. Do not repeat it as an established procedure.
+- Latest user read-only result: D884=01, FF23=6A, D7FF=A5, D7E0..D7F9 all 00. No valid snapshot.
+- No additional user operation, XDATA write, re-arm, flash write, or restore is requested. Continue static code/routing analysis on the assistant side.
