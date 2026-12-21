@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for halted debug-I2C ordering and fail-closed write verification."""
+"""Unit tests for ScalerDebug hold-first ordering and fail-closed writes."""
 from __future__ import annotations
 
 import unittest
@@ -9,13 +9,17 @@ from tools.rtd_dbg_halted import DBG, HALT, RESUME, reg_read, reg_write
 
 
 class FakeBus:
-    def __init__(self, read_values=None, fail_read=False):
+    def __init__(self, read_values=None, fail_read=False, fail_write_at=None):
         self.events = []
         self.read_values = list(read_values or [0x5A])
         self.fail_read = fail_read
+        self.fail_write_at = fail_write_at
 
     def write(self, address, data):
-        self.events.append(("write", address, bytes(data)))
+        event = ("write", address, bytes(data))
+        self.events.append(event)
+        if self.fail_write_at == len(self.events):
+            raise OSError("simulated write failure")
 
     def read(self, address, count=1):
         self.events.append(("read", address, count))
@@ -26,7 +30,7 @@ class FakeBus:
 
 
 class TestHaltedDebugRead(unittest.TestCase):
-    def test_read_queues_command_then_halts_fetches_and_resumes(self):
+    def test_read_enters_hold_before_queuing_xdata_request(self):
         bus = FakeBus([0x5A])
         with patch("tools.rtd_dbg_halted.time.sleep"):
             value = reg_read(bus, 0xD7FF)
@@ -34,8 +38,8 @@ class TestHaltedDebugRead(unittest.TestCase):
         self.assertEqual(
             bus.events,
             [
-                ("write", DBG, bytes((0x3A, 0xFF, 0xD7))),
                 ("write", DBG, bytes(HALT)),
+                ("write", DBG, bytes((0x3A, 0xFF, 0xD7))),
                 ("read", DBG, 1),
                 ("write", DBG, bytes(RESUME)),
             ],
@@ -48,7 +52,14 @@ class TestHaltedDebugRead(unittest.TestCase):
                 reg_read(bus, 0xD7FF)
         self.assertEqual(bus.events[-1], ("write", DBG, bytes(RESUME)))
 
-    def test_write_is_success_only_after_matching_readback(self):
+    def test_resume_is_attempted_if_request_write_fails_after_hold(self):
+        bus = FakeBus(fail_write_at=2)
+        with patch("tools.rtd_dbg_halted.time.sleep"):
+            with self.assertRaisesRegex(OSError, "simulated write failure"):
+                reg_read(bus, 0xD7FF)
+        self.assertEqual(bus.events[-1], ("write", DBG, bytes(RESUME)))
+
+    def test_write_is_held_for_write_and_matching_readback(self):
         bus = FakeBus([0xA5])
         with patch("tools.rtd_dbg_halted.time.sleep"):
             value = reg_write(bus, 0xD7FF, 0xA5)
@@ -56,9 +67,9 @@ class TestHaltedDebugRead(unittest.TestCase):
         self.assertEqual(
             bus.events,
             [
+                ("write", DBG, bytes(HALT)),
                 ("write", DBG, bytes((0x3B, 0xFF, 0xD7, 0xA5))),
                 ("write", DBG, bytes((0x3A, 0xFF, 0xD7))),
-                ("write", DBG, bytes(HALT)),
                 ("read", DBG, 1),
                 ("write", DBG, bytes(RESUME)),
             ],
