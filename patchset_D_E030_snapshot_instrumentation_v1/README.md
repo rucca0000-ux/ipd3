@@ -36,7 +36,7 @@ Snapshot field map:
 
 | Snapshot | Source | Meaning |
 |---|---|---|
-| D7E0 | D9D4 | Packed state byte: low 3 bits are OSD mode; bit 3/4 are separate state bits |
+| D7E0 | D9D4 | Packed OSD state: low 3 bits aspect ratio; bit 3 DDC/CI; bit 4 DCR |
 | D7E1 | DD03 | Input/event marker |
 | D7E2-D7E3 | DA15-DA16 | Active input width |
 | D7E4-D7E5 | DA17-DA18 | Native geometry state |
@@ -44,12 +44,12 @@ Snapshot field map:
 | D7E8-D7E9 | D88A-D88B | Native HStart |
 | D7EA-D7EB | DCF4-DCF5 | Packed geometry shadow |
 | D7EC-D7EF | 0014-0017 | Live VGIP shadow |
-| D7F0 | D9D0 | Packed two-nibble state; semantics under investigation |
+| D7F0 | D9D0 | Low nibble language; high nibble input-menu index (active HDMI/USB-C mapping pending) |
 | D7F1-D7F2 | DC58-DC59 | Shared state/scratch context |
 | D7F3 | DD02 | Event/state flags |
 | D7F4-D7F5 | DD0E-DD0F | Event/status state and related flags |
 
-D9D4 is a packed state byte, not a single connector ID. Its low three bits are the OSD mode; bit 3 and bit 4 are separate state bits. The physical HDMI/USB-C mapping is not yet proven. D9D0, DC58/DC59, DD02, and DD0E/DD0F are captured as diagnostic context only; they are not established connector IDs.
+D9D4 is not an input selector: its low three bits are aspect ratio, bit 3 is DDC/CI, and bit 4 is DCR. D9D0 low nibble is language; its high nibble is used as an input-menu index, but the active HDMI/USB-C value mapping remains unproven. DC58/DC59, DD02, and DD0E/DD0F are captured as additional diagnostic context.
 
 Commands for later use, only after explicit approval and successful flash write. Use rtd_dbg_halted.py, not the older rtd_dbg.py: the documented DDC protocol requires the MCU to be halted before fetching each read result. The helper queues 0x3A while running, waits 50 ms, sends 0x80 0x01, reads the result, then sends 0x80 0x00 in a finally block:
 
