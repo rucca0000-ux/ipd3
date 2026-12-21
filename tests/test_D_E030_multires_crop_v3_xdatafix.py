@@ -59,9 +59,9 @@ class TestDMultiresXdataCandidateBuild(unittest.TestCase):
     def test_text_wrapper_blob_is_installed_at_bank8_7a00(self):
         sector = (self.out / "sector_87000_new.bin").read_bytes()
         self.assertEqual(sector[0xA00:0xA00 + len(self.blob)], self.blob)
-        self.assertEqual(self.manifest["text_lookup"]["wrapper_region"]["length"], 1497)
+        self.assertEqual(self.manifest["text_lookup"]["wrapper_region"]["length"], 1502)
         self.assertEqual(self.manifest["text_lookup"]["wrapper_region"]["start"], "0x7A00")
-        self.assertEqual(self.manifest["text_lookup"]["wrapper_region"]["end_exclusive"], "0x7FD9")
+        self.assertEqual(self.manifest["text_lookup"]["wrapper_region"]["end_exclusive"], "0x7FDE")
         self.assertEqual(
             sector[0xA00 + len(self.blob):0x1000],
             bytes([0xFF]) * (0x1000 - 0xA00 - len(self.blob)),
