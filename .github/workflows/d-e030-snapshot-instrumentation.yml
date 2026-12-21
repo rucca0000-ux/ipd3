@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - d-e030-snapshot-instrumentation-20261221
+      - d-e030-expanded-state-snapshot-20261221
     paths:
       - "patchset_D_E030_snapshot_instrumentation_v1/**"
       - "tools/build_D_E030_snapshot_instrumentation.py"
