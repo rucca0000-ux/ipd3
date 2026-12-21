@@ -4,14 +4,15 @@ Updated: 2026-12-21
 
 ## Canonical development record
 
-- Latest integrated record: [PCB800869_RTD2556VD_継続記録_update58_2026-12-21.md](development_log/PCB800869_RTD2556VD_継続記録_update58_2026-12-21.md)
+- Latest integrated record: [PCB800869_RTD2556VD_継続記録_update59_2026-12-21.md](development_log/PCB800869_RTD2556VD_継続記録_update59_2026-12-21.md)
+- Previous integrated record: [PCB800869_RTD2556VD_継続記録_update58_2026-12-21.md](development_log/PCB800869_RTD2556VD_継続記録_update58_2026-12-21.md)
 - Operational rules: see the Library document `プロジェクト運用正本_v1.0_2026-12-21.md`.
 - GitHub repository: `rucca0000-ux/ipd3`
 
 ## Active D-board work
 
 - Active branch: `d-e030-snapshot-instrumentation-20261221`
-- Last substantive analysis commit: `e4920ad8645f0bf663e888189bcaee7608493101` (status-pointer commits may follow)
+- Branch head before this status update: `577ada29535f58b060ca7b73b7ed34d44b1a1e6f`
 - Hardware baseline: D board, WQHD +320 six-sector firmware written 2026-12-20.
 - Current physical firmware has not been modified by the 2026-12-21 analysis work.
 
@@ -36,6 +37,14 @@ A8E6 receives two arguments derived from DD02 in the B3:921E -> F15F -> FCEA -> 
 - Four sectors: 0x5F000, 0x7D000, 0x7F000, 0x88000.
 - Restore order: 0x7F000, then 0x7D000, then 0x5F000 and 0x88000.
 - No flash write is permitted without explicit user approval.
+
+## Flash read stability audit
+
+- Verified reader: branch `tools/rtd_isp_read.py`, `--verify-chunks`, explicit bus 5.
+- JEDEC ID on bus 5: `5e 60 14`.
+- All four current sectors match their original SHA-256 values.
+- Transient chunk mismatches were observed in 0x7D000 at 0x7D400 and 0x7D500; retries recovered data and full-sector hashes matched.
+- No flash write/erase was performed. See update59 for exact output directories and details.
 
 ## Latest verification
 
