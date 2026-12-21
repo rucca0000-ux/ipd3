@@ -12,7 +12,7 @@ Updated: 2026-12-21
 ## Active D-board work
 
 - Active branch: `d-e030-snapshot-instrumentation-20261221`
-- Branch head before this status update: `577ada29535f58b060ca7b73b7ed34d44b1a1e6f`
+- Current branch head at this update: `44a43b2f90b90c55ef2028ba32e2d86bc0f8c050`
 - Hardware baseline: D board, WQHD +320 six-sector firmware written 2026-12-20.
 - Current physical firmware has not been modified by the 2026-12-21 analysis work.
 
@@ -40,11 +40,13 @@ A8E6 receives two arguments derived from DD02 in the B3:921E -> F15F -> FCEA -> 
 
 ## Flash read stability audit
 
-- Verified reader: branch `tools/rtd_isp_read.py`, `--verify-chunks`, explicit bus 5.
+- Verified reader: `tools/rtd_isp_read.py`, `--verify-chunks`, explicit bus 5.
+- Verified writer: `tools/rtd_isp_write.py` now double-reads every 256-byte chunk, re-seeks each chunk, retries data mismatches and transient I/O errors up to 3 times, and fails closed if verification cannot be established.
 - JEDEC ID on bus 5: `5e 60 14`.
 - All four current sectors match their original SHA-256 values.
 - Transient chunk mismatches were observed in 0x7D000 at 0x7D400 and 0x7D500; retries recovered data and full-sector hashes matched.
 - No flash write/erase was performed. See update59 for exact output directories and details.
+- Writer regression tests: GitHub Actions run 50754944261 succeeded; 255 tests passed, including boundary re-seek, mismatch recovery, transient I/O recovery, and persistent mismatch fail-closed.
 
 ## Latest verification
 
