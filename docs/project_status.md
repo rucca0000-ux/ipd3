@@ -110,3 +110,14 @@ The temporary XDATA snapshot path previously returned the high byte of the reque
 - Candidate artifact D-E030-multires-crop-v2-final-NOT-FLASHED, ID 17426305047, SHA256 e7d44f488c7dfa46a441e8c2ea7e4d8544c10ff74c9f02ddec5b899b6def410e, expires 2027-03-21. Five sector pairs only (00000,28000,5F000,87000,88000); EDID and existing WQHD hook sectors unchanged. No combined image, no flash, no authorization.
 - DDC/ScalerDebug snapshot, DD03/R6 connector inference, and old twelve-case v1 are closed/superseded, not current blockers.
 - Full evidence hierarchy and exact hashes: docs/analysis/D_E030_final_candidate_review_2026-12-21.md.
+
+
+## Update68 — HStart interpretation and anti-drift guardrails (2026-12-21)
+
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update68_2026-12-21.md`.
+- Important correction: do not describe the WQHD result merely as an unexplained 320px offset. The recorded effective input windows are USB-C x=[320,2240) (C) and HDMI x=[640,2560) (R), matching the user's interpretation that these are meaningful C/R positions.
+- User hypothesis, not yet proven: HDMI HStart path applies as intended to produce R; USB-C's intended HStart write may be ineffective, may target an unrelated address/path, or port recognition may be reversed. Keep all alternatives open until a controlled physical test.
+- Next calibration strategy: trial-and-error on the real board, changing one port's HStart parameter at a time; observe whether the effective crop window changes. Do not restart the DDC/ScalerDebug snapshot detour. USB-C only needs C; HDMI needs C/L/R.
+- A-board 1920x1080 center-crop (+240, width 1440) remains a separate proven precedent; do not assume A's raw addresses apply to D.
+- Existing eight-case artifact remains NOT FLASHED / NOT AUTHORIZED. No flash operation was performed by this update.
+- Reopen update68 before future work if analysis begins drifting into superseded exploratory paths.
