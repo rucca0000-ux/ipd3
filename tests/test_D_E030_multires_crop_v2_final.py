@@ -23,15 +23,26 @@ def assemble_new(name: str, base: int) -> bytes:
 
 
 def run_stage_a(width: int, height: int, mode: int, active_port: int):
-    common, _dump = native.common_d_code()
+    common, dump = native.common_d_code()
     image = bytearray(common)
     image[:0x1000] = native.read_current_sector(0x00000)
     helper = assemble_new("pre_a8ca_final_width_helper.asm", 0x8000)
     image[0x8000:0x8000 + len(helper)] = helper
-    image[0xF8C9:0xF8CC] = bytes((0x7F, active_port, 0x22))
+
+    # B1:0312 dispatches through 0204 to bank3:F8C9, not bank2:F8C9.
+    # Use the real bank3 getter and its lookup helpers rather than stubbing R7.
+    for address, physical, length in (
+        (0xF8C9, 0x3F8C9, 9),
+        (0xF7B7, 0x3F7B7, 11),
+        (0xAB95, 0x3AB95, 9),
+        (0xABD9, 0x3ABD9, 8),
+    ):
+        image[address:address + length] = dump[physical:physical + length]
+    image[0x489D:0x489D + 16] = dump[0x3489D:0x3489D + 16]
+    image[0x0204:0x0207] = bytes.fromhex("02 F8 C9")
     if image[0x0312:0x0318] != bytes.fromhex("90 F8 C9 02 02 04"):
         raise AssertionError("unexpected current D B1:0312 input-port getter thunk")
-    x = {0xD9D4: mode}
+    x = {0xD9D4: mode, 0xDB0F: 0, 0xDAEF: active_port}
     put16(x, 0xDA15, width)
     put16(x, 0xDA21, height)
     put16(x, 0xDA11, 0x1234)
