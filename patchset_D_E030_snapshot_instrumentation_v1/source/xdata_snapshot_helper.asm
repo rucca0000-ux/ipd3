@@ -1,6 +1,6 @@
 ; TEMPORARY one-shot XDATA snapshot helper, B8:8600.
 ; Host writes D7FF=A5 over the Realtek debug slave while HDMI is selected.
-; The next A8E6 geometry update copies the fields below into D7E0..D7F5.
+; The next A8E6 geometry update copies the fields below into D7E0..D7F8.
 ; D7FF is cleared before the copy and set to 5A only after a complete capture.
 ; This helper is read-only with respect to all source geometry registers.
 
@@ -130,6 +130,25 @@ SNAPSHOT_CAPTURE:
     MOV DPTR,#0xDD0F
     MOVX A,@DPTR
     MOV DPTR,#0xD7F5
+    MOVX @DPTR,A
+
+
+    ; D7F6 = DAFF source scan mode (fixed port / auto).
+    MOV DPTR,#0xDAFF
+    MOVX A,@DPTR
+    MOV DPTR,#0xD7F6
+    MOVX @DPTR,A
+
+    ; D7F7 = DCB0 Type-C controller/attachment state.
+    MOV DPTR,#0xDCB0
+    MOVX A,@DPTR
+    MOV DPTR,#0xD7F7
+    MOVX @DPTR,A
+
+    ; D7F8 = FE05 HDMI 5-V detect state.
+    MOV DPTR,#0xFE05
+    MOVX A,@DPTR
+    MOV DPTR,#0xD7F8
     MOVX @DPTR,A
 
     ; Mark the snapshot complete.
