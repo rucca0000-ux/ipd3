@@ -28,8 +28,8 @@ each sector and rolls back on failure.
 ## Snapshot protocol
 
 While HDMI is selected, the host can access the temporary debug slave at 0x35.
-Write D7FF=A5 to arm one capture. The next A8E6 geometry update copies 25 bytes
-from the source registers to D7E0..D7F8, then writes D7FF=5A to indicate success.
+Write D7FF=A5 to arm one capture. The next A8E6 geometry update copies 26 bytes
+from the source registers to D7E0..D7F9, then writes D7FF=5A to indicate success.
 D7FF=00 means a capture is in progress or incomplete; D7FF=A5 means still armed.
 
 Snapshot field map:
@@ -51,14 +51,15 @@ Snapshot field map:
 | D7F6 | DAFF | Source scan mode: fixed port / auto |
 | D7F7 | DCB0 | Type-C controller/attachment state |
 | D7F8 | FE05 | HDMI 5-V detect state |
+| D7F9 | B1:0312 return R7 | Active input port: 3=USB-C, 4=HDMI |
 
-D9D4 is not an input selector: its low three bits are aspect ratio, bit 3 is DDC/CI, and bit 4 is DCR. D9D0 low nibble is language; its high nibble is used as an input-menu index, but the active HDMI/USB-C value mapping remains unproven. DAFF reports fixed-port/auto scan mode, DCB0 is the Type-C controller state, and FE05 is HDMI 5-V detect. DC58/DC59, DD02, and DD0E/DD0F are additional diagnostic context.
+D9D4 is not an input selector: its low three bits are aspect ratio, bit 3 is DDC/CI, and bit 4 is DCR. D9D0 low nibble is language; its high nibble is used as an input-menu index. The existing input-icon getter at B1:0312 returns the active input port in R7: 3=USB-C and 4=HDMI. DAFF reports fixed-port/auto scan mode, DCB0 is the Type-C controller state, and FE05 is HDMI 5-V detect. DC58/DC59, DD02, and DD0E/DD0F are additional diagnostic context.
 
 Commands for later use, only after explicit approval and successful flash write. Use rtd_dbg_halted.py, not the older rtd_dbg.py: the documented DDC protocol requires the MCU to be halted before fetching each read result. The helper queues 0x3A while running, waits 50 ms, sends 0x80 0x01, reads the result, then sends 0x80 0x00 in a finally block:
 
 ~~~sh
 python3 tools/rtd_dbg_halted.py -b 5 write d7ff a5
-python3 tools/rtd_dbg_halted.py -b 5 read d7e0 d7e1 d7e2 d7e3 d7e4 d7e5 d7e6 d7e7 d7e8 d7e9 d7ea d7eb d7ec d7ed d7ee d7ef d7f0 d7f1 d7f2 d7f3 d7f4 d7f5 d7f6 d7f7 d7f8 d7ff
+python3 tools/rtd_dbg_halted.py -b 5 read d7e0 d7e1 d7e2 d7e3 d7e4 d7e5 d7e6 d7e7 d7e8 d7e9 d7ea d7eb d7ec d7ed d7ee d7ef d7f0 d7f1 d7f2 d7f3 d7f4 d7f5 d7f6 d7f7 d7f8 d7f9 d7ff
 ~~~
 
 For a USB-C capture, arm while HDMI is selected, switch to USB-C, wait for the
