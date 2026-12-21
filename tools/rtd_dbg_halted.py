@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""RTD2556 debug I2C helper that freezes each read result before fetching it.
+"""RTD2556 debug I2C helper with halted reads and fail-closed writes.
 
-The D-board DDC note documents that a 0x3A read result is stale unless the MCU
-is halted before the host fetches the result. The command is queued while the
-main loop is running, then the MCU is halted, the result is read, and the MCU
-is resumed even if the host read fails.
+The D-board DDC note documents that a 0x3A read result is fetched only after
+halting the MCU. This helper queues the request while the main loop runs,
+halts before fetching, and resumes in a finally block.
+
+Important: successful I2C ACKs alone do not prove that the XDATA command was
+serviced. Runtime writes are reported as successful only after an exact
+readback match.
 """
 from __future__ import annotations
 
@@ -38,8 +41,14 @@ class Bus:
         fcntl.ioctl(self.fd, I2C_SLAVE, address)
 
     def write(self, address: int, data) -> None:
+        payload = bytes(data)
         self._addr(address)
-        os.write(self.fd, bytes(data))
+        written = os.write(self.fd, payload)
+        if written != len(payload):
+            raise OSError(
+                f"short I2C write to 0x{address:02X}: "
+                f"{written}/{len(payload)} bytes"
+            )
 
     def read(self, address: int, count: int = 1) -> bytes:
         self._addr(address)
@@ -77,10 +86,22 @@ def reg_read(bus, address: int, delay: float = 0.05,
             time.sleep(resume_delay)
 
 
-def reg_write(bus, address: int, value: int, delay: float = 0.05) -> None:
-    # The 0x3B write is processed while the MCU is running.
-    bus.write(DBG, [0x3B, address & 0xFF, (address >> 8) & 0xFF, value & 0xFF])
+def reg_write(bus, address: int, value: int, delay: float = 0.05) -> int:
+    # The 0x3B write is sent while running, then verified by a halted 0x3A read.
+    expected = value & 0xFF
+    bus.write(
+        DBG,
+        [0x3B, address & 0xFF, (address >> 8) & 0xFF, expected],
+    )
     time.sleep(delay)
+    actual = reg_read(bus, address)
+    if actual != expected:
+        raise RuntimeError(
+            f"XDATA write verification FAILED at {address:04X}: "
+            f"requested {expected:02X}, read back {actual:02X}; "
+            "the write must not be treated as successful"
+        )
+    return actual
 
 
 def main() -> int:
@@ -104,9 +125,8 @@ def main() -> int:
             if len(options.args) != 2:
                 parser.error("write requires ADDR VALUE")
             address, value = int(options.args[0], 16), int(options.args[1], 16)
-            reg_write(bus, address, value)
-            readback = reg_read(bus, address)
-            print(f"{address:04X} <- {value:02X}, read back {readback:02X}")
+            readback = reg_write(bus, address, value)
+            print(f"{address:04X} <- {value:02X}, verified {readback:02X}")
         elif options.cmd == "status":
             for address, description in REGS.items():
                 print(f"{address:04X} = {reg_read(bus, address):02X}  {description}")
