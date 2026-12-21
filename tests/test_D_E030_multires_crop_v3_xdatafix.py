@@ -36,6 +36,8 @@ class TestDMultiresXdataCandidateBuild(unittest.TestCase):
         )
         self.assertFalse(manifest["flash_performed"])
         self.assertFalse(manifest["flash_authorized"])
+        self.assertEqual(manifest["status"], "BLOCKED_NOT_FLASH_READY")
+        self.assertGreaterEqual(len(manifest["flash_blockers"]), 3)
         self.assertFalse(manifest["osd_reapply"]["installed"])
         self.assertEqual(manifest["stage_b"]["marker_offsets"]["1"], 320)
 
@@ -44,7 +46,7 @@ class TestDMultiresXdataCandidateBuild(unittest.TestCase):
             self.assertEqual(len((self.out / f"sector_{address}_orig.bin").read_bytes()), 4096)
             self.assertEqual(len((self.out / f"sector_{address}_new.bin").read_bytes()), 4096)
 
-        zip_path = self.out / "D-E030-multires-XDATA-text-fix-NOT-FLASHED.zip"
+        zip_path = self.out / "D-E030-multires-XDATA-text-fix-BLOCKED-NOT-FLASHED.zip"
         self.assertTrue(zip_path.exists())
         with zipfile.ZipFile(zip_path) as archive:
             names = set(archive.namelist())
