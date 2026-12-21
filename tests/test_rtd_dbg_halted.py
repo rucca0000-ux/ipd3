@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for the D-board halted debug-I2C read sequence."""
+"""Unit tests for halted debug-I2C ordering and fail-closed write verification."""
 from __future__ import annotations
 
 import unittest
@@ -9,8 +9,9 @@ from tools.rtd_dbg_halted import DBG, HALT, RESUME, reg_read, reg_write
 
 
 class FakeBus:
-    def __init__(self, fail_read=False):
+    def __init__(self, read_values=None, fail_read=False):
         self.events = []
+        self.read_values = list(read_values or [0x5A])
         self.fail_read = fail_read
 
     def write(self, address, data):
@@ -20,12 +21,13 @@ class FakeBus:
         self.events.append(("read", address, count))
         if self.fail_read:
             raise OSError("simulated read failure")
-        return bytes((0x5A,))
+        value = self.read_values.pop(0)
+        return bytes((value,))
 
 
 class TestHaltedDebugRead(unittest.TestCase):
     def test_read_queues_command_then_halts_fetches_and_resumes(self):
-        bus = FakeBus()
+        bus = FakeBus([0x5A])
         with patch("tools.rtd_dbg_halted.time.sleep"):
             value = reg_read(bus, 0xD7FF)
         self.assertEqual(value, 0x5A)
@@ -46,19 +48,34 @@ class TestHaltedDebugRead(unittest.TestCase):
                 reg_read(bus, 0xD7FF)
         self.assertEqual(bus.events[-1], ("write", DBG, bytes(RESUME)))
 
-    def test_write_is_issued_while_running_then_verified_with_halted_read(self):
-        bus = FakeBus()
+    def test_write_is_success_only_after_matching_readback(self):
+        bus = FakeBus([0xA5])
         with patch("tools.rtd_dbg_halted.time.sleep"):
-            reg_write(bus, 0xD7FF, 0xA5)
-            value = reg_read(bus, 0xD7FF)
-        self.assertEqual(value, 0x5A)
+            value = reg_write(bus, 0xD7FF, 0xA5)
+        self.assertEqual(value, 0xA5)
         self.assertEqual(
-            bus.events[:2],
+            bus.events,
             [
                 ("write", DBG, bytes((0x3B, 0xFF, 0xD7, 0xA5))),
                 ("write", DBG, bytes((0x3A, 0xFF, 0xD7))),
+                ("write", DBG, bytes(HALT)),
+                ("read", DBG, 1),
+                ("write", DBG, bytes(RESUME)),
             ],
         )
+
+    def test_write_mismatch_fails_closed(self):
+        bus = FakeBus([0xD7])
+        with patch("tools.rtd_dbg_halted.time.sleep"):
+            with self.assertRaisesRegex(RuntimeError, "verification FAILED"):
+                reg_write(bus, 0xD7FF, 0xA5)
+        self.assertEqual(bus.events[-1], ("write", DBG, bytes(RESUME)))
+
+    def test_write_read_error_propagates_and_resumes(self):
+        bus = FakeBus(fail_read=True)
+        with patch("tools.rtd_dbg_halted.time.sleep"):
+            with self.assertRaisesRegex(OSError, "simulated read failure"):
+                reg_write(bus, 0xD7FF, 0xA5)
         self.assertEqual(bus.events[-1], ("write", DBG, bytes(RESUME)))
 
 
