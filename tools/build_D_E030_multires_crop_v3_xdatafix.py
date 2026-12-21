@@ -120,6 +120,40 @@ def build_candidate(output_dir: Path) -> dict:
     s88000[0x600:0x1000] = original[0x600:0x1000]
     new_sectors[0x88000] = bytes(s88000)
 
+    # Strict changed-byte guard: every modified byte must belong to a declared
+    # hook/helper region.  The OSD helper and B0:0DFE hook are excluded.
+    stage_a_len = int(legacy_manifest["assembled_lengths"]["stage_a_B8_8000"])
+    stage_b_len = int(legacy_manifest["assembled_lengths"]["stage_b_B5_FEF4"])
+    output_len = int(legacy_manifest["assembled_lengths"]["output_handler_B8_7700"])
+    stage_b_span = max(137, stage_b_len)
+    allowed = {
+        0x28000: {
+            i
+            for hook in text_hooks
+            for i in range(int(hook["function"]) - 0x8000,
+                           int(hook["function"]) - 0x8000 + 6)
+        },
+        0x5F000: set(range(0xEF4, 0xEF4 + stage_b_span)),
+        0x87000: (
+            set(range(0x700, 0x700 + output_len))
+            | set(range(0x41A, 0x41D))
+            | set(range(0x5C3, 0x5C6))
+            | set(range(0xA00, 0xA00 + len(text_blob)))
+        ),
+        0x88000: set(range(0, stage_a_len)),
+    }
+    for address in SECTORS:
+        original, _ = pairs[address]
+        target = new_sectors[address]
+        changed = {i for i, (before, after) in enumerate(zip(original, target))
+                   if before != after}
+        unexpected = changed - allowed[address]
+        if unexpected:
+            raise SystemExit(
+                f"FAIL: unexpected modified bytes in 0x{address:05X}: "
+                f"{sorted(unexpected)[:16]}"
+            )
+
     # Recheck every intended sector pair and ensure no hidden sector is emitted.
     sector_report = {}
     for address in SECTORS:
@@ -130,6 +164,7 @@ def build_candidate(output_dir: Path) -> dict:
         sector_report[f"0x{address:05X}"] = {
             "original_sha256": sha256(original),
             "new_sha256": sha256(new),
+            "changed_byte_count": sum(a != b for a, b in zip(original, new)),
         }
 
     # Confirm exact hook bytes and that the XDATA staging range is the only
