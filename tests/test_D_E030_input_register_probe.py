@@ -47,9 +47,9 @@ class TestDNativeInputRegisterProbe(unittest.TestCase):
         # B2:F8C9 is the real thunk target. Its two 083A calls are bank2-local;
         # B2:6919 is RET in this dump, so model that exact bank2 target.
         image[0xF8C9:0xF8C9 + 24] = dump[0x2F8C9:0x2F8C9 + 24]
-        image[0xEF9F:0xEF9F + 7] = dump[0x2EF9F:0x2EF9F + 7]
+        image[0xEF9F:0xEF9F + 12] = dump[0x2EF9F:0x2EF9F + 12]
         image[0x083A] = 0x22
-        for incoming, expected in ((0, 0), (2, 1), (5, 2), (3, 0), (4, 0)):
+        for incoming, expected in ((0, 0), (2, 1), (5, 0), (3, 0), (4, 0)):
             with self.subTest(incoming=incoming):
                 cpu = CPUCarryPSW(bytes(image), 0, {})
                 cpu.sp = 0x53
@@ -88,6 +88,10 @@ class TestDNativeInputRegisterProbe(unittest.TestCase):
         self.assertEqual(cpu.x[0xDA15], 0x0A)
         self.assertEqual(cpu.x[0xDA16], 0x00)
         self.assertEqual(cpu.x.get(0xD89E), 0x07)
+        # EF9F clobbers caller-live R3 and R5; the current Stage-A helper
+        # does not save/restore them around the 0312 call.
+        self.assertEqual(cpu.iram[0x03], 0x00)
+        self.assertEqual(cpu.iram[0x05], 0x06)
         self.assertEqual(cpu.sp, 0x53)
 
 
