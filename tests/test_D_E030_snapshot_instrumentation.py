@@ -138,7 +138,7 @@ class TestDE030SnapshotHelper(unittest.TestCase):
             x[destination] = 0xCC
             expected.append(value)
         cpu = run_snapshot_helper(x)
-        self.assertEqual([cpu.x[a] for a in range(0xD7E0, 0xD7FA)], expected)
+        self.assertEqual([cpu.x[a] for a in range(0xD7E0, 0xD7FA)], expected + [0x04])
         self.assertEqual([cpu.x[source] for source, _destination in SNAPSHOT_FIELDS], expected)
         self.assertEqual(cpu.x[0xD7F9], 0x04)
         self.assertEqual(cpu.x[0xD7FF], 0x5A)
