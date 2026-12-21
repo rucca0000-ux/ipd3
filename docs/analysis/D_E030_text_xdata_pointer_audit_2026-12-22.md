@@ -92,3 +92,20 @@ Therefore the real read address is `XDATA base R2:R1 + character offset D8BD`. D
 The test now models the actual 9B43 -> MOV DPL,A -> 9B37 -> 13F3 register state: DPTR=offset, R3=01, R2=E1, R1=00. The wrapper blob returns to 1497 bytes, with entry offsets 7A00, 7AD5, 7C3A, 7D9F, 7F04 and end-exclusive 7FD9.
 
 The previous update77 entry remains as historical evidence of the incorrect intermediate hypothesis; this correction is authoritative.
+
+
+## update79 — full native text-reader chain emulation
+
+A new test now executes the relevant real D instruction path end-to-end in the 8051 emulator:
+
+- wrapper stages the 12-copy label data and descriptor;
+- bank2:8794 / 9C56 loads the descriptor;
+- 9D15 copies R3:R2:R1 to D89F..D8A1;
+- 9B43 reloads the pointer and reads D8BD character offset;
+- caller MOV DPL,A;
+- 9B37 sets DPH=0 and transfers to B0:13F3;
+- 13F3 performs the XDATA MOVX read.
+
+The test exercises every byte of all 12 repeated slots for all five labels (4:3, 16:9 C/L/R, 5:4). This confirms the descriptor encoding and read-address arithmetic in the emulated native path; it does not validate real display rendering, glyph ROM semantics, or XDATA runtime exclusivity.
+
+GitHub Actions run 50852490594: 289 tests PASS (5.154s).
