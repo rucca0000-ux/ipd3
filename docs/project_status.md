@@ -4,12 +4,15 @@ Updated: 2026-12-21
 
 ## Canonical development record
 
-- Latest integrated record: [PCB800869_RTD2556VD_継続記録_update64_2026-12-21.md](development_log/PCB800869_RTD2556VD_継続記録_update64_2026-12-21.md)
+- Latest integrated record: [PCB800869_RTD2556VD_継続記録_update67_2026-12-21.md](development_log/PCB800869_RTD2556VD_継続記録_update67_2026-12-21.md)
 - Previous integrated record: [PCB800869_RTD2556VD_継続記録_update63_2026-12-21.md](development_log/PCB800869_RTD2556VD_継続記録_update63_2026-12-21.md)
 - Operational rules: Library document `プロジェクト運用正本_v1.0_2026-12-21.md`.
 - GitHub repository: `rucca0000-ux/ipd3`
-- Active branch: `d-e030-snapshot-instrumentation-20261221`
-- update64 commit: `ccdc426a762ce61d56476b1ae032a2afa47650f5`
+- Active branch: **d-e030-multires-final-scope-20261221**
+- update67 commit: **dc255a4a36301928d2be751052eda6dbbd722587**
+- Current candidate review: [D_E030_final_candidate_review_2026-12-21.md](analysis/D_E030_final_candidate_review_2026-12-21.md)
+
+> **Current-state override (update67):** D-board temporary instrumentation has been removed and all four affected sectors independently match their pre-instrumentation hashes. The active physical baseline is the 2026-12-20 WQHD+320 six-sector firmware. The final eight-case candidate is built and tested but NOT flashed or authorized. All older statements below saying the board is still instrumented, restoration has not run, a valid XDATA snapshot is pending, or DDC/ScalerDebug work is the current blocker are historical and superseded by update67. Do not follow those old next-step instructions.
 
 ## Active D-board work
 
@@ -94,3 +97,16 @@ The temporary XDATA snapshot path previously returned the high byte of the reque
 - Added `tools/restore_D_WQHD_plus320.sh` (commit 9f03daf81eaf39453818095e61b7d719a0e933ed). It verifies current sectors against the known original/instrumented hashes, then restores in three separate ordered patch sets (7F000, 7D000, then 5F000+88000) and performs independent verified readbacks.
 - Correction: the instrumented 7D000 hash computed from the actual artifact bytes is `9d27da28c50b86ace5c9e50b768db8fb6dc2915fbc51bf4dc92d3b813d2d7176`; an earlier runner draft transposed characters and has been corrected.
 - ChatGPT cannot access the user's local Ubuntu I2C/ISP bus. Physical restore has NOT yet run; do not mark D restored until runner SUCCESS and all four final original hashes PASS.
+
+## Update67 — D restoration complete; final eight-case candidate built (2026-12-21)
+
+- Physical D restored to the pre-instrumentation WQHD+320 state. User-run final independent readback PASS: 5F000=c69216bcad055963389b4bf06caa50c840d18b1531ca42801c116f2e88eb9855; 7D000=57f1381d5ab2aa471d2b78c3f649944b9bc70660c03c10b541a37544b36c04ed; 7F000=10ddb938d7f79e7bd67a11c8c75ea45e1636e10fa3a900978665490231d574e7; 88000=33293bebf26ac5a2ff36e0c00fb8856898478fab099327e6c912e52aa33d95c0.
+- Current D baseline: WQHD+320 six-sector firmware (25000, 30000, 3E000, 3F000, 5F000, 88000); EDIDs remain the WQHD configuration.
+- Final scope is eight cases: USB-C C at 2560x1440 and 1920x1080; HDMI C/L/R at both timings. Horizontal-only; no 720p or 5:4 input crop; 5:4 output window retained.
+- Input source selection uses D's B1:0312 -> B2:F8C9 active-input getter (R7=3 USB-C, R7=4 HDMI), not D9D0 menu index.
+- D WQHD HDMI effective +320 displacement is observed; 1080p HDMI +240 is a proportional W/8 model and needs final D-panel validation.
+- Active branch d-e030-multires-final-scope-20261221; build commit ca758380c0761459888de3184d2794b1b47e3f76.
+- Repo-wide tests: 281 PASS (Actions 50773138265). Candidate build: PASS (Actions 50773138054).
+- Candidate artifact D-E030-multires-crop-v2-final-NOT-FLASHED, ID 17426305047, SHA256 e7d44f488c7dfa46a441e8c2ea7e4d8544c10ff74c9f02ddec5b899b6def410e, expires 2027-03-21. Five sector pairs only (00000,28000,5F000,87000,88000); EDID and existing WQHD hook sectors unchanged. No combined image, no flash, no authorization.
+- DDC/ScalerDebug snapshot, DD03/R6 connector inference, and old twelve-case v1 are closed/superseded, not current blockers.
+- Full evidence hierarchy and exact hashes: docs/analysis/D_E030_final_candidate_review_2026-12-21.md.
