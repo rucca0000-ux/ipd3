@@ -260,6 +260,32 @@ class TestFinalOSDReapply(unittest.TestCase):
         self.assertEqual(get16(cpu.x, 0xDA35), 1536)
         self.assertEqual(cpu.sp, 0x53)
 
+    def test_hdmi_1080_c_to_l_uses_signed_minus_240(self):
+        x = prior_crop_state(1440, 1080, 4, 2)
+        cpu = run_osd_reapply(x, marker=6)
+        self.assertEqual(get16(cpu.x, 0xDA15), 480)
+        self.assertEqual(cpu.iram[0x45], 7)
+        self.assertEqual(get16(cpu.x, 0xD88A), 0x0069)
+        self.assertEqual(get16(cpu.x, 0xDA29), 1364)
+        self.assertEqual(get16(cpu.x, 0xDA2B), 684)
+        self.assertEqual(cpu.sp, 0x53)
+
+    def test_input_switch_usb_c_to_hdmi_reselects_wqhd_marker(self):
+        x = prior_crop_state(1920, 1440, 4, 1)
+        cpu = run_osd_reapply(x, marker=1)
+        self.assertEqual(get16(cpu.x, 0xDA15), 1920)
+        self.assertEqual(cpu.iram[0x45], 2)
+        self.assertEqual(get16(cpu.x, 0xD88A), 0x0311)
+        self.assertEqual(cpu.sp, 0x53)
+
+    def test_input_switch_hdmi_to_usb_c_reselects_wqhd_marker(self):
+        x = prior_crop_state(1920, 1440, 3, 1)
+        cpu = run_osd_reapply(x, marker=2)
+        self.assertEqual(get16(cpu.x, 0xDA15), 1920)
+        self.assertEqual(cpu.iram[0x45], 1)
+        self.assertEqual(get16(cpu.x, 0xD88A), 0x0311)
+        self.assertEqual(cpu.sp, 0x53)
+
     def test_usb_c_l_selection_restores_and_passes_through(self):
         x = prior_crop_state(1920, 1440, 3, 2)
         cpu = run_osd_reapply(x, marker=1)
