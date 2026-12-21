@@ -73,7 +73,7 @@ The helper is one-shot and does not overwrite the capture on later input changes
 
 | Snapshot | Source | Meaning |
 |---|---|---|
-| D7E0 | D9D4 | Packed state byte: low 3 bits are OSD mode; bit 3/4 are separate state bits |
+| D7E0 | D9D4 | Packed OSD state: low 3 bits aspect ratio; bit 3 DDC/CI; bit 4 DCR |
 | D7E1 | DD03 | Input/event marker |
 | D7E2-D7E3 | DA15-DA16 | Active input width |
 | D7E4-D7E5 | DA17-DA18 | Native geometry state |
@@ -81,12 +81,12 @@ The helper is one-shot and does not overwrite the capture on later input changes
 | D7E8-D7E9 | D88A-D88B | Native HStart |
 | D7EA-D7EB | DCF4-DCF5 | Packed geometry shadow |
 | D7EC-D7EF | 0014-0017 | Live VGIP shadow |
-| D7F0 | D9D0 | Packed two-nibble state; semantics under investigation |
+| D7F0 | D9D0 | Low nibble language; high nibble input-menu index (active HDMI/USB-C mapping pending) |
 | D7F1-D7F2 | DC58-DC59 | Shared state/scratch context |
 | D7F3 | DD02 | Event/state flags |
 | D7F4-D7F5 | DD0E-DD0F | Event/status state and related flags |
 
-D9D4 must not be interpreted as a single connector ID: its low three bits are the OSD mode, while bit 3 and bit 4 are separately accessed state bits. Bit 4 is a candidate state discriminator, but its producer depends on DC59 and has not been mapped to HDMI versus USB-C. The extra D9D0/DC58/DC59/DD02/DD0E/DD0F captures are diagnostic context only; none is assumed to be a physical connector ID.
+D9D4 is not a connector selector. The OSD reference docs/osd-menu.md identifies its low three bits as aspect ratio, bit 3 as DDC/CI, and bit 4 as DCR. D9D0 low nibble is language; the high nibble is used by the input-menu handler as an input-menu index. The numeric mapping to active HDMI versus USB-C is still unresolved. DC58/DC59/DD02/DD0E/DD0F are diagnostic context, not assumed connector IDs.
 
 ## 4. Scratch-memory audit
 
