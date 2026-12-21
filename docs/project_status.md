@@ -136,9 +136,11 @@ The temporary XDATA snapshot path previously returned the high byte of the reque
 
 ## Update70 — D USB-C WQHD HStart probe built and audited (2026-12-21)
 
-- Probe branch HEAD: `d5279a6b1ca89f2486159b8228f67e5f28914e80`.
+- CI検証対象コードcommit: `d5279a6b1ca89f2486159b8228f67e5f28914e80`（後続commitは記録文書のみ）。
 - Only marker 1 (WQHD USB-C C) was changed from +320 to +240 (−80 px); the same logical marker was updated in normal Stage-B and OSD reapply Stage-B. Markers 2–8 and all other geometry are unchanged.
 - Full tests: 281 PASS (run 50780106812). Probe candidate build: SUCCESS (run 50780106791); Stage B 204 bytes within 248-byte budget.
 - Artifact ID 17428471840, SHA256 `bafb87645842b401079163a3f6a3fd97686a2c51b2da341c254bedfbf0e380a9`. ZIP integrity, five sector pairs, exact manifest hashes/counts, and comparison to the final eight-case candidate were independently checked. Only one byte each in sectors 0x5F000 (offset 0xF34) and 0x88000 (offset 0x80A) differ from the original final candidate.
 - Artifact status remains PREPARED_NOT_FLASHED_NOT_AUTHORIZED. No flash performed or authorized.
 - Full detail: `docs/development_log/PCB800869_RTD2556VD_継続記録_update70_2026-12-21.md`; physical test protocol: `docs/analysis/D_E030_USB-C_WQHD_HStart_probe_plan_2026-12-21.md`.
+
+- Reference repository main commit `patapovich/pcb800869-rtd2556vd@d1dc85356851e07c7c5c03dc6ac03f8764c131af` checked: input_icon active-input getter convention is consistent; aspect_modes/aspect_fix are output-window/frame-sync logic and do not establish D input-HStart port behavior.
