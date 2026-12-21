@@ -226,7 +226,8 @@ WQHD_APPLY:
 APPLY_1080:
     ; Convert provisional marker 1..4 to final 1080p marker 5..8.
     MOV A,0x45
-    ADD A,#0x04
+    MOV R0,#0x04
+    ADD A,R0
     MOV 0x45,A
     CJNE A,#0x07,HD1080_FULL
     MOV R0,#0x01
