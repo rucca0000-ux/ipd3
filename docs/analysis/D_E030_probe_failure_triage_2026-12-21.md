@@ -184,3 +184,17 @@ Actual sequence:
 The correct descriptor remains `01:E1:00` for XDATA E100..E153. The intermediate update77 proposal `01:E0:3E` is superseded and must not be used. Tests now model DPTR=offset, R3=01, R2=E1, R1=00. The wrapper blob returns to 1497 bytes and its original entry offsets.
 
 This correction affects only the descriptor/test model; no firmware has been flashed. E100..E153 remains a candidate buffer pending dynamic/indirect and runtime-lifetime audit.
+
+
+## update79 — end-to-end native text reader emulator test (2026-12-22)
+
+Added an emulation test that executes the actual D text-reader instruction chain after the wrapper:
+- 8794/9C56 descriptor load;
+- 9D15 copy to D89F..D8A1;
+- 9B43 reload plus D8BD character offset;
+- MOV DPL,A;
+- 9B37 -> B0:13F3 XDATA MOVX read.
+
+All bytes in the 12 repeated slots for all five labels are compared against the expected glyph/FF bytes. GitHub Actions run 50852490594 passed 289 tests (5.154s).
+
+This establishes the emulated pointer/reader ABI for the candidate wrapper. It does not establish XDATA buffer runtime exclusivity, glyph ROM semantics, real display behavior, or hardware validation. E100..E153 remains an unconfirmed scratch candidate. No firmware was flashed. HDMI/USB-C failures remain separate and unresolved.
