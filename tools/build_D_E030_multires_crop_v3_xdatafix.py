@@ -218,8 +218,9 @@ def build_candidate(output_dir: Path) -> dict:
         },
         "text_lookup": {
             "reader": "B2:8794 -> B0:13F3",
-            "descriptor": {"D8C0": "0x01 (XDATA)", "D8C1": "0xE1", "D8C2": "0x00"},
+            "descriptor": {"D8C0": "0x01 (XDATA)", "D8C1": "0xE0", "D8C2": "0x3E", "effective_base": "0xE100 after B2:9C56 leaves DPL=0xC2 and B0:13F3 adds R1/R2"},
             "xdata_buffer": {
+                "status": "candidate only; direct DPTR/MOVX references absent, dynamic/indirect access audit incomplete",
                 "start": f"0x{XDATA_BASE:04X}",
                 "end": f"0x{XDATA_BASE + XDATA_SIZE - 1:04X}",
                 "size": XDATA_SIZE,
@@ -256,7 +257,7 @@ def build_candidate(output_dir: Path) -> dict:
         "NOT FLASHED. NO FLASH AUTHORIZATION. DO NOT WRITE TO THE BOARD.\n"
         "Four sectors only: 28000, 5F000, 87000, 88000.\n"
         "Sector 00000 is deliberately excluded; the unproven OSD reapply hook is disabled.\n"
-        "Text lookup tables retain all 12 language slots and are staged to XDATA E100..E153.\n"
+        "Text lookup tables retain all 12 language slots and are staged to candidate XDATA E100..E153.\n"
         "WQHD USB-C C marker 1 uses the previously validated +320 correction.\n"
         "EDID sector 25000 and existing sectors 30000/3E000/3F000 are untouched.\n",
         encoding="utf-8",
