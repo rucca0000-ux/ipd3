@@ -121,3 +121,14 @@ The temporary XDATA snapshot path previously returned the high byte of the reque
 - A-board 1920x1080 center-crop (+240, width 1440) remains a separate proven precedent; do not assume A's raw addresses apply to D.
 - Existing eight-case artifact remains NOT FLASHED / NOT AUTHORIZED. No flash operation was performed by this update.
 - Reopen update68 before future work if analysis begins drifting into superseded exploratory paths.
+
+
+## Update69 — USB-C WQHD HStart single-variable probe prepared (2026-12-21)
+
+- Probe branch: `d-e030-usbc-wqhd-hstart-probe-20261221`, based on final-scope branch HEAD at the time of branch creation.
+- Purpose: test whether USB-C WQHD C marker 1 actually controls the live HStart path and whether physical connector identity matches the active-input getter.
+- Only one value changed: Stage-B marker 1 from +320 to +240 (−80 source px). Markers 2–8, Stage A geometry, OSD output windows, active-input getter, EDID 0x25000, and vertical geometry are unchanged.
+- Candidate remains a full 8-case integration image with this one deliberate diagnostic deviation. It is not the production/final calibration.
+- Test expectation updated only for marker 1 and OSD reapply to USB-C WQHD C; HDMI and all other markers retain their previous expected values.
+- The probe is PREPARED_NOT_FLASHED_NOT_AUTHORIZED. No flash write has been performed or authorized.
+- Read the probe plan `docs/analysis/D_E030_USB-C_WQHD_HStart_probe_plan_2026-12-21.md` before any physical trial.
