@@ -55,7 +55,9 @@ The remaining D9D4 writers at B1:2636, B1:90FF, B1:9146, and B1:D130 should be u
 
 ## 3. D9D0 is the stronger input-selection candidate
 
-The OSD reference documents D9D0 bits 0-3 as the language setting. The current-D code also provides `FUN_CODE_4a29` / `FUN_CODE_4ab7` to read D9D0's high nibble, and the input-menu routine `FUN_CODE_82c1` uses `D9D0 >> 4` as an index to six input-menu entries. This makes the high nibble the strongest current input-selection candidate. The exact numeric values corresponding to HDMI and USB-C are not yet proven from static evidence.
+The OSD reference documents D9D0 bits 0-3 as the language setting. The current-D code also provides `FUN_CODE_4a29` / `FUN_CODE_4ab7` to read D9D0's high nibble, and the input-menu routine `FUN_CODE_82c1` uses `D9D0 >> 4` as an index to six input-menu entries. This makes the high nibble the strongest selected-input candidate. The exact numeric values corresponding to HDMI and USB-C are not yet proven from static evidence.
+
+The existing project references also identify three independent active-input indicators: `DAFF` is source scan mode (fixed port / auto); `DCB0` carries Type-C controller/attachment state, with `(DCB0 >> 5) & 7 == 4` meaning attached; and `FE05` is HDMI 5-V detect. The current-D xref export confirms reads of DCB0 and FE05 in B1:F436, and DAFF reads in B3/B5. These are now included in the expanded one-shot snapshot. They indicate cable/scan state, not by themselves the selected active video input.
 
 The current candidate reads `D9D4 & 0x07` for its OSD aspect mode; that field choice is supported. But the candidate does not yet implement the final input-specific policy:
 
@@ -79,7 +81,7 @@ Do not label D9D4 as an input selector. The D9D0 high-nibble mapping to active H
 
 1. Trace the D9D0 high-nibble setter and input-menu handler to identify the menu index values for HDMI, USB-C, and Auto.
 2. Determine whether D9D0 is the selected menu source or the currently active source after auto-scan/fallback.
-3. Cross-check D9D0 and DD03/DD02/DD0E/DD0F snapshots on both physical inputs. Do not request an HDMI capture over the same occupied HDMI DDC cable.
+3. Cross-check D9D0, DAFF, DCB0, FE05, and DD03/DD02/DD0E/DD0F snapshots on both physical inputs. Do not request an HDMI capture over the same occupied HDMI DDC cable.
 4. Keep D9D4 in the snapshot as aspect/DDC/CI/DCR context, not as a source ID.
 5. Only after active connector mapping is proven, design separate source-path HStart baselines and the eight approved input/timing/mode cases.
 
