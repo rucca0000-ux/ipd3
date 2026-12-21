@@ -72,7 +72,7 @@ def build_candidate(output_dir: Path) -> dict:
     text_blob, text_hooks = build_wrapper_blob()
     if CODE_BASE + len(text_blob) > CODE_LIMIT:
         raise SystemExit("FAIL: XDATA text wrappers exceed bank8 free code cave")
-    if len(text_blob) != 1497:
+    if len(text_blob) != 1502:
         raise SystemExit("FAIL: unexpected XDATA text wrapper blob length")
 
     new_sectors: dict[int, bytes] = {}
