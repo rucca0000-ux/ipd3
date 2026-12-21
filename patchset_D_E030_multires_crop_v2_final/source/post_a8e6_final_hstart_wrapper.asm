@@ -12,7 +12,7 @@
 ; D hardware result 2026-12-20: the existing +320 WQHD correction places
 ; USB-C at C while HDMI is displaced to the right. The HDMI A8E6 native
 ; baseline therefore includes the observed +320 WQHD input-path displacement.
-; For 1080p the corresponding baseline correction is scaled to 240 (=1920/8).
+; For 1080p the corresponding effective displacement is modeled as 240 (=1920/8), pending final D panel validation.
 ; Stage-B adjustments below are relative to that native baseline:
 ;   USB-C C: +W/8
 ;   HDMI C: 0, HDMI L: -W/8, HDMI R: +W/8
