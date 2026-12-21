@@ -274,7 +274,7 @@ def build_candidate(output_dir: Path) -> dict:
             "8": "1920x1080 HDMI R",
         },
         "stage_b_hstart_adjustments": {
-            "1": 320, "2": 0, "3": -320, "4": 320,
+            "1": 240, "2": 0, "3": -320, "4": 320,
             "5": 240, "6": 0, "7": -240, "8": 240,
         },
         "hstart_calibration_model": {
@@ -282,6 +282,7 @@ def build_candidate(output_dir: Path) -> dict:
             "hdmi_effective_path_displacement_model": "active_width / 8",
             "evidence": "WQHD D hardware result 2026-12-20: +320 path is centered on USB-C and displaced right on HDMI; this establishes the effective WQHD correction, not the internal cause.",
             "1080p_status": "240px shift is the proportional W/8 model; it is not a direct D-board measurement and requires final panel validation.",
+            "probe": "WQHD USB-C marker 1 temporarily uses +240 instead of target +320 (minus 80 px) solely to identify whether the USB-C marker controls the live HStart path; not a final calibration.",
         },
         "assembled_lengths": {
             "stage_a_B8_8000": len(stage_a),
@@ -301,6 +302,7 @@ def build_candidate(output_dir: Path) -> dict:
         "combined_flash_image_created": False,
         "flash_performed": False,
         "flash_authorized": False,
+        "diagnostic_probe": {"case": "WQHD USB-C C", "marker": 1, "stage_b_offset": 240, "target_offset": 320, "delta_px": -80, "other_markers_unchanged": True},
     }
     (output_dir / "manifest.prepared.json").write_text(
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
