@@ -80,3 +80,23 @@ Lは入力映像の左1/4を左パネルの右端684pxに表示する。Rは入�
 - 新仕様候補は未生成。
 - 旧候補は未書き込み・未承認。
 - 現在のD基板へ追加書き込みは行っていない。
+
+
+## 2026-12-21 follow-up: active input getter and A8E6 parameter path
+
+The eight-case matrix above remains the accepted scope: USB-C C at both WQHD and 1080p; HDMI C/L/R at both resolutions.
+
+New static findings:
+- `patches/input_icon.asm` calls B1:0312 for the active input port. Existing code maps R7=3 to USB-C and R7=4 to HDMI.
+- B3:921E calls F15F with two arguments derived from DD02: `(DD02 >> 6) | ((DD02 >> 4) << 7)` and `DD02`.
+- F15F -> FCEA -> 04A4/04AA -> B5:FEF4 -> A8E6 is the current geometry refresh path.
+- A8E6 reads/writes DA17/18 and updates D88A/B plus live VGIP through EAD6. The pinned xref lists DA17/18 writes only inside A8E6; no separate HDMI/USB-C baseline table has been identified.
+
+The physical input identity is therefore statically available through B1:0312, but the source-specific A8E6 parameter values and native HStart baseline still require runtime correlation. The 26-byte snapshot package captures the active-port getter result at D7F9 alongside DD02/DD03, DA17/18, D88A/B, DCF4/F5, and live VGIP values.
+
+This follow-up supersedes the earlier assumption that a connector ID must be inferred from D9D4. D9D4 is aspect/DDC/CI/DCR state, not an input selector. See:
+- `docs/analysis/D_E030_D9D4_bitfield_and_input_selector_audit_2026-12-21.md`
+- `docs/analysis/D_E030_A8E6_parameter_dataflow_audit_2026-12-21.md`
+- `docs/development_log/PCB800869_RTD2556VD_継続記録_update58_2026-12-21.md`
+
+The temporary package remains `PREPARED_NOT_FLASHED_NOT_AUTHORIZED`. No write has occurred.
