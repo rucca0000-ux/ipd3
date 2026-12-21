@@ -9,9 +9,10 @@
 ;   5 1080p USB-C C      6 1080p HDMI C
 ;   7 1080p HDMI L       8 1080p HDMI R
 ;
-; D hardware result 2026-12-20: the existing +320 WQHD correction places
-; USB-C at C while HDMI is displaced to the right. The HDMI A8E6 native
-; baseline therefore includes the observed +320 WQHD input-path displacement.
+; D hardware result 2026-12-20: the existing +320 WQHD correction centers
+; USB-C C. The native HDMI path has the corresponding +320 effective
+; displacement, so HDMI C keeps zero additional offset; L/R are relative
+; to that native displacement.
 ; For 1080p the corresponding effective displacement is modeled as 240 (=1920/8), pending final D panel validation.
 ; Stage-B adjustments below are relative to that native baseline:
 ;   USB-C C: +W/8
@@ -66,9 +67,8 @@ POST_CROP_PRESENT:
     ; Signed 16-bit correction relative to the native A8E6 HStart baseline.
     MOV A,0x45
     CJNE A,#0x01,OFF_2
-    ; PROBE BRANCH: USB-C WQHD C is reduced by 80 px from the target +320.
-    ; If the displayed window moves, marker 1 reaches the live HStart path.
-    SJMP OFF_1080_POS
+    ; Preserve the previously validated +320 WQHD USB-C C correction.
+    SJMP OFF_WQHD_POS
 OFF_2:
     CJNE A,#0x02,OFF_3
     SJMP OFF_ZERO
