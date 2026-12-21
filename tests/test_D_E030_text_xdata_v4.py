@@ -51,6 +51,51 @@ def read_native_13f3(common: bytes, dump: bytes, offset: int, xdata: dict[int, i
     return cpu.A
 
 
+def run_native_text_read(common: bytes, dump: bytes, blob: bytes,
+                         wrapper_address: int, offset: int):
+    code = bytearray(common)
+    code[CODE_BASE:CODE_BASE + len(blob)] = blob
+
+    # Pin the real D bank2 descriptor/renderer routines and B0:13F3 reader
+    # into the single-bank emulator image.
+    routines = (
+        (0x8794, 0x28794, 8),
+        (0x9C56, 0x29C56, 8),
+        (0x9D15, 0x29D15, 9),
+        (0x9B43, 0x29B43, 16),
+        (0x9B37, 0x29B37, 6),
+        (0x13F3, 0x013F3, 45),
+    )
+    for address, physical, length in routines:
+        code[address:address + length] = dump[physical:physical + length]
+
+    # Bank2 dispatcher 01F2 -> native 8794. The lookup dispatcher 025E
+    # calls the selected wrapper and returns to the renderer.
+    code[0x01F2:0x01F5] = bytes.fromhex("02 87 94")
+    code[0x025E:0x0262] = bytes((0x12, wrapper_address >> 8,
+                                wrapper_address & 0xFF, 0x22))
+
+    # Simulate the B2:879C character-reader sequence after text lookup:
+    # LCALL 025E; 9D15 copies R3:R2:R1 to D89F..A1;
+    # 9B43 loads that descriptor and D8BD offset; MOV DPL,A;
+    # 9B37 -> 13F3 performs the actual XDATA read.
+    trampoline = bytes.fromhex(
+        "12 02 5E "       # LCALL 025E
+        "90 D8 9F "       # MOV DPTR,#D89F
+        "12 9D 15 "       # LCALL 9D15
+        "12 9B 43 "       # LCALL 9B43
+        "F5 82 "          # MOV DPL,A
+        "12 9B 37 "       # LCALL 9B37
+        "22"              # RET to run() sentinel
+    )
+    code[0x7FF0:0x7FF0 + len(trampoline)] = trampoline
+
+    cpu = CPU(bytes(code), 0, {0xD8BD: offset})
+    cpu.sp = 0x53
+    cpu.run(0x7FF0, max_steps=5_000_000)
+    return cpu
+
+
 class TestDTextXdataWrappers(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -100,6 +145,26 @@ class TestDTextXdataWrappers(unittest.TestCase):
                 with self.subTest(name=name, offset=offset):
                     self.assertEqual(read_native_13f3(self.common, dump, offset, cpu.x), value)
             self.assertEqual(staged, expected)
+
+    def test_native_879c_descriptor_and_character_read_path(self):
+        # Exercise all 12 language slots for each label through the actual
+        # D 8794/9D15/9B43/9B37/13F3 instruction path, not a reader stub.
+        for name, hook in zip(ORDER, self.hooks):
+            expected = LABELS[name] * 12
+            cpu = run_native_text_read(
+                self.common, self.dump, self.blob, int(hook["wrapper"]), 0
+            )
+            for offset, value in enumerate(expected):
+                with self.subTest(name=name, offset=offset):
+                    cpu.x[0xD8BD] = offset
+                    cpu.run(0x7FF0, max_steps=5_000_000)
+                    self.assertEqual(cpu.A, value)
+                    self.assertEqual(cpu.x[0xD8C0], 0x01)
+                    self.assertEqual(cpu.x[0xD8C1], 0xE1)
+                    self.assertEqual(cpu.x[0xD8C2], 0x00)
+                    self.assertEqual(cpu.x[0xD89F], 0x01)
+                    self.assertEqual(cpu.x[0xD8A0], 0xE1)
+                    self.assertEqual(cpu.x[0xD8A1], 0x00)
 
     def test_xdata_buffer_is_reset_cleared_and_has_no_direct_movx_users(self):
         dump = self.dump
