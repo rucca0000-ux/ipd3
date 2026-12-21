@@ -148,6 +148,8 @@ class TestDE030SnapshotHelper(unittest.TestCase):
             cpu.x[0xDCF4], 0x72,
             0x72, 0x34,
             cpu.x[0x0016], cpu.x[0x0017],
+            cpu.x[0xD9D0], cpu.x[0xDC58], cpu.x[0xDC59],
+            cpu.x[0xDD02], cpu.x[0xDD0E], cpu.x[0xDD0F],
         ]
         self.assertEqual(snapshot, expected)
         self.assertEqual(get16(cpu.x, 0xD88A), 0x0374)
