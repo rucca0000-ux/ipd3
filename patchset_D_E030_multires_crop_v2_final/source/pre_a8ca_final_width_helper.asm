@@ -2,7 +2,7 @@
 ; Runs before native A8CA through the already-installed B3:FFDD wrapper.
 ; It changes input active width only; DA21/DA22 (vertical active) are untouched.
 ;
-; The D-specific common B1:0312 thunk dispatches to B2:F8C9 and returns
+; The D-specific common B1:0312 thunk dispatches to bank3:F8C9 and returns
 ; the active input in R7: 3 = USB-C, 4 = HDMI. This also handles Auto mode
 ; by identifying the currently active port rather than the menu selection.
 ; D9D4[2:0] is the aspect mode:
