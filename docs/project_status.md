@@ -87,3 +87,10 @@ The temporary XDATA snapshot path previously returned the high byte of the reque
 - Restore must be performed as three separate patch-set calls: restore_interrupt_first (0x7F000), restore_address_second (0x7D000), restore_code_last (0x5F000 + 0x88000). Then independently read all four sectors and compare to the original SHA256 values. No restore has yet been performed.
 - See update65 for exact original hashes and the complete restore procedure. Do not run a full-set revert or reorder the three steps.
 - Current physical state remains temporarily instrumented; no valid snapshot; final multi-resolution firmware not flashed.
+## Update66 — restore execution prepared (2026-12-21)
+
+- User explicitly instructed removal of the temporary snapshot instrumentation and restoration to the pre-instrumentation D WQHD +320 state.
+- Artifact 17414825250 was downloaded again; ZIP SHA256 `ef2994700436bebfeec75357937eadcbf7e79a83a90acfa7ed1c13ecf11ddbff` matches. All restore sector files are 4096 bytes and match artifact manifest hashes.
+- Added `tools/restore_D_WQHD_plus320.sh` (commit 9f03daf81eaf39453818095e61b7d719a0e933ed). It verifies current sectors against the known original/instrumented hashes, then restores in three separate ordered patch sets (7F000, 7D000, then 5F000+88000) and performs independent verified readbacks.
+- Correction: the instrumented 7D000 hash computed from the actual artifact bytes is `9d27da28c50b86ace5c9e50b768db8fb6dc2915fbc51bf4dc92d3b813d2d7176`; an earlier runner draft transposed characters and has been corrected.
+- ChatGPT cannot access the user's local Ubuntu I2C/ISP bus. Physical restore has NOT yet run; do not mark D restored until runner SUCCESS and all four final original hashes PASS.
