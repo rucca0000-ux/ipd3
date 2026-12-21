@@ -186,9 +186,14 @@ def build_candidate(output_dir: Path) -> dict:
     manifest = {
         "board": "D",
         "controller": "RTD2556VD",
-        "status": "PREPARED_NOT_FLASHED_NOT_AUTHORIZED",
+        "status": "BLOCKED_NOT_FLASH_READY",
         "flash_performed": False,
         "flash_authorized": False,
+        "flash_blockers": [
+            "Stage A source detection is invalid: B1:0312 -> B2:F8C9 maps incoming R7 2->1, 5->2, otherwise 0; native E030 pre-A8CA context after B0:13B4 has R7=0, while helper compares 3/4. The source marker therefore remains zero and input-port selection is unresolved.",
+            "F8C9 calls EF9F, which writes XDATA D89E=0x07; this is a side effect, not a read-only port getter.",
+            "HDMI black-screen / USB-C no-detection root cause remains unresolved."
+        ],
         "sector_addresses": [f"0x{address:05X}" for address in SECTORS],
         "sector_pairs": sector_report,
         "excluded_sectors": {
@@ -263,7 +268,7 @@ def build_candidate(output_dir: Path) -> dict:
         encoding="utf-8",
     )
 
-    zip_path = output_dir / "D-E030-multires-XDATA-text-fix-NOT-FLASHED.zip"
+    zip_path = output_dir / "D-E030-multires-XDATA-text-fix-BLOCKED-NOT-FLASHED.zip"
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         archive.write(output_dir / "manifest.prepared.json", "manifest.prepared.json")
         archive.write(output_dir / "PREPARED_NOT_FLASHED.txt", "PREPARED_NOT_FLASHED.txt")
