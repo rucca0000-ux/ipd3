@@ -56,3 +56,16 @@ DDC/ScalerDebugのsnapshotやDD03/R6推測へ戻らず、フラッシュ書込�
 ## このprobeの位置づけ
 
 これは完成版ではなく、USB-C WQHD CのHStart作用点を確かめるための短い診断試験である。結果が得られたらmarker 1を目標値へ戻すか、実機結果に合わせて微調整する。残り7ケースの値をこの試験結果なしに変更しない。
+
+
+## ビルド・静的検証結果（2026-12-21追記）
+
+- Probe branch final code commit: `d5279a6b1ca89f2486159b8228f67e5f28914e80`
+- Full repository tests: 281 PASS (Actions run 50780106812)
+- Candidate build: SUCCESS (Actions run 50780106791)
+- Stage-B assembled size: 204 bytes / 248-byte guarded limit
+- Artifact ID: 17428471840
+- ZIP SHA256: `bafb87645842b401079163a3f6a3fd97686a2c51b2da341c254bedfbf0e380a9`
+- 5 sector pairs, each 4096 bytes; manifest hashes/counts independently matched ZIP contents.
+- Compared with the unmodified final eight-case artifact, only one byte differs in 0x5F000 at sector offset 0xF34 and one byte in 0x88000 at offset 0x80A. The former is the normal Stage-B marker-1 branch; the latter is the OSD-reapply marker-1 branch. All other candidate NEW sector bytes are identical.
+- No flash, no authorization, no combined full-flash image.
