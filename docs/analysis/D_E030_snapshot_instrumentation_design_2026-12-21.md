@@ -67,13 +67,13 @@ Capture timing:
   native A8E6 and before the wrapper returns.
 
 The host arms one capture by writing XDATA D7FF=0xA5 while HDMI is selected.
-The next geometry update copies the 16 fields below into D7E0..D7EF, clears
+The next geometry update copies the 22 fields below into D7E0..D7F5, clears
 the trigger during copying, and writes D7FF=0x5A only after a complete copy.
 The helper is one-shot and does not overwrite the capture on later input changes.
 
 | Snapshot | Source | Meaning |
 |---|---|---|
-| D7E0 | D9D4 | Current input/source selector |
+| D7E0 | D9D4 | Packed state byte: low 3 bits are OSD mode; bit 3/4 are separate state bits |
 | D7E1 | DD03 | Input/event marker |
 | D7E2-D7E3 | DA15-DA16 | Active input width |
 | D7E4-D7E5 | DA17-DA18 | Native geometry state |
@@ -81,6 +81,12 @@ The helper is one-shot and does not overwrite the capture on later input changes
 | D7E8-D7E9 | D88A-D88B | Native HStart |
 | D7EA-D7EB | DCF4-DCF5 | Packed geometry shadow |
 | D7EC-D7EF | 0014-0017 | Live VGIP shadow |
+| D7F0 | D9D0 | Packed two-nibble state; semantics under investigation |
+| D7F1-D7F2 | DC58-DC59 | Shared state/scratch context |
+| D7F3 | DD02 | Event/state flags |
+| D7F4-D7F5 | DD0E-DD0F | Event/status state and related flags |
+
+D9D4 must not be interpreted as a single connector ID: its low three bits are the OSD mode, while bit 3 and bit 4 are separately accessed state bits. Bit 4 is a candidate state discriminator, but its producer depends on DC59 and has not been mapped to HDMI versus USB-C. The extra D9D0/DC58/DC59/DD02/DD0E/DD0F captures are diagnostic context only; none is assumed to be a physical connector ID.
 
 ## 4. Scratch-memory audit
 
