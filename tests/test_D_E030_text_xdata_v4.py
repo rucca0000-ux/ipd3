@@ -63,7 +63,7 @@ class TestDTextXdataWrappers(unittest.TestCase):
         self.assertLessEqual(CODE_BASE + len(blob), CODE_LIMIT)
         self.assertEqual(
             [h["wrapper"] for h in hooks],
-            [0x7A00, 0x7AD5, 0x7C3A, 0x7D9F, 0x7F04],
+            [0x7A00, 0x7AD6, 0x7C3C, 0x7DA2, 0x7F08],
         )
         self.assertEqual([h["function"] for h in hooks], [0x8710, 0x871D, 0x872A, 0x8736, 0x8742])
         for hook in hooks:
