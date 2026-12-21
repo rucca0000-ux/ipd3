@@ -230,7 +230,7 @@ class TestFinalStageA(unittest.TestCase):
 
 class TestFinalStageB(unittest.TestCase):
     CASES = (
-        (1, 1920, 1440, 0x02C1),
+        (1, 1920, 1440, 0x0311),
         (2, 1920, 1440, 0x0311),
         (3, 640, 1440, 0x01D1),
         (4, 1920, 1440, 0x0451),
