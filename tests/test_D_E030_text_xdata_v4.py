@@ -37,10 +37,10 @@ def run_wrapper(common: bytes, blob: bytes, wrapper_address: int):
     return cpu
 
 
-def read_native_13f3(common: bytes, dump: bytes, value: int) -> int:
+def read_native_13f3(common: bytes, dump: bytes, value: int, xdata: dict[int, int]) -> int:
     code = bytearray(common)
     code[0x13F3:0x13F3 + 45] = dump[0x13F3:0x13F3 + 45]
-    cpu = CPU(bytes(code), 0, {XDATA_BASE + value: 0xA5})
+    cpu = CPU(bytes(code), 0, xdata)
     cpu.setR(3, 0x01)  # XDATA mode
     cpu.setR(2, 0xE1)
     cpu.setR(1, value)
@@ -95,7 +95,7 @@ class TestDTextXdataWrappers(unittest.TestCase):
             staged = bytes(cpu.x.get(XDATA_BASE + i, 0) for i in range(len(expected)))
             for offset, value in enumerate(expected):
                 with self.subTest(name=name, offset=offset):
-                    self.assertEqual(read_native_13f3(self.common, dump, offset), value)
+                    self.assertEqual(read_native_13f3(self.common, dump, offset, cpu.x), value)
             self.assertEqual(staged, expected)
 
     def test_xdata_buffer_is_reset_cleared_and_has_no_direct_movx_users(self):
