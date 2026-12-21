@@ -121,9 +121,15 @@ MARKER_UNKNOWN:
     LJMP MODE_READ
 
 MODE_READ:
-    ; Preserve CHECK_DIM's previous-crop flag before the input getter uses R7.
+    ; Preserve the previous-crop flag across the banked active-input getter.
     MOV A,R7
+    PUSH ACC
+    LCALL 0x0312
+    MOV A,R7
+    MOV R4,A
+    POP ACC
     MOV R5,A
+    ; Read mode only after the getter, which may use scratch registers.
     MOV DPTR,#0xD9D4
     MOVX A,@DPTR
     ANL A,#0x07
@@ -162,9 +168,8 @@ DETECT_TIMING:
     MOVX A,@DPTR
     MOV R3,A
 
-    ; Get the active input through D's common B1:0312 -> B2:F8C9 thunk.
-    LCALL 0x0312
-    MOV A,R7
+    ; Active port was saved in R4 by MODE_READ.
+    MOV A,R4
     CJNE A,#0x03,INPUT_HDMI
     ; USB-C: C only.
     MOV A,R6
