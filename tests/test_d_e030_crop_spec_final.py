@@ -1,8 +1,7 @@
 import unittest
 
 from tools.d_e030_crop_spec_final import (
-    AUTO_MENU_INDEX,
-    INPUT_MENU_INDEX,
+    ACTIVE_INPUT_RETURN,
     a8e6_native_hstart_baseline,
     get_crop_window,
     modeled_hstart,
@@ -28,8 +27,7 @@ class TestDE030FinalCropSpec(unittest.TestCase):
         )
 
     def test_d9d0_fixed_input_menu_indices(self):
-        self.assertEqual(INPUT_MENU_INDEX, {"USBC": 3, "HDMI": 4})
-        self.assertEqual(AUTO_MENU_INDEX, 5)
+        self.assertEqual(ACTIVE_INPUT_RETURN, {"USBC": 3, "HDMI": 4})
 
     def test_usb_c_center_geometry_only(self):
         wqhd = get_crop_window("USBC", "2560x1440", "C")
@@ -92,14 +90,14 @@ class TestDE030FinalCropSpec(unittest.TestCase):
         self.assertEqual(a8e6_native_hstart_baseline(1440), 0x01D1)
         self.assertEqual(a8e6_native_hstart_baseline(1080), 0x0069)
 
-    def test_usb_c_lr_and_unsupported_inputs_are_rejected(self):
+    def test_usb_c_lr_and_unknown_active_inputs_are_rejected(self):
         for timing in ("2560x1440", "1920x1080"):
             for mode in ("L", "R"):
                 with self.subTest(timing=timing, mode=mode):
                     with self.assertRaises(ValueError):
                         get_crop_window("USBC", timing, mode)
         for source, timing, mode in (
-            ("AUTO", "2560x1440", "C"),
+            ("UNKNOWN", "2560x1440", "C"),
             ("HDMI", "1280x720", "C"),
             ("HDMI", "2560x1440", "5:4"),
         ):
