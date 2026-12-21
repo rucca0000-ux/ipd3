@@ -2,14 +2,25 @@
 
 Updated: 2026-12-21
 
+## CURRENT STATE — update71 override (2026-12-21)
+
+- The old active-state text below describing temporary instrumentation, pending restoration, snapshot capture, or no approval is historical and superseded by updates67–71.
+- D physical baseline: restored WQHD+320 six-sector state. Four temporary-instrumentation sectors independently read back to their original hashes.
+- Current active branch: `d-e030-usbc-wqhd-hstart-probe-20261221`.
+- Probe artifact 17428471840, ZIP SHA256 `bafb87645842b401079163a3f6a3fd97686a2c51b2da341c254bedfbf0e380a9`.
+- User explicitly approved this exact probe on 2026-12-21. Guarded runner `tools/apply_D_USB-C_WQHD_HStart_probe.sh` committed as `6e18a0adffd4dcd9aab77e2c82ac28673f01fd8c`.
+- Physical flash has NOT yet been performed. User-side execution is required. Runner checks exact ZIP/tool hashes, JEDEC, all five current ORIG sector hashes before writing, uses the verified patch-set writer with rollback, then independently reads back all five NEW hashes.
+- Do not confuse approval with completion. Do not start display evaluation until runner reports SUCCESS and all five independent readbacks pass.
+
 ## Canonical development record
 
 - Latest integrated record: [PCB800869_RTD2556VD_継続記録_update67_2026-12-21.md](development_log/PCB800869_RTD2556VD_継続記録_update67_2026-12-21.md)
 - Previous integrated record: [PCB800869_RTD2556VD_継続記録_update63_2026-12-21.md](development_log/PCB800869_RTD2556VD_継続記録_update63_2026-12-21.md)
 - Operational rules: Library document `プロジェクト運用正本_v1.0_2026-12-21.md`.
 - GitHub repository: `rucca0000-ux/ipd3`
-- Active branch: **d-e030-multires-final-scope-20261221**
-- update67 commit: **dc255a4a36301928d2be751052eda6dbbd722587**
+- Active branch: **d-e030-usbc-wqhd-hstart-probe-20261221**
+- Latest branch HEAD before update71: **bae0f798521e69f70ed6ff7e9efe37bfc8f51cca**
+- Latest operational update: **update71** (approval received; guarded write runner committed)
 - Current candidate review: [D_E030_final_candidate_review_2026-12-21.md](analysis/D_E030_final_candidate_review_2026-12-21.md)
 
 > **Current-state override (update67):** D-board temporary instrumentation has been removed and all four affected sectors independently match their pre-instrumentation hashes. The active physical baseline is the 2026-12-20 WQHD+320 six-sector firmware. The final eight-case candidate is built and tested but NOT flashed or authorized. All older statements below saying the board is still instrumented, restoration has not run, a valid XDATA snapshot is pending, or DDC/ScalerDebug work is the current blocker are historical and superseded by update67. Do not follow those old next-step instructions.
@@ -144,3 +155,13 @@ The temporary XDATA snapshot path previously returned the high byte of the reque
 - Full detail: `docs/development_log/PCB800869_RTD2556VD_継続記録_update70_2026-12-21.md`; physical test protocol: `docs/analysis/D_E030_USB-C_WQHD_HStart_probe_plan_2026-12-21.md`.
 
 - Reference repository main commit `patapovich/pcb800869-rtd2556vd@d1dc85356851e07c7c5c03dc6ac03f8764c131af` checked: input_icon active-input getter convention is consistent; aspect_modes/aspect_fix are output-window/frame-sync logic and do not establish D input-HStart port behavior.
+
+
+## Update71 — user approved D USB-C WQHD HStart probe (2026-12-21)
+
+- Exact approval received for artifact 17428471840 only; physical write still pending user-side runner execution.
+- Guarded writer added at `tools/apply_D_USB-C_WQHD_HStart_probe.sh`, commit `6e18a0adffd4dcd9aab77e2c82ac28673f01fd8c`.
+- ZIP SHA256 `bafb87645842b401079163a3f6a3fd97686a2c51b2da341c254bedfbf0e380a9`; five sectors 00000/28000/5F000/87000/88000 only. EDID 25000 and existing WQHD hook sectors 30000/3E000/3F000 unchanged.
+- Runner refuses to write unless JEDEC 5e 60 14 and all five ORIG hashes match, then uses the audited verified writer and performs independent NEW-hash readback.
+- Probe remains diagnostic: marker 1 WQHD USB-C C +240 vs +320 target (−80 px); no final calibration claim.
+- Full execution procedure and hashes: `docs/development_log/PCB800869_RTD2556VD_継続記録_update71_2026-12-21.md`.
