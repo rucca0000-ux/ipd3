@@ -67,6 +67,24 @@ class TestVerifiedWriterRead(unittest.TestCase):
         self.assertEqual(got, flash[:0x300])
         self.assertGreaterEqual(bus.chunk_starts.count(0x100), 4)
 
+    def test_recovers_one_transient_io_error(self):
+        class OneIOErrorBus(FakeBus):
+            def __init__(self, flash):
+                super().__init__(flash)
+                self.failed = False
+
+            def r(self, sub, n=1, **kwargs):
+                if sub == 0x70 and n > 1 and not self.failed:
+                    self.failed = True
+                    raise OSError("simulated transient I2C failure")
+                return super().r(sub, n, **kwargs)
+
+        flash = bytes((i * 17 + 3) & 0xFF for i in range(0x1000))
+        bus = OneIOErrorBus(flash)
+        got = writer.read(bus, 0, 0x200, chunk=0x100)
+        self.assertEqual(got, flash[:0x200])
+        self.assertTrue(bus.failed)
+
     def test_persistent_mismatch_fails_closed(self):
         class AlwaysMismatchBus(FakeBus):
             def __init__(self, flash):
