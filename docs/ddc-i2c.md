@@ -52,9 +52,9 @@ MCU_CLOCK_CONTROL`).
 | leave ISP / restart the MCU | `EE = 02` |
 
 `tools/rtd_isp_read.py` implements exactly this and never issues erase or program commands. 1 MB takes about
-140 s at 100 kHz, and the display is dark meanwhile. Two full reads of this board were byte-identical. The protocol
-was learned from [naorunaoru/rtdflash](https://github.com/naorunaoru/rtdflash) (MIT), which also implements sector
-erase and page program for an RTD2795.
+140 s at 100 kHz, and two full reads of this board were byte-identical. The protocol was learned from
+[naorunaoru/rtdflash](https://github.com/naorunaoru/rtdflash) (MIT), which also implements sector erase and page
+program for an RTD2795.
 
 ## ISP (0x4A): writing one sector
 
@@ -93,13 +93,27 @@ This board's OSD has no DDC/CI option, so live XDATA access needs two temporary 
 | patch | flash | change |
 |---|---|---|
 | debug address | `0x7D8B1` | `EF` → `E4` (`ScalerMcuDdcciSwitchPort` stores mode 0: slave 0x35) |
-| debug interrupt | `0x7FDCF` | `12 E7 82` → `7F 00 00` (the EXINT1 wrapper picks the handler from the OSD DDC/CI bit `D9D4.3`; force the debug handler) |
+| debug interrupt | `0x7FDCF` | `12 E7 82` → `7F 00 00` (the EXINT1 wrapper's DDC/CI-bit getter is forced to return 0, selecting the debug path) |
 
-With both in place `0x3A`/`0x3B` work, `0x80 01` / `0x80 00` halts and resumes the MCU, and DDC/CI is gone until the
-patches are removed. **Remove them in the reverse order: the interrupt first (`0x7FDCF`), then the address
-(`0x7D8B1`).** The other order leaves the debug handler on the DDC/CI address; it then holds the DDC bus (every
-transfer times out, `errno 110`) until the converter is power-cycled. Do not run anything on the bus while a
-sector is being written. Reads without halting the MCU return the previous command's result; halt first.
+With both in place, 0x35 replaces DDC/CI until the patches are removed. **Remove them in the reverse order: the interrupt
+first (`0x7FDCF`), then the address (`0x7D8B1`).** The other order leaves the debug handler on the DDC/CI address;
+it then holds the DDC bus (every transfer times out, `errno 110`) until the converter is power-cycled. Do not run
+anything on the bus while a sector is being written.
+
+### ScalerDebug command loop and exact host order
+
+The D-board full dump confirms the common `ScalerDebug` routine at C:1BD6. Its command table dispatches:
+- `0x3A` to C:1C95: assemble the XDATA address from the received low/high bytes, read XDATA, and place the result in `FF26`.
+- `0x3B` to C:1CAB: write the supplied byte to XDATA.
+- `0x80` to C:1C1A: copy the supplied control byte to XDATA `D884`.
+
+At entry, `ScalerDebug` clears `D884`, processes pending commands, and repeats its command loop while `D884 != 0`. Therefore `0x80 01` is a **debug-service-loop hold**, not a hardware CPU halt; `0x80 00` releases that loop. The correct host order is:
+
+**Read:** send `80 01`; wait for the hold command to be processed; send `3A addr_lo addr_hi`; wait; read one byte; send `80 00` in a `finally` path.
+
+**Write and verify:** send `80 01`; wait; send `3B addr_lo addr_hi value`; wait; send `3A addr_lo addr_hi`; wait; read one byte; send `80 00` in a `finally` path; accept the write only if the readback exactly matches.
+
+The address order is confirmed by the D-board `0x3A` handler: it combines `DBD6:DBD5` as the XDATA pointer, so the host supplies low byte then high byte. Do not use a read helper that queues `0x3A` before entering the `0x80 01` hold loop; that ordering was an incorrect interpretation of "halt first" and is not the verified service-loop sequence.
 
 ### ISP and DDC answer only on the active input
 
