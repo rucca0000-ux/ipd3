@@ -1,3 +1,19 @@
+# CURRENT STATE OVERRIDE — update76 (2026-12-21)
+
+- D board restored to exact pre-probe WQHD+320 five-sector baseline; runner SUCCESS and all five independent readbacks PASS. User reports return to original condition.
+- No additional flash write is planned or authorized during current static audit.
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update76_2026-12-21.md`.
+- Latest triage: `docs/analysis/D_E030_probe_failure_triage_2026-12-21.md` (update76 appended).
+- Confirmed high-confidence OSD text bug: D8C0 is a memory-space selector, not a bank number. B0:13F3 reads R3=01 as XDATA, R3=FE as indirect/IDATA, and other values as code-memory MOVC; it does not select bank8. Candidate wrappers set D8C0=08 and point at B8:7880, but renderer returns to bank2 and therefore reads B2:7880 code bytes. This likely explains OSD text corruption.
+- Candidate correction: write label bytes to an audited XDATA buffer and set descriptor 01:D7:D2, or implement a bank-aware reader. D7D2..D7D8 is only a candidate buffer; dynamic/indirect access audit remains.
+- Bank8:7A00..7B3F is 320 bytes of FF in the pre-candidate dump and can host replacement wrappers.
+- OSD reapply hook B0:0DFE reachability remains unproven: direct xref is B2:FEA4 only, which has no direct callers; known E584->F3F8 event path calls B2:FEFB directly.
+- OSD text bug does not explain HDMI black screen or USB-C no-image/detection. Continue separate audit of output-hook native register semantics, Stage A/B caller context, and OSD hook reachability.
+- Do not flash further firmware until all causes are isolated, corrections statically tested, and separate explicit approval is obtained.
+- update75 and earlier records remain historical.
+
+---
+
 # CURRENT STATE OVERRIDE — update75 (2026-12-21)
 
 - D board restored to exact pre-probe WQHD+320 five-sector baseline; runner SUCCESS and all five independent readbacks PASS. User reports return to original condition.
