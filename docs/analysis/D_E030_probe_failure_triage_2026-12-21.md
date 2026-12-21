@@ -169,3 +169,18 @@ Full dump bytes physical 0x87700..0x87FFF are 2304 bytes of FF. The current 1502
 CI run 50851316177 passed all 288 tests after descriptor/size/address corrections. CI is not hardware validation.
 
 The OSD text memory-space mismatch remains a high-confidence explanation for OSD corruption. HDMI black screen and USB-C not recognized remain separate and unresolved. Physical D remains restored to pre-probe WQHD+320; no new flash writes or authorization.
+
+
+## update78 correction — native B2:879C reader resets the offset base
+
+Correction to the initial update77 pointer calculation: B2:879C does not carry the residual DPL=C2 from B2:9C56 into the character read.
+
+Actual sequence:
+- B2:9D15 copies the wrapper descriptor R3:R2:R1 into D89F..D8A1.
+- B2:9B43 reloads D89F..D8A1 into R3:R2:R1, reads D8BD (character offset), and returns that offset in A.
+- The caller executes MOV DPL,A; B2:9B37 sets DPH=0; B0:13F3 adds R2:R1 to DPTR and performs MOVX.
+- Thus the real address is XDATA base R2:R1 plus D8BD offset.
+
+The correct descriptor remains `01:E1:00` for XDATA E100..E153. The intermediate update77 proposal `01:E0:3E` is superseded and must not be used. Tests now model DPTR=offset, R3=01, R2=E1, R1=00. The wrapper blob returns to 1497 bytes and its original entry offsets.
+
+This correction affects only the descriptor/test model; no firmware has been flashed. E100..E153 remains a candidate buffer pending dynamic/indirect and runtime-lifetime audit.
