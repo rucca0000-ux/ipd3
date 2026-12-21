@@ -137,6 +137,31 @@ def build_candidate(output_dir: Path) -> dict:
     if instrumented_stage_b.count(bytes.fromhex("90 86 00 12 02 5E")) != 2:
         raise RuntimeError("expected exactly two calls to B8:8600 through B0:025E")
 
+    # Pin the complete Stage-B byte delta: two bank-8 calls, one skip over the
+    # non-WQHD call, and the adjusted JZ displacement. No other instruction
+    # bytes are allowed to drift from the already-flashed helper.
+    call = bytes.fromhex("90 86 00 12 02 5E")
+    e94e = bytes.fromhex("12 E9 4E")
+    marker_clear = bytes.fromhex("75 45 00")
+    jz_signature = bytes.fromhex("E5 45 60")
+    if any(base_stage_b.count(sig) != 1 for sig in (e94e, marker_clear, jz_signature)):
+        raise RuntimeError("could not uniquely locate Stage-B insertion anchors")
+    first_insert = base_stage_b.index(e94e) + len(e94e)
+    second_insert = base_stage_b.index(marker_clear) + len(marker_clear)
+    jz_disp = base_stage_b.index(jz_signature) + len(jz_signature)
+    adjusted_base = bytearray(base_stage_b)
+    adjusted_base[jz_disp] = (adjusted_base[jz_disp] + 8) & 0xFF
+    expected_stage_b = (
+        bytes(adjusted_base[:first_insert])
+        + call
+        + bytes(adjusted_base[first_insert:second_insert])
+        + bytes.fromhex("80 06")
+        + call
+        + bytes(adjusted_base[second_insert:])
+    )
+    if instrumented_stage_b != expected_stage_b:
+        raise RuntimeError("instrumented Stage-B code contains an unintended byte change")
+
     if s5_orig[0xEF4:0xEF4 + len(base_stage_b)] != base_stage_b:
         raise RuntimeError("current WQHD sector 5F000 does not contain the expected Stage-B helper")
     if any(value != 0xFF for value in s5_orig[0xEF4 + len(base_stage_b):]):
@@ -201,8 +226,13 @@ def build_candidate(output_dir: Path) -> dict:
     write_pair(restore_code, 0x5F000, sectors[0x5F000][1], sectors[0x5F000][0])
     write_pair(restore_code, 0x88000, sectors[0x88000][1], sectors[0x88000][0])
 
+    (output_dir / "base_stage_b_B5_FEF4.bin").write_bytes(base_stage_b)
     (output_dir / "stage_b_B5_FEF4.bin").write_bytes(instrumented_stage_b)
     (output_dir / "snapshot_helper_B8_8600.bin").write_bytes(snapshot_helper)
+    (output_dir / "README.txt").write_text(
+        (ROOT / "patchset_D_E030_snapshot_instrumentation_v1" / "README.md").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
 
     def sector_record(address: int) -> dict:
         original, new, _allowed = sectors[address]
@@ -225,6 +255,17 @@ def build_candidate(output_dir: Path) -> dict:
             "0x5F000": sha256(s5_orig),
             "0x88000": sha256(s88_orig),
         },
+        "helper_lengths": {
+            "base_stage_b_B5_FEF4": len(base_stage_b),
+            "instrumented_stage_b_B5_FEF4": len(instrumented_stage_b),
+            "snapshot_helper_B8_8600": len(snapshot_helper),
+        },
+        "stage_b_logical_delta": [
+            "insert one 6-byte bank-8 call immediately after LCALL E94E",
+            "insert SJMP +6 and one 6-byte bank-8 call in the non-WQHD branch",
+            "increase the existing JZ displacement by 8 bytes",
+            "all other Stage-B bytes must match the base helper exactly after alignment",
+        ],
         "sectors": {
             f"0x{address:05X}": sector_record(address)
             for address in sorted(sectors)

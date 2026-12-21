@@ -55,7 +55,9 @@ address second. The builder creates separate restore directories to enforce this
 
 The current WQHD Stage-B helper is 138 bytes at B5:FEF4. The instrumented
 version is 152 bytes and inserts a bank-8 call through the existing B0:025E
-dispatcher. The snapshot helper is 151 bytes at B8:8600.
+dispatcher. The builder pins the exact aligned byte delta: two 6-byte calls,
+one 2-byte skip, and the 8-byte JZ displacement adjustment; all other Stage-B
+instructions must remain identical. The snapshot helper is 151 bytes at B8:8600.
 
 Capture timing:
 - when internal marker 0x45 is set (current WQHD path), capture after native
