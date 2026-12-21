@@ -11,7 +11,7 @@ Updated: 2026-12-21
 ## Active D-board work
 
 - Active branch: `d-e030-snapshot-instrumentation-20261221`
-- Current branch head: `e4920ad8645f0bf663e888189bcaee7608493101`
+- Last substantive analysis commit: `e4920ad8645f0bf663e888189bcaee7608493101` (status-pointer commits may follow)
 - Hardware baseline: D board, WQHD +320 six-sector firmware written 2026-12-20.
 - Current physical firmware has not been modified by the 2026-12-21 analysis work.
 
