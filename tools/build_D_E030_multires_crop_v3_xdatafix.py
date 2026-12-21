@@ -16,7 +16,6 @@ import hashlib
 import json
 import tempfile
 import zipfile
-import shutil
 from pathlib import Path
 
 from build_D_E030_multires_crop_v2_final import build_candidate as build_legacy
@@ -63,7 +62,7 @@ def build_candidate(output_dir: Path) -> dict:
         intermediate = Path(td) / "legacy"
         legacy_manifest = build_legacy(intermediate)
         pairs = {address: load_pair(intermediate, address) for address in SECTORS}
-        original_00000, built_00000 = load_pair(intermediate, 0x00000)
+        original_00000, _built_00000 = load_pair(intermediate, 0x00000)
 
     # The old candidate's OSD hook is deliberately not included.  Verify the
     # baseline stub and omit sector 00000 from this patch transaction.
@@ -184,7 +183,7 @@ def build_candidate(output_dir: Path) -> dict:
     manifest = {
         "board": "D",
         "controller": "RTD2556VD",
-        "status": "PREPARED_NOT_FLASHED",
+        "status": "PREPARED_NOT_FLASHED_NOT_AUTHORIZED",
         "flash_performed": False,
         "flash_authorized": False,
         "sector_addresses": [f"0x{address:05X}" for address in SECTORS],
@@ -202,6 +201,7 @@ def build_candidate(output_dir: Path) -> dict:
         },
         "stage_b": {
             "entry": "B5:FEF4",
+            "helper_length": legacy_manifest["assembled_lengths"]["stage_b_B5_FEF4"],
             "marker_offsets": {
                 "1": 320, "2": 0, "3": -320, "4": 320,
                 "5": 240, "6": 0, "7": -240, "8": 240,
@@ -235,6 +235,7 @@ def build_candidate(output_dir: Path) -> dict:
         "osd_reapply": {
             "installed": False,
             "reason": "B2:FEA4 indirect reachability and callback ABI remain unproven; keep the hook disabled",
+            "mode_change_application": "re-sync/reconnect input to re-run Stage A/Stage B until a safe OSD callback path is proven",
         },
         "vertical_geometry": {
             "vertical_crop": False,
