@@ -168,10 +168,8 @@ PRE_WQHD_FULL:
 PRE_1080:
     ; Convert provisional mode marker 1..4 to final marker 5..8.
     MOV A,0x45
-    INC A
-    INC A
-    INC A
-    INC A
+    MOV R0,#0x04
+    ADD A,R0
     MOV 0x45,A
     ; Marker 7 is HDMI L (480 px); all other 1080p markers use 1440 px.
     CJNE A,#0x07,PRE_1080_FULL
