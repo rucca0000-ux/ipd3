@@ -72,7 +72,7 @@ def build_candidate(output_dir: Path) -> dict:
     text_blob, text_hooks = build_wrapper_blob()
     if CODE_BASE + len(text_blob) > CODE_LIMIT:
         raise SystemExit("FAIL: XDATA text wrappers exceed bank8 free code cave")
-    if len(text_blob) != 1502:
+    if len(text_blob) != 1497:
         raise SystemExit("FAIL: unexpected XDATA text wrapper blob length")
 
     new_sectors: dict[int, bytes] = {}
@@ -218,7 +218,7 @@ def build_candidate(output_dir: Path) -> dict:
         },
         "text_lookup": {
             "reader": "B2:8794 -> B0:13F3",
-            "descriptor": {"D8C0": "0x01 (XDATA)", "D8C1": "0xE0", "D8C2": "0x3E", "effective_base": "0xE100 after B2:9C56 leaves DPL=0xC2 and B0:13F3 adds R1/R2"},
+            "descriptor": {"D8C0": "0x01 (XDATA)", "D8C1": "0xE1", "D8C2": "0x00", "effective_base": "0xE100 + character offset; B2:9B43 loads R3:R2:R1 and D8BD offset before B2:9B37/B0:13F3"},
             "xdata_buffer": {
                 "status": "candidate only; direct DPTR/MOVX references absent, dynamic/indirect access audit incomplete",
                 "start": f"0x{XDATA_BASE:04X}",
