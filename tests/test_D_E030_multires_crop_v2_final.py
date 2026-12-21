@@ -22,17 +22,24 @@ def assemble_new(name: str, base: int) -> bytes:
     return code
 
 
-def run_stage_a(width: int, height: int, mode: int, input_index: int):
-    image = bytearray(0x10000)
+def run_stage_a(width: int, height: int, mode: int, active_port: int):
+    common, _dump = native.common_d_code()
+    image = bytearray(common)
+    image[:0x1000] = native.read_current_sector(0x00000)
     helper = assemble_new("pre_a8ca_final_width_helper.asm", 0x8000)
     image[0x8000:0x8000 + len(helper)] = helper
-    x = {0xD9D4: mode, 0xD9D0: (input_index << 4)}
+    image[0xF8C9:0xF8CC] = bytes((0x7F, active_port, 0x22))
+    if image[0x0312:0x0318] != bytes.fromhex("90 F8 C9 02 02 04"):
+        raise AssertionError("unexpected current D B1:0312 input-port getter thunk")
+    x = {0xD9D4: mode}
     put16(x, 0xDA15, width)
     put16(x, 0xDA21, height)
     put16(x, 0xDA11, 0x1234)
     put16(x, 0xDA1D, 0x0465)
     cpu = CPUCarryPSW(bytes(image), 0, x)
     cpu.sp = 0x53
+    cpu.iram[0x4C] = 8
+    cpu.x[0xFFFF] = 8
     cpu.iram[0x45] = 0xA5
     for n in range(8):
         cpu.setR(n, 0x30 + n)
@@ -81,32 +88,52 @@ def run_stage_b(marker: int, width: int, height: int):
     return cpu
 
 
-def baseline_for_osd(xdata: dict[int, int]) -> int:
+def baseline_for_osd(xdata: dict[int, int], active_port: int) -> int:
     height = get16(xdata, 0xDA21)
     base = native.a8e6_hstart_baseline(height)
-    input_index = (xdata.get(0xD9D0, 0) >> 4) & 0x0F
     source_width = {1440: 2560, 1080: 1920, 720: 1280}.get(height, 0)
-    if input_index == 4 and source_width:
+    if active_port == 4 and source_width:
         base += source_width // 8
     return base
 
 
-def build_osd_reapply_code(xdata: dict[int, int]):
-    code = build_code(hstart=baseline_for_osd(xdata))
+def build_osd_reapply_code(xdata: dict[int, int], active_port: int):
+    common, _dump = native.common_d_code()
+    code = bytearray(common)
+    code[:0x1000] = native.read_current_sector(0x00000)
+    sector5e = native.read_current_sector(0x5E000)
+    sector5 = native.read_current_sector(0x5F000)
+    code[0xE000:0xF000] = sector5e
+    code[0xF000:0x10000] = sector5
+
     helper = assemble_new("osd_reapply_final_helper.asm", 0x8600)
     wrapper = assemble_new("osd_reapply_entry_wrapper.asm", 0x79F0)
     output = assemble_new("aspect_output_hooks_multires.asm", 0x7700)
     code[0x8600:0x8600 + len(helper)] = helper
     code[0x79F0:0x79F0 + len(wrapper)] = wrapper
     code[0x7700:0x7700 + len(output)] = output
+
+    baseline = baseline_for_osd(xdata, active_port)
+    a8e6 = native.capture_and_run_a8e6_stub(
+        baseline=baseline, width=get16(xdata, 0xDA15)
+    )
+    code[0xA8E6:0xA8E6 + len(a8e6)] = a8e6
+    da52 = native.da52_capture_stub()
+    code[0xDA52:0xDA52 + len(da52)] = da52
+    code[0xF8C9:0xF8CC] = bytes((0x7F, active_port, 0x22))
+    if code[0x0312:0x0318] != bytes.fromhex("90 F8 C9 02 02 04"):
+        raise AssertionError("unexpected current D B1:0312 input-port getter thunk")
+    code[0x0100:0x0104] = bytes.fromhex("12 79 F0 22")
     return code
 
 
-def run_osd_reapply(xdata: dict[int, int], marker: int):
-    cpu = CPUCarryPSW(build_osd_reapply_code(xdata), 0, xdata)
+def run_osd_reapply(xdata: dict[int, int], marker: int, active_port: int = 4):
+    cpu = CPUCarryPSW(build_osd_reapply_code(xdata, active_port), 0, xdata)
     cpu.sp = 0x53
+    cpu.iram[0x4C] = 8
+    cpu.x[0xFFFF] = 8
     cpu.iram[0x45] = marker
-    cpu.run(0x79F0)
+    cpu.run(0x0100)
     return cpu
 
 
@@ -146,7 +173,7 @@ class TestFinalStageA(unittest.TestCase):
         cases = (
             (2560, 1440, 2, 3),  # USB-C L
             (2560, 1440, 3, 3),  # USB-C R
-            (2560, 1440, 1, 5),  # Auto C
+            (2560, 1440, 1, 5),  # unsupported active-input return
             (1280, 720, 1, 4),   # HDMI 720p
             (2560, 1440, 4, 4),  # HDMI 5:4 output mode, no input crop
             (2048, 1536, 0, 4),  # native 4:3
@@ -231,7 +258,7 @@ class TestFinalStageB(unittest.TestCase):
 class TestFinalOSDReapply(unittest.TestCase):
     def test_hdmi_wqhd_c_to_l_restores_then_applies_left_window(self):
         x = prior_crop_state(1920, 1440, 4, 2)
-        cpu = run_osd_reapply(x, marker=2)
+        cpu = run_osd_reapply(x, marker=2, active_port=4)
         self.assertEqual(get16(cpu.x, 0xDA15), 640)
         self.assertEqual(get16(cpu.x, 0xDA21), 1440)
         self.assertEqual(cpu.iram[0x45], 3)
@@ -253,7 +280,7 @@ class TestFinalOSDReapply(unittest.TestCase):
 
     def test_hdmi_1080_c_to_r(self):
         x = prior_crop_state(1440, 1080, 4, 3)
-        cpu = run_osd_reapply(x, marker=6)
+        cpu = run_osd_reapply(x, marker=6, active_port=4)
         self.assertEqual(get16(cpu.x, 0xDA15), 1440)
         self.assertEqual(cpu.iram[0x45], 8)
         self.assertEqual(get16(cpu.x, 0xD88A), 0x0249)
@@ -272,7 +299,7 @@ class TestFinalOSDReapply(unittest.TestCase):
 
     def test_input_switch_usb_c_to_hdmi_reselects_wqhd_marker(self):
         x = prior_crop_state(1920, 1440, 4, 1)
-        cpu = run_osd_reapply(x, marker=1)
+        cpu = run_osd_reapply(x, marker=1, active_port=3)
         self.assertEqual(get16(cpu.x, 0xDA15), 1920)
         self.assertEqual(cpu.iram[0x45], 2)
         self.assertEqual(get16(cpu.x, 0xD88A), 0x0311)
@@ -295,7 +322,7 @@ class TestFinalOSDReapply(unittest.TestCase):
         self.assertEqual(get16(cpu.x, 0xDA2B), 2048)
         self.assertEqual(cpu.sp, 0x53)
 
-    def test_auto_selection_restores_and_passes_through(self):
+    def test_unknown_active_input_restores_and_passes_through(self):
         x = prior_crop_state(1920, 1440, 5, 1)
         cpu = run_osd_reapply(x, marker=2)
         self.assertEqual(get16(cpu.x, 0xDA15), 2560)
