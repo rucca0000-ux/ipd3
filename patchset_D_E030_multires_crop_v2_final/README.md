@@ -18,7 +18,7 @@ The builder independently regenerates the five code-sector baseline images and c
 |---|---|---|
 | USB-C | C | C |
 | HDMI | C / L / R | C / L / R |
-| Auto / unknown | pass-through | pass-through |
+| Auto | actual active input is resolved by the getter; USB-C/HDMI rules apply | actual active input is resolved by the getter; USB-C/HDMI rules apply |
 
 This is eight crop cases. USB-C L/R, 1280x720 crop, and 5:4 input crop are intentionally excluded. Existing 5:4 output-window behavior is retained without changing input active width. 4:3 is also pass-through.
 
@@ -37,7 +37,7 @@ L/R retain the previously agreed asymmetric two-panel composition. These are log
 
 ## Input selection and marker
 
-D9D0 high nibble is the input-menu index. The final helper uses fixed USB-C index 3 and fixed HDMI index 4. Other values, including Auto, are pass-through. D9D4[2:0] remains the aspect-mode selector: 0=4:3, 1=C, 2=L, 3=R, 4=5:4.
+The D-specific common B1:0312 thunk dispatches to B2:F8C9 and returns the active input in R7: 3=USB-C, 4=HDMI. The final helpers use this actual active-input getter, so Auto mode is handled according to the currently active connector. Unsupported getter values pass through. D9D0 high nibble remains the menu-selection index and is not used as an active-port substitute. D9D4[2:0] remains the aspect-mode selector: 0=4:3, 1=C, 2=L, 3=R, 4=5:4.
 
 IRAM 0x45 is the reset-cleared marker. Its values 1..8 encode the eight cases. It is below the reset SP=0x53 and has no current-D symbol or immediate R0/R1 pointer collision in the pinned full dump.
 
