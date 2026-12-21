@@ -8,8 +8,7 @@ during final panel validation. No vertical crop/scale is modeled here.
 """
 from dataclasses import dataclass
 
-INPUT_MENU_INDEX = {"USBC": 3, "HDMI": 4}
-AUTO_MENU_INDEX = 5
+ACTIVE_INPUT_RETURN = {"USBC": 3, "HDMI": 4}
 
 TIMINGS = {
     "2560x1440": (2560, 1440),
@@ -75,7 +74,7 @@ def a8e6_native_hstart_baseline(height: int) -> int:
 def get_crop_window(input_name: str, timing: str, mode: str) -> CropWindow:
     source = input_name.strip().upper()
     selected_mode = mode.strip().upper()
-    if source not in INPUT_MENU_INDEX:
+    if source not in ACTIVE_INPUT_RETURN:
         raise ValueError(f"unsupported fixed input: {input_name!r}")
     if timing not in TIMINGS:
         raise ValueError(f"unsupported timing: {timing!r}")
