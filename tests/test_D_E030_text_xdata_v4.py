@@ -2,7 +2,6 @@
 """Regression tests for D E030 bank-safe XDATA text lookup wrappers."""
 from __future__ import annotations
 
-import re
 import sys
 import unittest
 from pathlib import Path
@@ -37,13 +36,17 @@ def run_wrapper(common: bytes, blob: bytes, wrapper_address: int):
     return cpu
 
 
-def read_native_13f3(common: bytes, dump: bytes, value: int, xdata: dict[int, int]) -> int:
+def read_native_13f3(common: bytes, dump: bytes, offset: int, xdata: dict[int, int]) -> int:
     code = bytearray(common)
     code[0x13F3:0x13F3 + 45] = dump[0x13F3:0x13F3 + 45]
     cpu = CPU(bytes(code), 0, xdata)
+    # B2:8794 reads D8C0..D8C2 through B2:9C56, leaving DPL=0xC2.
+    # Descriptor 01:E0:3E therefore resolves to XDATA E100 after 13F3 adds
+    # R1/R2 to DPTR.  Offset simulates the caller advancing the low address.
+    cpu.dptr = 0x00C2 + offset
     cpu.setR(3, 0x01)  # XDATA mode
-    cpu.setR(2, 0xE1)
-    cpu.setR(1, value)
+    cpu.setR(2, 0xE0)
+    cpu.setR(1, 0x3E)
     cpu.run(0x13F3)
     return cpu.A
 
@@ -77,8 +80,8 @@ class TestDTextXdataWrappers(unittest.TestCase):
                 cpu = run_wrapper(self.common, self.blob, int(hook["wrapper"]))
                 expected = LABELS[name] * 12
                 self.assertEqual(cpu.x[0xD8C0], 0x01)
-                self.assertEqual(cpu.x[0xD8C1], 0xE1)
-                self.assertEqual(cpu.x[0xD8C2], 0x00)
+                self.assertEqual(cpu.x[0xD8C1], 0xE0)
+                self.assertEqual(cpu.x[0xD8C2], 0x3E)
                 actual = bytes(cpu.x.get(XDATA_BASE + i, 0) for i in range(len(expected)))
                 self.assertEqual(actual, expected)
                 writes = [address for _pc, address, _value in cpu.xdata_write_trace]
