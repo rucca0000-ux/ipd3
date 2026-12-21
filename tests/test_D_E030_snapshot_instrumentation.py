@@ -52,14 +52,19 @@ def assemble_file(name: str, base: int) -> bytes:
 
 
 def run_snapshot_helper(xdata: dict[int, int], active_port: int = 4):
-    # B1:0312 is the existing input-icon getter: R7=3 (USB-C), R7=4 (HDMI).
-    # The stub isolates the return-value contract; live scaler side effects remain a hardware check.
-    image = bytearray(0x10000)
+    # B1:0312 is the existing input-icon getter thunk to B2:F8C9: R7=3 (USB-C), R7=4 (HDMI).
+    # The B2 target is stubbed, but the real common bank-dispatch/return path is executed.
+    common, _dump = native.common_d_code()
+    image = bytearray(common)
     helper = assemble_file("xdata_snapshot_helper.asm", 0x8600)
     image[0x8600:0x8600 + len(helper)] = helper
-    image[0x0312:0x0315] = bytes((0x7F, active_port, 0x22))  # MOV R7,#port; RET
+    image[0xF8C9:0xF8CC] = bytes((0x7F, active_port, 0x22))  # B2 getter stub: MOV R7,#port; RET
+    if image[0x0312:0x0318] != bytes.fromhex("90 F8 C9 02 02 04"):
+        raise AssertionError("unexpected current D B1:0312 input-port getter thunk")
     cpu = CPUCarryPSW(bytes(image), 0, xdata)
     cpu.sp = 0x53
+    cpu.iram[0x4C] = 8
+    cpu.x[0xFFFF] = 8
     cpu.run(0x8600)
     return cpu
 
@@ -80,7 +85,9 @@ def run_stage_b(marker: int, trigger: int, active_port: int = 4):
     a8e6 = native.capture_and_run_a8e6_stub(baseline=0x0234, width=1920)
     code[0xA8E6:0xA8E6 + len(a8e6)] = a8e6
     code[0x0100:0x0104] = bytes.fromhex("12 04 AA 22")
-    code[0x0312:0x0315] = bytes((0x7F, active_port, 0x22))  # active-input getter stub
+    code[0xF8C9:0xF8CC] = bytes((0x7F, active_port, 0x22))  # B2 getter stub: MOV R7,#port; RET
+    if code[0x0312:0x0318] != bytes.fromhex("90 F8 C9 02 02 04"):
+        raise AssertionError("unexpected current D B1:0312 input-port getter thunk")
     if code[0x04AA:0x04B0] != bytes.fromhex("90 FE F4 02 02 28"):
         raise AssertionError("unexpected current D 04AA hook in test harness")
 
