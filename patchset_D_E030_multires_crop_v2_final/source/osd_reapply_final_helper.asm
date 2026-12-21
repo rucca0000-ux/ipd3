@@ -352,7 +352,8 @@ ADD_OFFSET:
     ; Signed correction relative to the native A8E6 baseline.
     MOV A,0x45
     CJNE A,#0x01,OFF_2
-    SJMP OFF_WQHD_POS
+    ; Same diagnostic -80px delta as the normal timing-entry path.
+    SJMP OFF_1080_POS
 OFF_2:
     CJNE A,#0x02,OFF_3
     SJMP OFF_ZERO
