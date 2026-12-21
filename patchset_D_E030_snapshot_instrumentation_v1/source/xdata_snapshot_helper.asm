@@ -1,6 +1,6 @@
 ; TEMPORARY one-shot XDATA snapshot helper, B8:8600.
 ; Host writes D7FF=A5 over the Realtek debug slave while HDMI is selected.
-; The next A8E6 geometry update copies the fields below into D7E0..D7F8.
+; The next A8E6 geometry update copies the fields below into D7E0..D7F9.
 ; D7FF is cleared before the copy and set to 5A only after a complete capture.
 ; This helper is read-only with respect to all source geometry registers.
 
@@ -149,6 +149,15 @@ SNAPSHOT_CAPTURE:
     MOV DPTR,#0xFE05
     MOVX A,@DPTR
     MOV DPTR,#0xD7F8
+    MOVX @DPTR,A
+
+
+    ; D7F9 = active input port from the existing OSD input-icon getter.
+    ; B1:0312 dispatches to the common SDK getter; current menu code maps
+    ; R7=3 to USB-C and R7=4 to HDMI.
+    LCALL 0x0312
+    MOV A,R7
+    MOV DPTR,#0xD7F9
     MOVX @DPTR,A
 
     ; Mark the snapshot complete.
