@@ -33,6 +33,12 @@ SNAPSHOT_FIELDS = (
     (0x0015, 0xD7ED),
     (0x0016, 0xD7EE),
     (0x0017, 0xD7EF),
+    (0xD9D0, 0xD7F0),
+    (0xDC58, 0xD7F1),
+    (0xDC59, 0xD7F2),
+    (0xDD02, 0xD7F3),
+    (0xDD0E, 0xD7F4),
+    (0xDD0F, 0xD7F5),
 )
 
 
@@ -78,10 +84,10 @@ def run_stage_b(marker: int, trigger: int):
         0xD88A: 0x00, 0xD88B: 0x00,
         0xD9D4: 0x02, 0xDD03: 0x23,
         0xDCF4: 0x55, 0xDCF5: 0x66,
-        0x0014: 0x77, 0x0015: 0x88, 0x0016: 0x99, 0x0017: 0xAA,
+        0x0014: 0x77, 0x0015: 0x88, 0x0016: 0x99, 0x0017: 0xAA,\n        0xD9D0: 0x21, 0xDC58: 0x32, 0xDC59: 0x43,\n        0xDD02: 0x54, 0xDD0E: 0x65, 0xDD0F: 0x76,
         0xD7FF: trigger,
     }
-    for address in range(0xD7E0, 0xD7F0):
+    for address in range(0xD7E0, 0xD7F6):
         x[address] = 0xCC
 
     cpu = CPUCarryPSW(bytes(code), 0, x)
@@ -103,7 +109,7 @@ class TestDE030SnapshotHelper(unittest.TestCase):
         stage_b = assemble_file("post_a8e6_snapshot_wrapper.asm", 0xFEF4)
         snapshot = assemble_file("xdata_snapshot_helper.asm", 0x8600)
         self.assertEqual(len(stage_b), 152)
-        self.assertEqual(len(snapshot), 151)
+        self.assertEqual(len(snapshot), 199)
         self.assertEqual(stage_b.count(bytes.fromhex("90 86 00 12 02 5E")), 2)
 
     def test_unarmed_helper_does_not_touch_snapshot_area(self):
