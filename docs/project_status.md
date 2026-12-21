@@ -9,7 +9,7 @@ Updated: 2026-12-21
 - Operational rules: Library document `プロジェクト運用正本_v1.0_2026-12-21.md`.
 - GitHub repository: `rucca0000-ux/ipd3`
 - Active branch: `d-e030-snapshot-instrumentation-20261221`
-- update61 record commit: `1c18163a4e747504f1de8bfcde82ba7ba72dd42f2`
+- update61 record commit: `1c18163a4e747504f1de8bfcde82ba7b72dd42f2`
 - guarded apply script commit: `778f3acae4bde5c122586086966e0eecfb8d000a`
 
 ## Active D-board work
