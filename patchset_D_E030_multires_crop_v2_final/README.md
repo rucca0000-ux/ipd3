@@ -1,6 +1,6 @@
-# D E030 multi-resolution crop v2 — final scope
+# D E030 multi-resolution crop v2 — USB-C WQHD HStart -80 diagnostic probe
 
-Status: **PREPARED_NOT_FLASHED_NOT_AUTHORIZED**. This is a review/build candidate only. No flash image is created and no write is authorized.
+Status: **PREPARED_NOT_FLASHED_NOT_AUTHORIZED**. This is a review/build candidate only. No flash image is created and no write is authorized. The USB-C WQHD C HStart offset is intentionally set to +240 instead of the target +320 (−80 px) for one controlled physical diagnostic. This is NOT the final calibration.
 
 ## Physical baseline
 
@@ -47,7 +47,7 @@ The D 2026-12-20 WQHD hardware result is the calibration anchor: the existing +3
 
 | Marker | Case | Signed Stage-B correction |
 |---:|---|---:|
-| 1 | WQHD USB-C C | +320 |
+| 1 | WQHD USB-C C (diagnostic only) | +240 (−80 vs target) |
 | 2 | WQHD HDMI C | 0 |
 | 3 | WQHD HDMI L | -320 |
 | 4 | WQHD HDMI R | +320 |
@@ -56,7 +56,7 @@ The D 2026-12-20 WQHD hardware result is the calibration anchor: the existing +3
 | 7 | 1080p HDMI L | -240 |
 | 8 | 1080p HDMI R | +240 |
 
-Native A8E6 baseline is modeled as max(0x0A, active_height - 0x03CD) - 2. The 1080p HDMI W/8 correction (+240) is the proportional extension of the WQHD hardware calibration; it has not yet been independently measured on D and must be confirmed in final panel validation. Signed offsets are applied with 16-bit ADD/ADDC and the DCF5/live VGIP HStart shadow is synchronized afterward.
+Native A8E6 baseline is modeled as max(0x0A, active_height - 0x03CD) - 2. The USB-C WQHD +240 value in this probe is deliberately 80 px below the target +320; all other marker offsets are unchanged. The 1080p HDMI W/8 correction (+240) is the proportional extension of the WQHD hardware calibration; it has not yet been independently measured on D and must be confirmed in final panel validation. Signed offsets are applied with 16-bit ADD/ADDC and the DCF5/live VGIP HStart shadow is synchronized afterward.
 
 ## Implementation layout
 
@@ -76,4 +76,4 @@ Run:
 
 The builder verifies the pinned D baseline, code caves, hook fingerprints, allowed byte ranges, forbidden XDATA literals, and helper size limits. Instruction-level tests cover all eight cases, signed HStart adjustments, source gating, OSD reapply transitions, and pass-through modes.
 
-Do not flash this candidate until the builder and all tests pass and the user explicitly authorizes the write. Final physical validation is still required for the combined HDMI/USB-C mode matrix, especially the inferred 1080p HDMI baseline correction.
+Do not flash this probe until the builder and all tests pass and the user explicitly authorizes the write. After the physical observation, restore marker 1 to the target +320 or adjust it based on the observed result. Final physical validation is still required for the combined HDMI/USB-C mode matrix, especially the inferred 1080p HDMI baseline correction.
