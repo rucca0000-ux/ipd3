@@ -229,22 +229,10 @@ def build_candidate(output_dir: Path) -> dict:
             archive.write(output_dir / f"sector_{stem}_orig.bin", f"sector_{stem}_orig.bin")
             archive.write(output_dir / f"sector_{stem}_new.bin", f"sector_{stem}_new.bin")
 
-    manifest["artifact"] = {
-        "filename": zip_path.name,
-        "sha256": sha256(zip_path.read_bytes()),
-        "size": zip_path.stat().st_size,
-    }
-    (output_dir / "manifest.prepared.json").write_text(
-        json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
+    artifact_hash = sha256(zip_path.read_bytes())
+    (output_dir / (zip_path.name + ".sha256")).write_text(
+        f"{artifact_hash}  {zip_path.name}\\n", encoding="utf-8"
     )
-    # Rebuild ZIP with final manifest containing the artifact checksum.
-    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-        archive.write(output_dir / "manifest.prepared.json", "manifest.prepared.json")
-        archive.write(output_dir / "PREPARED_NOT_FLASHED.txt", "PREPARED_NOT_FLASHED.txt")
-        for address in SECTORS:
-            stem = sector_name(address)
-            archive.write(output_dir / f"sector_{stem}_orig.bin", f"sector_{stem}_orig.bin")
-            archive.write(output_dir / f"sector_{stem}_new.bin", f"sector_{stem}_new.bin")
 
     print("PASS: four sectors only; sector 00000 and OSD reapply hook excluded.")
     print("PASS: XDATA text wrappers preserve 12 language slots.")
