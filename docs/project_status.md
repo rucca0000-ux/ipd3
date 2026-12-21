@@ -1,3 +1,19 @@
+# CURRENT STATE OVERRIDE — update77 (2026-12-22)
+
+- Physical D remains restored to the exact pre-probe WQHD+320 five-sector baseline; user reports return to original condition. No flash write or new write authorization in this work.
+- Current static-audit branch: `d-e030-text-xdata-fix-20261221`; latest recorded code/test commit before this status update: `4d96994645468260b5f945f61d0cb3c17f98acb7`; documentation follow-up is being appended on the same branch.
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update77_2026-12-22.md`.
+- Detailed text pointer audit: `docs/analysis/D_E030_text_xdata_pointer_audit_2026-12-22.md`.
+- Correct native XDATA descriptor for candidate buffer E100 is `D8C0:D8C1:D8C2 = 01:E0:3E`, not 01:E1:00. B2:9C56 leaves DPL=C2; B2:9B37 clears DPH; B0:13F3 adds R2:R1 to DPTR.
+- Candidate XDATA E100..E153 has no direct MOV DPTR/MOVX references in the full dump scan and is reset-cleared, but dynamic/indirect access and runtime/interrupt collision are not yet proven. Do not treat as free or flash-ready.
+- Full dump physical 0x87700..0x87FFF is 2304 bytes of FF; current 1502-byte text wrapper candidate fits B8:7A00..7FDD, separate from B8:7700..77FF output helper. File-level evidence only.
+- GitHub Actions run 50851316177 passed 288 tests after descriptor correction. This is not hardware validation.
+- OSD text corruption is explained by the old memory-space/bank confusion; XDATA wrapper remains unflashed. HDMI black screen and USB-C no-detection remain separate, unresolved faults.
+- Next: reproduce B2:879C native language-offset/string read path in emulation, audit dynamic XDATA access, then continue Stage A/B and output-hook caller-context analysis.
+- update76 and earlier sections remain historical.
+
+---
+
 # CURRENT STATE OVERRIDE — update76 (2026-12-21)
 
 - D board restored to exact pre-probe WQHD+320 five-sector baseline; runner SUCCESS and all five independent readbacks PASS. User reports return to original condition.
