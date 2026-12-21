@@ -104,6 +104,9 @@ def build_candidate(output_dir: Path) -> dict:
     original, built = pairs[0x87000]
     if original[0x700:0x1000] != b"\xFF" * 0x900:
         raise SystemExit("FAIL: bank8:7700..7FFF is not entirely free in baseline")
+    output_len = int(legacy_manifest["assembled_lengths"]["output_handler_B8_7700"])
+    if output_len > 0x100:
+        raise SystemExit("FAIL: output helper exceeds B8:7700..77FF reservation")
     s87000 = bytearray(built)
     s87000[0x800:0x1000] = original[0x800:0x1000]
     s87000[0xA00:0x1000] = original[0xA00:0x1000]
