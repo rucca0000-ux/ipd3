@@ -9,7 +9,7 @@ Read-only static analysis of the D-board full readback:
 - Matching current-image Ghidra exports: `docs/analysis/current_D_full_20261219/c/dev_b1.c`, `dev_b5.c`, and `out/dev_b1.tsv`.
 - No firmware bytes changed; no flash operation was performed.
 
-This audit resolves part of the meaning of XDATA `D9D4`. It does not yet identify the physical HDMI/USB-C mapping.
+This audit corrects the earlier snapshot-field label: D9D4 is an OSD setting byte, not an input selector. The input-menu candidate is D9D0's high nibble; its exact HDMI/USB-C values still need confirmation.
 
 ## 1. D9D4 is a packed state byte, not a single-purpose connector selector
 
@@ -26,11 +26,11 @@ The current-D B1 decompilation contains these accessors:
 
 The current-image B1 xref export records D9D4 accesses in B1 only; B7/B8 also read it, but the xref scan found no D9D4 writers outside B1.
 
-The repeated `D9D4 & 0x07` accessors and the raw update sequences at B1:90E0 and B1:9120 establish that the low three bits are an independently updated mode field. Those update sequences preserve the upper five bits while replacing the low three bits. The multi-resolution helper's use of `D9D4 & 0x07` as the OSD mode is therefore consistent with the firmware's own field access pattern.
+The repository's OSD reference `docs/osd-menu.md` explicitly identifies D9D4 bits 0-2 as the aspect-ratio setting, bit 3 as DDC/CI, and bit 4 as DCR. The B1 accessors and update sequences agree: low three bits are read/written as a setting field; bit 3 and bit 4 are separately exposed. The multi-resolution helper's use of `D9D4 & 0x07` as the OSD aspect mode is therefore correct, but the full D9D4 byte is not an input selector.
 
-B1:45A7 and B1:4CD9 independently expose bit 3 and bit 4. Thus the byte also contains state beyond the low-three-bit menu mode. Treating the entire D9D4 byte as a single connector ID is incorrect.
+This supersedes the earlier temporary snapshot label that called D9D4 the current input/source selector. D7E0 remains a useful capture, but it records aspect/DDC/CI/DCR state.
 
-## 2. Bit 4 is a possible input/state discriminator, but its meaning is not proven
+## 2. D9D4 bit 4 is DCR, not a connector discriminator
 
 The B1 xref export records D9D4 writes at:
 
@@ -40,7 +40,7 @@ The B1 xref export records D9D4 writes at:
 - B1:A688
 - B1:D130
 
-The B1:A688 write is particularly relevant. Its surrounding raw sequence reads D9D4, calls B1:48E1, then updates D9D4 while masking bit 4 (`AND #0xEF`) and ORing a computed bit into that position. The decompilation of B1:48E1 is:
+The B1:A688 write is consistent with an OSD DCR state update. Its surrounding raw sequence reads D9D4, calls B1:48E1, then updates D9D4 while masking bit 4 (`AND #0xEF`) and ORing a computed bit into that position. The decompilation of B1:48E1 is:
 
 ```c
 byte FUN_CODE_48e1(byte param_1)
@@ -49,40 +49,39 @@ byte FUN_CODE_48e1(byte param_1)
 }
 ```
 
-This means the bit-4 producer depends on `DC59` and the previous D9D4 bit-4 state. It is not a simple constant assignment.
+The bit-4 producer depends on `DC59` and the previous D9D4 bit-4 state. The OSD reference identifies this bit as DCR, and the vendor menu state-0 handler is documented to clear D9D4 bit 4 when DCR is forced off. `DC59` is a shared state/scratch variable with multiple B1/B3 writers; it is not a connector identity register.
 
-However, `DC59` is not proven to be a connector identity register. The current-D xrefs and decompilation show multiple writers in B1 and B3, including generic parameterized setters and state-management routines. Therefore the B1:A688 path does not yet prove that D9D4 bit 4 means HDMI versus USB-C.
+The remaining D9D4 writers at B1:2636, B1:90FF, B1:9146, and B1:D130 should be understood as OSD-setting maintenance, not used to infer physical input identity.
 
-The other four D9D4 writers must also be reconstructed before relying on bit 4. In particular, the low-level/unrecovered writers at B1:2636, B1:90FF, B1:9146, and B1:D130 cannot be assigned semantics from their xref rows alone.
+## 3. D9D0 is the stronger input-selection candidate
 
-## 3. Consequence for the crop implementation
+The OSD reference documents D9D0 bits 0-3 as the language setting. The current-D code also provides `FUN_CODE_4a29` / `FUN_CODE_4ab7` to read D9D0's high nibble, and the input-menu routine `FUN_CODE_82c1` uses `D9D0 >> 4` as an index to six input-menu entries. This makes the high nibble the strongest current input-selection candidate. The exact numeric values corresponding to HDMI and USB-C are not yet proven from static evidence.
 
-The current candidate reads `D9D4 & 0x07` for its OSD mode selection. That field choice is supported by the current firmware accessors and write pattern.
-
-But the candidate does not yet implement the final input-specific policy:
+The current candidate reads `D9D4 & 0x07` for its OSD aspect mode; that field choice is supported. But the candidate does not yet implement the final input-specific policy:
 
 - USB-C: C only at 2560x1440 and 1920x1080.
 - HDMI: C/L/R at both timings.
 
 The candidate's common C/L/R path and additional 720p/5:4 modes are not the final approved scope. Keep that candidate as a research artifact; do not flash or promote it as the final implementation.
 
-For source-specific behavior, D9D4 bit 4 is a candidate signal to investigate, not a value to map to HDMI/USB-C by assumption. No branch on bit 4 should be added until its producer and real connector mapping are established.
+For source-specific behavior, capture D9D0 in addition to D9D4. Treat D9D0's high nibble as a candidate input-menu index, not yet as a proven active-connector ID. Map its values by tracing the input-menu setter and source-switch path, then verify against one-shot snapshots taken on each physical input.
 
 ## 4. Updated interpretation of the snapshot field
 
 The snapshot helper's capture of the complete D9D4 byte remains useful. Its field description should be read as:
 
-- D9D4: packed state byte; low three bits are the OSD mode field; bit 3 and bit 4 are separate state bits; remaining bits are not yet fully characterized.
+- D9D4: packed OSD setting byte; low three bits are aspect ratio, bit 3 is DDC/CI, bit 4 is DCR.
+- D9D0: low nibble is language; high nibble is used as an input-menu index, with the HDMI/USB-C value mapping still unresolved.
 
-Do not label the whole byte simply as "current input selector". The physical input mapping is still unresolved.
+Do not label D9D4 as an input selector. The D9D0 high-nibble mapping to active HDMI/USB-C remains to be confirmed.
 
 ## 5. Next static-analysis tasks
 
-1. Reconstruct the B1:2636, B1:90FF, B1:9146, B1:A688, and B1:D130 D9D4 writers from raw instructions and their actual entry/caller paths.
-2. Trace the producers and lifetimes of DC59, especially the values reaching B1:A688.
-3. Determine whether D9D4 bit 4 is stable across input selection, refresh, and OSD reapply, and whether it distinguishes the physical connectors.
-4. Cross-check the result against the D7E0 snapshot captured while USB-C is active. Do not request an HDMI capture over the same occupied HDMI DDC cable.
-5. Only after connector mapping is proven, design separate source-path HStart baselines and the eight approved input/timing/mode cases.
+1. Trace the D9D0 high-nibble setter and input-menu handler to identify the menu index values for HDMI, USB-C, and Auto.
+2. Determine whether D9D0 is the selected menu source or the currently active source after auto-scan/fallback.
+3. Cross-check D9D0 and DD03/DD02/DD0E/DD0F snapshots on both physical inputs. Do not request an HDMI capture over the same occupied HDMI DDC cable.
+4. Keep D9D4 in the snapshot as aspect/DDC/CI/DCR context, not as a source ID.
+5. Only after active connector mapping is proven, design separate source-path HStart baselines and the eight approved input/timing/mode cases.
 
 ## Safety state
 
