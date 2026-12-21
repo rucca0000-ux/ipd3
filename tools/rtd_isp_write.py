@@ -107,14 +107,18 @@ def read(b, addr, length, chunk=256, tries=3):
         n = min(chunk, bank_left, length - len(data))
         block = None
         for attempt in range(tries):
-            first = read_chunk(b, cur, n)
-            second = read_chunk(b, cur, n)
-            if first == second:
-                block = first
-                break
+            try:
+                first = read_chunk(b, cur, n)
+                second = read_chunk(b, cur, n)
+                if first == second:
+                    block = first
+                    break
+                detail = 'data mismatch'
+            except OSError as exc:
+                detail = 'I/O error: %s' % exc
             print(
-                '  READ MISMATCH at 0x%06X (attempt %d/%d); retrying'
-                % (cur, attempt + 1, tries),
+                '  READ RETRY at 0x%06X (attempt %d/%d): %s'
+                % (cur, attempt + 1, tries, detail),
                 file=sys.stderr,
                 flush=True,
             )
