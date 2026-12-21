@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Temporary instruction-level probe for the native E030 pre-A8CA register state."""
+"""Regression audit for the native E030 pre-A8CA input-detection call context."""
 from __future__ import annotations
 
 import sys
@@ -70,7 +70,7 @@ class TestDNativeInputRegisterProbe(unittest.TestCase):
         )
         image[0x8000:0x8000 + len(helper)] = helper
         image[0xF8C9:0xF8C9 + 24] = dump[0x2F8C9:0x2F8C9 + 24]
-        image[0xEF9F:0xEF9F + 7] = dump[0x2EF9F:0x2EF9F + 7]
+        image[0xEF9F:0xEF9F + 12] = dump[0x2EF9F:0x2EF9F + 12]
         image[0x083A] = 0x22
         # B1:0312 -> dispatcher 0204 -> B2:F8C9.
         image[0x0204:0x0207] = bytes.fromhex("02 F8 C9")
