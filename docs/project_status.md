@@ -4,13 +4,12 @@ Updated: 2026-12-21
 
 ## Canonical development record
 
-- Latest integrated record: [PCB800869_RTD2556VD_継続記録_update62_2026-12-21.md](development_log/PCB800869_RTD2556VD_継続記録_update62_2026-12-21.md)
-- Previous integrated record: [PCB800869_RTD2556VD_継続記録_update61_2026-12-21.md](development_log/PCB800869_RTD2556VD_継続記録_update61_2026-12-21.md)
+- Latest integrated record: [PCB800869_RTD2556VD_継続記録_update63_2026-12-21.md](development_log/PCB800869_RTD2556VD_継続記録_update63_2026-12-21.md)
+- Previous integrated record: [PCB800869_RTD2556VD_継続記録_update62_2026-12-21.md](development_log/PCB800869_RTD2556VD_継続記録_update62_2026-12-21.md)
 - Operational rules: Library document `プロジェクト運用正本_v1.0_2026-12-21.md`.
 - GitHub repository: `rucca0000-ux/ipd3`
 - Active branch: `d-e030-snapshot-instrumentation-20261221`
-- Current status commit: `14434d2481d36c36a56bf0b7547fec29a83c8657`
-- Previous analysis HEAD before update62: `d1603dd8d7ab5e83e75ac9cab495297551a5c662`
+- update63 commit: `5a92e7dcb56373511f145cf9534b4610b5438bf2`
 
 ## Active D-board work
 
@@ -52,18 +51,18 @@ The temporary XDATA snapshot path is currently blocked: bus 5 scan shows 0x35 AC
 - Verified writer: `tools/rtd_isp_write.py` double-reads every 256-byte chunk, re-seeks each chunk, retries data mismatches and transient I/O errors up to 3 times, and fails closed if verification cannot be established.
 - JEDEC ID on bus 5: `5e 60 14`.
 - All four instrumented sectors passed writer verify and independent readback hashes.
-- Transient chunk mismatches were observed during read/write verification but retries recovered and full-sector hashes matched.
 - Writer regression tests: GitHub Actions run 50754944261 succeeded; 255 tests passed.
 
 ## Debug-I2C tool status
 
-- `tools/rtd_dbg_halted.py` follows the documented host request ordering (3A low/high, wait, halt, fetch, resume).
-- Its current unit tests use a mocked bus and do not prove physical command processing.
-- Its `write` command does not fail on readback mismatch; this is a confirmed tool defect. Do not use it for runtime XDATA writes until corrected.
-- No further XDATA write or flash restore is to be performed until the debug command path is statically reconciled and the helper is hardened.
+- `tools/rtd_dbg_halted.py` uses the documented host request ordering (3A low/high, wait, halt, fetch, resume).
+- It is a new helper, not yet validated by a successful physical XDATA read on board D. Existing unit tests were mock-only.
+- The helper was hardened: short I²C writes are rejected, and `write` now fails closed unless halted readback exactly matches the requested byte.
+- Five helper tests pass locally. GitHub Actions snapshot instrumentation run 50758650317 and repo-wide run 50758649970 both succeeded.
+- The read path itself remains unresolved. Do not issue further XDATA writes or flash restores until static control-flow review is complete.
 
 ## Latest verification
 
-- Snapshot instrumentation workflow run 50745944176: success.
-- Repo-wide test workflow run 50745944286: success.
+- Snapshot instrumentation workflow run 50758650317: success.
+- Repo-wide test workflow run 50758649970: success.
 - Artifact expires 2027-01-04 06:48:58Z.
