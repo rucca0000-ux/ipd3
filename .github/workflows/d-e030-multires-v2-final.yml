@@ -1,0 +1,36 @@
+name: D E030 final-scope 8-case crop candidate
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - d-e030-multires-final-scope-20261221
+    paths:
+      - "patchset_D_E030_multires_crop_v2_final/**"
+      - "tools/build_D_E030_multires_crop_v2_final.py"
+      - "tools/d_e030_crop_spec_final.py"
+      - "tests/test_D_E030_multires_crop_v2_final.py"
+      - "tests/test_d_e030_crop_spec_final.py"
+      - "tools/asm8051_subset.py"
+      - "tools/build_aspect_v3_code.py"
+
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Run complete repository tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Build review-only five-sector candidate
+        run: |
+          python3 tools/build_D_E030_multires_crop_v2_final.py \
+            --output-dir /tmp/D_E030_multires_v2_final
+      - name: Upload review-only candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: D-E030-multires-crop-v2-final-NOT-FLASHED
+          path: /tmp/D_E030_multires_v2_final/
+          if-no-files-found: error
