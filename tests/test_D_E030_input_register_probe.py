@@ -25,7 +25,7 @@ class TestDNativeInputRegisterProbe(unittest.TestCase):
         print(
             "NATIVE_13B4_PROBE",
             "A=", f"{cpu.A:02X}",
-            "R0-R7=", " ".join(f"{cpu.getR(i):02X}" for i in range(8)),
+            "R0-R7=", " ".join(f"{cpu.iram[i]:02X}" for i in range(8)),
             "DPTR=", f"{cpu.dptr:04X}",
             "PSW=", f"{cpu.rd(0xD0):02X}",
             "SP=", f"{cpu.sp:02X}",
