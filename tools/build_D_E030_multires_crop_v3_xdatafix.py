@@ -259,7 +259,7 @@ def build_candidate(output_dir: Path) -> dict:
     )
     (output_dir / "PREPARED_NOT_FLASHED.txt").write_text(
         "D E030 multires candidate with bank-safe XDATA text lookup.\n"
-        "NOT FLASHED. NO FLASH AUTHORIZATION. DO NOT WRITE TO THE BOARD.\n"
+        "BLOCKED_NOT_FLASH_READY. NOT FLASHED. NO FLASH AUTHORIZATION. DO NOT WRITE TO THE BOARD.\n"
         "Four sectors only: 28000, 5F000, 87000, 88000.\n"
         "Sector 00000 is deliberately excluded; the unproven OSD reapply hook is disabled.\n"
         "Text lookup tables retain all 12 language slots and are staged to candidate XDATA E100..E153.\n"
