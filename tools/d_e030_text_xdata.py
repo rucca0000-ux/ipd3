@@ -1,7 +1,7 @@
 """Bank-safe D E030 OSD text lookup wrappers.
 
 The native text reader's descriptor mode 0x01 selects XDATA (MOVX).  The
-wrappers stage all 12 language slots in an audited XDATA buffer before
+wrappers stage all 12 language slots in a candidate XDATA buffer before
 returning its descriptor to B2:8794.  They deliberately do not return a
 bank8 code-memory pointer.
 """
