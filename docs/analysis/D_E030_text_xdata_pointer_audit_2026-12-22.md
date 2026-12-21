@@ -72,3 +72,23 @@ GitHub Actions run 50851316177: `python3 -m unittest discover -s tests -v`、288
 - 新たなflash writeは実施していない。書込み許可もない。
 - XDATA E100..E153は候補のまま。dynamic/indirect reference auditとrenderer全体の実読み出し再現が終わるまでflash candidateとして扱わない。
 - 次はB2:879Cの言語offset/文字終端処理を追い、descriptorを使ったnative renderer経路をemuで再現する。その後、Stage A/Bのcaller-live register、bank dispatcher、output-window helperの実caller contextを個別に検証する。
+
+
+## update78 correction — actual B2:879C character-reader path
+
+The pointer arithmetic described in the initial update77 draft was incorrect. It followed the residual DPTR from B2:9C56 in isolation, but missed the actual renderer sequence in B2:879C.
+
+The actual sequence is visible in raw B2 bytes:
+
+1. B2:879C calls B2:80FE; the selected text wrapper writes D8C0..D8C2 and tail-dispatches to B2:8794.
+2. B2:8794 / B2:9C56 load the descriptor bytes into R3:R2:R1.
+3. B2:879C calls B2:9D15 with DPTR=D89F. B2:9D15 copies R3, R2, R1 to D89F, D8A0, D8A1.
+4. For each character, B2:9B43 loads D89F..D8A1 back into R3:R2:R1, then reads D8BD (current character offset) and returns it in A.
+5. The caller executes `MOV DPL,A`; B2:9B37 sets DPH=0 and jumps to B0:13F3.
+6. B0:13F3 with R3=01 adds R2:R1 to DPTR and performs MOVX.
+
+Therefore the real read address is `XDATA base R2:R1 + character offset D8BD`. Descriptor `D8C0:D8C1:D8C2 = 01:E1:00` correctly selects E100 plus offset. The earlier update77 correction to `01:E0:3E` was wrong and is superseded. The original v3 descriptor `01:E1:00` was correct.
+
+The test now models the actual 9B43 -> MOV DPL,A -> 9B37 -> 13F3 register state: DPTR=offset, R3=01, R2=E1, R1=00. The wrapper blob returns to 1497 bytes, with entry offsets 7A00, 7AD5, 7C3A, 7D9F, 7F04 and end-exclusive 7FD9.
+
+The previous update77 entry remains as historical evidence of the incorrect intermediate hypothesis; this correction is authoritative.
