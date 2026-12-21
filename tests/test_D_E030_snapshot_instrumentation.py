@@ -51,17 +51,18 @@ def assemble_file(name: str, base: int) -> bytes:
     return bytes(code)
 
 
-def run_snapshot_helper(xdata: dict[int, int]):
+def run_snapshot_helper(xdata: dict[int, int], active_port: int = 4):
     image = bytearray(0x10000)
     helper = assemble_file("xdata_snapshot_helper.asm", 0x8600)
     image[0x8600:0x8600 + len(helper)] = helper
+    image[0x0312:0x0315] = bytes((0x7F, active_port, 0x22))  # MOV R7,#port; RET
     cpu = CPUCarryPSW(bytes(image), 0, xdata)
     cpu.sp = 0x53
     cpu.run(0x8600)
     return cpu
 
 
-def run_stage_b(marker: int, trigger: int):
+def run_stage_b(marker: int, trigger: int, active_port: int = 4):
     code, _dump = native.common_d_code()
     code[:0x1000] = native.read_current_sector(0x00000)
     sector5 = native.read_current_sector(0x5F000)
@@ -77,6 +78,7 @@ def run_stage_b(marker: int, trigger: int):
     a8e6 = native.capture_and_run_a8e6_stub(baseline=0x0234, width=1920)
     code[0xA8E6:0xA8E6 + len(a8e6)] = a8e6
     code[0x0100:0x0104] = bytes.fromhex("12 04 AA 22")
+    code[0x0312:0x0315] = bytes((0x7F, active_port, 0x22))  # active-input getter stub
     if code[0x04AA:0x04B0] != bytes.fromhex("90 FE F4 02 02 28"):
         raise AssertionError("unexpected current D 04AA hook in test harness")
 
@@ -93,7 +95,7 @@ def run_stage_b(marker: int, trigger: int):
         0xDAFF: 0x87, 0xDCB0: 0x98, 0xFE05: 0xA9,
         0xD7FF: trigger,
     }
-    for address in range(0xD7E0, 0xD7F9):
+    for address in range(0xD7E0, 0xD7FA):
         x[address] = 0xCC
 
     cpu = CPUCarryPSW(bytes(code), 0, x)
@@ -115,7 +117,7 @@ class TestDE030SnapshotHelper(unittest.TestCase):
         stage_b = assemble_file("post_a8e6_snapshot_wrapper.asm", 0xFEF4)
         snapshot = assemble_file("xdata_snapshot_helper.asm", 0x8600)
         self.assertEqual(len(stage_b), 152)
-        self.assertEqual(len(snapshot), 223)
+        self.assertEqual(len(snapshot), 231)
         self.assertEqual(stage_b.count(bytes.fromhex("90 86 00 12 02 5E")), 2)
 
     def test_unarmed_helper_does_not_touch_snapshot_area(self):
@@ -124,10 +126,10 @@ class TestDE030SnapshotHelper(unittest.TestCase):
             x[address] = 0xCC
         cpu = run_snapshot_helper(x)
         self.assertEqual(cpu.x[0xD7FF], 0x00)
-        self.assertEqual([cpu.x[a] for a in range(0xD7E0, 0xD7F9)], [0xCC] * 25)
+        self.assertEqual([cpu.x[a] for a in range(0xD7E0, 0xD7F9)], [0xCC] * 26)
         self.assertEqual(cpu.sp, 0x53)
 
-    def test_armed_helper_copies_all_twenty_five_fields_and_marks_complete(self):
+    def test_armed_helper_copies_all_twenty_five_xdata_fields_and_active_port_and_marks_complete(self):
         x = {0xD7FF: 0xA5}
         expected = []
         for index, (source, destination) in enumerate(SNAPSHOT_FIELDS):
@@ -138,13 +140,14 @@ class TestDE030SnapshotHelper(unittest.TestCase):
         cpu = run_snapshot_helper(x)
         self.assertEqual([cpu.x[a] for a in range(0xD7E0, 0xD7F9)], expected)
         self.assertEqual([cpu.x[source] for source, _destination in SNAPSHOT_FIELDS], expected)
+        self.assertEqual(cpu.x[0xD7F9], 0x04)
         self.assertEqual(cpu.x[0xD7FF], 0x5A)
         self.assertEqual(cpu.sp, 0x53)
 
     def test_wqhd_snapshot_is_taken_before_existing_plus_320_adjustment(self):
         cpu = run_stage_b(marker=0x45, trigger=0xA5)
         self.assertEqual(cpu.x[0xD7FF], 0x5A)
-        snapshot = [cpu.x[a] for a in range(0xD7E0, 0xD7F9)]
+        snapshot = [cpu.x[a] for a in range(0xD7E0, 0xD7FA)]
         expected = [
             cpu.x[0xD9D4], cpu.x[0xDD03],
             cpu.x[0xDA15], cpu.x[0xDA16],
@@ -157,8 +160,10 @@ class TestDE030SnapshotHelper(unittest.TestCase):
             cpu.x[0xD9D0], cpu.x[0xDC58], cpu.x[0xDC59],
             cpu.x[0xDD02], cpu.x[0xDD0E], cpu.x[0xDD0F],
             cpu.x[0xDAFF], cpu.x[0xDCB0], cpu.x[0xFE05],
+            0x04,
         ]
         self.assertEqual(snapshot, expected)
+        self.assertEqual(cpu.x[0xD7F9], 0x04)
         self.assertEqual(get16(cpu.x, 0xD88A), 0x0374)
         self.assertEqual(cpu.x[0xDCF5], 0x73)
         self.assertEqual(cpu.x[0x0014], 0x73)
@@ -175,10 +180,20 @@ class TestDE030SnapshotHelper(unittest.TestCase):
         self.assertEqual(snapshot[8:10], [0x02, 0x34])
         self.assertEqual(get16(cpu.x, 0xD88A), 0x0234)
         self.assertEqual(snapshot[12:14], [cpu.x[0x0014], cpu.x[0x0015]])
+        self.assertEqual(cpu.x[0xD7F9], 0x04)
         self.assertEqual(cpu.iram[0x45], 0x00)
         self.assertEqual(cpu.sp, 0x53)
         self.assertEqual(cpu.x[0xFFFF], 3)
         self.assertEqual(cpu.iram[0x4C], 3)
+
+    def test_usb_c_active_input_port_is_captured_as_three(self):
+        cpu = run_stage_b(marker=0x45, trigger=0xA5, active_port=3)
+        self.assertEqual(cpu.x[0xD7FF], 0x5A)
+        self.assertEqual(cpu.x[0xD7F9], 0x03)
+        self.assertEqual(get16(cpu.x, 0xD88A), 0x0374)
+        self.assertEqual(cpu.x[0xDCF5], 0x73)
+        self.assertEqual(cpu.x[0x0015], 0x74)
+        self.assertEqual(cpu.sp, 0x53)
 
     def test_unarmed_wqhd_path_keeps_existing_crop_and_snapshot_untouched(self):
         cpu = run_stage_b(marker=0x45, trigger=0x00)
