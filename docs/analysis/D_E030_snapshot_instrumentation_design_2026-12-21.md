@@ -67,7 +67,7 @@ Capture timing:
   native A8E6 and before the wrapper returns.
 
 The host arms one capture by writing XDATA D7FF=0xA5 while HDMI is selected.
-The next geometry update copies the 25 fields below into D7E0..D7F8, clears
+The next geometry update copies the 26 fields below into D7E0..D7F9, clears
 the trigger during copying, and writes D7FF=0x5A only after a complete copy.
 The helper is one-shot and does not overwrite the capture on later input changes.
 
@@ -88,8 +88,9 @@ The helper is one-shot and does not overwrite the capture on later input changes
 | D7F6 | DAFF | Source scan mode: fixed port / auto |
 | D7F7 | DCB0 | Type-C controller/attachment state |
 | D7F8 | FE05 | HDMI 5-V detect state |
+| D7F9 | B1:0312 return R7 | Active input port: 3=USB-C, 4=HDMI |
 
-D9D4 is not a connector selector. The OSD reference docs/osd-menu.md identifies its low three bits as aspect ratio, bit 3 as DDC/CI, and bit 4 as DCR. D9D0 low nibble is language; the high nibble is used by the input-menu handler as an input-menu index. The numeric mapping to active HDMI versus USB-C is still unresolved. DAFF records fixed-port/auto scan mode; DCB0 is the Type-C controller state; FE05 is HDMI 5-V detect. DC58/DC59/DD02/DD0E/DD0F are additional diagnostic context.
+D9D4 is not a connector selector. The OSD reference docs/osd-menu.md identifies its low three bits as aspect ratio, bit 3 as DDC/CI, and bit 4 as DCR. D9D0 low nibble is language; the high nibble is used by the input-menu handler as an input-menu index. The D9D0 menu index is not needed to infer the active connector: the existing B1:0312 input-icon getter returns active input port in R7, with the current Input icon code explicitly mapping 3=USB-C and 4=HDMI. DAFF records fixed-port/auto scan mode; DCB0 is the Type-C controller state; FE05 is HDMI 5-V detect. DC58/DC59/DD02/DD0E/DD0F are additional diagnostic context.
 
 ## 4. Scratch-memory audit
 
