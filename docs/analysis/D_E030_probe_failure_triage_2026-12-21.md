@@ -138,3 +138,19 @@ Updated priority:
 2. Verify text renderer's far-pointer read and label/glyph table format.
 3. Compare native and OSD-helper A8E6 R4-R7 only after hook reachability is confirmed.
 4. Continue Stage A/Stage B/output-hook caller-context audit and D7E0..D7EC runtime scratch review.
+
+
+## update76 correction — confirmed OSD text memory-space mismatch
+
+Correction to update75: D8C0..D8C2 is not a bank:address pointer. D8C0 is the memory-space selector consumed by B0:13F3.
+
+- B2:8794 loads D8C0/D8C1/D8C2 into R3/R2/R1.
+- B2:9B37 tail-jumps to B0:13F3.
+- B0:13F3: R3==01 reads XDATA with MOVX; R3==FE selects indirect/IDATA; other values use code-memory MOVC. No bank-selector 4C change is performed.
+- Candidate text wrappers set R3/D8C0=08 and point to 0x7880. This falls into code-memory MOVC, not bank8. After the nested dispatcher returns, the renderer runs in bank2, so it reads B2:7880 rather than B8:7880. B2:7880 is unrelated code bytes. This is a high-confidence explanation for OSD text corruption.
+
+The existing text test stubs dispatcher 01F2 and does not execute 13F3, so it missed this.
+
+Potential correction: write the glyph bytes to an audited XDATA buffer and set descriptor mode 01 with XDATA address, or implement a proper bank-aware reader. D7D2..D7D8 is a candidate 7-byte buffer, not yet approved: C exports and direct DPTR immediate scans show no direct references, but indirect/dynamic access still needs review. Bank8:7A00..7B3F is a 320-byte FF region in the pre-candidate dump and can host replacement wrappers if needed.
+
+This finding explains OSD text corruption only. It does not explain HDMI black screen or USB-C detection failure; those remain separate.
