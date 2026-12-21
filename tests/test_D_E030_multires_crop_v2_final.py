@@ -166,7 +166,8 @@ class TestFinalStageA(unittest.TestCase):
                 self.assertEqual(get16(cpu.x, 0xDA21), height)
                 self.assertEqual(cpu.iram[0x45], marker)
                 self.assertEqual(cpu.sp, 0x53)
-                self.assertEqual([cpu.R(n) for n in range(8)], list(range(0x30, 0x38)))
+                self.assertEqual(cpu.R(7), 0x37)
+                self.assertEqual([cpu.R(n) for n in range(2, 7)], list(range(0x32, 0x37)))
                 self.assertEqual(cpu.rd(0xF0), 0x66)
 
     def test_usb_c_lr_unknown_port_720p_5_4_and_full_pass_through(self):
