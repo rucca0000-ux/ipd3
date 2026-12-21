@@ -3,8 +3,8 @@
 ; approved source/timing/mode combination. Vertical active dimensions are
 ; never modified. D7E0..D7EC is the audited 13-byte context scratch area.
 ;
-; D9D0[7:4] selected input-menu index: 3=fixed USB-C, 4=fixed HDMI.
-; Other values (including Auto) pass through without input crop.
+; D-specific common B1:0312 thunk dispatches to B2:F8C9 and returns the
+; active input in R7: 3=USB-C, 4=HDMI. Auto mode is handled by active input.
 ; D9D4[2:0]: 0=4:3, 1=C, 2=L, 3=R, 4=5:4.
 ; USB-C supports C only; HDMI supports C/L/R.
 ;
@@ -159,11 +159,9 @@ DETECT_TIMING:
     MOVX A,@DPTR
     MOV R3,A
 
-    ; Select only fixed USB-C (3) or HDMI (4).
-    MOV DPTR,#0xD9D0
-    MOVX A,@DPTR
-    SWAP A
-    ANL A,#0x0F
+    ; Get the active input through D's common B1:0312 -> B2:F8C9 thunk.
+    LCALL 0x0312
+    MOV A,R7
     CJNE A,#0x03,INPUT_HDMI
     ; USB-C: C only.
     MOV A,R6
