@@ -28,8 +28,8 @@ each sector and rolls back on failure.
 ## Snapshot protocol
 
 While HDMI is selected, the host can access the temporary debug slave at 0x35.
-Write D7FF=A5 to arm one capture. The next A8E6 geometry update copies 16 bytes
-from the source registers to D7E0..D7EF, then writes D7FF=5A to indicate success.
+Write D7FF=A5 to arm one capture. The next A8E6 geometry update copies 22 bytes
+from the source registers to D7E0..D7F5, then writes D7FF=5A to indicate success.
 D7FF=00 means a capture is in progress or incomplete; D7FF=A5 means still armed.
 
 Snapshot field map:
@@ -48,6 +48,8 @@ Snapshot field map:
 | D7F1-D7F2 | DC58-DC59 | Shared state/scratch context |
 | D7F3 | DD02 | Event/state flags |
 | D7F4-D7F5 | DD0E-DD0F | Event/status state and related flags |
+
+D9D4 is a packed state byte, not a single connector ID. Its low three bits are the OSD mode; bit 3 and bit 4 are separate state bits. The physical HDMI/USB-C mapping is not yet proven. D9D0, DC58/DC59, DD02, and DD0E/DD0F are captured as diagnostic context only; they are not established connector IDs.
 
 Commands for later use, only after explicit approval and successful flash write. Use rtd_dbg_halted.py, not the older rtd_dbg.py: the documented DDC protocol requires the MCU to be halted before fetching each read result. The helper queues 0x3A while running, waits 50 ms, sends 0x80 0x01, reads the result, then sends 0x80 0x00 in a finally block:
 
