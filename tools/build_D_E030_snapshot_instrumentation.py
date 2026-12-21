@@ -309,7 +309,7 @@ def build_candidate(output_dir: Path) -> dict:
                 "other_modes": "after native A8E6, before returning from the wrapper",
             },
             "fields": [
-                {"offset": "0xD7E0", "source": "0xD9D4", "meaning": "packed state byte: low three bits are OSD mode; bit 3/4 are separate state bits"},
+                {"offset": "0xD7E0", "source": "0xD9D4", "meaning": "packed OSD state: low three bits aspect ratio, bit 3 DDC/CI, bit 4 DCR"},
                 {"offset": "0xD7E1", "source": "0xDD03", "meaning": "input/event marker"},
                 {"offset": "0xD7E2", "source": "0xDA15", "meaning": "active input width high"},
                 {"offset": "0xD7E3", "source": "0xDA16", "meaning": "active input width low"},
@@ -325,7 +325,7 @@ def build_candidate(output_dir: Path) -> dict:
                 {"offset": "0xD7ED", "source": "0x0015", "meaning": "live VGIP HStart low"},
                 {"offset": "0xD7EE", "source": "0x0016", "meaning": "live VGIP shadow byte 2"},
                 {"offset": "0xD7EF", "source": "0x0017", "meaning": "live VGIP shadow byte 3"},
-                {"offset": "0xD7F0", "source": "0xD9D0", "meaning": "packed two-nibble state; semantics under investigation"},
+                {"offset": "0xD7F0", "source": "0xD9D0", "meaning": "low nibble language; high nibble input-menu index (active HDMI/USB-C mapping pending)"},
                 {"offset": "0xD7F1", "source": "0xDC58", "meaning": "shared state/scratch context"},
                 {"offset": "0xD7F2", "source": "0xDC59", "meaning": "shared state/scratch context"},
                 {"offset": "0xD7F3", "source": "0xDD02", "meaning": "event/state flags"},
