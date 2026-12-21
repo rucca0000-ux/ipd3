@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""RTD2556 debug I2C helper with halted reads and fail-closed writes.
+"""RTD2556 debug I2C helper with the firmware's debug-loop hold sequence.
 
-The D-board DDC note documents that a 0x3A read result is fetched only after
-halting the MCU. This helper queues the request while the main loop runs,
-halts before fetching, and resumes in a finally block.
+The 0x80 command controls D884 in ScalerDebug. 0x80 01 keeps ScalerDebug's
+command loop active; 0x80 00 releases it. Therefore enter the hold loop first,
+then issue 0x3A/0x3B commands, fetch the readback, and release in a finally
+block. This is a firmware service-loop hold, not a hardware CPU halt.
 
-Important: successful I2C ACKs alone do not prove that the XDATA command was
-serviced. Runtime writes are reported as successful only after an exact
-readback match.
+Runtime writes are successful only after an exact XDATA readback match.
 """
 from __future__ import annotations
 
@@ -65,36 +64,52 @@ class Bus:
         os.close(self.fd)
 
 
-def reg_read(bus, address: int, delay: float = 0.05,
-             halt_delay: float = 0.01, resume_delay: float = 0.01) -> int:
-    # Queue the XDATA read while the MCU main loop is running.
+def _read_while_held(bus, address: int, delay: float) -> int:
     bus.write(DBG, [0x3A, address & 0xFF, (address >> 8) & 0xFF])
     time.sleep(delay)
+    data = bus.read(DBG, 1)
+    if len(data) != 1:
+        raise OSError(f"short debug read for XDATA {address:04X}: {data!r}")
+    return data[0]
 
-    halted = False
+
+def reg_read(bus, address: int, delay: float = 0.05,
+             halt_delay: float = 0.05, resume_delay: float = 0.01) -> int:
+    held = False
     try:
+        # 0x80 01 must be processed first so ScalerDebug remains in its
+        # command loop while the subsequent 0x3A request is handled.
         bus.write(DBG, HALT)
-        halted = True
+        held = True
         time.sleep(halt_delay)
-        data = bus.read(DBG, 1)
-        if len(data) != 1:
-            raise OSError(f"short debug read for XDATA {address:04X}: {data!r}")
-        return data[0]
+        return _read_while_held(bus, address, delay)
     finally:
-        if halted:
+        if held:
             bus.write(DBG, RESUME)
             time.sleep(resume_delay)
 
 
-def reg_write(bus, address: int, value: int, delay: float = 0.05) -> int:
-    # The 0x3B write is sent while running, then verified by a halted 0x3A read.
+def reg_write(bus, address: int, value: int, delay: float = 0.05,
+              halt_delay: float = 0.05, resume_delay: float = 0.01) -> int:
     expected = value & 0xFF
-    bus.write(
-        DBG,
-        [0x3B, address & 0xFF, (address >> 8) & 0xFF, expected],
-    )
-    time.sleep(delay)
-    actual = reg_read(bus, address)
+    held = False
+    try:
+        bus.write(DBG, HALT)
+        held = True
+        time.sleep(halt_delay)
+
+        # Keep the debug command loop active for both the write and its readback.
+        bus.write(
+            DBG,
+            [0x3B, address & 0xFF, (address >> 8) & 0xFF, expected],
+        )
+        time.sleep(delay)
+        actual = _read_while_held(bus, address, delay)
+    finally:
+        if held:
+            bus.write(DBG, RESUME)
+            time.sleep(resume_delay)
+
     if actual != expected:
         raise RuntimeError(
             f"XDATA write verification FAILED at {address:04X}: "
