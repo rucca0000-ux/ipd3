@@ -67,7 +67,7 @@ Capture timing:
   native A8E6 and before the wrapper returns.
 
 The host arms one capture by writing XDATA D7FF=0xA5 while HDMI is selected.
-The next geometry update copies the 22 fields below into D7E0..D7F5, clears
+The next geometry update copies the 25 fields below into D7E0..D7F8, clears
 the trigger during copying, and writes D7FF=0x5A only after a complete copy.
 The helper is one-shot and does not overwrite the capture on later input changes.
 
@@ -85,8 +85,11 @@ The helper is one-shot and does not overwrite the capture on later input changes
 | D7F1-D7F2 | DC58-DC59 | Shared state/scratch context |
 | D7F3 | DD02 | Event/state flags |
 | D7F4-D7F5 | DD0E-DD0F | Event/status state and related flags |
+| D7F6 | DAFF | Source scan mode: fixed port / auto |
+| D7F7 | DCB0 | Type-C controller/attachment state |
+| D7F8 | FE05 | HDMI 5-V detect state |
 
-D9D4 is not a connector selector. The OSD reference docs/osd-menu.md identifies its low three bits as aspect ratio, bit 3 as DDC/CI, and bit 4 as DCR. D9D0 low nibble is language; the high nibble is used by the input-menu handler as an input-menu index. The numeric mapping to active HDMI versus USB-C is still unresolved. DC58/DC59/DD02/DD0E/DD0F are diagnostic context, not assumed connector IDs.
+D9D4 is not a connector selector. The OSD reference docs/osd-menu.md identifies its low three bits as aspect ratio, bit 3 as DDC/CI, and bit 4 as DCR. D9D0 low nibble is language; the high nibble is used by the input-menu handler as an input-menu index. The numeric mapping to active HDMI versus USB-C is still unresolved. DAFF records fixed-port/auto scan mode; DCB0 is the Type-C controller state; FE05 is HDMI 5-V detect. DC58/DC59/DD02/DD0E/DD0F are additional diagnostic context.
 
 ## 4. Scratch-memory audit
 
