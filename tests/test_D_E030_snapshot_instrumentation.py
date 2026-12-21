@@ -114,14 +114,14 @@ class TestDE030SnapshotHelper(unittest.TestCase):
 
     def test_unarmed_helper_does_not_touch_snapshot_area(self):
         x = {0xD7FF: 0x00}
-        for address in range(0xD7E0, 0xD7F0):
+        for address in range(0xD7E0, 0xD7F6):
             x[address] = 0xCC
         cpu = run_snapshot_helper(x)
         self.assertEqual(cpu.x[0xD7FF], 0x00)
-        self.assertEqual([cpu.x[a] for a in range(0xD7E0, 0xD7F0)], [0xCC] * 16)
+        self.assertEqual([cpu.x[a] for a in range(0xD7E0, 0xD7F6)], [0xCC] * 22)
         self.assertEqual(cpu.sp, 0x53)
 
-    def test_armed_helper_copies_all_sixteen_fields_and_marks_complete(self):
+    def test_armed_helper_copies_all_twenty_two_fields_and_marks_complete(self):
         x = {0xD7FF: 0xA5}
         expected = []
         for index, (source, destination) in enumerate(SNAPSHOT_FIELDS):
@@ -130,7 +130,7 @@ class TestDE030SnapshotHelper(unittest.TestCase):
             x[destination] = 0xCC
             expected.append(value)
         cpu = run_snapshot_helper(x)
-        self.assertEqual([cpu.x[a] for a in range(0xD7E0, 0xD7F0)], expected)
+        self.assertEqual([cpu.x[a] for a in range(0xD7E0, 0xD7F6)], expected)
         self.assertEqual([cpu.x[source] for source, _destination in SNAPSHOT_FIELDS], expected)
         self.assertEqual(cpu.x[0xD7FF], 0x5A)
         self.assertEqual(cpu.sp, 0x53)
@@ -138,7 +138,7 @@ class TestDE030SnapshotHelper(unittest.TestCase):
     def test_wqhd_snapshot_is_taken_before_existing_plus_320_adjustment(self):
         cpu = run_stage_b(marker=0x45, trigger=0xA5)
         self.assertEqual(cpu.x[0xD7FF], 0x5A)
-        snapshot = [cpu.x[a] for a in range(0xD7E0, 0xD7F0)]
+        snapshot = [cpu.x[a] for a in range(0xD7E0, 0xD7F6)]
         expected = [
             cpu.x[0xD9D4], cpu.x[0xDD03],
             cpu.x[0xDA15], cpu.x[0xDA16],
@@ -162,7 +162,7 @@ class TestDE030SnapshotHelper(unittest.TestCase):
     def test_non_wqhd_path_also_captures_native_geometry_without_offset(self):
         cpu = run_stage_b(marker=0x00, trigger=0xA5)
         self.assertEqual(cpu.x[0xD7FF], 0x5A)
-        snapshot = [cpu.x[a] for a in range(0xD7E0, 0xD7F0)]
+        snapshot = [cpu.x[a] for a in range(0xD7E0, 0xD7F6)]
         self.assertEqual(snapshot[8:10], [0x02, 0x34])
         self.assertEqual(get16(cpu.x, 0xD88A), 0x0234)
         self.assertEqual(snapshot[12:14], [cpu.x[0x0014], cpu.x[0x0015]])
@@ -174,7 +174,7 @@ class TestDE030SnapshotHelper(unittest.TestCase):
     def test_unarmed_wqhd_path_keeps_existing_crop_and_snapshot_untouched(self):
         cpu = run_stage_b(marker=0x45, trigger=0x00)
         self.assertEqual(cpu.x[0xD7FF], 0x00)
-        self.assertEqual([cpu.x[a] for a in range(0xD7E0, 0xD7F0)], [0xCC] * 16)
+        self.assertEqual([cpu.x[a] for a in range(0xD7E0, 0xD7F6)], [0xCC] * 22)
         self.assertEqual(get16(cpu.x, 0xD88A), 0x0374)
         self.assertEqual(cpu.x[0xDCF5], 0x73)
         self.assertEqual(cpu.x[0x0014], 0x73)
