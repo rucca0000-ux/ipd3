@@ -169,7 +169,7 @@ class TestFinalStageA(unittest.TestCase):
                 self.assertEqual([cpu.R(n) for n in range(8)], list(range(0x30, 0x38)))
                 self.assertEqual(cpu.rd(0xF0), 0x66)
 
-    def test_usb_c_lr_auto_720p_5_4_and_full_pass_through(self):
+    def test_usb_c_lr_unknown_port_720p_5_4_and_full_pass_through(self):
         cases = (
             (2560, 1440, 2, 3),  # USB-C L
             (2560, 1440, 3, 3),  # USB-C R
