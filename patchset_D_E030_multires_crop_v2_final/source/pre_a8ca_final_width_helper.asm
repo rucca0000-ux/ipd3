@@ -27,39 +27,64 @@ PRE_A8CA_FINAL_ENTRY:
     MOVX A,@DPTR
     ANL A,#0x07
     CJNE A,#0x01,PRE_MODE_L
-    ; C is supported on fixed USB-C and HDMI.
-    MOV DPTR,#0xD9D0
-    MOVX A,@DPTR
-    SWAP A
-    ANL A,#0x0F
+    ; C is supported on the active USB-C or HDMI input.
+    MOV A,R7
+    PUSH ACC
+    LCALL 0x0312
+    MOV A,R7
     CJNE A,#0x03,PRE_C_HDMI
     MOV 0x45,#0x01
-    LJMP PRE_CHECK_TIMING
+    SJMP PRE_C_DONE
 PRE_C_HDMI:
-    CJNE A,#0x04,PRE_EXIT
+    CJNE A,#0x04,PRE_C_INVALID
     MOV 0x45,#0x02
+    SJMP PRE_C_DONE
+PRE_C_INVALID:
+    MOV 0x45,#0x00
+PRE_C_DONE:
+    POP ACC
+    MOV R7,A
+    MOV A,0x45
+    JZ PRE_EXIT
     LJMP PRE_CHECK_TIMING
 
 PRE_MODE_L:
     CJNE A,#0x02,PRE_MODE_R
     ; L is HDMI-only.
-    MOV DPTR,#0xD9D0
-    MOVX A,@DPTR
-    SWAP A
-    ANL A,#0x0F
-    CJNE A,#0x04,PRE_EXIT
+    MOV A,R7
+    PUSH ACC
+    LCALL 0x0312
+    MOV A,R7
+    CJNE A,#0x04,PRE_L_INVALID
     MOV 0x45,#0x03
+    SJMP PRE_L_DONE
+PRE_L_INVALID:
+    MOV 0x45,#0x00
+PRE_L_DONE:
+    POP ACC
+    MOV R7,A
+    MOV A,0x45
+    JZ PRE_EXIT
     LJMP PRE_CHECK_TIMING
 
 PRE_MODE_R:
     CJNE A,#0x03,PRE_EXIT
     ; R is HDMI-only.
-    MOV DPTR,#0xD9D0
-    MOVX A,@DPTR
-    SWAP A
-    ANL A,#0x0F
-    CJNE A,#0x04,PRE_EXIT
+    MOV A,R7
+    PUSH ACC
+    LCALL 0x0312
+    MOV A,R7
+    CJNE A,#0x04,PRE_R_INVALID
     MOV 0x45,#0x04
+    SJMP PRE_R_DONE
+PRE_R_INVALID:
+    MOV 0x45,#0x00
+PRE_R_DONE:
+    POP ACC
+    MOV R7,A
+    MOV A,0x45
+    JZ PRE_EXIT
+    LJMP PRE_CHECK_TIMING
 
 PRE_CHECK_TIMING:
     ; Exact 2560x1440 active dimensions.
