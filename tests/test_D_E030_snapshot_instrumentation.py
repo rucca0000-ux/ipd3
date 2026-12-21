@@ -39,6 +39,9 @@ SNAPSHOT_FIELDS = (
     (0xDD02, 0xD7F3),
     (0xDD0E, 0xD7F4),
     (0xDD0F, 0xD7F5),
+    (0xDAFF, 0xD7F6),
+    (0xDCB0, 0xD7F7),
+    (0xFE05, 0xD7F8),
 )
 
 
@@ -87,9 +90,10 @@ def run_stage_b(marker: int, trigger: int):
         0x0014: 0x77, 0x0015: 0x88, 0x0016: 0x99, 0x0017: 0xAA,
         0xD9D0: 0x21, 0xDC58: 0x32, 0xDC59: 0x43,
         0xDD02: 0x54, 0xDD0E: 0x65, 0xDD0F: 0x76,
+        0xDAFF: 0x87, 0xDCB0: 0x98, 0xFE05: 0xA9,
         0xD7FF: trigger,
     }
-    for address in range(0xD7E0, 0xD7F6):
+    for address in range(0xD7E0, 0xD7F9):
         x[address] = 0xCC
 
     cpu = CPUCarryPSW(bytes(code), 0, x)
@@ -111,19 +115,19 @@ class TestDE030SnapshotHelper(unittest.TestCase):
         stage_b = assemble_file("post_a8e6_snapshot_wrapper.asm", 0xFEF4)
         snapshot = assemble_file("xdata_snapshot_helper.asm", 0x8600)
         self.assertEqual(len(stage_b), 152)
-        self.assertEqual(len(snapshot), 199)
+        self.assertEqual(len(snapshot), 223)
         self.assertEqual(stage_b.count(bytes.fromhex("90 86 00 12 02 5E")), 2)
 
     def test_unarmed_helper_does_not_touch_snapshot_area(self):
         x = {0xD7FF: 0x00}
-        for address in range(0xD7E0, 0xD7F6):
+        for address in range(0xD7E0, 0xD7F9):
             x[address] = 0xCC
         cpu = run_snapshot_helper(x)
         self.assertEqual(cpu.x[0xD7FF], 0x00)
-        self.assertEqual([cpu.x[a] for a in range(0xD7E0, 0xD7F6)], [0xCC] * 22)
+        self.assertEqual([cpu.x[a] for a in range(0xD7E0, 0xD7F9)], [0xCC] * 25)
         self.assertEqual(cpu.sp, 0x53)
 
-    def test_armed_helper_copies_all_twenty_two_fields_and_marks_complete(self):
+    def test_armed_helper_copies_all_twenty_five_fields_and_marks_complete(self):
         x = {0xD7FF: 0xA5}
         expected = []
         for index, (source, destination) in enumerate(SNAPSHOT_FIELDS):
@@ -132,7 +136,7 @@ class TestDE030SnapshotHelper(unittest.TestCase):
             x[destination] = 0xCC
             expected.append(value)
         cpu = run_snapshot_helper(x)
-        self.assertEqual([cpu.x[a] for a in range(0xD7E0, 0xD7F6)], expected)
+        self.assertEqual([cpu.x[a] for a in range(0xD7E0, 0xD7F9)], expected)
         self.assertEqual([cpu.x[source] for source, _destination in SNAPSHOT_FIELDS], expected)
         self.assertEqual(cpu.x[0xD7FF], 0x5A)
         self.assertEqual(cpu.sp, 0x53)
@@ -140,7 +144,7 @@ class TestDE030SnapshotHelper(unittest.TestCase):
     def test_wqhd_snapshot_is_taken_before_existing_plus_320_adjustment(self):
         cpu = run_stage_b(marker=0x45, trigger=0xA5)
         self.assertEqual(cpu.x[0xD7FF], 0x5A)
-        snapshot = [cpu.x[a] for a in range(0xD7E0, 0xD7F6)]
+        snapshot = [cpu.x[a] for a in range(0xD7E0, 0xD7F9)]
         expected = [
             cpu.x[0xD9D4], cpu.x[0xDD03],
             cpu.x[0xDA15], cpu.x[0xDA16],
@@ -152,6 +156,7 @@ class TestDE030SnapshotHelper(unittest.TestCase):
             cpu.x[0x0016], cpu.x[0x0017],
             cpu.x[0xD9D0], cpu.x[0xDC58], cpu.x[0xDC59],
             cpu.x[0xDD02], cpu.x[0xDD0E], cpu.x[0xDD0F],
+            cpu.x[0xDAFF], cpu.x[0xDCB0], cpu.x[0xFE05],
         ]
         self.assertEqual(snapshot, expected)
         self.assertEqual(get16(cpu.x, 0xD88A), 0x0374)
@@ -166,7 +171,7 @@ class TestDE030SnapshotHelper(unittest.TestCase):
     def test_non_wqhd_path_also_captures_native_geometry_without_offset(self):
         cpu = run_stage_b(marker=0x00, trigger=0xA5)
         self.assertEqual(cpu.x[0xD7FF], 0x5A)
-        snapshot = [cpu.x[a] for a in range(0xD7E0, 0xD7F6)]
+        snapshot = [cpu.x[a] for a in range(0xD7E0, 0xD7F9)]
         self.assertEqual(snapshot[8:10], [0x02, 0x34])
         self.assertEqual(get16(cpu.x, 0xD88A), 0x0234)
         self.assertEqual(snapshot[12:14], [cpu.x[0x0014], cpu.x[0x0015]])
@@ -178,7 +183,7 @@ class TestDE030SnapshotHelper(unittest.TestCase):
     def test_unarmed_wqhd_path_keeps_existing_crop_and_snapshot_untouched(self):
         cpu = run_stage_b(marker=0x45, trigger=0x00)
         self.assertEqual(cpu.x[0xD7FF], 0x00)
-        self.assertEqual([cpu.x[a] for a in range(0xD7E0, 0xD7F6)], [0xCC] * 22)
+        self.assertEqual([cpu.x[a] for a in range(0xD7E0, 0xD7F9)], [0xCC] * 25)
         self.assertEqual(get16(cpu.x, 0xD88A), 0x0374)
         self.assertEqual(cpu.x[0xDCF5], 0x73)
         self.assertEqual(cpu.x[0x0014], 0x73)
