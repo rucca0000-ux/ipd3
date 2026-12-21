@@ -1,0 +1,42 @@
+name: D E030 snapshot instrumentation (review only)
+
+on:
+  push:
+    branches:
+      - d-e030-snapshot-instrumentation-20261221
+    paths:
+      - "patchset_D_E030_snapshot_instrumentation_v1/**"
+      - "tools/build_D_E030_snapshot_instrumentation.py"
+      - "tools/build_D_E030_native_crop_candidate.py"
+      - "tools/current_d_full_readback.py"
+      - "tools/asm8051_subset.py"
+      - "tests/test_D_E030_snapshot_instrumentation.py"
+      - "tests/test_D_E030_osd_scratch_audit.py"
+      - "tests/test_D_E030_native_crop_v1.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run snapshot execution tests
+        run: python3 -m unittest discover -s tests -p 'test_D_E030_snapshot_instrumentation.py' -v
+      - name: Run expanded scratch audit
+        run: python3 -m unittest discover -s tests -p 'test_D_E030_osd_scratch_audit.py' -v
+      - name: Run existing native D regression tests
+        run: python3 -m unittest discover -s tests -p 'test_D_E030_native_crop_v1.py' -v
+      - name: Build temporary sector-pair package (no flash write)
+        run: python3 tools/build_D_E030_snapshot_instrumentation.py --output-dir /tmp/D_E030_snapshot_candidate
+      - uses: actions/upload-artifact@v4
+        with:
+          name: D-E030-snapshot-instrumentation-NOT-FLASHED
+          path: /tmp/D_E030_snapshot_candidate
+          if-no-files-found: error
+          retention-days: 14

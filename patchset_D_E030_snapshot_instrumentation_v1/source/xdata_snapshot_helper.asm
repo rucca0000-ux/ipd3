@@ -1,0 +1,106 @@
+; TEMPORARY one-shot XDATA snapshot helper, B8:8600.
+; Host writes D7FF=A5 over the Realtek debug slave while HDMI is selected.
+; The next A8E6 geometry update copies the fields below into D7E0..D7EF.
+; D7FF is cleared before the copy and set to 5A only after a complete capture.
+; This helper is read-only with respect to all source geometry registers.
+
+XDATA_SNAPSHOT_ENTRY:
+    MOV DPTR,#0xD7FF
+    MOVX A,@DPTR
+    CJNE A,#0xA5,SNAPSHOT_NOT_ARMED
+    SJMP SNAPSHOT_CAPTURE
+
+SNAPSHOT_NOT_ARMED:
+    RET
+
+SNAPSHOT_CAPTURE:
+    ; Disarm before copying; 00 means incomplete, 5A means complete.
+    MOV DPTR,#0xD7FF
+    MOV A,#0x00
+    MOVX @DPTR,A
+
+    ; D7E0 = current input/source selector.
+    MOV DPTR,#0xD9D4
+    MOVX A,@DPTR
+    MOV DPTR,#0xD7E0
+    MOVX @DPTR,A
+
+    ; D7E1 = input/event marker.
+    MOV DPTR,#0xDD03
+    MOVX A,@DPTR
+    MOV DPTR,#0xD7E1
+    MOVX @DPTR,A
+
+    ; D7E2..D7E3 = active input width.
+    MOV DPTR,#0xDA15
+    MOVX A,@DPTR
+    MOV DPTR,#0xD7E2
+    MOVX @DPTR,A
+    MOV DPTR,#0xDA16
+    MOVX A,@DPTR
+    MOV DPTR,#0xD7E3
+    MOVX @DPTR,A
+
+    ; D7E4..D7E5 = DA17/DA18 native geometry state.
+    MOV DPTR,#0xDA17
+    MOVX A,@DPTR
+    MOV DPTR,#0xD7E4
+    MOVX @DPTR,A
+    MOV DPTR,#0xDA18
+    MOVX A,@DPTR
+    MOV DPTR,#0xD7E5
+    MOVX @DPTR,A
+
+    ; D7E6..D7E7 = active input height.
+    MOV DPTR,#0xDA21
+    MOVX A,@DPTR
+    MOV DPTR,#0xD7E6
+    MOVX @DPTR,A
+    MOV DPTR,#0xDA22
+    MOVX A,@DPTR
+    MOV DPTR,#0xD7E7
+    MOVX @DPTR,A
+
+    ; D7E8..D7E9 = native horizontal start.
+    MOV DPTR,#0xD88A
+    MOVX A,@DPTR
+    MOV DPTR,#0xD7E8
+    MOVX @DPTR,A
+    MOV DPTR,#0xD88B
+    MOVX A,@DPTR
+    MOV DPTR,#0xD7E9
+    MOVX @DPTR,A
+
+    ; D7EA..D7EB = packed width/HStart shadow.
+    MOV DPTR,#0xDCF4
+    MOVX A,@DPTR
+    MOV DPTR,#0xD7EA
+    MOVX @DPTR,A
+    MOV DPTR,#0xDCF5
+    MOVX A,@DPTR
+    MOV DPTR,#0xD7EB
+    MOVX @DPTR,A
+
+    ; D7EC..D7EF = live VGIP shadow 0x0014..0x0017.
+    MOV DPTR,#0x0014
+    MOVX A,@DPTR
+    MOV DPTR,#0xD7EC
+    MOVX @DPTR,A
+    MOV DPTR,#0x0015
+    MOVX A,@DPTR
+    MOV DPTR,#0xD7ED
+    MOVX @DPTR,A
+    MOV DPTR,#0x0016
+    MOVX A,@DPTR
+    MOV DPTR,#0xD7EE
+    MOVX @DPTR,A
+    MOV DPTR,#0x0017
+    MOVX A,@DPTR
+    MOV DPTR,#0xD7EF
+    MOVX @DPTR,A
+
+    ; Mark the snapshot complete.
+    MOV DPTR,#0xD7FF
+    MOV A,#0x5A
+    MOVX @DPTR,A
+    RET
