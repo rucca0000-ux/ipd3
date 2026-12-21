@@ -344,6 +344,16 @@ class TestFinalOSDReapply(unittest.TestCase):
         self.assertEqual(get16(cpu.x, 0xDA35), 1536)
         self.assertEqual(cpu.sp, 0x53)
 
+    def test_unknown_active_input_without_prior_crop_does_not_rebuild_geometry(self):
+        x = prior_crop_state(2560, 1440, 5, 4)
+        cpu = run_osd_reapply(x, marker=0, active_port=5)
+        self.assertEqual(get16(cpu.x, 0xDA15), 2560)
+        self.assertEqual(cpu.iram[0x45], 0)
+        self.assertEqual(get16(cpu.x, 0xDA29), 64)
+        self.assertEqual(get16(cpu.x, 0xDA2B), 1920)
+        self.assertNotIn(0xD8B4, cpu.x)
+        self.assertEqual(cpu.sp, 0x53)
+
 
 if __name__ == "__main__":
     unittest.main()
