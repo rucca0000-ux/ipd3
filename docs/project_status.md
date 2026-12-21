@@ -4,7 +4,7 @@ Updated: 2026-12-21
 
 ## Canonical development record
 
-- Latest integrated record: [PCB800869_RTD2556VD_継続記録_update59_2026-12-21.md](development_log/PCB800869_RTD2556VD_継続記録_update59_2026-12-21.md)
+- Latest integrated record: [PCB800869_RTD2556VD_継続記録_update60_2026-12-21.md](development_log/PCB800869_RTD2556VD_継続記録_update60_2026-12-21.md)
 - Previous integrated record: [PCB800869_RTD2556VD_継続記録_update58_2026-12-21.md](development_log/PCB800869_RTD2556VD_継続記録_update58_2026-12-21.md)
 - Operational rules: see the Library document `プロジェクト運用正本_v1.0_2026-12-21.md`.
 - GitHub repository: `rucca0000-ux/ipd3`
@@ -12,7 +12,7 @@ Updated: 2026-12-21
 ## Active D-board work
 
 - Active branch: `d-e030-snapshot-instrumentation-20261221`
-- Current branch head at this update: `44a43b2f90b90c55ef2028ba32e2d86bc0f8c050`
+- Current branch head at this update: `35b7243eb1565c79297c2e81935cad521bd184d2`
 - Hardware baseline: D board, WQHD +320 six-sector firmware written 2026-12-20.
 - Current physical firmware has not been modified by the 2026-12-21 analysis work.
 
