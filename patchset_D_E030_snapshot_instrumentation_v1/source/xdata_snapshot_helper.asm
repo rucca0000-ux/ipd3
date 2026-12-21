@@ -19,7 +19,7 @@ SNAPSHOT_CAPTURE:
     MOV A,#0x00
     MOVX @DPTR,A
 
-    ; D7E0 = current input/source selector.
+    ; D7E0 = packed OSD state: aspect ratio, DDC/CI, and DCR.
     MOV DPTR,#0xD9D4
     MOVX A,@DPTR
     MOV DPTR,#0xD7E0
@@ -100,7 +100,7 @@ SNAPSHOT_CAPTURE:
     MOVX @DPTR,A
 
 
-    ; D7F0 = packed D9D0 state (both nibbles).
+    ; D7F0 = D9D0: low nibble language, high nibble input-menu index (mapping pending).
     MOV DPTR,#0xD9D0
     MOVX A,@DPTR
     MOV DPTR,#0xD7F0
