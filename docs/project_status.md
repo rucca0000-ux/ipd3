@@ -132,3 +132,13 @@ The temporary XDATA snapshot path previously returned the high byte of the reque
 - Test expectation updated only for marker 1 and OSD reapply to USB-C WQHD C; HDMI and all other markers retain their previous expected values.
 - The probe is PREPARED_NOT_FLASHED_NOT_AUTHORIZED. No flash write has been performed or authorized.
 - Read the probe plan `docs/analysis/D_E030_USB-C_WQHD_HStart_probe_plan_2026-12-21.md` before any physical trial.
+
+
+## Update70 — D USB-C WQHD HStart probe built and audited (2026-12-21)
+
+- Probe branch HEAD: `d5279a6b1ca89f2486159b8228f67e5f28914e80`.
+- Only marker 1 (WQHD USB-C C) was changed from +320 to +240 (−80 px); the same logical marker was updated in normal Stage-B and OSD reapply Stage-B. Markers 2–8 and all other geometry are unchanged.
+- Full tests: 281 PASS (run 50780106812). Probe candidate build: SUCCESS (run 50780106791); Stage B 204 bytes within 248-byte budget.
+- Artifact ID 17428471840, SHA256 `bafb87645842b401079163a3f6a3fd97686a2c51b2da341c254bedfbf0e380a9`. ZIP integrity, five sector pairs, exact manifest hashes/counts, and comparison to the final eight-case candidate were independently checked. Only one byte each in sectors 0x5F000 (offset 0xF34) and 0x88000 (offset 0x80A) differ from the original final candidate.
+- Artifact status remains PREPARED_NOT_FLASHED_NOT_AUTHORIZED. No flash performed or authorized.
+- Full detail: `docs/development_log/PCB800869_RTD2556VD_継続記録_update70_2026-12-21.md`; physical test protocol: `docs/analysis/D_E030_USB-C_WQHD_HStart_probe_plan_2026-12-21.md`.
