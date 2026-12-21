@@ -26,7 +26,7 @@ class TestDE030FinalCropSpec(unittest.TestCase):
             },
         )
 
-    def test_d9d0_fixed_input_menu_indices(self):
+    def test_active_input_getter_return_values(self):
         self.assertEqual(ACTIVE_INPUT_RETURN, {"USBC": 3, "HDMI": 4})
 
     def test_usb_c_center_geometry_only(self):
