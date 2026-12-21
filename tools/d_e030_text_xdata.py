@@ -61,7 +61,7 @@ def build_wrapper_blob() -> tuple[bytes, list[dict[str, int | str]]]:
             f"text wrappers overflow bank8 code cave: "
             f"0x{CODE_BASE:04X}+{len(blob)} > 0x{CODE_LIMIT:04X}"
         )
-    if len(blob) != 1497:
+    if len(blob) != 1502:
         raise ValueError(f"unexpected wrapper blob length: {len(blob)}")
     return bytes(blob), hooks
 
