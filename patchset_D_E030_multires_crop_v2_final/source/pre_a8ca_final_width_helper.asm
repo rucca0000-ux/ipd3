@@ -17,7 +17,7 @@
 ;   6 = 1080p HDMI C
 ;   7 = 1080p HDMI L
 ;   8 = 1080p HDMI R
-; USB-C L/R, Auto, 720p, 5:4 input crop and unsupported timings are pass-through.
+; USB-C L/R, 720p, 5:4 input crop and unsupported active-port/timings pass through.
 ; Marker 0x45 is reset-cleared and below the configured stack pointer.
 
 PRE_A8CA_FINAL_ENTRY:
