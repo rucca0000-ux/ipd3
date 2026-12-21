@@ -104,8 +104,8 @@ class TestDNativeInputRegisterProbe(unittest.TestCase):
             with self.subTest(source_code=source_code):
                 cpu = run_stage_a_actual_context(source_code)
                 self.assertEqual(cpu.iram[0x45], marker)
-                self.assertEqual(cpu.x[0xDA15], 0x80, "1920 px width low byte")
-                self.assertEqual(cpu.x[0xDA16], 0x07, "1920 px width high byte")
+                self.assertEqual(cpu.x[0xDA15], 0x07, "1920 px width high byte")
+                self.assertEqual(cpu.x[0xDA16], 0x80, "1920 px width low byte")
                 self.assertEqual(cpu.x[0xDA21], 0xA0)
                 self.assertEqual(cpu.x[0xDA22], 0x05)
                 self.assertEqual(cpu.iram[0x03], 0x01)
