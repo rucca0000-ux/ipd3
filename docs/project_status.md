@@ -4,12 +4,12 @@ Updated: 2026-12-21
 
 ## Canonical development record
 
-- Latest integrated record: [PCB800869_RTD2556VD_継続記録_update63_2026-12-21.md](development_log/PCB800869_RTD2556VD_継続記録_update63_2026-12-21.md)
-- Previous integrated record: [PCB800869_RTD2556VD_継続記録_update62_2026-12-21.md](development_log/PCB800869_RTD2556VD_継続記録_update62_2026-12-21.md)
+- Latest integrated record: [PCB800869_RTD2556VD_継続記録_update64_2026-12-21.md](development_log/PCB800869_RTD2556VD_継続記録_update64_2026-12-21.md)
+- Previous integrated record: [PCB800869_RTD2556VD_継続記録_update63_2026-12-21.md](development_log/PCB800869_RTD2556VD_継続記録_update63_2026-12-21.md)
 - Operational rules: Library document `プロジェクト運用正本_v1.0_2026-12-21.md`.
 - GitHub repository: `rucca0000-ux/ipd3`
 - Active branch: `d-e030-snapshot-instrumentation-20261221`
-- update63 commit: `5a92e7dcb56373511f145cf9534b4610b5438bf2`
+- update64 commit: `ccdc426a762ce61d56476b1ae032a2afa47650f5`
 
 ## Active D-board work
 
@@ -31,7 +31,7 @@ Updated: 2026-12-21
 
 A8E6 receives two arguments derived from DD02 in the B3:921E -> F15F -> FCEA -> B5:FEF4 path. The active input port can be read by the existing B1:0312 getter (R7=3 USB-C, R7=4 HDMI). Runtime comparison of DD02/DD03, DA17/18, D88A/B and live VGIP values is still required to resolve the HDMI/USB-C native HStart difference.
 
-The temporary XDATA snapshot path is currently blocked: bus 5 scan shows 0x35 ACK, 0x37 NACK, 0x50 ACK, but reads return the high byte of the requested XDATA address (e.g. D7FF=D7, FE05=FE). These values are invalid and must not be used as register data. See [debug-I2C failure analysis](analysis/D_E030_debug_I2C_read_failure_after_instrumentation_2026-12-21.md).
+The temporary XDATA snapshot path previously returned the high byte of the requested address (D7FF=D7, FE05=FE). Reverse engineering of the D-board ScalerDebug routine found that the 0x80 01 hold command must be sent **before** the 0x3A/0x3B XDATA command. The host helper was corrected to this hold-first order. Physical validation is pending; see [ScalerDebug hold sequence analysis](analysis/D_E030_ScalerDebug_hold_sequence_reverse_engineering_2026-12-21.md).
 
 ## Temporary measurement package
 
@@ -55,14 +55,16 @@ The temporary XDATA snapshot path is currently blocked: bus 5 scan shows 0x35 AC
 
 ## Debug-I2C tool status
 
-- `tools/rtd_dbg_halted.py` uses the documented host request ordering (3A low/high, wait, halt, fetch, resume).
-- It is a new helper, not yet validated by a successful physical XDATA read on board D. Existing unit tests were mock-only.
-- The helper was hardened: short I²C writes are rejected, and `write` now fails closed unless halted readback exactly matches the requested byte.
-- Five helper tests pass locally. GitHub Actions snapshot instrumentation run 50758650317 and repo-wide run 50758649970 both succeeded.
-- The read path itself remains unresolved. Do not issue further XDATA writes or flash restores until static control-flow review is complete.
+- `tools/rtd_dbg_halted.py` now enters the ScalerDebug hold loop first (0x80 01), then sends the XDATA command, fetches the result, and releases with 0x80 00.
+- 0x80 01/00 controls XDATA D884 and the ScalerDebug command loop; it is not a hardware CPU halt.
+- The 0x3A handler uses DBD6:DBD5 and stores its result in FF26; low-byte/high-byte host order is correct.
+- The helper rejects short I²C writes/reads and fails closed on readback mismatch.
+- Six helper tests pass locally. GitHub Actions snapshot workflow 50759761263 and repo-wide run 50759761228 succeeded.
+- No physical read has yet validated the corrected order. The next physical action is read-only: `python3 tools/rtd_dbg_halted.py -b 5 read d884 ff23 d7ff`.
+- Do not issue another D7FF arm write, any other XDATA write, or flash restore until the read-only check succeeds.
 
 ## Latest verification
 
-- Snapshot instrumentation workflow run 50758650317: success.
-- Repo-wide test workflow run 50758649970: success.
+- Snapshot instrumentation workflow run 50759761263: success.
+- Repo-wide test workflow run 50759761228: success.
 - Artifact expires 2027-01-04 06:48:58Z.
