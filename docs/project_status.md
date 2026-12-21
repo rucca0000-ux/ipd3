@@ -1,3 +1,19 @@
+# CURRENT STATE OVERRIDE — update75 (2026-12-21)
+
+- D board restored to exact pre-probe WQHD+320 five-sector baseline; runner SUCCESS and all five independent readbacks PASS. User reports return to original condition.
+- No additional flash write is planned or authorized during current static audit.
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update75_2026-12-21.md`.
+- Latest triage: `docs/analysis/D_E030_probe_failure_triage_2026-12-21.md` (update75 appended).
+- Stage-A active getter clobber is downgraded: Stage A saves R7; FFDD wrapper saves ACC/PSW/R0/DPTR.
+- B0:0DFE OSD hook reachability is unproven: direct xref is only B2:FEA4, which has no direct callers; known E584 -> F3F8 OSD path calls B2:FEFB directly and bypasses B0:0DFE. Existing test manually calls B8:79F0 and does not prove real hook reachability.
+- Text lookup pointer format D8C0..D8C2 -> B2:8794 is structurally consistent, and IDs 0x5B..0x5F dispatch to the patched stubs. However actual bank dispatcher side effects, far-text read path, label-table layout and glyph encoding remain unverified; existing text test stubs dispatcher 01F2.
+- A8E6 R4-R7 mismatch remains a code-level risk in OSD helper, but is not a proven cause and should not be prioritized above hook reachability.
+- Continue static audit of actual OSD call graph, far text reader, Stage A/B and output-hook native caller contexts, and D7E0..D7EC scratch.
+- Do not flash further firmware until cause is isolated, corrected, statically tested, and separate explicit approval is obtained.
+- update74 and earlier records remain historical.
+
+---
+
 # CURRENT STATE OVERRIDE — update74 (2026-12-21)
 
 - D board restored to exact pre-probe WQHD+320 five-sector baseline; runner SUCCESS and all five independent readbacks PASS. User reports the board is back to its original condition. See update73.
