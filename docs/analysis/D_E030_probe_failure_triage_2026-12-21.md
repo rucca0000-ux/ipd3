@@ -154,3 +154,18 @@ The existing text test stubs dispatcher 01F2 and does not execute 13F3, so it mi
 Potential correction: write the glyph bytes to an audited XDATA buffer and set descriptor mode 01 with XDATA address, or implement a proper bank-aware reader. D7D2..D7D8 is a candidate 7-byte buffer, not yet approved: C exports and direct DPTR immediate scans show no direct references, but indirect/dynamic access still needs review. Bank8:7A00..7B3F is a 320-byte FF region in the pre-candidate dump and can host replacement wrappers if needed.
 
 This finding explains OSD text corruption only. It does not explain HDMI black screen or USB-C detection failure; those remain separate.
+
+
+## update77 — XDATA descriptor base correction and static candidate audit (2026-12-22)
+
+The XDATA descriptor proposed in the first v3 builder revision was wrong. B2:9C56 leaves DPTR at D8C2 (DPL=C2); B2:9B37 sets only DPH=0; B0:13F3 then adds R2:R1 to DPTR. Thus `01:E1:00` resolves to E1C2, not E100. The corrected descriptor is `01:E0:3E`, which resolves to E100.
+
+The wrapper/test were corrected. The native B0:13F3 instruction body is executed with DPTR=00C2+offset, R3=01, R2=E0, R1=3E. This covers the pointer addition but does not yet emulate the entire B2:879C renderer call graph or prove runtime buffer exclusivity.
+
+Static full-dump scan found no direct MOV DPTR/MOVX references into E100..E153. The only `90 E1 xx` hit in this range is E148 followed by `02 02 16` (code dispatcher LJMP), repeated per bank. Reset clears D700..FCFF, including E100..E153. Dynamic/indirect pointer accesses and interrupt/runtime collision remain unproven; do not treat E100..E153 as confirmed free memory.
+
+Full dump bytes physical 0x87700..0x87FFF are 2304 bytes of FF. The current 1502-byte text wrapper blob fits at B8:7A00..7FDD, apart from output helper B8:7700..77FF. This is only a file-level observation against the 2026-12-19 dump.
+
+CI run 50851316177 passed all 288 tests after descriptor/size/address corrections. CI is not hardware validation.
+
+The OSD text memory-space mismatch remains a high-confidence explanation for OSD corruption. HDMI black screen and USB-C not recognized remain separate and unresolved. Physical D remains restored to pre-probe WQHD+320; no new flash writes or authorization.
