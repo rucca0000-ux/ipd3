@@ -243,7 +243,7 @@ def build_candidate(output_dir: Path) -> dict:
             "input_sources": {
                 "USB-C": ["C"],
                 "HDMI": ["C", "L", "R"],
-                "Auto_or_unknown": "pass-through_no_crop",
+                "Auto": "active port is resolved by the getter; unsupported getter values pass through",
             },
             "osd_modes": ["4:3", "16:9 C", "16:9 L", "16:9 R", "5:4"],
             "five_four_input_crop": False,
@@ -253,10 +253,13 @@ def build_candidate(output_dir: Path) -> dict:
             "vertical_resampling": False,
             "edid_sector_0x25000_modified": False,
         },
-        "input_menu_index": {
-            "D9D0_high_nibble_USB-C": 3,
-            "D9D0_high_nibble_HDMI": 4,
-            "other_values_including_Auto": "no input crop",
+        "active_input_getter": {
+            "entry": "B1:0312",
+            "thunk_bytes": "90 F8 C9 02 02 04",
+            "target": "B2:F8C9",
+            "return_register": "R7",
+            "values": {"USB-C": 3, "HDMI": 4},
+            "auto_mode": "uses the actual active input returned by the getter",
         },
         "mode_code_map": {
             "1": "2560x1440 USB-C C",
