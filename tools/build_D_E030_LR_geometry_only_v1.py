@@ -19,7 +19,7 @@ CURRENT_CORE = {
     0x88000: "e2585cd5b7e693b26bcf20e01a84785a8d6c73accd838d0676976039114adec8",
 }
 ORIG_87000 = "6809126d6e456d31a4d7a051edfb9011371985e053ee113fa6a0d315bf8603b4"
-OUTPUT_SHA = "TBD"
+OUTPUT_SHA = "710842fbd9e3de24570cc91a5b7f214fa5e47d6108e3ee521d0648216bbcbee2"
 
 def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -62,7 +62,7 @@ def build(output_dir: Path) -> dict:
     output = assemble(SRC / "aspect_output_window_stagea_v1.asm", 0x7700)
     if len(output) > 0x100:
         raise SystemExit(f"FAIL: Stage-A output-window helper exceeds B8:7700 cave: {len(output)}")
-    if OUTPUT_SHA != "TBD" and sha(output) != OUTPUT_SHA:
+    if sha(output) != OUTPUT_SHA:
         raise SystemExit("FAIL: Stage-A output-window helper SHA mismatch")
 
     targets = {
