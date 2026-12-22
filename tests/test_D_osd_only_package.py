@@ -26,7 +26,7 @@ class TestDOsdOnlyPackage(unittest.TestCase):
             )
             self.assertEqual(
                 [item["sector"] for item in manifest["sectors"]],
-                ["0x2F000", "0x87000", "0x29000", "0x28000"],
+                ["0x2F000", "0x87000", "0x28000", "0x29000"],
             )
 
             allowed = {
