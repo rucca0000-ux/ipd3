@@ -1,10 +1,10 @@
-# D E030 HDMI L/R geometry-only candidate v1
+# D E030 HDMI L/R geometry-only candidate v1 (stack-safe hook revision)
 
 Status: PREPARED_NOT_FLASHED_NOT_AUTHORIZED. Do not write to board.
 
 Only three sectors are included:
 - 0x5F000: Stage-B horizontal HStart correction at B5:FEF4.
-- 0x87000: output-window hooks B8:741A/B8:75C3 and helper B8:7700.
+- 0x87000: output-window hooks B8:741A/B8:75C3 and stack-reduced helper B8:7700 (v4).
 - 0x88000: Stage-A horizontal crop helper at B8:8000.
 
 Not included or modified:
