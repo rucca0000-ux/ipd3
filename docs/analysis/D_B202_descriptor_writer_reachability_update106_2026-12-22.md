@@ -127,3 +127,14 @@ The corrected E030 scenario is not yet executed. DDE0/DDE1 global marker safety 
 - B3:8139's B2A4(DA35/DA2B) writes D8CB..D8CE but does not by itself prove B202's R5:R6 values.
 
 See `docs/development_log/PCB800869_RTD2556VD_継続記録_update108_2026-12-22.md`. Global DDE0/DDE1 marker safety remains OPEN.
+
+
+---
+
+## Superseding correction — update110 (2026-12-23)
+
+The previously open B3:BA60 DCA6/DCA7 producer inputs are now bounded from the D-specific raw dump. Its only D-board callers are B3:5BCD and B3:7EEF. Both call B3:7281 immediately before B3:BA60; B3:7281 sets R3=10h, R5=17h, R7=1Bh. B3:BA60 copies R7/R5/R3 to D87D/D87E/D87F and computes DCA6:DCA7 = (R7×R5)+(R5+1) = 0295h. This excludes DDE0/DDE1 for this producer on these two callers.
+
+This is D-image-specific. Do not use the similarly named `dev_b3.c` export for D-board conclusions. The B3:93C4 B202 path remains open: its B202 entry restores R4-R7 from the D88E..D891 descriptor, so R5:R6 = D88F:D890; the final D88F:D890 values for both 9FA1→93C4 and D5A6→93C4 remain unresolved.
+
+See `docs/development_log/PCB800869_RTD2556VD_継続記録_update110_2026-12-23.md`. Global DDE0/DDE1 marker safety remains OPEN.
