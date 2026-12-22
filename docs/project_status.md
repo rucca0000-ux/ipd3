@@ -1,3 +1,14 @@
+# CURRENT STATE OVERRIDE — update83 (2026-12-22)
+
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update83_2026-12-22.md`.
+- C-only helper is physically applied on D. Writer VERIFY PASS for 0x5F000 and 0x88000; current expected NEW hashes: 5F000=`cbb76ae58bd2058fb76f22083e9a02ce0816e7c1c825327bffffe49ccc1479b2`, 88000=`e2585cd5b7e693b26bcf20e01a84785a8d6c73accd838d0676976039114adec8`. Independent post-write readback hashes not yet reported.
+- OSD labels: いっぱい / auto / 16:9 / 5:4 / 1:1. Upstream main `patapovich/pcb800869-rtd2556vd@d1dc85356851e07c7c5c03dc6ac03f8764c131af` documents stock D9D4 mapping 0=Full,1=Auto,2=16:9,3=5:4,4=1:1. Current C-only Stage-A tests value 1, therefore current C behavior is Auto, consistent with user's hardware report.
+- Old final-scope branch used a custom logical mapping 0=Full,1=C,2=L,3=R,4=5:4 and modified OSD text/reapply/output logic. It is not the current physical implementation and must not be copied blindly.
+- Next design target: retain current Auto/C behavior, add HDMI L/R for WQHD and 1080p, USB-C remains C-only; audit D menu dispatch and output-window handling first.
+- Any new patch-set must use the currently flashed C-only sector hashes as ORIG, not the pre-C-only WQHD+320 hashes. No further flash is authorized.
+
+---
+
 # CURRENT STATE OVERRIDE — update82 (2026-12-22)
 
 - Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update82_2026-12-22.md`.
