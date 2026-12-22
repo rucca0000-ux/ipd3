@@ -119,3 +119,8 @@ Unresolved:
 4. Physically calibrate HDMI 1080p HStart; the W/8 model remains extrapolated.
 
 No new flash write is authorized. The v4 source remains an emulator-validated, unflashed candidate. Preserve all OSD strings and label tables byte-for-byte during this investigation.
+
+
+## CI追補
+
+コード変更を含むbranch head `66fac93d605171c1b5e2d4664dc4f5e1705160f9` でpush/pull_request双方の303 testsとcandidate builderがPASSした。これ以降はupdate95および本監査文書の配置のみで、コード差分はない。v4は未flash。
