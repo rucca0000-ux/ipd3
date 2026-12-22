@@ -13,7 +13,7 @@ class Test8051RegisterBanks(unittest.TestCase):
         # LCALL 0004 ; RET ; RET. The snapshot at 0004 must retain the
         # return PC and selected register bank without changing execution.
         code = bytes.fromhex("12 00 04 22 22")
-        cpu = CPU(bytearray(code).ljust(0x10000, b"\\0"), 0, {0x1234: 0x5A})
+        cpu = CPU(bytearray(code).ljust(0x10000, b"\0"), 0, {0x1234: 0x5A})
         cpu.wr(0xD0, 0x08)  # register bank 1
         cpu.setR(0, 0xA5)
         cpu.state_trace_ranges = ((0x0004, 0x0005),)
