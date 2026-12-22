@@ -48,6 +48,6 @@ python3 -m unittest discover -s tests -v
 python3 tools/build_D_E030_LR_geometry_only_v1.py --output-dir /tmp/D_E030_LR_geometry_only_v1
 ```
 
-The builder checks the pinned D dump, current C-only helper-sector hashes, strict byte allowlists, and emits three ORIG/NEW sector pairs plus a writer-compatible manifest. It never writes flash. The current builder source is under active CI validation; its output-helper SHA is to be pinned after the first successful build run.
+The builder checks the pinned D dump, current C-only helper-sector hashes, strict byte allowlists, and emits three ORIG/NEW sector pairs plus a writer-compatible manifest. It never writes flash. The Stage-A output-window helper is 105 bytes, SHA256 `710842fbd9e3de24570cc91a5b7f214fa5e47d6108e3ee521d0648216bbcbee2`. The builder pins this hash and emits it in the manifest.
 
 No new flashable artifact is authorized. Any physical write requires a new explicit approval after reviewing the final sector manifest, hashes, byte diffs, and test results.
