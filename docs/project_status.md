@@ -1,3 +1,15 @@
+# CURRENT STATE OVERRIDE — update99 (2026-12-22)
+
+- Latest integrated record: docs/development_log/PCB800869_RTD2556VD_継続記録_update99_2026-12-22.md.
+- Latest branch audit: docs/analysis/D_CDD9_07DA_callsite_inventory_2026-12-22.md.
+- User-run corrected CDD9 test at b0e6867: 3 PASS, 1 ERROR. The artificial R2=1/R3=0 control case reached CE69 after 500,000 steps; it is not a full D976 caller test and does not establish a firmware defect or a PASS.
+- Test diagnostic update commit: cfbf9443fb719e40922759aaa351fe87110f9d4d; it now reports D8CD:D8CE, D8D3:D8D4, writer count and steps on runaway. Not yet run.
+- Raw full-D scan found 27 LCALL B0:07DA byte-pattern candidates across B3/B5/B8. Function-boundary and surrounding raw-byte checks are recorded in the audit. Inherited R2/R3, mode D8CF, and descriptor D8D0/D8D1 remain unresolved for several candidates.
+- D976 contains two CDD9 calls, each with one-byte R2:R3 setup; D8D0/D8D1 last-writer at those call boundaries is not proven. Other mode=1 candidates include B5:8F3E (base D8:AF, bound 0x0117), B5:EA16 (D8:7F, bound 1), B8:5F48 (D8:AA, bound 2), and B8:61F2 (D8:85, bound 1). These bounded examples do not establish global safety.
+- DDE0/DDE1 marker safety remains OPEN. No flash read/write in this work; no new write authorization. Preserve OSD strings/lookup/reader, EDID 0x25000 and vertical geometry.
+
+---
+
 # CURRENT STATE OVERRIDE — update98 (2026-12-22)
 
 - Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update98_2026-12-22.md`.
