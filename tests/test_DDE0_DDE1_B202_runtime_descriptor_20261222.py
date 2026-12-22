@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Execute the pinned E030 A8CA path and capture B4:B202 descriptor writes.
+"""Execute the pinned E030 caller path and capture B4:B202 descriptor writes.
 
-This is a scenario test, not a proof for every runtime input state. It starts
-from representative input-helper outputs and runs the real banked A8CA/DA52/
-B202 code. Hardware-independent helpers remain real; failures expose any
-unsupported emulator opcode or missing path setup.
+This scenario test is not a proof for every runtime input state. It executes
+E030's real 13B4 setup, then the banked A8CA/DA52/B202 path. Only the terminal
+hardware/timing routine 1937 is stubbed to let the scenario return.
 """
 from __future__ import annotations
 
@@ -21,7 +20,6 @@ from current_d_full_readback import load_full_dump  # noqa: E402
 from test_D_aspect_input_helper_v4 import (  # noqa: E402
     CPUCarryPSW,
     initial_xdata,
-    run_helper,
 )
 
 
@@ -106,7 +104,7 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                 self.assertGreaterEqual(len(b202_entries), 1, "E030/A8CA did not reach B4:B202")
                 self.assertGreaterEqual(len(groups), 1, "B202 did not write D8CF..D8D2")
                 self.assertEqual(cpu.iram[0x4C], 3, "far-call did not restore bank 3")
-                self.assertEqual(cpu.sp, 0x60, "stack imbalance after A8CA")
+                self.assertEqual(cpu.sp, 0x53, "stack imbalance after E030")
                 self.assertEqual(marker_writes_from_cdd9, [], "CDD9 writer hit DDE0/DDE1")
                 for values in groups:
                     base = (values[1] << 8) | values[2]
