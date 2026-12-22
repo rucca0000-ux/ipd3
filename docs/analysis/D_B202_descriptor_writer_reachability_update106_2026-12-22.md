@@ -138,3 +138,16 @@ The previously open B3:BA60 DCA6/DCA7 producer inputs are now bounded from the D
 This is D-image-specific. Do not use the similarly named `dev_b3.c` export for D-board conclusions. The B3:93C4 B202 path remains open: its B202 entry restores R4-R7 from the D88E..D891 descriptor, so R5:R6 = D88F:D890; the final D88F:D890 values for both 9FA1→93C4 and D5A6→93C4 remain unresolved.
 
 See `docs/development_log/PCB800869_RTD2556VD_継続記録_update110_2026-12-23.md`. Global DDE0/DDE1 marker safety remains OPEN.
+
+
+---
+
+## Superseding correction — update111 (2026-12-23)
+
+The B3:93C4→B4:B202 raw call sequence restores R4-R7 from the D88E..D891 block loaded through 1829 before LCALL 06DE. Therefore B202 receives R5:R6 = D88F:D890.
+
+Important call-order correction: D-specific `FUN_CODE_ccea` calls D5A6 first (which itself calls 93C4), then may call 9FA1(0) (which also calls 93C4), and only afterwards calls 835B(0,0). Consequently, B3:835B's D88F=0 and D890=0x21/0x42 writes occur too late to establish the descriptor values for those earlier B202 calls. B3:8D01 writes D88F and D891 but does not directly set D890; D890 is inherited at that point.
+
+Other D88F/D890 writers requiring reachability/value analysis include B3:894B, B3:8EBE (no direct caller listed), B3:DF3D, raw B3:208A, and B3:849F..852A. The exact last writer on the two 93C4 paths remains unresolved. See `docs/development_log/PCB800869_RTD2556VD_継続記録_update111_2026-12-23.md`.
+
+DDE0/DDE1 global marker safety remains OPEN.
