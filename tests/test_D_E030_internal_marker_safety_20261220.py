@@ -30,7 +30,7 @@ class TestDE030InternalRamMarker(unittest.TestCase):
         self.assertEqual(
             dump[0x3D97B:0x3D99E],
             bytes.fromhex(
-                "7E 00 7F 02 7D 00 7B 01 7A 00 79 C8 12 1B 0E "
+                "7E 00 7F 02 7D 00 7B 01 7A D8 79 C8 12 1B 0E "
                 "12 6D 1C 74 D8 F0 A3 74 C8 F0 D2 0B 7D C0 "
                 "12 6C 24 12 07 DA"
             ),
