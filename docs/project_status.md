@@ -1,3 +1,13 @@
+# CURRENT STATE OVERRIDE — update105 (2026-12-22)
+
+- Latest integrated record: docs/development_log/PCB800869_RTD2556VD_継続記録_update105_2026-12-22.md.
+- User-run 25-module audit at HEAD c84621a: PASSED=21 / FAILED=4. Visible failure causes include import-path problems in the E030 marker test and emulator register-bank test; first two module outputs were outside the supplied tail and remain unknown.
+- GitHub fixes: runner exports repository root in PYTHONPATH; E030 marker test and emulator register-bank test now add repository root to sys.path. Changes recorded through HEAD 6af36f2; update105 records exact details.
+- GitHub Actions push checks for 6af36f2 ended failure quickly but supplied no usable job steps/logs; do not treat as test evidence. Corrected 25-module result remains unconfirmed.
+- DDE0/DDE1 global marker safety remains OPEN. B202 runtime descriptor values remain unconfirmed. No flash read/write or new write authorization. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID 0x25000 and vertical geometry.
+
+---
+
 # CURRENT STATE OVERRIDE — update104 (2026-12-22)
 
 - Latest integrated record: docs/development_log/PCB800869_RTD2556VD_継続記録_update104_2026-12-22.md.
