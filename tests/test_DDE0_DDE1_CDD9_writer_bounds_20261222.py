@@ -69,6 +69,56 @@ def make_cdd9_cpu(base: int, r2: int = 0x00, r3: int = 0x01) -> CPU:
     return cpu
 
 
+def make_d976_cpu(base: int) -> CPU:
+    """Run the real D976 caller and both real CDD9 calls with narrow stubs.
+
+    Stubs are limited to unrelated source providers, D976's 1B0E setup helper,
+    D9CD side-effect helper, and the bank-7 far-dispatch wrapper. D976,
+    6C24/6D1C, each 07DA thunk, CDD9, FEE9 and the instrumented 1432 leaf
+    remain executable machine code from the pinned D readback.
+    """
+    dump = load_full_dump()
+    if len(dump) != 0x100000:
+        raise AssertionError("pinned D full dump must be 1 MiB")
+
+    banks = {
+        bank: bytearray(dump[bank * 0x10000:(bank + 1) * 0x10000])
+        for bank in range(9)
+    }
+    common = bytearray(dump[:0x10000])
+
+    # Deterministic source providers used by CDD9.
+    banks[7][0xF777:0xF778] = F777_RET_STUB
+    banks[7][0xF77E:0xF781] = F77E_BYTE_STUB
+    banks[7][0xFEFF:0xFF00] = F777_RET_STUB
+
+    # D976's unrelated initial setup helper and D9CD side effects are isolated.
+    common[0x1B0E:0x1B0F] = b"\\x22"
+    banks[3][0xD9CD:0xD9CE] = b"\\x22"
+
+    # Instrument the real 1432 destination calculation.
+    common[0x1432:0x1432 + len(COMMON_1432_TRACE_STUB)] = COMMON_1432_TRACE_STUB
+
+    # D976's bank-local 07DA thunk jumps to 024C. Preserve the caller bank
+    # across the CDD9 call; both bank-3 entry and bank-7 return bytes are
+    # patched because instruction fetch follows the live bank selector.
+    dispatch = bytes.fromhex("C0 4C 75 4C 07 12 CD D9 D0 4C 22")
+    banks[3][0x024C:0x024C + len(dispatch)] = dispatch
+    banks[7][0x024C:0x024C + len(dispatch)] = dispatch
+
+    xdata = {
+        0xD8CF: 0x01,
+        0xD8D0: (base >> 8) & 0xFF,
+        0xD8D1: base & 0xFF,
+    }
+    cpu = CPU(bytes(common), 0, xdata)
+    cpu.set_code_banks(banks, fixed_ranges=((0x1000, 0x2000),))
+    cpu.sp = 0x53
+    cpu.iram[0x4C] = 3
+    cpu.iram[0xD0] = 0
+    return cpu
+
+
 class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -87,6 +137,15 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
         self.assertEqual(
             self.dump[0x307DA:0x307E0],
             bytes.fromhex("90 CD D9 02 02 4C"),
+        )
+        # D976's second call independently reloads R2:R3=0001,
+        # R5=C0, R7=C3 and R6=02 before entering the same thunk.
+        self.assertEqual(
+            self.dump[0x3D9A4:0x3D9BD],
+            bytes.fromhex(
+                "12 6D 1C 74 D8 F0 A3 74 C9 F0 D2 0B "
+                "7B 01 7A 00 7D C0 7F C3 7E 02 12 07 DA"
+            ),
         )
         self.assertEqual(
             self.dump[0x7CE13:0x7CE1B],
@@ -125,6 +184,37 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
         self.assertNotIn(0xDDE1, [addr for addr, _value in destination_writes])
         self.assertEqual(cpu.sp, 0x53)
 
+
+    def test_full_d976_executes_both_one_byte_cdd9_calls(self):
+        # This runs D976 itself, both 07DA->CDD9 calls, and the real CDD9
+        # loop. Only 1B0E, D9CD, source providers and the 024C bank switch
+        # are stubbed. The live D8D0/D8D1 descriptor is deliberately supplied
+        # as a test input; this does not claim to identify its runtime writer.
+        for base in (
+            0x002B, 0x002E, 0x003A,
+            0xD87C, 0xD87F, 0xD885, 0xD8A0, 0xD8AA, 0xD8AF,
+        ):
+            with self.subTest(base=hex(base)):
+                cpu = make_d976_cpu(base)
+                cpu.run(0xD976, max_steps=100000)
+
+                cdd9_entries = [
+                    (bank, pc) for bank, pc, _op in cpu.executed_pc_trace
+                    if bank == 7 and pc == 0xCDD9
+                ]
+                self.assertEqual(cdd9_entries, [(7, 0xCDD9), (7, 0xCDD9)])
+
+                writes = [
+                    (addr, value) for pc, addr, value in cpu.xdata_write_trace
+                    if pc == 0x1440
+                ]
+                self.assertEqual(writes, [(base, 0x5A), (base, 0x5A)])
+                self.assertEqual(cpu.x.get(0xD8CD), 0x00)
+                self.assertEqual(cpu.x.get(0xD8CE), 0x01)
+                self.assertNotIn(0xDDE0, [addr for addr, _value in writes])
+                self.assertNotIn(0xDDE1, [addr for addr, _value in writes])
+                self.assertEqual(cpu.iram[0x4C], 3)
+                self.assertEqual(cpu.sp, 0x53)
 
     def test_0100_control_case_confirms_r2_is_high_byte(self):
         # Reversing D976's R2/R3 values gives bound 0x0100. This control
