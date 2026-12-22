@@ -10,7 +10,7 @@ class TestGeometryOnlyCandidate(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="d_lr_geom_test_") as td:
             out = Path(td) / "candidate"
             manifest = build(out)
-            self.assertEqual(manifest["write_sectors"], ["0x87000","0x5F000","0x88000"])
+            self.assertEqual(manifest["write_sectors"], ["0x5F000","0x87000","0x88000"])
             self.assertFalse(manifest["scope"]["OSD_text_modified"])
             self.assertFalse(manifest["scope"]["OSD_lookup_hooks_modified"])
             self.assertFalse(manifest["scope"]["OSD_reader_modified"])
