@@ -1,3 +1,15 @@
+# CURRENT STATE OVERRIDE — update111 (2026-12-23)
+
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update111_2026-12-23.md`.
+- D-board BA60 DCA6/DCA7 producer is bounded to 0295 for its two callers (update110).
+- B3:93C4 reaches B4:B202 with R5:R6 = D88F:D890. CCEA invokes D5A6→93C4 and possibly 9FA1→93C4 before its later 835B write, so 835B cannot bound those B202 inputs. D890 is inherited at the call; final D88F:D890 provenance remains open. See update111.
+- Remaining D88F/D890 writer candidates include B3:894B, B3:8EBE, B3:DF3D and raw sites B3:208A / B3:849F..852A.
+- Test corrections from update109 are committed; corrected consolidated 25-module runner still needs user-side execution. Opcode 0x35 ADDC A,direct is implemented.
+- DDE0/DDE1 global marker safety remains OPEN. B4:B202 is reachable and writes D8CF..D8D2; remaining B202 callers and indirect writers remain under audit.
+- No flash read/write, no patch/flashable image, and no new write authorization. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID 0x25000, and vertical geometry.
+
+---
+
 # CURRENT STATE OVERRIDE — update110 (2026-12-23)
 
 - Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update110_2026-12-23.md`.
