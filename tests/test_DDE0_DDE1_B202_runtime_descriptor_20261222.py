@@ -106,6 +106,7 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
 
                 entry_summary = [
                     {
+                        "return_pc": f"{row[8]:04X}" if row[8] is not None else None,
                         "regs": row[9],
                         "D8C3_D8C8": tuple(xdata_value(row, a) for a in range(0xD8C3, 0xD8C9)),
                         "D8C9_D8CE": tuple(xdata_value(row, a) for a in range(0xD8C9, 0xD8CF)),
