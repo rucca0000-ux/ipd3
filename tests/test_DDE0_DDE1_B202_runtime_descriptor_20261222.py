@@ -30,12 +30,14 @@ def run_native_e030(xdata):
         bank: bytearray(dump[bank * 0x10000:(bank + 1) * 0x10000])
         for bank in range(9)
     }
+    # The D dump's shared-code boundary is 0x26E1: every address below it
+    # must fetch from bank 0, not from the currently selected function bank.
     # E030 is the real caller of A8CA. Starting at A8CA would skip the
     # preceding 13B4 setup that establishes the R4-R7 values consumed by
     # B4:B202. Keep the shared 1937 helper unmodified: B202 itself calls it
     # to calculate descriptor fields, so stubbing it would invalidate results.
     cpu = CPUCarryPSW(code, 0, dict(xdata))
-    cpu.set_code_banks(banks, fixed_ranges=((0x1000, 0x2000),))
+    cpu.set_code_banks(banks, fixed_ranges=((0x0000, 0x26E1),))
     cpu.sp = 0x53  # reset-time firmware stack baseline
     cpu.iram[0x4C] = 3
     cpu.wr(0xD0, 0)
