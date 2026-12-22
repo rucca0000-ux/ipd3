@@ -40,6 +40,7 @@ def build_banked_lr_f15f_cpu(input_width, height, mode):
     # Load the full bank-0 and bank-8 code regions needed by the later
     # real B8:7400 output-window path; preserve the fixed common 0x1000 page.
     banks[0][0x2000:0x10000] = full_dump[0x02000:0x10000]
+    banks[3][0x4000:0x5000] = full_dump[0x34000:0x35000]
     banks[8][0x2000:0x10000] = full_dump[0x82000:0x90000]
 
     # The real common 0312 -> 0204 -> 1F30 path selects B3:F8C9.
