@@ -3,7 +3,7 @@
 
 This reuses the authoritative full-D F15F harness and substitutes only the
 candidate Stage-A, Stage-B and output-window helpers. Active input is stubbed
-as HDMI (port 4) at the existing B1:F8C9 getter boundary. Hardware/scaler leaf
+as HDMI (port 4) at the actual B3:F8C9 target of the common 0312 thunk. Hardware/scaler leaf
 stubs and the A8E6 capture stub remain as documented in the base harness.
 """
 import sys
@@ -22,6 +22,10 @@ from test_D_E030_full_banked_f15f_v1 import (
 import test_D_E030_native_crop_v1 as native
 
 LR_SRC = ROOT / "patchset_D_E030_LR_geometry_only_v1" / "source"
+
+
+def get16(x, address):
+    return (x.get(address, 0) << 8) | x.get(address + 1, 0)
 
 
 def asm_lr(name, base):
