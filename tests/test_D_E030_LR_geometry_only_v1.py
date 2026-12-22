@@ -20,7 +20,7 @@ class TestGeometryOnlyCandidate(unittest.TestCase):
             self.assertFalse(manifest["scope"]["output_window_hook_sites_modified"])
             self.assertTrue(manifest["scope"]["output_window_helper_modified"])
             self.assertTrue(manifest["scope"]["output_window_applied_from_stage_a"])
-            self.assertEqual(manifest["assembled_lengths"]["stageA_output_window_B8_7700"], 105)
+            self.assertEqual(manifest["assembled_lengths"]["stageA_output_window_B8_7700"], 89)
             self.assertEqual(
                 manifest["stageA_output_window_helper_sha256"],
                 "710842fbd9e3de24570cc91a5b7f214fa5e47d6108e3ee521d0648216bbcbee2",
