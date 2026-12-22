@@ -58,9 +58,9 @@ def build_banked_lr_f15f_cpu(input_width, height, mode):
     banks[5][0xFEF4:0xFEF4 + len(stage_b)] = stage_b
 
     # Install the candidate output-window helper and its two bank8 entry hooks.
-    output = asm_lr("aspect_output_hooks_v3.asm", 0x7700)
-    if len(output) != 178:
-        raise AssertionError(f"unexpected output helper length: {len(output)}")
+    output = asm_lr("aspect_output_hooks_v4_stack_safe.asm", 0x7700)
+    if len(output) >= 178:
+        raise AssertionError(f"stack-safe output helper did not shrink: {len(output)}")
     banks[8][0x7700:0x7700 + len(output)] = output
     banks[8][0x741A:0x741D] = bytes.fromhex("02 77 00")
     banks[8][0x75C3:0x75C6] = bytes.fromhex("02 77 0D")
