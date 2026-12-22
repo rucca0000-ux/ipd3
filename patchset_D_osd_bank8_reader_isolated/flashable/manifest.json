@@ -1,0 +1,138 @@
+{
+  "patch_id": "D_OSD_BANK8_TEXT_READER_ISOLATED_2026-12-22",
+  "target": "PCB800869 RTD2556VD board D / LP097QX1",
+  "baseline_dump": {
+    "path": "readback_D_full_20261219/current_D_full_20261219.bin",
+    "sha256": "99923f8fe7ba8c2e76d82afc90f25e2b0af20c9a2f085463f6b111c95d31a2f1"
+  },
+  "write_sectors": [
+    "0x2F000",
+    "0x87000",
+    "0x28000",
+    "0x29000"
+  ],
+  "sectors": [
+    {
+      "sector": "0x2F000",
+      "orig_sha256": "ed5a497b5b501f80910e87a509c5dc1ef35c2450d83d0d1c26b71d6d327b3f87",
+      "new_sha256": "0c2f94e708611bb9de2092d77560af65598d130f66cab451c984208451ff6127",
+      "changed_ranges": [
+        {
+          "sector_offset": "0xFCE",
+          "length": 48,
+          "logical_address": "B2:FFCE"
+        }
+      ],
+      "fills_only": true
+    },
+    {
+      "sector": "0x87000",
+      "orig_sha256": "6809126d6e456d31a4d7a051edfb9011371985e053ee113fa6a0d315bf8603b4",
+      "new_sha256": "4ca6ea4910fb76d5c50648ddc68bcd6b5d9f84d65b18afdb5b0cc538c5de4305",
+      "changed_ranges": [
+        {
+          "sector_offset": "0x800",
+          "length": 100,
+          "logical_address": "B8:7800"
+        },
+        {
+          "sector_offset": "0x880",
+          "length": 348,
+          "logical_address": "B8:7880"
+        },
+        {
+          "sector_offset": "0xA00",
+          "length": 18,
+          "logical_address": "B8:7A00"
+        }
+      ],
+      "fills_only": true
+    },
+    {
+      "sector": "0x28000",
+      "orig_sha256": "e85a021a6fc601bddb9b03fb91677c000c683ebd7b50adc3436dd249273cbc90",
+      "new_sha256": "c7f2180a5fcee038d4a077e3ef11f23e43793293fb64b27f17d094a88b1dbfb5",
+      "changed_ranges": [
+        {
+          "sector_offset": "0x710",
+          "length": 6,
+          "logical_address": "0x8710",
+          "wrapper_address": "0x7800",
+          "text_id": "0x5B"
+        },
+        {
+          "sector_offset": "0x71D",
+          "length": 6,
+          "logical_address": "0x871D",
+          "wrapper_address": "0x7814",
+          "text_id": "0x5C"
+        },
+        {
+          "sector_offset": "0x72A",
+          "length": 6,
+          "logical_address": "0x872A",
+          "wrapper_address": "0x7828",
+          "text_id": "0x5D"
+        },
+        {
+          "sector_offset": "0x736",
+          "length": 6,
+          "logical_address": "0x8736",
+          "wrapper_address": "0x783C",
+          "text_id": "0x5E"
+        },
+        {
+          "sector_offset": "0x742",
+          "length": 6,
+          "logical_address": "0x8742",
+          "wrapper_address": "0x7850",
+          "text_id": "0x5F"
+        }
+      ],
+      "fills_only": false
+    },
+    {
+      "sector": "0x29000",
+      "orig_sha256": "704340686865c242e09c846213547bc1489c404c4f0dad2061f53ce4c77321f0",
+      "new_sha256": "f96de267974bf0c3ddce7bf87e9a7581e47427a0bfa7872785509583ab208450",
+      "changed_ranges": [
+        {
+          "sector_offset": "0xB37",
+          "length": 3,
+          "logical_address": "B2:9B37"
+        }
+      ],
+      "fills_only": false
+    }
+  ],
+  "preserved": {
+    "output_window_hook_ranges_in_87000": [
+      "0x41A-0x429",
+      "0x5C3-0x5D2"
+    ],
+    "not_touched_sectors": [
+      "0x00000",
+      "0x5F000",
+      "0x88000",
+      "0x25000"
+    ],
+    "stage_a": false,
+    "stage_b": false,
+    "osd_reapply_hook": false,
+    "xdata_scratch": false,
+    "vertical_geometry": false,
+    "hdmi_usbc_geometry": false
+  },
+  "reader_contract": {
+    "selector_08": "B2 wrapper dispatches to B8:7A00 via real common dispatcher 0x025E",
+    "other_selectors": "fall back to original common reader B0:13F3",
+    "caller": "B2:879C renderer; direct LCALL references to B2:9B37 are confined to that function",
+    "context": "A return byte, effective DPTR, R0, R6, R7, B, R1-R3, bank selector, and stack are regression-tested"
+  },
+  "verification": {
+    "real_bank_dispatch_emulation": "PASS",
+    "non_bank8_fallbacks": "PASS",
+    "output_window_bytes_unchanged": "PASS",
+    "hardware_flash": "NOT WRITTEN"
+  }
+}
