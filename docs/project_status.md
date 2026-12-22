@@ -1,13 +1,14 @@
 # CURRENT STATE OVERRIDE — update97 (2026-12-22)
 
 - Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update97_2026-12-22.md`.
-- Detailed static audit: `docs/analysis/D_E030_LR_stagea_output_window_order_audit_2026-12-22.md` (latest audit commit `758adf74c05ac91be5b66bd1991bf5a26236a071`).
+- Detailed static audit: `docs/analysis/D_E030_LR_stagea_output_window_order_audit_2026-12-22.md` (latest audit commit `a1076a0ad6c1e997a90a2b068a7c439ff8576004`).
 - Additional source/test mismatch: current `pre_a8ca_lr_helper.asm` and `ffdd_pre_a8ca_wrapper.asm` contain no call to B8:7700, while the banked test asserts B8:7700 was visited. The helper comment claims post-F8C0 placement, but no post-F8C0 callsite is present in those files.
 - Functional gap: the menu-callback test asserts that OSD-only B5:C1AB -> B7:FC32 -> B8:7400 does not visit B8:7700/8000 or B5:FEF4. Thus a normal OSD-only mode change does not invoke the Stage-A-only window helper. L/R switching cannot be considered implemented until both input-refresh and OSD-only callback paths are covered.
 - The Stage-A output-window test uses `run_with_f15f_failure_context()`, whose base harness stops at B3:F167 immediately before the real F8C0 call. It therefore does not test the output-window values after F8C0/DBF3 and later B8:7000/7400 processing.
 - Existing D call-path audit says DBF3 reinitializes DA29/DA2A and DA2B/DA2C, the same fields written by the new Stage-A helper. The Stage-A placement may therefore be overwritten. Treat this as a major validation gap, not a confirmed physical root cause.
 - Next: execute the full F8C0 continuation in a bank-aware emulator, trace all writes to DA29/DA2A and DA2B/DA2C with bank:PC provenance, and assert final values. No candidate build/flash request until this passes.
 - Next design direction under evaluation: retain a stack-reduced B8:7400 callback helper for both input-refresh and OSD-only mode changes, while Stage-A publishes a persistent HDMI timing/port capability marker independent of D9D4. This is a hypothesis only; audit marker writers, hook ABI and complete post-DBF3 path before implementation.
+- Superseding correction: current pinned D full dump B3:D976 does not call CDD9 with count 0xD801. Raw bytes show B0:1B0E XDATA fill at D8C8 for two bytes, followed by D8C7/D8C8 stores. This specific path does not touch DDE0/DDE1; global dynamic-writer safety remains open. See the correction prepended to `docs/analysis/DDF8_indirect_writer_followup_20261219.md` and update97.
 - DAF2/DAF3 runtime initialization and DDE0/DDE1 dynamic writer audit remain open. No new flash write is authorized. Preserve OSD text/lookup/reader, EDID 0x25000, and vertical geometry.
 
 ---
