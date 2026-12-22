@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "patches"))
 
 from asm8051_subset import assemble
+from build_aspect_v3_code import LABELS, ORDER
 from emu8051 import CPU
 
 
@@ -54,6 +55,9 @@ def build_banked_images():
     assert len(wrapper) == 48, (len(wrapper), wrapper.hex())
     assert len(helper) == 18, (len(helper), helper.hex())
 
+    text_data = b"".join(LABELS[name] * 12 for name in ORDER)
+    assert len(text_data) == 348
+    banks[8][0x7880:0x7880 + len(text_data)] = text_data
     banks[2][0x9B37:0x9B3A] = bytes.fromhex("02 FF CE")  # LJMP B2:FFCE
     banks[2][0xFFCE:0xFFCE + len(wrapper)] = wrapper
     banks[8][0x7A00:0x7A00 + len(helper)] = helper
@@ -129,6 +133,35 @@ class TestDOsdBank8Reader(unittest.TestCase):
         self.assertEqual(cpu.iram[0x4C], 2)
         self.assertEqual(cpu.sp, 0x60)
         self.assertIn((0x7A10, 0x7910, 0xC3, 8), cpu.code_read_trace)
+
+    def test_all_five_text_tables_and_twelve_language_offsets(self):
+        bases = (0x7880, 0x78B0, 0x7904, 0x7958, 0x79AC)
+        for name, base in zip(ORDER, bases):
+            label = LABELS[name]
+            for language in range(12):
+                for character in range(len(label)):
+                    offset = language * len(label) + character
+                    address = base + offset
+                    expected = self.banks[8][address]
+                    banks = {bank: bytearray(image) for bank, image in self.banks.items()}
+                    banks[2][address] = expected ^ 0xFF
+                    cpu = make_cpu(
+                        self.dump,
+                        banks,
+                        dpl=offset,
+                        dph=0xA5,
+                        r1=base & 0xFF,
+                        r2=base >> 8,
+                        r3=0x08,
+                    )
+                    cpu.run(0x9B37)
+                    self.assertEqual(cpu.A, expected, (name, language, character))
+                    self.assertEqual(cpu.dptr, address, (name, language, character))
+                    self.assertEqual(cpu.iram[0x4C], 2)
+                    self.assertEqual(cpu.sp, 0x60)
+                    self.assertEqual(cpu.R(0), 0x55)
+                    self.assertEqual(cpu.R(6), 0x66)
+                    self.assertEqual(cpu.R(7), 0x77)
 
     def test_non_bank8_selectors_keep_native_reader(self):
         # Selector 01: XDATA path.
