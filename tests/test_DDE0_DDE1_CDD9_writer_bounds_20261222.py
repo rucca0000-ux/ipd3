@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Execute the bank-7 CDD9 loop with D976's observed R-register setup.
+"""Banked emulator tests for isolated CDD9 and the real D976 two-call path.
 
-This isolates CDD9 and its 1432 XDATA destination calculation; it does not emulate the full D976 caller path or prove the runtime last-writer for D8D0/D8D1. F777
-and F77E are deterministic source-byte stubs; 1432 is replaced by a small
-instrumented equivalent that writes base + 16-bit offset and preserves R0.
+The isolated cases pin CDD9's loop bound and 1432 destination calculation.
+The full-caller case executes D976 and both real 07DA->CDD9 calls with narrow
+stubs for unrelated providers/helpers. Neither test identifies the runtime
+last-writer for D8D0/D8D1.
 """
 from __future__ import annotations
 
@@ -245,7 +246,7 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
         self.assertNotIn(0xDDE0, destinations)
         self.assertNotIn(0xDDE1, destinations)
 
-    def test_d976_cdd9_range_does_not_reach_dde0_for_known_bases(self):
+    def test_d976_cdd9_range_does_not_reach_dde0_or_dde1_for_known_bases(self):
         # These are observed fixed descriptor-base values in the current XDATA
         # references plus the D87C setup path. This tests loop bounds for
         # each base; it does not prove which base is live at D976 entry.
