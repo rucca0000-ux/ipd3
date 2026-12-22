@@ -1,3 +1,18 @@
+# CURRENT STATE OVERRIDE — update94 (2026-12-22)
+
+- Latest integrated record: docs/development_log/PCB800869_RTD2556VD_継続記録_update94_2026-12-22.md.
+- D geometry-only L/R candidate was physically applied to board D and failed: user reports black screen; OSD text itself did not show the prior text-corruption pattern; changing aspect setting caused red access lamp and apparent forced restart.
+- Applied ZIP SHA256: 5a144eed9ffc2be5db6a9d17149647ba87f8e27cfc93f8d9b48eaab2ec88f8c8. Manifest verified exactly 0x5F000/0x87000/0x88000; writer VERIFY PASS all three; JEDEC 5e 60 14; SR1 FC/SR2 18 and WP 00 restored.
+- User then rolled back exactly 0x5F000/0x87000/0x88000. Rollback log 2026-12-22 19:44:26–19:44:41 JST: ZIP/manifest/source verification PASS; all three ORIG sectors VERIFY PASS; ALL 3 SECTORS VERIFIED; protection restored SR1 FC/SR2 18, WP 00; writer exit 0.
+- Independent readback and post-rollback visual recovery remain unconfirmed. Ask user only whether original C-only display/OSD behavior returned; no new flash operation.
+- PR #8 remains draft and must not be merged or re-flashed. Its current description contains a stale ZIP hash (cfbede6d...) that differs from the actual applied ZIP (5a144eed...); update provenance before further use.
+- Static review found unresolved safety/coverage gaps: DDE0/DDE1 persistent marker lifetime was explicitly a required audit item in the L/R design audit but no complete writer/indirect-pointer audit exists; new L/R Stage-A and Stage-B tests are separate, while full-bank F15F integration test still installs the old C-only helpers; candidate output hook's identity to the older tested hook source is not pinned.
+- These are confirmed verification gaps, not proven causes of black screen/restart. Root cause remains unknown.
+- Next software work: audit DDE0/DDE1 direct and indirect writers/lifetime; pin candidate hook bytes to tested implementation; build continuous bank-aware L/R Stage-A→real dispatch→Stage-B tests; validate hook entry ABI, stack headroom and mode-transition behavior.
+- No additional flash write is authorized.
+
+---
+
 # CURRENT STATE OVERRIDE — update93 (2026-12-22)
 
 - Latest integrated record: docs/development_log/PCB800869_RTD2556VD_継続記録_update93_2026-12-22.md.
