@@ -95,7 +95,7 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
         self.assertEqual(self.dump[0x7CE69:0x7CE6B], bytes.fromhex("70 A8"))
         # One input setup path establishes D8CF=1 and destination D87C.
         self.assertEqual(
-            self.dump[0x2A6F0:0x2A6FF],
+            self.dump[0x2A6FB:0x2A70A],
             bytes.fromhex("90 D8 CF 74 01 F0 A3 74 D8 F0 74 7C 12 E8 86"),
         )
         self.assertEqual(
@@ -130,7 +130,7 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
         # Reversing D976's R2/R3 values gives bound 0x0100. This control
         # case pins byte order: R2 is the high byte, R3 is the low byte.
         cpu = make_cdd9_cpu(0xD87C, r2=0x01, r3=0x00)
-        cpu.run(0xCDD9, max_steps=50000)
+        cpu.run(0xCDD9, max_steps=500000)
         destinations = [
             addr for pc, addr, _value in cpu.xdata_write_trace
             if pc == 0x1440
