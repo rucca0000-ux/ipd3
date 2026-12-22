@@ -77,6 +77,10 @@ def build_banked_lr_f15f_cpu(input_width, height, mode):
     banks[5][0xA8E6:0xA8E6 + len(a8e6)] = a8e6
 
     cpu.x[0xD9D4] = mode
+    # Native input-port mapper: DB0F=0x13/0x14 selects DA02/DA03,
+    # whose initialized indices 3/4 map through B3:489D to port IDs 3/4.
+    cpu.x[0xDA02] = 3
+    cpu.x[0xDA03] = 4
     cpu.x[0xDB0F] = 0x14
     cpu.x[0xDDE0] = 0x00
     cpu.x[0xDDE1] = 0x00
@@ -96,6 +100,8 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
                 cpu.code[0x1100:0x1104] = bytes.fromhex("12 03 12 22")
                 cpu.iram[0x4C] = 8
                 cpu.iram[0xD0] = 0
+                cpu.x[0xDA02] = 3
+                cpu.x[0xDA03] = 4
                 cpu.x[0xDB0F] = raw_state
                 cpu.setR(7, 0xAA)
                 cpu.run(0x1100, max_steps=100_000)
