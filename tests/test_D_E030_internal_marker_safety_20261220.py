@@ -2,10 +2,12 @@
 """Regression gate for the E030 one-shot marker storage decision."""
 from __future__ import annotations
 
+import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 from tools.current_d_full_readback import load_full_dump  # noqa: E402
 
 
