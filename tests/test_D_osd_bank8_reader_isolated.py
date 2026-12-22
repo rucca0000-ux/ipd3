@@ -94,7 +94,7 @@ class TestDOsdBank8Reader(unittest.TestCase):
     def test_only_osd_renderer_calls_b2_9b37(self):
         refs = []
         for physical in range(len(self.dump) - 2):
-            if self.dump[physical + 1:physical + 3] == bytes.fromhex("9B 37"):
+            if self.dump[physical] in (0x02, 0x12) and self.dump[physical + 1:physical + 3] == bytes.fromhex("9B 37"):
                 refs.append((physical // 0x10000, physical % 0x10000, self.dump[physical]))
         self.assertEqual(len(refs), 10, refs)
         self.assertTrue(
