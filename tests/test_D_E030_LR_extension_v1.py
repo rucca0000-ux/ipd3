@@ -53,7 +53,7 @@ def run_stage_a(width: int, height: int, mode: int, active_port: int):
     return cpu, before_r
 
 
-def run_stage_b(marker: int, width: int, height: int):
+def run_stage_b(marker: int, width: int, height: int, *, persistent_dde0=None, persistent_dde1=None):
     code, _dump = native.common_d_code()
     code = bytearray(code)
     code[:0x1000] = native.read_current_sector(0x00000)
@@ -70,7 +70,8 @@ def run_stage_b(marker: int, width: int, height: int):
     a8e6 = native.capture_and_run_a8e6_stub(baseline=baseline, width=width)
     code[0xA8E6:0xA8E6 + len(a8e6)] = a8e6
     x = {0xDCF4: 0x55, 0x0016: 0xA0, 0x0017: 0x55,
-         0xDDE0: 0xA5 if marker else 0, 0xDDE1: marker}
+         0xDDE0: (0xA5 if marker else 0) if persistent_dde0 is None else persistent_dde0,
+         0xDDE1: marker if persistent_dde1 is None else persistent_dde1}
     put16(x, 0xDA15, width)
     put16(x, 0xDA21, height)
     put16(x, 0xD88A, 0)
@@ -178,6 +179,50 @@ class TestLRStageB(unittest.TestCase):
             self.assertEqual(cpu.x[0xDDE0], 0)
             self.assertEqual(cpu.x[0xDDE1], 0)
             self.assertEqual(cpu.sp, 0x53)
+
+
+
+
+class TestLRIntegratedMarkerFlow(unittest.TestCase):
+    def test_stage_a_to_stage_b_to_real_output_hook_marker_lifetime(self):
+        # Exercise both HDMI L timings. Stage A sets the persistent marker,
+        # Stage B consumes IRAM 0x45 but must leave DDE0/DDE1 for the later
+        # bank8 output-window hook.
+        import test_D_E030_LR_output_hooks_v1 as output_hooks
+
+        bank8, _ = output_hooks.build_bank8()
+        cases = (
+            (2560, 1440, 640, 3),
+            (1920, 1080, 480, 7),
+        )
+        for width, height, cropped_width, expected_marker in cases:
+            with self.subTest(width=width, height=height):
+                stage_a, _ = run_stage_a(width, height, mode=2, active_port=4)
+                self.assertEqual(get16(stage_a.x, 0xDA15), cropped_width)
+                self.assertEqual(stage_a.iram[0x45], expected_marker)
+                self.assertEqual(stage_a.x[0xDDE0], 0xA5)
+                self.assertEqual(stage_a.x[0xDDE1], expected_marker)
+
+                stage_b, _ = run_stage_b(
+                    expected_marker, cropped_width, height,
+                    persistent_dde0=stage_a.x[0xDDE0],
+                    persistent_dde1=stage_a.x[0xDDE1],
+                )
+                self.assertEqual(stage_b.iram[0x45], 0)
+                self.assertEqual(stage_b.x[0xDDE0], 0xA5)
+                self.assertEqual(stage_b.x[0xDDE1], expected_marker)
+
+                # Run the actual D bank8 output-window code with the persistent
+                # marker produced by the preceding input-crop stages.
+                cpu = output_hooks.CPUCarryPSW(
+                    bank8, 0x7000,
+                    output_hooks.initial_xdata(2, stage_b.x[0xDDE0]),
+                )
+                cpu.cy = 0
+                cpu.iram[0xD0] = 0
+                cpu.run(0x7000, max_steps=1_000_000)
+                self.assertEqual(output_hooks.window(cpu), (1364, 684, 0, 1536))
+                self.assertEqual(cpu.sp, 0x60)
 
 
 if __name__ == "__main__":
