@@ -81,7 +81,10 @@ CORE_C_TRY_1080:
     MOV A,#0xA0
     MOVX @DPTR,A
     MOV A,0x45
-    ADD A,#0x04
+    INC A
+    INC A
+    INC A
+    INC A
     MOV 0x45,A
     RET
 
