@@ -157,8 +157,8 @@ def build(output_dir: Path) -> dict:
                 set(range(0xA00, 0xA00 + len(reader_helper))),
         0x28000: set(i for off, _, _ in TEXT_HOOKS for i in range(off, off + 6)),
         0x29000: set(range(0xB37, 0xB3A)),
-        0x5F000: set(range(0xEF4, 0xEF4 + len(stage_b))),
-        0x88000: set(range(len(stage_a))),
+        0x5F000: set(range(0xEF4, 0xEF4 + stage_b_span)),
+        0x88000: set(range(stage_a_span)),
     }
     all_originals = {**originals, 0x5F000: current[0x5F000], 0x88000: current[0x88000]}
     for address, target in targets.items():
@@ -181,8 +181,8 @@ def build(output_dir: Path) -> dict:
         ],
         0x28000: [{"sector_offset":f"0x{off:03X}","length":6,"logical_address":f"B2:{0x8000+off:04X}","wrapper_address":f"B8:{int(patch_hex[3:5],16)*256+int(patch_hex[6:8],16):04X}"} for off,_,patch_hex in TEXT_HOOKS],
         0x29000: [{"sector_offset":"0xB37","length":3,"logical_address":"B2:9B37"}],
-        0x5F000: [{"sector_offset":"0xEF4","length":len(stage_b),"logical_address":"B5:FEF4"}],
-        0x88000: [{"sector_offset":"0x000","length":len(stage_a),"logical_address":"B8:8000"}],
+        0x5F000: [{"sector_offset":"0xEF4","length":stage_b_span,"logical_address":"B5:FEF4"}],
+        0x88000: [{"sector_offset":"0x000","length":stage_a_span,"logical_address":"B8:8000"}],
     }
     write_order = (0x2F000, 0x87000, 0x5F000, 0x88000, 0x28000, 0x29000)
     sectors = []
