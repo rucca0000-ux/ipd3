@@ -70,3 +70,26 @@ If DBF3 or a later native output routine overwrites the custom window, move the 
 ## 6. Physical safety
 
 The user confirmed that the exact three-sector rollback restored the original C-only behavior. No independent post-rollback flash readback was supplied. No additional flash write is authorized. The D board remains at the restored C-only baseline for physical purposes.
+
+
+## 7. Additional source/test inconsistency: no call to B8:7700
+
+A direct read of the current branch's `pre_a8ca_lr_helper.asm` shows that both `SET_PERSISTENT` and `LR_EXIT` write/clear DDE0/DDE1, restore R6, and RET. Neither path contains `LCALL 0x7700`, `LJMP 0x7700`, or another call to the output-window helper.
+
+The current `ffdd_pre_a8ca_wrapper.asm` saves ACC/PSW/R0/DPTR, calls B8:8000 through common 025E, restores that context, and LJMPs to B3:A8CA. It also contains no call to B8:7700.
+
+The Stage-A helper's header comment says the output window is applied later, after F8C0's native B8:7400 callback and before DC56. However, no post-F8C0 callsite to B8:7700 was found in the inspected Stage-A helper or FFDD wrapper. The B8:7700 helper is loaded into the emulator by the L/R test builder, but loading bytes does not make them reachable.
+
+At the same time, `test_stage_a_applies_output_window_after_input_crop` and `test_osd_callback_precedes_stage_a_then_stage_a_applies_window` assert that B8:7700 was visited. Given the current source bytes and the wrapper just described, those assertions have no corresponding call instruction in the Stage-A path. The new architecture is internally inconsistent at source/test level, in addition to the F167 truncation noted above.
+
+This is a file-level finding, not a claim that the tests were run. CI was recorded as failing before job steps/logs were created. The next revision must first identify/add a real post-F8C0 callsite, or revise the architecture and tests to match the actual call graph. Do not add an LCALL to B8:7700 inside pre-A8CA Stage-A and call that post-F8C0: it would still execute too early.
+
+## 8. OSD-only mode changes do not apply the new window
+
+The current L/R banked test `test_actual_b5_c1ab_menu_callback_keeps_output_helper_out_of_osd_path` explicitly asserts that the menu callback visits B5:C1AB, B7:FC32 and B8:7400, but does not visit B8:7700, B8:8000 or B5:FEF4. This is consistent with the current design note that OSD-only callbacks do not call the Stage-A output helper.
+
+Therefore, after an input has already been configured, changing D9D4 through the OSD callback alone does not invoke the new B8:7700 helper. The helper's reading of D9D4 cannot update the output window if the helper is not called.
+
+This creates a functional gap for normal menu operation: selecting L/R after input refresh does not run the Stage-A-only helper; if the previous Stage-A pass cleared DDE0 because the old mode was Full/5:4/unsupported, selecting L does not itself create a fresh crop marker or invoke the helper. Requiring a source reconnect/input refresh after every OSD mode change would be a separate user-visible limitation and is not the intended behavior unless explicitly accepted.
+
+A correct design must handle both event classes: input refresh (new timing/port/crop state) and OSD mode change (new output window for the existing input). It must also avoid applying stale input markers. Do not claim L/R menu switching works from Stage-A-only tests.
