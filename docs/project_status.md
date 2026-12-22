@@ -1,3 +1,18 @@
+# CURRENT STATE OVERRIDE — update78 (2026-12-22)
+
+- D board: user-run pre-probe WQHD+320 restoration completed on 2026-12-22; all five restored sectors passed writer VERIFY and independent readback. User reports return to original condition. Individual post-restore HDMI/USB-C/OSD checks remain unreported.
+- Latest integrated record: docs/development_log/PCB800869_RTD2556VD_継続記録_update78_2026-12-22.md (commit eec6264bb8c4cea0d3fe2ed3bbf4fa41e37ed30b).
+- Current isolated OSD work branch: d-osd-bank8-reader-isolated-20261222; based on restore branch commit 0b31c3ac51a8db58c76a6bca027fc42b4097c4f0.
+- Confirmed OSD text issue: D8C0=08 is a memory-space selector, not a bank selector; the original B2:9B37 -> B0:13F3 path reads code memory from the currently selected B2 bank instead of B8 text data.
+- Isolated fix is built: B2:9B37 redirects to B2:FFCE; the 48-byte wrapper dispatches selector 08 to B8:7A00 through the real common dispatcher 0x025E; all other selectors fall back to original B0:13F3. No common reader patch and no XDATA scratch.
+- Flashable package: patchset_D_osd_bank8_reader_isolated/flashable/; four sectors only: 2F000, 87000, 28000, 29000. Exact ORIG/NEW hashes and byte ranges are in its manifest.json.
+- CI: latest run 50966551246 PASS, 287 tests. Coverage includes real bank dispatcher, all five text tables ×12 language offsets, selector fallback, pointer carry, register/DPTR/bank/stack restoration, direct caller audit, package reproducibility, and output-window-byte preservation.
+- 0x28000 and 0x87000 ORIG hashes match the sectors restored on 2026-12-22. 0x29000 and 0x2F000 were not part of the previous five-sector probe write and are expected to match the 2026-12-19 full dump; current physical readback for these two sectors has not been independently captured. The patch-set writer must preflight all four sectors and will abort without writing on any mismatch.
+- Explicitly excluded: sectors 00000/5F000/88000/25000; Stage-A/Stage-B; HDMI/USB-C output-window or geometry hooks; OSD reapply hook; vertical geometry.
+- Hardware status: this OSD-only package has NOT been flashed. Next user-side step is to apply the patch-set and separately check OSD text, HDMI, and USB-C. Rollback is the same patch-set command with --revert. If OSD is fixed but HDMI/USB-C remain broken, record the video-side issue as independent; if all recover, treat OSD as a possible upstream cause, not proven causality.
+
+---
+
 # CURRENT STATE OVERRIDE — update77 (2026-12-22)
 
 - D board: user-run exact pre-probe WQHD+320 restoration completed; all five independent sector readbacks PASS. User reports return to original condition; individual HDMI/USB-C/OSD checks were not itemized.
