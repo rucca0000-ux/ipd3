@@ -31,7 +31,7 @@ F777_RET_STUB = bytes.fromhex("22")
 F77E_BYTE_STUB = bytes.fromhex("74 5A 22")  # MOV A,#5A; RET
 
 
-def make_cdd9_cpu(base: int) -> CPU:
+def make_cdd9_cpu(base: int, r2: int = 0x00, r3: int = 0x01) -> CPU:
     dump = load_full_dump()
     if len(dump) != 0x100000:
         raise AssertionError("pinned D full dump must be 1 MiB")
@@ -64,8 +64,8 @@ def make_cdd9_cpu(base: int) -> CPU:
     cpu.setR(6, 0x02)
     cpu.setR(7, 0xC3)
     cpu.setR(5, 0xC0)
-    cpu.setR(2, 0x00)
-    cpu.setR(3, 0x01)
+    cpu.setR(2, r2)
+    cpu.setR(3, r3)
     return cpu
 
 
@@ -124,6 +124,22 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
         self.assertNotIn(0xDDE0, [addr for addr, _value in destination_writes])
         self.assertNotIn(0xDDE1, [addr for addr, _value in destination_writes])
         self.assertEqual(cpu.sp, 0x53)
+
+
+    def test_0100_control_case_confirms_r2_is_high_byte(self):
+        # Reversing D976's R2/R3 values gives bound 0x0100. This control
+        # case pins byte order: R2 is the high byte, R3 is the low byte.
+        cpu = make_cdd9_cpu(0xD87C, r2=0x01, r3=0x00)
+        cpu.run(0xCDD9, max_steps=50000)
+        destinations = [
+            addr for pc, addr, _value in cpu.xdata_write_trace
+            if pc == 0x1440
+        ]
+        self.assertEqual(len(destinations), 0x0100)
+        self.assertEqual(destinations[0], 0xD87C)
+        self.assertEqual(destinations[-1], 0xD97B)
+        self.assertNotIn(0xDDE0, destinations)
+        self.assertNotIn(0xDDE1, destinations)
 
     def test_d976_cdd9_range_does_not_reach_dde0_for_known_bases(self):
         # The current D_b0..D_b8 XDATA cross-reference inventory identifies
