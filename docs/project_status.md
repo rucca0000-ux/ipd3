@@ -1,3 +1,15 @@
+# CURRENT STATE OVERRIDE — update107 (2026-12-22)
+
+- Latest integrated record: docs/development_log/PCB800869_RTD2556VD_継続記録_update107_2026-12-22.md.
+- B202 audit analysis: docs/analysis/D_B202_descriptor_writer_reachability_update106_2026-12-22.md, with update107 superseding correction.
+- The B202 runtime scenario now starts at B3:E030 and executes its real 13B4 setup before A8CA/DA52. The earlier proposal to stub common 1937 was withdrawn: B202 itself uses common 1937 through E280, so it must remain unmodified.
+- Emulator opcode 0x42 (ORL direct,A) added with regression test. The earlier independent execution attempt reached B4:1712 after 793 steps and exposed this missing opcode; it was not a complete test run.
+- Corrected E030 runtime scenario and 25-module audit runner have not yet been executed after these changes. GitHub Actions jobs continue to provide no usable steps/logs.
+- Additional static caller analysis bounded the observed B1:8F6F producer callsites and B5:D750 producer, but B3:BA60 inputs and the remaining 12 B202 caller R5/R6 values remain unresolved.
+- DDE0/DDE1 global marker safety remains OPEN. No flash read/write or new write authorization. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID 0x25000 and vertical geometry.
+
+---
+
 # CURRENT STATE OVERRIDE — update105 (2026-12-22)
 
 - Latest integrated record: docs/development_log/PCB800869_RTD2556VD_継続記録_update105_2026-12-22.md.
