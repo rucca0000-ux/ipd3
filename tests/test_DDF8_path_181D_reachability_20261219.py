@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static same-bank call-graph audit for 181D destinations on the D crop path."""
+"""Static same-bank call-graph audit for 181D destinations vs DDE0/DDE1 markers."""
 from __future__ import annotations
 
 import re
@@ -64,7 +64,7 @@ class TestDDF8Path181DReachability(unittest.TestCase):
         self.assertEqual(len(writers["a8e6"]), 2)
         self.assertIn("0xd8c7", writers["a8e6"][0].lower())
         self.assertIn("0xd8cb", writers["a8e6"][1].lower())
-        self.assertNotRegex(functions["a8e6"], r"(?i)ddf8")
+        self.assertNotRegex(functions["a8e6"], r"(?i)(?:dde0|dde1|ddf8)")
 
     def test_f15f_same_bank_reachable_181d_calls_use_fixed_literal_destinations(self):
         functions = parse_bank(3)
@@ -85,7 +85,7 @@ class TestDDF8Path181DReachability(unittest.TestCase):
                     first_argument,
                     r"^(?:0|0xd8[0-9a-f]{2}|0xda[0-9a-f]{2})$",
                 )
-                self.assertNotRegex(call, r"(?i)ddf8")
+                self.assertNotRegex(call, r"(?i)(?:dde0|dde1|ddf8)")
 
         # One thunk is rendered as FUN_CODE_181d(0,0) because it inherits
         # DPTR. The current raw B3:7CA3 caller sets DPTR=D8CB immediately
@@ -121,10 +121,17 @@ class TestDDF8Path181DReachability(unittest.TestCase):
             (0x5C7AD, "90 D8 BC 12 18 1D"),
         ):
             with self.subTest(address=hex(address)):
+                expected_bytes = bytes.fromhex(expected)
                 self.assertEqual(
                     dump[address:address + 6],
-                    bytes.fromhex(expected),
+                    expected_bytes,
                 )
+                destination = (expected_bytes[1] << 8) | expected_bytes[2]
+                for marker in (0xDDE0, 0xDDE1):
+                    self.assertFalse(
+                        destination <= marker < destination + 4,
+                        f"181D range {destination:04X}..{destination + 3:04X} hits {marker:04X}",
+                    )
 
     def test_all_unresolved_181d_wrappers_inherit_fixed_d8_d9_destinations(self):
         from current_d_full_readback import load_full_dump
@@ -190,12 +197,20 @@ class TestDDF8Path181DReachability(unittest.TestCase):
                     dump[address:address + len(expected_bytes)],
                     expected_bytes,
                 )
+                destination = (expected_bytes[1] << 8) | expected_bytes[2]
+                for marker in (0xDDE0, 0xDDE1):
+                    self.assertFalse(
+                        destination <= marker < destination + 4,
+                        f"181D range {destination:04X}..{destination + 3:04X} hits {marker:04X}",
+                    )
 
         # The only Ghidra function in this raw scan with a direct 181D
         # call and no nearby MOV DPTR is B7:A8B4; its decompilation resolves
         # the inherited destination to D882.
         b7_functions = parse_bank(7)
         self.assertIn("fun_code_181d(0xd882)", b7_functions["a8b4"].lower())
+        for marker in (0xDDE0, 0xDDE1):
+            self.assertFalse(0xD882 <= marker < 0xD882 + 4)
 
     def test_d64e_and_f5e1_same_bank_paths_have_no_181d_calls(self):
         for bank, root in ((5, "d64e"), (7, "f5e1")):
