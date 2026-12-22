@@ -92,12 +92,16 @@ class TestDOsdBank8Reader(unittest.TestCase):
         cls.dump, cls.banks = build_banked_images()
 
     def test_only_osd_renderer_calls_b2_9b37(self):
-        callers = []
-        for address in range(0x20000, 0x30000 - 2):
-            if self.dump[address:address + 3] == bytes.fromhex("12 9B 37"):
-                callers.append(address - 0x20000)
-        self.assertEqual(len(callers), 10, callers)
-        self.assertTrue(all(0x879C <= address < 0x8E00 for address in callers), callers)
+        refs = []
+        for physical in range(len(self.dump) - 2):
+            if self.dump[physical + 1:physical + 3] == bytes.fromhex("9B 37"):
+                refs.append((physical // 0x10000, physical % 0x10000, self.dump[physical]))
+        self.assertEqual(len(refs), 10, refs)
+        self.assertTrue(
+            all(op == 0x12 and bank == 2 and 0x879C <= address < 0x8E00
+                for bank, address, op in refs),
+            refs,
+        )
 
     def test_bank8_read_uses_real_dispatcher_and_restores_context(self):
         banks = {bank: bytearray(image) for bank, image in self.banks.items()}
