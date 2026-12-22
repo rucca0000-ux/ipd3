@@ -147,6 +147,7 @@ def build(output_dir: Path) -> dict:
             "OSD_label_table_modified":False,
             "OSD_related_sectors_modified":[],
             "output_window_hook_modified":True,
+            "input_refresh_required_after_mode_change":True,
             "stock_menu_strings_preserved_byte_for_byte":True,
             "warning":"Stock menu strings remain unchanged; wording for menu values 2-4 may not describe their remapped behavior.",
         },
