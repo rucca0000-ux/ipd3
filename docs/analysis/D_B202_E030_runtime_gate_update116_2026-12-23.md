@@ -103,3 +103,26 @@ These four statically bounded call boundaries cannot supply R5:R6 = DDE0 or DDE1
 - B5:A8E6 Ghidra xref versus the absence of a literal `12 06 DE` in its current function extent remains unresolved; raw B5:A1FA is outside that extent and must not be conflated with it.
 
 This section is static D-image analysis only. It does not substitute for the corrected runtime regression, and does not close global DDE0/DDE1 safety.
+
+
+## 7. Correction to the B3:8139 base interpretation in section 6
+
+The section 6 statement that B3:8183 / B3:82A5 leave B202 with bases 00DA35 / 00DA2B is **withdrawn**. It stopped the register trace too early in the shared B2A4 helper sequence.
+
+[Raw-code correction] The complete B2A4/B2A9/B2B4 byte sequence is contiguous:
+- B2A4: `E0 FE A3 E0 FF` reads the two bytes at the caller's DPTR into R6/R7.
+- B2A9: `E4 FC FD 90 D8 CB 12 18 1D` sets R4/R5=0 and stores R4-R7 at D8CB..D8CE.
+- B2B2: `7D 20` sets R5=0x20.
+- B2B4: `7F 00 7E 00 7C 00 22` sets R7=0, R6=0, R4=0, then returns.
+
+The LCALL B2A4 at B3:8180 or B3:82A2 returns only after this shared tail. Therefore the actual B202 entry register base is **R5:R6 = 0x2000** for both callsites, not 00DA35/00DA2B. The DA35/DA2B values are only transient inputs copied into D8CB..D8CE before the tail normalizes R4-R7.
+
+The B3:7DDE call to B2A9 uses the same B2A9→B2B2→B2B4 tail and also supplies base 0x2000. The B3:7CEE path uses B2DB followed by caller-set R5=0x10 and B2B4, supplying base 0x1000.
+
+A focused emulator regression was added in commit `95ffd2c306c0bace0d1577227afbc8a0bbd945b2`. It starts at the four B3 helper sequences, executes the real banked helper/trampoline code, and stops on entry to B4:B202 before executing B202. Expected bases:
+- B3:7CEE → 0x1000
+- B3:7DDE → 0x2000
+- B3:8183 → 0x2000
+- B3:82A5 → 0x2000
+
+This regression has NOT yet been run. The B3:7CA3/8139 call boundaries are therefore statically reasoned and now have a targeted runtime test pending; do not label the new test PASS until the user-run consolidated runner completes.
