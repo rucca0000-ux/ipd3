@@ -116,6 +116,10 @@ class CPU:
                     self.cy,
                     self.dptr,
                     self.sp,
+                    (
+                        ((self.iram[self.sp] << 8) | self.iram[self.sp - 1])
+                        if self.sp >= 2 else None
+                    ),
                     tuple(self.R(i) for i in range(8)),
                     tuple(
                         (address, self.x.get(address, 0))
