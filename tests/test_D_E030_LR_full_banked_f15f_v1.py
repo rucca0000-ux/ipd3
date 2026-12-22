@@ -43,6 +43,7 @@ def build_banked_lr_f15f_cpu(input_width, height, mode):
     # real B8:7400 output-window path; preserve the fixed common 0x1000 page.
     banks[0][0x2000:0x10000] = full_dump[0x02000:0x10000]
     banks[3][0x4000:0x5000] = full_dump[0x34000:0x35000]
+    banks[5][0xC000:0xD000] = full_dump[0x5C000:0x5D000]
     banks[7][0xF000:0x10000] = full_dump[0x7F000:0x80000]
     banks[8][0x2000:0x10000] = full_dump[0x82000:0x90000]
 
@@ -59,13 +60,13 @@ def build_banked_lr_f15f_cpu(input_width, height, mode):
     banks[8][0x8000:0x8000 + len(pre)] = pre
     banks[5][0xFEF4:0xFEF4 + len(stage_b)] = stage_b
 
-    # Install the candidate output-window helper and its two bank8 entry hooks.
-    output = asm_lr("aspect_output_hooks_v4_stack_safe.asm", 0x7700)
-    if len(output) >= 178:
-        raise AssertionError(f"stack-safe output helper did not shrink: {len(output)}")
+    # Stage A calls the output-window helper after updating DA15 and DDE0/DDE1.
+    # B8:741A and B8:75C3 remain byte-for-byte stock; the OSD callback path
+    # must not apply the previous frame's crop marker.
+    output = asm_lr("aspect_output_window_stagea_v1.asm", 0x7700)
+    if len(output) > 0x100:
+        raise AssertionError(f"Stage-A output helper exceeds B8:7700 cave: {len(output)}")
     banks[8][0x7700:0x7700 + len(output)] = output
-    banks[8][0x741A:0x741D] = bytes.fromhex("02 77 00")
-    banks[8][0x75C3:0x75C6] = bytes.fromhex("02 77 0D")
 
     # The current full-F15F builder's A8E6 stub models the USB-C baseline.
     # For HDMI, native HStart already includes W/8; Stage B applies L/R offset.
