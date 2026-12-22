@@ -20,7 +20,11 @@ class TestDAspectOutputHooksV3(unittest.TestCase):
 
         candidate = ROOT / "patchset_D_E030_LR_geometry_only_v1" / "source" / "aspect_output_hooks_v4_stack_safe.asm"
         candidate_bytes, labels = assemble(candidate.read_text(encoding="utf-8"), 0x7700)
-        self.assertLess(len(candidate_bytes), 178)
+        self.assertEqual(len(candidate_bytes), 122)
+        self.assertEqual(
+            hashlib.sha256(candidate_bytes).hexdigest(),
+            "d58bf567100822c1993edcf1466b49fd022c2819e4ce93e9024114715cf84524",
+        )
         self.assertEqual(labels["ENTRY_7400"], 0x7700)
         self.assertEqual(labels["ENTRY_75C3"], 0x770D)
         self.assertEqual(labels["APPLY_WINDOW"], 0x7713)
