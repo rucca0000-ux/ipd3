@@ -88,7 +88,7 @@ class TestDTextDispatch(unittest.TestCase):
         label_data = b"".join(LABELS[name] * 12 for name in ORDER)
         banks[8][0x7880:0x7880 + len(label_data)] = label_data
         wrapper = assembled_dispatch()
-        self.assertEqual(banks[2][0xFFA0:0xFFA0 + len(wrapper)], b"\\xFF" * len(wrapper))
+        self.assertEqual(banks[2][0xFFA0:0xFFA0 + len(wrapper)], bytes((0xFF,)) * len(wrapper))
         banks[2][0xFFA0:0xFFA0 + len(wrapper)] = wrapper
         banks[2][0x8794] = 0x22  # Isolate descriptor dispatch from full renderer.
 
