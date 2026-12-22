@@ -40,6 +40,8 @@ def run_stage_a(width: int, height: int, mode: int, active_port: int):
     x = {0xD9D4: mode, 0xDDE0: 0x77, 0xDDE1: 0x66}
     put16(x, 0xDA15, width)
     put16(x, 0xDA21, height)
+    put16(x, 0xDA33, 0x1234)
+    put16(x, 0xDA35, 0x0567)
     cpu = CPUCarryPSW(bytes(image), 0, x)
     cpu.sp = 0x53
     cpu.iram[0x4C] = 8
@@ -114,6 +116,8 @@ class TestLRStageA(unittest.TestCase):
                 expected_window = (1364, 684) if marker in (3, 7) else (0, 2048)
                 self.assertEqual(get16(cpu.x, 0xDA29), expected_window[0])
                 self.assertEqual(get16(cpu.x, 0xDA2B), expected_window[1])
+                self.assertEqual(get16(cpu.x, 0xDA33), 0x1234)
+                self.assertEqual(get16(cpu.x, 0xDA35), 0x0567)
                 self.assertEqual([cpu.R(n) for n in range(8)], before_r)
                 self.assertEqual(cpu.A, 0x5A)
                 self.assertEqual(cpu.dptr, 0x1234)
@@ -130,6 +134,8 @@ class TestLRStageA(unittest.TestCase):
             self.assertEqual(cpu.x[0xDDE1], 0)
             self.assertEqual(get16(cpu.x, 0xDA29), 0)
             self.assertEqual(get16(cpu.x, 0xDA2B), 2048)
+            self.assertEqual(get16(cpu.x, 0xDA33), 0x1234)
+            self.assertEqual(get16(cpu.x, 0xDA35), 0x0567)
 
     def test_full_5_4_unknown_port_and_unsupported_timing_pass_through(self):
         cases = (
@@ -151,6 +157,8 @@ class TestLRStageA(unittest.TestCase):
                 expected_window = (64, 1920) if mode == 4 else (0, 2048)
                 self.assertEqual(get16(cpu.x, 0xDA29), expected_window[0])
                 self.assertEqual(get16(cpu.x, 0xDA2B), expected_window[1])
+                self.assertEqual(get16(cpu.x, 0xDA33), 0x1234)
+                self.assertEqual(get16(cpu.x, 0xDA35), 0x0567)
                 self.assertEqual(cpu.sp, 0x53)
 
 
