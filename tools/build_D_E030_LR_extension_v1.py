@@ -105,6 +105,14 @@ def build(output_dir: Path) -> dict:
         raise SystemExit(f"FAIL: Stage-B length {len(stage_b)} exceeds 0xF8")
     if (len(output), len(text_wrappers), len(labels), len(reader_wrapper), len(reader_helper)) != (178, 100, 348, 48, 18):
         raise SystemExit("FAIL: unexpected output/text/reader component length")
+    expected_components = {
+        "output_hooks": "9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837",
+        "text_wrappers": "742f863b2d48c9a6fc335071f1f6037088b997a2700f49ba0534a984fd48a4d4",
+        "text_labels": "3b0d03e5f6baaecdce1e0e6d18b5dc2fa9144ee83369445bdf03cc63b5d61dbd",
+    }
+    for name, data in (("output_hooks", output), ("text_wrappers", text_wrappers), ("text_labels", labels)):
+        if sha(data) != expected_components[name]:
+            raise SystemExit(f"FAIL: {name} SHA256 mismatch")
 
     targets = {address: bytearray(data) for address, data in originals.items()}
     targets[0x5F000] = bytearray(current[0x5F000])
