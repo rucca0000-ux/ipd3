@@ -31,6 +31,12 @@ def asm_lr(name, base):
 def build_banked_lr_f15f_cpu(input_width, height, mode):
     cpu = build_banked_current_f15f_cpu(input_width, height)
     banks = cpu.code_banks
+    _common, full_dump = native.common_d_code()
+
+    # Load the full bank-0 and bank-8 code regions needed by the later
+    # real B8:7400 output-window path; preserve the fixed common 0x1000 page.
+    banks[0][0x2000:0x10000] = full_dump[0x02000:0x10000]
+    banks[8][0x2000:0x10000] = full_dump[0x82000:0x90000]
 
     # Common B0:0312 -> B0:0204 -> B0:1F30 explicitly selects bank 3,
     # then dispatches to B3:F8C9. Stub that exact banked target as HDMI=4.
@@ -81,6 +87,35 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
         (2560, 1440, 3, 1920, 4, 320),
         (1920, 1080, 3, 1440, 8, 240),
     )
+
+    def test_stage_a_marker_reaches_real_b8_output_window_path(self):
+        cpu, _baseline, _output_width = build_banked_lr_f15f_cpu(
+            2560, 1440, mode=2
+        )
+        run_with_f15f_failure_context(cpu)
+
+        self.assertEqual(cpu.x[0xDDE0], 0xA5)
+        self.assertEqual(cpu.x[0xDDE1], 0x03)
+        self.assertEqual(cpu.iram[0x4C], 3)
+
+        # Set the native output geometry preconditions and invoke B8:7400
+        # through the real common 025E banked-call thunk (not a flat-bank CPU).
+        cpu.x[0xDA10] = 0
+        cpu.x[0xDA2B] = 0x08
+        cpu.x[0xDA2C] = 0x00
+        cpu.x[0xDA35] = 0x06
+        cpu.x[0xDA36] = 0x00
+        cpu.code[0x1104:0x110B] = bytes.fromhex("90 74 00 12 02 5E 22")
+        entry_sp = cpu.sp
+        cpu.run(0x1104, max_steps=1_000_000)
+
+        self.assertEqual(
+            (get16(cpu.x, 0xDA29), get16(cpu.x, 0xDA2B),
+             get16(cpu.x, 0xDA33), get16(cpu.x, 0xDA35)),
+            (1364, 684, 0, 1536),
+        )
+        self.assertEqual(cpu.sp, entry_sp)
+        self.assertEqual(cpu.iram[0x4C], 3)
 
     def test_real_f15f_stage_a_dispatch_stage_b_and_window_hooks(self):
         for input_width, height, mode, expected_width, marker, correction in self.CASES:
