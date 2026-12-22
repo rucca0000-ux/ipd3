@@ -65,9 +65,12 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                     for pc, address, value in cpu.xdata_write_trace
                     if 0xD8CF <= address <= 0xD8D2
                 ]
-                marker_writes_from_cdd9 = [
+                all_marker_writes = [
                     item for item in cpu.xdata_write_trace
-                    if item[0] == 0x1440 and item[1] in (0xDDE0, 0xDDE1)
+                    if item[1] in (0xDDE0, 0xDDE1)
+                ]
+                marker_writes_from_cdd9 = [
+                    item for item in all_marker_writes if item[0] == 0x1440
                 ]
                 final_descriptor = tuple(cpu.x.get(a, 0) for a in range(0xD8CF, 0xD8D3))
                 final_base = (final_descriptor[1] << 8) | final_descriptor[2]
@@ -88,6 +91,7 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                     f"descriptor_groups={groups!r} "
                     f"final_D8CF_D8D2={final_descriptor!r} "
                     f"final_base={final_base:04X} "
+                    f"all_marker_writes={all_marker_writes} "
                     f"CDD9_marker_writes={marker_writes_from_cdd9}"
                 )
 
