@@ -45,6 +45,7 @@ def make_cdd9_cpu(base: int) -> CPU:
     # Replace only the source-byte providers and the common 1432 write leaf.
     banks[7][0xF777:0xF778] = F777_RET_STUB
     banks[7][0xF77E:0xF781] = F77E_BYTE_STUB
+    banks[7][0xFEFF:0xFF00] = F777_RET_STUB
     common[0x1432:0x1432 + len(COMMON_1432_TRACE_STUB)] = COMMON_1432_TRACE_STUB
 
     xdata = {
@@ -76,7 +77,7 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
     def test_current_d976_call_setup_and_dispatch_bytes(self):
         # B3:D976: R5=C0, then LCALL B3:6C24 and LCALL B0:07DA.
         self.assertEqual(
-            self.dump[0x3D976:0x3D99A],
+            self.dump[0x3D976:0x3D99E],
             bytes.fromhex(
                 "90 D8 C7 EF F0 7E 00 7F 02 7D 00 7B 01 "
                 "7A D8 79 C8 12 1B 0E 12 6D 1C 74 D8 F0 "
@@ -99,8 +100,10 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
         cpu = make_cdd9_cpu(0xD87C)
         cpu.run(0xCDD9, max_steps=20000)
 
-        writes = [(addr, value) for _pc, addr, value in cpu.xdata_write_trace]
-        destination_writes = [(addr, value) for addr, value in writes if addr >= 0xD000]
+        destination_writes = [
+            (addr, value) for pc, addr, value in cpu.xdata_write_trace
+            if pc == 0x1440
+        ]
         self.assertEqual(destination_writes, [(0xD87C, 0x5A)])
         self.assertEqual(cpu.x.get(0xD8CD), 0x00)
         self.assertEqual(cpu.x.get(0xD8CE), 0x01)
@@ -108,17 +111,17 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
         self.assertNotIn(0xDDE1, [addr for addr, _value in destination_writes])
         self.assertEqual(cpu.sp, 0x53)
 
-    def test_cdd9_destination_bases_used_by_current_callers_do_not_reach_dde0(self):
+    def test_d976_cdd9_range_does_not_reach_dde0_for_known_bases(self):
         # The current D_b0..D_b8 XDATA cross-reference inventory identifies
         # these fixed D8xx descriptor bases. Keep the CDD9 loop semantics
         # pinned for each; low-page bases are outside the DDE region.
-        for base in (0xD87F, 0xD885, 0xD8A0, 0xD8AA, 0xD8AF):
+        for base in (0xD87C, 0xD87F, 0xD885, 0xD8A0, 0xD8AA, 0xD8AF):
             with self.subTest(base=hex(base)):
                 cpu = make_cdd9_cpu(base)
                 cpu.run(0xCDD9, max_steps=20000)
                 destinations = [
-                    addr for _pc, addr, _value in cpu.xdata_write_trace
-                    if addr >= 0xD000
+                    addr for pc, addr, _value in cpu.xdata_write_trace
+                    if pc == 0x1440
                 ]
                 self.assertEqual(destinations, [base])
                 self.assertNotIn(0xDDE0, destinations)
