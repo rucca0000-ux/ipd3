@@ -1,3 +1,14 @@
+# CURRENT STATE OVERRIDE — update85 (2026-12-22)
+
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update85_2026-12-22.md`.
+- Prior user-confirmed OSD specification recovered from Library update47: 4:3 / 16:9 C / 16:9 L / 16:9 R / 5:4.
+- User-confirmed output windows: Full/C/R=(0,2048,0,1536); L=(1364,684,0,1536); 5:4=(64,1920,0,1536).
+- Current C-only firmware has not changed OSD strings, so its stock labels remain いっぱい / auto / 16:9 / 5:4 / 1:1; D9D4 value 1 currently triggers C under the visible Auto label.
+- L/R design audit updated to the confirmed target. Next: audit D text IDs/language data, D9D4 dispatch, B8:741A/B8:75C3 hooks and B8:7713 caller ABI before implementing.
+- Physical ORIG for follow-on patch remains the applied C-only hashes. No flash authorization.
+
+---
+
 # CURRENT STATE OVERRIDE — update84 (2026-12-22)
 
 - Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update84_2026-12-22.md`.
