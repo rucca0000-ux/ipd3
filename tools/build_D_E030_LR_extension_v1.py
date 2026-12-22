@@ -209,7 +209,16 @@ def build(output_dir: Path) -> dict:
         0x5F000: [{"sector_offset":"0xEF4","length":stage_b_span,"logical_address":"B5:FEF4"}],
         0x88000: [{"sector_offset":"0x000","length":stage_a_span,"logical_address":"B8:8000"}],
     }
-    write_order = (0x2F000, 0x87000, 0x5F000, 0x88000, 0x28000, 0x29000)
+    # Mirror rtd_isp_write.py patch-set ordering exactly: fill-only sectors
+    # first, then ascending address. The writer derives this from byte diffs.
+    fill_only_addresses = {
+        address for address, target in targets.items()
+        if all(old_byte == 0xFF for new_byte, old_byte in zip(target, all_originals[address])
+               if new_byte != old_byte)
+    }
+    if fill_only_addresses != {0x2F000}:
+        raise SystemExit(f"FAIL: unexpected fill-only sector set: {sorted(fill_only_addresses)}")
+    write_order = tuple(sorted(targets, key=lambda address: (address not in fill_only_addresses, address)))
     sectors = []
     for address in write_order:
         original = all_originals[address]
@@ -222,7 +231,7 @@ def build(output_dir: Path) -> dict:
             "orig_sha256": sha(original),
             "new_sha256": sha(target),
             "changed_ranges": changed_ranges[address],
-            "fills_only": address == 0x2F000,
+            "fills_only": address in fill_only_addresses,
         })
 
     manifest = {
