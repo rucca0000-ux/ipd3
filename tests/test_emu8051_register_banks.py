@@ -117,6 +117,32 @@ class Test8051RegisterBanks(unittest.TestCase):
         self.assertEqual(cpu.cy, 0)
         self.assertEqual(cpu.rd(0xD0) & 0x04, 0x04)
 
+    def test_div_ab_returns_quotient_and_remainder_and_clears_flags(self):
+        code = bytes.fromhex("84 22")  # DIV AB ; RET
+        cpu = CPU(bytearray(code).ljust(0x10000, b"\\0"), 0, {})
+        cpu.A = 0x17
+        cpu.wr(0xF0, 0x05)
+        cpu.wr(0xD0, 0x84)  # OV and CY initially set
+        cpu.cy = 1
+        cpu.run(0)
+        self.assertEqual(cpu.A, 0x04)
+        self.assertEqual(cpu.rd(0xF0), 0x03)
+        self.assertEqual(cpu.cy, 0)
+        self.assertEqual(cpu.rd(0xD0) & 0x84, 0)
+
+    def test_div_ab_by_zero_preserves_a_and_b_sets_overflow(self):
+        code = bytes.fromhex("84 22")  # DIV AB ; RET
+        cpu = CPU(bytearray(code).ljust(0x10000, b"\\0"), 0, {})
+        cpu.A = 0xA7
+        cpu.wr(0xF0, 0x00)
+        cpu.wr(0xD0, 0x80)  # CY initially set
+        cpu.cy = 1
+        cpu.run(0)
+        self.assertEqual(cpu.A, 0xA7)
+        self.assertEqual(cpu.rd(0xF0), 0x00)
+        self.assertEqual(cpu.cy, 0)
+        self.assertEqual(cpu.rd(0xD0) & 0x84, 0x04)
+
     def test_psw_bank_change_changes_register_window(self):
         # MOV PSW,#08 selects bank 1; MOV R1,#55; XCH A,R1; RET
         code = bytes.fromhex("75 D0 08 79 55 C9 22")
