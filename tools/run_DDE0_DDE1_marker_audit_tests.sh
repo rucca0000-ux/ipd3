@@ -37,6 +37,7 @@ mkdir -p "$(dirname "$LOG")"
 TESTS=(
   tests/test_DDE0_DDE1_CDD9_writer_bounds_20261222.py
   tests/test_DDE0_DDE1_B202_runtime_descriptor_20261222.py
+  tests/test_DDE0_DDE1_B1_584f_812e_runtime_20261223.py
   tests/test_D_E030_internal_marker_safety_20261220.py
   tests/test_DDF8_003B_misaligned_entry_20261220.py
   tests/test_DDF8_13B4_local_jump_table_20261220.py
