@@ -41,7 +41,6 @@ def build_banked_lr_f15f_cpu(input_width, height, mode):
     # real B8:7400 output-window path; preserve the fixed common 0x1000 page.
     banks[0][0x2000:0x10000] = full_dump[0x02000:0x10000]
     banks[3][0x4000:0x5000] = full_dump[0x34000:0x35000]
-    banks[7][0xF000:0x10000] = full_dump[0x7F000:0x80000]
     banks[8][0x2000:0x10000] = full_dump[0x82000:0x90000]
 
     # The real common 0312 -> 0204 -> 1F30 path selects B3:F8C9.
@@ -147,11 +146,12 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
         cpu.x[0xDA2C] = 0x00
         cpu.x[0xDA35] = 0x06
         cpu.x[0xDA36] = 0x00
-        # Real aspect callback chain: common 0BAC -> common 024C
-        # -> B7:FC32 -> common 025E -> B8:7000 -> B8:7400.
-        cpu.iram[0x4C] = 7
-        cpu.x[0xFFFF] = 7
-        cpu.code[0x1104:0x1108] = bytes.fromhex("12 0B AC 22")
+        # Exercise the real bank8 mode dispatcher 7000 -> 7400 through
+        # the common banked-call thunk (the external callback origin is
+        # still unresolved).
+        cpu.iram[0x4C] = 3
+        cpu.x[0xFFFF] = 3
+        cpu.code[0x1104:0x110B] = bytes.fromhex("90 70 00 12 02 5E 22")
         entry_sp = cpu.sp
         original_push = cpu.push
         cpu.max_sp = entry_sp
@@ -179,9 +179,9 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
             cpu.max_sp, 0x7F,
             f"integrated output path crossed 0x7F stack boundary: {cpu.max_sp:#04x}",
         )
-        self.assertEqual(cpu.iram[0x4C], 7)
+        self.assertEqual(cpu.iram[0x4C], 3)
 
-    def test_v3_helper_crosses_stack_boundary_on_real_callback_chain(self):
+    def test_v3_helper_crosses_stack_boundary_on_b8_mode_dispatch(self):
         cpu, _, _ = build_banked_lr_f15f_cpu(2560, 1440, 2)
         v3 = asm_lr("aspect_output_hooks_v3.asm", 0x7700)
         self.assertEqual(len(v3), 178)
@@ -199,10 +199,10 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
         cpu.x[0xDA2C] = 0x00
         cpu.x[0xDA35] = 0x06
         cpu.x[0xDA36] = 0x00
-        cpu.iram[0x4C] = 7
-        cpu.x[0xFFFF] = 7
+        cpu.iram[0x4C] = 3
+        cpu.x[0xFFFF] = 3
         cpu.sp = 0x64
-        cpu.code[0x1104:0x1108] = bytes.fromhex("12 0B AC 22")
+        cpu.code[0x1104:0x110B] = bytes.fromhex("90 70 00 12 02 5E 22")
 
         cpu.max_sp = cpu.sp
         original_push = cpu.push
@@ -219,13 +219,13 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
         self.assertEqual(native.get16(cpu.x, 0xDA33), 0)
         self.assertEqual(native.get16(cpu.x, 0xDA35), 1536)
         self.assertEqual(cpu.sp, 0x64)
-        self.assertEqual(cpu.iram[0x4C], 7)
+        self.assertEqual(cpu.iram[0x4C], 3)
         self.assertGreater(
             cpu.max_sp, 0x7F,
             f"v3 helper did not exceed 0x7F in the measured context: {cpu.max_sp:#04x}",
         )
         print(
-            f"MEASURED v3 actual callback chain: entry SP=0x64, "
+            f"MEASURED v3 B8 mode-dispatch path: entry SP=0x64, "
             f"peak SP={cpu.max_sp:#04x}, exit SP={cpu.sp:#04x}"
         )
 
