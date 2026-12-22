@@ -19,16 +19,11 @@ ENTRY_75C3:
 APPLY_WINDOW:
     ; WRITE_WINDOW only changes ACC, DPTR and arithmetic flags.
     ; Preserve only those values; R0-R7 and B are never touched.
+    ; Fall through into WRITE_WINDOW to avoid another two-byte stack frame.
     PUSH ACC
     PUSH DPL
     PUSH DPH
     PUSH PSW
-    LCALL WRITE_WINDOW
-    POP PSW
-    POP DPH
-    POP DPL
-    POP ACC
-    RET
 
 WRITE_WINDOW:
     MOV DPTR,#0xD9D4
@@ -95,4 +90,9 @@ VFULL:
     INC DPTR
     CLR A
     MOVX @DPTR,A
+    ; Common restore path for both output-window hooks.
+    POP PSW
+    POP DPH
+    POP DPL
+    POP ACC
     RET
