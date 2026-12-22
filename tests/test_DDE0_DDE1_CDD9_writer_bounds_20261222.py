@@ -93,8 +93,8 @@ def make_d976_cpu(base: int) -> CPU:
     banks[7][0xFEFF:0xFF00] = F777_RET_STUB
 
     # D976's unrelated initial setup helper and D9CD side effects are isolated.
-    common[0x1B0E:0x1B0F] = b"\\x22"
-    banks[3][0xD9CD:0xD9CE] = b"\\x22"
+    common[0x1B0E:0x1B0F] = bytes.fromhex("22")
+    banks[3][0xD9CD:0xD9CE] = bytes.fromhex("22")
 
     # Instrument the real 1432 destination calculation.
     common[0x1432:0x1432 + len(COMMON_1432_TRACE_STUB)] = COMMON_1432_TRACE_STUB
