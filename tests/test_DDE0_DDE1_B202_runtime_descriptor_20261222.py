@@ -34,7 +34,7 @@ def run_native_e030(xdata):
     # preceding 13B4 setup that establishes the R4-R7 values consumed by
     # B4:B202. Stub only the terminal hardware/timing routine 1937 so the
     # scenario can return after all descriptor writers have executed.
-    banks[3][0x1937] = 0x22  # RET
+    code[0x1937] = 0x22  # common-range RET stub
     cpu = CPUCarryPSW(code, 0, dict(xdata))
     cpu.set_code_banks(banks, fixed_ranges=((0x1000, 0x2000),))
     cpu.sp = 0x53  # reset-time firmware stack baseline
@@ -105,6 +105,7 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                 self.assertGreaterEqual(len(groups), 1, "B202 did not write D8CF..D8D2")
                 self.assertEqual(cpu.iram[0x4C], 3, "far-call did not restore bank 3")
                 self.assertEqual(cpu.sp, 0x53, "stack imbalance after E030")
+                self.assertEqual(all_marker_writes, [], "native E030 path wrote DDE0/DDE1")
                 self.assertEqual(marker_writes_from_cdd9, [], "CDD9 writer hit DDE0/DDE1")
                 for values in groups:
                     base = (values[1] << 8) | values[2]
