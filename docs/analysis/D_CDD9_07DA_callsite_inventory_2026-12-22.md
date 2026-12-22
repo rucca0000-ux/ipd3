@@ -106,3 +106,20 @@ Results:
 - The 27 LCALL 07DA candidates listed above are therefore the only direct raw call patterns found to these bank-local thunks in the pinned image.
 
 Scope limitation: this exact-byte scan does not rule out computed DPTR dispatch to CDD9, modified target registers, indirect function tables, or calls assembled from different instruction sequences. Those remain part of the global audit.
+
+
+## 9. Important reachability qualification for the former A6FB base candidate
+
+The previously noted B2:A6FB byte sequence is inside the Ghidra function range B2:A6C9 (function size 0x261). The raw entry bytes at B2:A6C9 are:
+
+C2 06 20 06 03 02 A9 29 ...
+
+Interpretation:
+- C2 06: CLR bit-address 0x06.
+- 20 06 03: JB bit-address 0x06, relative +3.
+- If bit 0x06 is clear, execution takes the following LJMP to B2:A929 and skips the block beginning at A6D1 (which contains A6FB).
+- Therefore the A6FB setup (D8CF=1, D8D0=D8, D8D1=7C) is not reached on the ordinary no-interrupt path after the clear. It can only be reached if bit 0x06 becomes set between the CLR and JB, e.g. by an asynchronous/interrupt-side action; that possibility has not been resolved.
+
+Ghidra's C export for A6C9 is only _0_6 = 0; return; and explicitly reports removal of an unreachable block at A6D1. The raw conditional sequence explains why that block was treated as unreachable in the static decompilation.
+
+This supersedes treating B2:A6FB as an established live last-writer for D8D0/D8D1. It remains a candidate asynchronous path, not a proven normal-path descriptor setup. The D976 call-boundary base is therefore still unresolved.
