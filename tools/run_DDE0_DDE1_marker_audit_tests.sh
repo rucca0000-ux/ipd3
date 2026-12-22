@@ -8,6 +8,10 @@ ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
 }
 cd "$ROOT"
 
+# Ensure repository-root packages (tools/, patches/, tests/) are importable
+# when each test is launched by absolute path from the tests/ directory.
+export PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}"
+
 LOG="${DDE0_AUDIT_LOG:-$HOME/DDE0_DDE1_marker_audit_20261222_full.log}"
 
 if [[ -n "$(git status --porcelain --untracked-files=all)" ]]; then
