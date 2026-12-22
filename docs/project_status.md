@@ -1,7 +1,9 @@
 # CURRENT STATE OVERRIDE — update97 (2026-12-22)
 
 - Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update97_2026-12-22.md`.
-- Detailed static audit: `docs/analysis/D_E030_LR_stagea_output_window_order_audit_2026-12-22.md` (commit `8cf4ca65cf9400a6842c9c936d9ddd11da68e8c1`).
+- Detailed static audit: `docs/analysis/D_E030_LR_stagea_output_window_order_audit_2026-12-22.md` (latest audit commit `a31111571fd74d96c91018515fb9d12bb7b62861`).
+- Additional source/test mismatch: current `pre_a8ca_lr_helper.asm` and `ffdd_pre_a8ca_wrapper.asm` contain no call to B8:7700, while the banked test asserts B8:7700 was visited. The helper comment claims post-F8C0 placement, but no post-F8C0 callsite is present in those files.
+- Functional gap: the menu-callback test asserts that OSD-only B5:C1AB -> B7:FC32 -> B8:7400 does not visit B8:7700/8000 or B5:FEF4. Thus a normal OSD-only mode change does not invoke the Stage-A-only window helper. L/R switching cannot be considered implemented until both input-refresh and OSD-only callback paths are covered.
 - The Stage-A output-window test uses `run_with_f15f_failure_context()`, whose base harness stops at B3:F167 immediately before the real F8C0 call. It therefore does not test the output-window values after F8C0/DBF3 and later B8:7000/7400 processing.
 - Existing D call-path audit says DBF3 reinitializes DA29/DA2A and DA2B/DA2C, the same fields written by the new Stage-A helper. The Stage-A placement may therefore be overwritten. Treat this as a major validation gap, not a confirmed physical root cause.
 - Next: execute the full F8C0 continuation in a bank-aware emulator, trace all writes to DA29/DA2A and DA2B/DA2C with bank:PC provenance, and assert final values. No candidate build/flash request until this passes.
