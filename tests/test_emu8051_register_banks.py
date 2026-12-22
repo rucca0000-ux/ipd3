@@ -58,6 +58,28 @@ class Test8051RegisterBanks(unittest.TestCase):
         self.assertEqual(cpu.A, 0x10)
         self.assertEqual(cpu.cy, 1)
 
+    def test_addc_a_direct_includes_incoming_carry(self):
+        # ADDC A,20h ; RET: FF + 00 + CY(1) wraps and carries.
+        code = bytes.fromhex("35 20 22")
+        cpu = CPU(bytearray(code).ljust(0x10000, b"\\0"), 0, {})
+        cpu.A = 0xFF
+        cpu.iram[0x20] = 0x00
+        cpu.cy = 1
+        cpu.run(0)
+        self.assertEqual(cpu.A, 0x00)
+        self.assertEqual(cpu.cy, 1)
+
+    def test_addc_a_direct_without_incoming_carry(self):
+        # FE + 01 + CY(0) = FF, with no carry.
+        code = bytes.fromhex("35 20 22")
+        cpu = CPU(bytearray(code).ljust(0x10000, b"\\0"), 0, {})
+        cpu.A = 0xFE
+        cpu.iram[0x20] = 0x01
+        cpu.cy = 0
+        cpu.run(0)
+        self.assertEqual(cpu.A, 0xFF)
+        self.assertEqual(cpu.cy, 0)
+
     def test_orl_direct_accumulator_updates_direct_byte(self):
         # ORL 20h,A ; RET
         code = bytes.fromhex("42 20 22")
