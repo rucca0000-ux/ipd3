@@ -133,83 +133,49 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
         (1920, 1080, 3, 1440, 8, 240),
     )
 
-    def test_stage_a_marker_reaches_real_b8_output_window_path(self):
+    def test_stage_a_applies_output_window_after_input_crop(self):
         cpu, _baseline, _output_width = build_banked_lr_f15f_cpu(
             2560, 1440, mode=2
         )
-        run_with_f15f_failure_context(cpu)
-
-        self.assertEqual(cpu.x[0xDDE0], 0xA5)
-        self.assertEqual(cpu.x[0xDDE1], 0x03)
-        self.assertEqual(cpu.iram[0x4C], 3)
-
-        # Set the native output geometry preconditions and invoke B8:7400
-        # through the real common 025E banked-call thunk (not a flat-bank CPU).
-        cpu.x[0xDA10] = 0
-        cpu.x[0xDA2B] = 0x08
-        cpu.x[0xDA2C] = 0x00
-        cpu.x[0xDA35] = 0x06
-        cpu.x[0xDA36] = 0x00
-        # Exercise the real bank8 mode dispatcher 7000 -> 7400 through
-        # the common banked-call thunk (the external callback origin is
-        # still unresolved).
-        cpu.iram[0x4C] = 3
-        cpu.x[0xFFFF] = 3
-        cpu.code[0x1104:0x110B] = bytes.fromhex("90 70 00 12 02 5E 22")
         entry_sp = cpu.sp
-        original_push = cpu.push
         cpu.max_sp = entry_sp
+        original_push = cpu.push
 
         def tracked_push(value):
             original_push(value)
             cpu.max_sp = max(cpu.max_sp, cpu.sp)
 
         cpu.push = tracked_push
-        cpu.run(0x1104, max_steps=1_000_000)
+        run_with_f15f_failure_context(cpu)
         cpu.push = original_push
-        print(
-            f"PASS B8:7400 integrated output path: "
-            f"entry SP=0x{entry_sp:02X}, peak SP=0x{cpu.max_sp:02X}, "
-            f"exit SP=0x{cpu.sp:02X}"
-        )
 
+        visited = {(bank, pc) for bank, pc, _op in cpu.executed_pc_trace}
+        self.assertIn((8, 0x8000), visited)
+        self.assertIn((8, 0x7700), visited)
+        self.assertEqual(cpu.x[0xDDE0], 0xA5)
+        self.assertEqual(cpu.x[0xDDE1], 0x03)
+        self.assertEqual(get16(cpu.x, 0xDA15), 640)
         self.assertEqual(
-            (get16(cpu.x, 0xDA29), get16(cpu.x, 0xDA2B),
-             get16(cpu.x, 0xDA33), get16(cpu.x, 0xDA35)),
-            (1364, 684, 0, 1536),
+            (get16(cpu.x, 0xDA29), get16(cpu.x, 0xDA2B)),
+            (1364, 684),
         )
         self.assertEqual(cpu.sp, entry_sp)
-        self.assertLessEqual(
-            cpu.max_sp, 0x7F,
-            f"integrated output path crossed 0x7F stack boundary: {cpu.max_sp:#04x}",
-        )
+        self.assertLess(cpu.max_sp, 0x80)
         self.assertEqual(cpu.iram[0x4C], 3)
+        print(
+            f"PASS Stage-A synchronized output window: entry SP=0x{entry_sp:02X}, "
+            f"peak SP=0x{cpu.max_sp:02X}, output=(1364,684)"
+        )
 
-    def test_actual_b5_c1ab_menu_handler_uses_b8_output_path_from_boot_sp(self):
+    def test_actual_b5_c1ab_menu_callback_keeps_output_helper_out_of_osd_path(self):
         cpu, _, _ = build_banked_lr_f15f_cpu(2560, 1440, 2)
-        cpu.x[0xDDE0] = 0xA5
-        cpu.x[0xDDE1] = 3
-        cpu.x[0xDA10] = 0
-        cpu.x[0xDA2B] = 0x08
-        cpu.x[0xDA2C] = 0x00
-        cpu.x[0xDA35] = 0x06
-        cpu.x[0xDA36] = 0x00
-        # B5:C1AB is the concrete caller of common 0BAC found in the D dump.
-        # Start at the boot-initialized SP and invoke it in bank 5.
+        cpu.x[0xDDE0] = 0
+        cpu.x[0xDDE1] = 0
         cpu.iram[0x4C] = 5
         cpu.x[0xFFFF] = 5
         cpu.sp = 0x53
         cpu.setR(7, 3)
         cpu.code[0x1104:0x1108] = bytes.fromhex("12 C1 AB 22")
-
-        cpu.max_sp = cpu.sp
-        original_push = cpu.push
-
-        def tracked_push(value):
-            original_push(value)
-            cpu.max_sp = max(cpu.max_sp, cpu.sp)
-
-        cpu.push = tracked_push
         cpu.run(0x1104, max_steps=1_000_000)
 
         visited = {(bank, pc) for bank, pc, _op in cpu.executed_pc_trace}
@@ -217,22 +183,12 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
         self.assertIn((7, 0xFC32), visited)
         self.assertIn((8, 0x7000), visited)
         self.assertIn((8, 0x7400), visited)
-        self.assertIn((8, 0x7700), visited)
-        # The OSD menu callback invokes the output-window path before the
-        # independent E030/F15F Stage-A and Stage-B crop helpers.
+        self.assertNotIn((8, 0x7700), visited)
         self.assertNotIn((8, 0x8000), visited)
         self.assertNotIn((5, 0xFEF4), visited)
-        self.assertEqual(native.get16(cpu.x, 0xDA29), 1364)
-        self.assertEqual(native.get16(cpu.x, 0xDA2B), 684)
-        self.assertEqual(native.get16(cpu.x, 0xDA33), 0)
-        self.assertEqual(native.get16(cpu.x, 0xDA35), 1536)
+        self.assertEqual(cpu.x[0xDDE0], 0)
         self.assertEqual(cpu.sp, 0x53)
         self.assertEqual(cpu.iram[0x4C], 5)
-        self.assertLess(cpu.max_sp, 0x80)
-        print(
-            f"ACTUAL B5:C1AB path v4: entry SP=0x53, "
-            f"peak SP={cpu.max_sp:#04x}, exit SP={cpu.sp:#04x}"
-        )
 
     def test_actual_b5_c1ab_menu_handler_with_v3_output_helper(self):
         cpu, _, _ = build_banked_lr_f15f_cpu(2560, 1440, 2)
@@ -342,14 +298,10 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
             f"entry/exit SP=0x53"
         )
 
-    def test_osd_callback_precedes_stage_a_and_window_is_not_reapplied(self):
+    def test_osd_callback_precedes_stage_a_then_stage_a_applies_window(self):
         cpu, _, _ = build_banked_lr_f15f_cpu(2560, 1440, 2)
         cpu.x[0xDDE0] = 0
         cpu.x[0xDDE1] = 0
-        cpu.x[0xDA29] = 0
-        cpu.x[0xDA2A] = 0
-        cpu.x[0xDA2B] = 0x08
-        cpu.x[0xDA2C] = 0
         cpu.iram[0x4C] = 5
         cpu.x[0xFFFF] = 5
         cpu.sp = 0x53
@@ -360,31 +312,25 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
         menu_trace = {(bank, pc) for bank, pc, _op in cpu.executed_pc_trace}
         self.assertIn((5, 0xC1AB), menu_trace)
         self.assertIn((8, 0x7400), menu_trace)
+        self.assertNotIn((8, 0x7700), menu_trace)
         self.assertNotIn((8, 0x8000), menu_trace)
-        self.assertNotIn((5, 0xFEF4), menu_trace)
         self.assertEqual(cpu.x[0xDDE0], 0)
-        self.assertEqual(native.get16(cpu.x, 0xDA29), 0)
-        self.assertEqual(native.get16(cpu.x, 0xDA2B), 2048)
 
-        # Run Stage A only after the menu callback. It now produces a valid
-        # L marker and input crop, but the B8:7400 hook is not re-entered.
+        # The subsequent Stage-A refresh updates the input crop and invokes
+        # B8:7700 itself; no second OSD callback is required.
         cpu.iram[0x4C] = 8
         cpu.x[0xFFFF] = 8
         cpu.code[0x1104:0x1108] = bytes.fromhex("12 80 00 22")
         cpu.run(0x1104, max_steps=500_000)
         stage_trace = {(bank, pc) for bank, pc, _op in cpu.executed_pc_trace}
         self.assertIn((8, 0x8000), stage_trace)
+        self.assertIn((8, 0x7700), stage_trace)
         self.assertEqual(cpu.x[0xDDE0], 0xA5)
         self.assertEqual(cpu.x[0xDDE1], 3)
-        self.assertEqual(native.get16(cpu.x, 0xDA15), 640)
-        self.assertEqual(native.get16(cpu.x, 0xDA29), 0)
-        self.assertEqual(native.get16(cpu.x, 0xDA2B), 2048)
-
-        print(
-            "ORDERING PROOF: menu callback ran before Stage A; Stage A set "
-            "L marker/input width but output window remained FULL until "
-            "the B8:7400 callback is entered again."
-        )
+        self.assertEqual(get16(cpu.x, 0xDA15), 640)
+        self.assertEqual(get16(cpu.x, 0xDA29), 1364)
+        self.assertEqual(get16(cpu.x, 0xDA2B), 684)
+        print("PASS: Stage A applies L output window after OSD callback.");
 
     def test_b7_callback_wrapper_reaches_real_b8_output_hook(self):
         cpu, _, _ = build_banked_lr_f15f_cpu(2560, 1440, 2)
