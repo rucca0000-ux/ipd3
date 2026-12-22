@@ -1,3 +1,14 @@
+# CURRENT STATE OVERRIDE — update116 (2026-12-23)
+
+- User-run diagnostic at HEAD `f7fbd961990182eb57a069523781b673c65d831d`: 24 PASS / 1 FAIL. The sole B202 test failure was an incorrect expectation that every B202 entry must write D8CF..D8D2.
+- Runtime stack trace plus pinned D full-readback raw bytes confirms four E030-path `LCALL 06DE` callers: B3:DAB7→return DABA, B3:A952→A955, B3:A995→A998, B3:A9E7→A9EA. This supersedes update115's pending caller attribution; Ghidra function-boundary/xref omission remains a separate unresolved analysis discrepancy.
+- B202 gate analysis: B248 is `JNZ` after `A=(R7 XOR 1) OR R6`. In all four entries for wqhd-c/wqhd-l/five-four, runtime state at B248 is A=0, R6=0, R7=1. JNZ is not taken; execution exits at B25F and never reaches B262/B273, where the D8CF→181D descriptor writer resides.
+- Corrected `tests/test_DDE0_DDE1_B202_runtime_descriptor_20261222.py` in commit `f0905c6db7042c7696646864baa0dc02dd69b17c`: now asserts the four caller return PCs, B248 gate state, B25F early exit, no B262/B273 execution, and zero descriptor/marker writes. Corrected test has NOT yet been run.
+- Detailed evidence: `docs/analysis/D_B202_E030_runtime_gate_update116_2026-12-23.md`.
+- DDE0/DDE1 global marker safety remains OPEN; other B202 callers and computed/indirect XDATA writers remain under audit. No flash read/write or patch/flashable image generation. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID sector 0x25000, and vertical geometry.
+
+---
+
 # CURRENT STATE OVERRIDE — update115 (2026-12-23)
 
 - Correction to update106: raw patterns B3:A952/A995/A9E7 and DAB7 do not establish direct B202 calls from A8CA/DA52; they lie outside the recorded Ghidra function extents. Withdraw that direct caller attribution pending runtime provenance.
