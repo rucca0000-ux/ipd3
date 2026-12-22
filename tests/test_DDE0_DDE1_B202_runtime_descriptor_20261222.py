@@ -113,6 +113,9 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                             f"{((row[9][-3] << 8) | row[9][-4]):04X}"
                             if len(row[9]) >= 4 else None
                         ),
+                        "caller_bank_candidate": (
+                            row[9][-2] >> 4 if len(row[9]) >= 2 else None
+                        ),
                         "regs": row[10],
                         "D8C3_D8C8": tuple(xdata_value(row, a) for a in range(0xD8C3, 0xD8C9)),
                         "D8C9_D8CE": tuple(xdata_value(row, a) for a in range(0xD8C9, 0xD8CF)),
