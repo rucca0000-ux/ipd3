@@ -195,6 +195,8 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
         v3 = asm_lr("aspect_output_hooks_v3.asm", 0x7700)
         banks = cpu.code_banks
         banks[8][0x7700:0x7700 + len(v3)] = v3
+        banks[8][0x741A:0x741D] = bytes.fromhex("02 77 00")
+        banks[8][0x75C3:0x75C6] = bytes.fromhex("02 77 0D")
         cpu.x[0xDDE0] = 0xA5
         cpu.x[0xDDE1] = 3
         cpu.x[0xDA10] = 0
@@ -243,6 +245,8 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
                 output = asm_lr(source_name, 0x7700)
                 banks = cpu.code_banks
                 banks[8][0x7700:0x7700 + len(output)] = output
+                banks[8][0x741A:0x741D] = bytes.fromhex("02 77 00")
+                banks[8][0x75C3:0x75C6] = bytes.fromhex("02 77 0D")
 
                 cpu.x[0xDDE0] = 0xA5
                 cpu.x[0xDDE1] = 3
@@ -334,6 +338,11 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
 
     def test_b7_callback_wrapper_reaches_real_b8_output_hook(self):
         cpu, _, _ = build_banked_lr_f15f_cpu(2560, 1440, 2)
+        legacy_v4 = asm_lr("aspect_output_hooks_v4_stack_safe.asm", 0x7700)
+        banks = cpu.code_banks
+        banks[8][0x7700:0x7700 + len(legacy_v4)] = legacy_v4
+        banks[8][0x741A:0x741D] = bytes.fromhex("02 77 00")
+        banks[8][0x75C3:0x75C6] = bytes.fromhex("02 77 0D")
         cpu.x[0xDDE0] = 0xA5
         cpu.x[0xDDE1] = 3
         cpu.x[0xDA10] = 0
@@ -387,6 +396,8 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
         )
         banks = cpu.code_banks
         banks[8][0x7700:0x7700 + 178] = v3
+        banks[8][0x741A:0x741D] = bytes.fromhex("02 77 00")
+        banks[8][0x75C3:0x75C6] = bytes.fromhex("02 77 0D")
 
         cpu.x[0xDDE0] = 0xA5
         cpu.x[0xDDE1] = 3
