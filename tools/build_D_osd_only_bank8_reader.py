@@ -28,6 +28,14 @@ EXPECTED_ORIG = {
     0x2F000: "ed5a497b5b501f80910e87a509c5dc1ef35c2450d83d0d1c26b71d6d327b3f87",
     0x87000: "6809126d6e456d31a4d7a051edfb9011371985e053ee113fa6a0d315bf8603b4",
 }
+EXPECTED_READER_WRAPPER_SHA256 = "fe8fd91e9bdc964e578d52480ba9ea21958b9b786e83f856e5e20cc8b2ac5527"
+EXPECTED_BANK8_READER_SHA256 = "a2e2a731d4eadffb5f18008ce1916fe1841f62bb4af25dc3e0ff28bbb2decb44"
+EXPECTED_NEW = {
+    0x28000: "c7f2180a5fcee038d4a077e3ef11f23e43793293fb64b27f17d094a88b1dbfb5",
+    0x29000: "f96de267974bf0c3ddce7bf87e9a7581e47427a0bfa7872785509583ab208450",
+    0x2F000: "0c2f94e708611bb9de2092d77560af65598d130f66cab451c984208451ff6127",
+    0x87000: "4ca6ea4910fb76d5c50648ddc68bcd6b5d9f84d65b18afdb5b0cc538c5de4305",
+}
 SECTOR_ORDER = (0x2F000, 0x87000, 0x29000, 0x28000)
 
 
@@ -79,6 +87,10 @@ def build(out_dir: Path) -> dict:
         raise SystemExit(f"OSD wrapper length changed: {len(reader_wrapper)} (expected 48)")
     if len(bank8_reader) != 18:
         raise SystemExit(f"bank8 reader length changed: {len(bank8_reader)} (expected 18)")
+    if sha(reader_wrapper) != EXPECTED_READER_WRAPPER_SHA256:
+        raise SystemExit("OSD reader wrapper bytes changed from the tested build")
+    if sha(bank8_reader) != EXPECTED_BANK8_READER_SHA256:
+        raise SystemExit("bank8 reader bytes changed from the tested build")
 
     # Sector 28000: five existing text-ID lookups redirect to the five bank8 wrappers.
     s28000 = sectors[0x28000]
@@ -149,6 +161,8 @@ def build(out_dir: Path) -> dict:
     for addr in SECTOR_ORDER:
         orig = original_sectors[addr]
         new = new_images[addr]
+        if sha(new) != EXPECTED_NEW[addr]:
+            raise SystemExit(f"new sector {addr:05X} SHA256 mismatch: {sha(new)}")
         stem = f"sector_{addr:05X}"
         (out_dir / f"{stem}_orig.bin").write_bytes(orig)
         (out_dir / f"{stem}_new.bin").write_bytes(new)
