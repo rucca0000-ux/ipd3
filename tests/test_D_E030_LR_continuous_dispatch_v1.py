@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 from asm8051_subset import assemble
 from current_d_full_readback import read_sector as read_current_sector
-from test_D_E030_LR_geometry_helpers_v1 import run_stage_a, get16
+from test_D_E030_LR_geometry_helpers_v1 import get16
 from test_D_E030_continuous_dispatch_v1 import run_current_b3_fcea_helper_path
 import test_D_E030_native_crop_v1 as native
 
@@ -69,22 +69,32 @@ class TestContinuousLRStageAStageB(unittest.TestCase):
     def test_lr_marker_and_geometry_survive_real_helper_dispatch(self):
         for input_width, height, mode, cropped_width, marker, correction in self.CASES:
             with self.subTest(input_width=input_width, height=height, mode=mode):
-                # Stage A uses the candidate code and real FFDD wrapper. The
-                # active-port getter is stubbed to HDMI=4 by the established
-                # Stage-A harness; all later D helper code is current readback.
-                cpu, _ = run_stage_a(
-                    input_width, height, mode=mode, active_port=4
-                )
+                # Start from the complete current-D E030 execution harness,
+                # which leaves the CPU in the real B3 caller context (SP=60).
+                # Replace only the B8 Stage-A helper with the candidate L/R
+                # helper, then call the existing FFDD wrapper in-place.
+                cpu = native.run_current_e030_refresh(input_width, height)
+                self.assertEqual(cpu.sp, 0x60)
+                cpu.code[0x8000:0x8000 + len(
+                    assemble_lr("pre_a8ca_lr_helper.asm", 0x8000)
+                )] = assemble_lr("pre_a8ca_lr_helper.asm", 0x8000)
+                cpu.code[0xF8C9:0xF8CC] = bytes((0x7F, 4, 0x22))
+                cpu.x[0xD9D4] = mode
+                cpu.x[0xDA15] = input_width & 0xFF
+                cpu.x[0xDA16] = input_width >> 8
+                cpu.x[0xDA21] = height & 0xFF
+                cpu.x[0xDA22] = height >> 8
+                cpu.x[0xDDE0] = 0x77
+                cpu.x[0xDDE1] = 0x66
+                cpu.run(0xFFDD)
+
                 self.assertEqual(get16(cpu.x, 0xDA15), cropped_width)
                 self.assertEqual(cpu.iram[0x45], marker)
                 self.assertEqual(cpu.x[0xDDE0], 0xA5)
                 self.assertEqual(cpu.x[0xDDE1], marker)
+                self.assertEqual(cpu.sp, 0x60)
 
-                # run_stage_a returns an immutable code snapshot; the later
-                # banked helper harness overlays physical sectors in place.
-                cpu.code = bytearray(cpu.code)
-
-                # Return to B3 caller context and run the real D FCEA/FE9E
+                # Run the real D FCEA/FE9E
                 # helper path on this same CPU instance.
                 cpu.iram[0x4C] = 3
                 cpu.x[0xFFFF] = 3
