@@ -1,3 +1,19 @@
+# CURRENT STATE OVERRIDE — update77 (2026-12-22)
+
+- D board: user-run exact pre-probe WQHD+320 restoration completed; all five independent sector readbacks PASS. User reports return to original condition; individual HDMI/USB-C/OSD checks were not itemized.
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update77_2026-12-22.md`.
+- Latest record commit: `ffcd2f8e493f69651c5fe8d428b537cf3f6e4fca`.
+- Audit source: probe branch `d-e030-usbc-wqhd-hstart-probe-20261221`, Stage-A/OSD source commit `ca758380c0761459888de3184d2794b1b47e3f76`, Stage-B delta commit `d5279a6b1ca89f2486159b8228f67e5f28914e80`.
+- Confirmed OSD text bug: D8C0 is memory-space selector, not bank number; mode 08 falls through to code MOVC in current bank B2, reading B2:7880 instead of B8:7880. This explains text corruption only.
+- Stage-A active-input getter caller corruption is downgraded: R7 and outer ACC/PSW/R0/DPTR preservation are present, and getter's known clobbers do not include R1-R6/B.
+- Output-window source preserves caller PSW/carry and restores saved registers; real caller path still needs confirmation.
+- OSD reapply helper has a conditional ABI risk: it restores OSD-hook-entry R4-R7 before A8E6, while native A8E6 uses R4-R7. B0:0DFE reachability remains unproven; do not call this a confirmed failure cause.
+- D7D2..D7D8 remains an unapproved XDATA scratch candidate; dynamic/indirect access audit is incomplete.
+- No new flash writes. Do not flash until causes are isolated, corrected code is tested through real dispatcher/reader paths, and separate explicit approval is received.
+- update76 and earlier historical records remain preserved below.
+
+---
+
 # CURRENT STATE OVERRIDE — update76 (2026-12-21)
 
 - D board restored to exact pre-probe WQHD+320 five-sector baseline; runner SUCCESS and all five independent readbacks PASS. User reports return to original condition.
