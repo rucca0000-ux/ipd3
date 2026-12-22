@@ -4,8 +4,10 @@
 ; Marker 0x45 for Stage B:
 ;   1 USB-C WQHD C, 2 HDMI WQHD C, 3 HDMI WQHD L, 4 HDMI WQHD R
 ;   5 USB-C 1080p C, 6 HDMI 1080p C, 7 HDMI 1080p L, 8 HDMI 1080p R.
-; DDE0=A5 is persistent "valid horizontal crop" marker for the output hook.
-; DDE1 stores the marker code. Full/5:4/unsupported clear DDE0/DDE1.
+; DDE0=A5 is the valid-crop marker; DDE1 stores the timing/port marker.
+; After Stage-A updates the input crop/marker, it calls B8:7700 to apply
+; the horizontal output window in the same refresh transaction. Full/5:4/
+; unsupported paths clear DDE0/DDE1 and also re-apply the corresponding window.
 ; Existing FFDD wrapper preserves ACC/PSW/R0/DPTR; this helper additionally
 ; preserves R6 and R7 around the native active-input getter at common 0312 -> B3:F8C9.
 
@@ -151,6 +153,8 @@ SET_PERSISTENT:
     INC DPTR
     MOV A,0x45
     MOVX @DPTR,A
+    ; Apply output window only after the new input crop/marker is ready.
+    LCALL 0x7700
     POP ACC
     MOV R6,A
     RET
@@ -162,6 +166,8 @@ LR_EXIT:
     MOVX @DPTR,A
     INC DPTR
     MOVX @DPTR,A
+    ; Reset output window for Full/5:4/unsupported L as part of Stage A.
+    LCALL 0x7700
     POP ACC
     MOV R6,A
     RET
