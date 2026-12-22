@@ -1,3 +1,13 @@
+# CURRENT STATE OVERRIDE — update113 (2026-12-23)
+
+- User-run B202 runtime test after DIV AB support: E030 reaches B4:B202 four times in each of three scenarios, but no D8CF..D8D2 descriptor writes were captured. This is not a pass; DDE0/DDE1 marker safety remains OPEN.
+- Root harness defect identified: D current-full-readback analysis README defines shared-code boundary `commonEnd=0x26E1`; the runtime harness incorrectly fetched only 0x1000..0x1FFF from bank0. Other common addresses below 0x26E1 could be fetched from the selected bank, so the previous runtime trace was not faithful.
+- Corrected `tests/test_DDE0_DDE1_B202_runtime_descriptor_20261222.py` to use `fixed_ranges=((0x0000, 0x26E1),)`. Commit: `d1fc1899d48e3d3e3bbf2fa43c3ff26ada0571c2`. Runtime retest remains pending.
+- Full details: `docs/development_log/PCB800869_RTD2556VD_継続記録_update113_2026-12-23.md`.
+- No flash read/write, no patch/flashable image generation, and no new write authorization. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID 0x25000, and vertical geometry.
+
+---
+
 # CURRENT STATE OVERRIDE — update112 (2026-12-23)
 
 - `patches/emu8051.py` now implements 8051 `DIV AB` (opcode 0x84): quotient/remainder, CY clear, OV clear on valid divisor, and A/B preservation with OV set on divide-by-zero.
