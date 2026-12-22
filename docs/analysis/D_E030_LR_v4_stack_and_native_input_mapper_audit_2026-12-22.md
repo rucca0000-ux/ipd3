@@ -139,7 +139,7 @@ B7:FC32 loads DPTR=7000 and tail-dispatches through 025E. B8:7000 reads D9D4; mo
 
 ### 8.2 Stage-A is a separate later path
 
-[Emulator trace / call-path comparison] The B5:C1AB callback path executes B8:7000/B8:7400 and the old output hooks, but does not execute the candidate Stage-A helper at B8:8000 or Stage-B helper at B5:FEF4. Stage-A is reached separately through the E030/F15F input-refresh path.
+[Static call-path analysis; explicit emulator trace assertions are added but await CI execution] The B5:C1AB callback path executes B8:7000/B8:7400 and the old output hooks. The Stage-A helper at B8:8000 and Stage-B helper at B5:FEF4 are reached separately through the E030/F15F input-refresh path; the current branch adds explicit assertions for this separation, but those new assertions have not yet run successfully in CI.
 
 The old output helper used DDE0=A5 as a validity marker. Since the menu callback reaches B8:7400 before the separate Stage-A helper refreshes DA15 and DDE0/DDE1, the output hook could act on a marker from the previous input/mode state. This is a concrete ordering dependency and a plausible explanation for the failed v3 candidate; it is not yet a proven physical root cause.
 
