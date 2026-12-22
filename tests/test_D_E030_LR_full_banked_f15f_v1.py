@@ -77,11 +77,11 @@ def build_banked_lr_f15f_cpu(input_width, height, mode):
     banks[5][0xA8E6:0xA8E6 + len(a8e6)] = a8e6
 
     cpu.x[0xD9D4] = mode
-    # Native input-port mapper: DB0F=0x13/0x14 selects DA02/DA03,
-    # whose initialized indices 3/4 map through B3:489D to port IDs 3/4.
-    cpu.x[0xDA02] = 3
-    cpu.x[0xDA03] = 4
-    cpu.x[0xDB0F] = 0x14
+    # Native input-port mapper: DB0F=3/4 selects DAF2/DAF3; the
+    # initialized indices 3/4 map through B3:489D to port IDs 3/4.
+    cpu.x[0xDAF2] = 3
+    cpu.x[0xDAF3] = 4
+    cpu.x[0xDB0F] = 4
     cpu.x[0xDDE0] = 0x00
     cpu.x[0xDDE1] = 0x00
     return cpu, native_baseline, output_width
@@ -90,7 +90,7 @@ def build_banked_lr_f15f_cpu(input_width, height, mode):
 class TestFullBankedLRF15FPath(unittest.TestCase):
     def test_native_0312_dispatch_reads_real_B3_F8C9_port_state(self):
         _common, full_dump = native.common_d_code()
-        for raw_state, expected_port in ((0x13, 3), (0x14, 4)):
+        for raw_state, expected_port in ((3, 3), (4, 4)):
             with self.subTest(raw_state=raw_state, expected_port=expected_port):
                 cpu = build_banked_current_f15f_cpu(2560, 1440)
                 banks = cpu.code_banks
@@ -100,8 +100,8 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
                 cpu.code[0x1100:0x1104] = bytes.fromhex("12 03 12 22")
                 cpu.iram[0x4C] = 8
                 cpu.iram[0xD0] = 0
-                cpu.x[0xDA02] = 3
-                cpu.x[0xDA03] = 4
+                cpu.x[0xDAF2] = 3
+                cpu.x[0xDAF3] = 4
                 cpu.x[0xDB0F] = raw_state
                 cpu.setR(7, 0xAA)
                 cpu.run(0x1100, max_steps=100_000)
