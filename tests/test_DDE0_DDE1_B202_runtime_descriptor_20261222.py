@@ -88,7 +88,11 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
 
                 state = cpu.state_trace
                 entry_states = [row for row in state if row[1] == 0xB202 and row[0] == 4]
-                compare_states = [row for row in state if row[1] == 0x170C]
+                compare_states = [
+                    row for row in state
+                    if row[1] == 0x170C and row[8] is not None
+                    and 0xB202 <= row[8] < 0xB402
+                ]
                 branch_ops = {0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70,
                               0xB4, 0xB5, 0xB6, 0xB7, 0xB8, 0xB9, 0xBA,
                               0xBB, 0xBC, 0xBD, 0xBE, 0xBF, 0xD5}
@@ -98,11 +102,11 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                 ]
 
                 def xdata_value(row, address):
-                    return dict(row[9]).get(address, 0)
+                    return dict(row[10]).get(address, 0)
 
                 entry_summary = [
                     {
-                        "regs": row[8],
+                        "regs": row[9],
                         "D8C3_D8C8": tuple(xdata_value(row, a) for a in range(0xD8C3, 0xD8C9)),
                         "D8C9_D8CE": tuple(xdata_value(row, a) for a in range(0xD8C9, 0xD8CF)),
                         "markers": (xdata_value(row, 0xDDE0), xdata_value(row, 0xDDE1)),
@@ -110,7 +114,7 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                     for row in entry_states
                 ]
                 compare_summary = [
-                    {"regs": row[8], "A": row[3], "PSW": row[4], "CY": row[5]}
+                    {"return_pc": f"{row[8]:04X}", "regs": row[9], "A": row[3], "PSW": row[4], "CY": row[5]}
                     for row in compare_states
                 ]
                 branch_summary = [
