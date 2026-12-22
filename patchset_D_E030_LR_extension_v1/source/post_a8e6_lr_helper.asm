@@ -35,12 +35,16 @@ POST_A8E6_LR_ENTRY:
 
     ; Accept only marker values 1..8.
     MOV A,0x45
-    JZ NO_CROP
+    JZ NO_CROP_NEAR
     CJNE A,#0x09,MARKER_NOT_NINE
-    SJMP NO_CROP
+    SJMP NO_CROP_NEAR
 MARKER_NOT_NINE:
-    JNC NO_CROP
+    JNC NO_CROP_NEAR
+    SJMP MARKER_VALID
+NO_CROP_NEAR:
+    LJMP NO_CROP
 
+MARKER_VALID:
     ; Refresh DCF5 width shadow after Stage A changed DA15/DA16.
     MOV DPTR,#0xDA15
     MOVX A,@DPTR
