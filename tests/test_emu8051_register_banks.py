@@ -61,7 +61,7 @@ class Test8051RegisterBanks(unittest.TestCase):
     def test_addc_a_direct_includes_incoming_carry(self):
         # ADDC A,20h ; RET: FF + 00 + CY(1) wraps and carries.
         code = bytes.fromhex("35 20 22")
-        cpu = CPU(bytearray(code).ljust(0x10000, b"\\0"), 0, {})
+        cpu = CPU(bytearray(code).ljust(0x10000, b"\0"), 0, {})
         cpu.A = 0xFF
         cpu.iram[0x20] = 0x00
         cpu.cy = 1
@@ -72,7 +72,7 @@ class Test8051RegisterBanks(unittest.TestCase):
     def test_addc_a_direct_without_incoming_carry(self):
         # FE + 01 + CY(0) = FF, with no carry.
         code = bytes.fromhex("35 20 22")
-        cpu = CPU(bytearray(code).ljust(0x10000, b"\\0"), 0, {})
+        cpu = CPU(bytearray(code).ljust(0x10000, b"\0"), 0, {})
         cpu.A = 0xFE
         cpu.iram[0x20] = 0x01
         cpu.cy = 0
