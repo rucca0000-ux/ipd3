@@ -1,3 +1,17 @@
+# CURRENT STATE OVERRIDE — update87 (2026-12-22)
+
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update87_2026-12-22.md`.
+- Active implementation branch: `d-e030-lr-extension-candidate-20261222`; draft validation PR #6 to design branch (not merge/flash authorization).
+- L/R candidate v1 source/test/builder exists. Six sectors: 0x2F000,0x87000,0x5F000,0x88000,0x28000,0x29000.
+- Stage-A B8:8000 235 bytes; Stage-B B5:FEF4 225 bytes; source-level branch-range audit reports no out-of-range relative branch.
+- Output hook B8:7700 178 bytes; text wrappers B8:7800 100 bytes; labels B8:7880 348 bytes; bank8 reader B8:7A00 18 bytes; B2:FFCE wrapper 48 bytes.
+- User-confirmed OSD target: 4:3 / 16:9 C / 16:9 L / 16:9 R / 5:4. No OSD reapply hook; refresh/reconnect after mode selection.
+- HDMI native HStart model uses original input W/8; 1080p is extrapolated. C-only tests were corrected accordingly. User's physical report did not independently measure pixel-center alignment.
+- Initial CI detected Stage-B relative branch +131 out of range; local trampoline fixed. Full CI and builder have NOT completed after fix. No candidate artifact claimed.
+- Current physical baseline is still C-only; new L/R candidate is not flashed and not authorized.
+
+---
+
 # CURRENT STATE OVERRIDE — update86 (2026-12-22)
 
 - Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update86_2026-12-22.md`.
