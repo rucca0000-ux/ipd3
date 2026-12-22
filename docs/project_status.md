@@ -1,0 +1,432 @@
+# CURRENT STATE OVERRIDE — update97 (2026-12-22)
+
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update97_2026-12-22.md`.
+- Detailed static audit: `docs/analysis/D_E030_LR_stagea_output_window_order_audit_2026-12-22.md` (commit `8cf4ca65cf9400a6842c9c936d9ddd11da68e8c1`).
+- The Stage-A output-window test uses `run_with_f15f_failure_context()`, whose base harness stops at B3:F167 immediately before the real F8C0 call. It therefore does not test the output-window values after F8C0/DBF3 and later B8:7000/7400 processing.
+- Additional source/test mismatch: current `pre_a8ca_lr_helper.asm` and `ffdd_pre_a8ca_wrapper.asm` contain no call to B8:7700, while the banked test asserts B8:7700 was visited. The helper comment claims post-F8C0 placement, but no post-F8C0 callsite is present in those files. The candidate is not internally validated.
+- Existing D call-path audit says DBF3 reinitializes DA29/DA2A and DA2B/DA2C, the same fields written by the new Stage-A helper. The Stage-A placement may therefore be overwritten. Treat this as a major validation gap, not a confirmed physical root cause.
+- Next: execute the full F8C0 continuation in a bank-aware emulator, trace all writes to DA29/DA2A and DA2B/DA2C with bank:PC provenance, and assert final values. No candidate build/flash request until this passes.
+- DAF2/DAF3 runtime initialization and DDE0/DDE1 dynamic writer audit remain open. No new flash write is authorized. Preserve OSD text/lookup/reader, EDID 0x25000, and vertical geometry.
+
+---
+
+ CURRENT STATE OVERRIDE — update96 (2026-12-22)
+
+- Latest integrated continuation record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update96_2026-12-22.md`.
+- Active branch: `d-e030-lr-geometry-only-clean-20261222`.
+- Latest integrated record commit: `3ff60b38529de1b6e76f6d28d66f291a4899b21c` (update96).
+- PR #8 remains draft/unmerged. The previously flashed hook-based geometry candidate was rolled back; the user confirmed the original behavior returned.
+- The old B8:741A/B8:75C3 output-hook design is superseded. Bank-aware inspection found B5:C1AB -> common 0BAC -> B7:FC32 -> B8:7000 -> B8:7400 is the menu-callback path; it runs before the separate Stage-A crop helper and could consume a stale DDE0 marker.
+- Current source redesign: B8:741A/B8:75C3 remain stock. Stage-A at B8:8000 now calls the 89-byte, stack-light B8:7700 helper after updating DA15 and DDE0/DDE1. The helper writes only horizontal DA29/DA2B; vertical geometry is untouched. It relies on the FFDD wrapper to preserve ACC/DPTR/PSW and adds no internal stack frame. Helper SHA256: `5f8a75a2587d02e9afb69883f833ba5dd9787476f80f4288b4ac2e588746ece1`.
+- Stack measurements on the concrete B5:C1AB callback harness from SP=0x53: historical v3 peak SP=0x76; v4 peak SP=0x6F. The deeper SP=0x64 stress context reached v3=0x83 and v4=0x7E. Stack overflow is not currently the leading explanation; outer event-dispatcher depth remains unverified.
+- The current Stage-A synchronized design is still under validation. Latest GitHub Actions attempts failed before any job steps/logs were created, so they are not test assertion failures and do not validate this revision. The prior hook-based commit `ba5bf66e5556e2af4e169f96832fe4f289dbe130` had 307 tests PASS; do not transfer that result to the new design.
+- No current flashable artifact has been built/verified for the new design, and no new physical write is authorized. Do not ask the user to write until builder output, pinned hashes, exact byte allowlists, all tests, and the final manifest have been reviewed.
+
+---
+
+# CURRENT STATE OVERRIDE — update95 (2026-12-22)
+
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update95_2026-12-22.md`.
+- Detailed audit: `docs/analysis/D_E030_LR_v4_stack_and_native_input_mapper_audit_2026-12-22.md`.
+- Physical v3 geometry-only candidate was applied to D and failed (black screen; changing aspect setting caused red access lamp/apparent restart). The user rolled back exactly 0x5F000/0x87000/0x88000; writer VERIFY PASS on all three; protection restored. User confirmed original behavior returned.
+- The physically applied ZIP was SHA256 `5a144eed9ffc2be5db6a9d17149647ba87f8e27cfc93f8d9b48eaab2ec88f8c8`; it used the 178-byte output helper v3. Do not confuse it with current v4 source.
+- Current branch contains stack-safe output helper v4: 122 bytes, SHA256 `d58bf567100822c1993edcf1466b49fd022c2819e4ce93e9024114715cf84524`. It preserves ACC/DPTR/PSW only and does not modify R0-R7/B. It is not flashed.
+- Bank-aware CI on code commit `8df591a9798e2e6f4f85e89a78aaa4ff582b558f`: 303 tests PASS; candidate builder PASS. The test executes real common 0312 -> B3:F8C9 getter and real B8:7400 output-window path; DAF2/DAF3 values are seeded as test fixture, not a physical runtime read.
+- Integrated emulator peak SP: v3=0x83, v4=0x7C from test entry SP=0x64. Boot thunk B0:0000 initializes SP=0x53, but complete real caller stack depth is not yet established. Stack pressure is a plausible risk, not a proven cause of the physical failure.
+- DDE0/DDE1 direct references were not found in Ghidra XDATA xrefs or direct MOV DPTR immediates; startup clears the containing XDATA range. Dynamic/indirect writers remain incompletely ruled out.
+- Open items: trace runtime DAF2/DAF3 initialization; trace B3:921E and B8:7400 real caller stack; determine v3 physical failure cause; calibrate HDMI 1080p HStart W/8 model.
+- PR #8 remains draft. v4 is emulator-validated and unflashed. No new flash write is authorized. Preserve OSD strings/label tables/reader/lookup byte-for-byte.
+
+---
+
+# CURRENT STATE OVERRIDE — update94 (2026-12-22)
+
+- Latest integrated record: docs/development_log/PCB800869_RTD2556VD_継続記録_update94_2026-12-22.md.
+- D geometry-only L/R candidate was physically applied to board D and failed: user reports black screen; OSD text itself did not show the prior text-corruption pattern; changing aspect setting caused red access lamp and apparent forced restart.
+- Applied ZIP SHA256: 5a144eed9ffc2be5db6a9d17149647ba87f8e27cfc93f8d9b48eaab2ec88f8c8. Manifest verified exactly 0x5F000/0x87000/0x88000; writer VERIFY PASS all three; JEDEC 5e 60 14; SR1 FC/SR2 18 and WP 00 restored.
+- User then rolled back exactly 0x5F000/0x87000/0x88000. Rollback log 2026-12-22 19:44:26–19:44:41 JST: ZIP/manifest/source verification PASS; all three ORIG sectors VERIFY PASS; ALL 3 SECTORS VERIFIED; protection restored SR1 FC/SR2 18, WP 00; writer exit 0.
+- Independent readback and post-rollback visual recovery remain unconfirmed. Ask user only whether original C-only display/OSD behavior returned; no new flash operation.
+- PR #8 remains draft and must not be merged or re-flashed. Its current description contains a stale ZIP hash (cfbede6d...) that differs from the actual applied ZIP (5a144eed...); update provenance before further use.
+- Static review found unresolved safety/coverage gaps: DDE0/DDE1 persistent marker lifetime was explicitly a required audit item in the L/R design audit but no complete writer/indirect-pointer audit exists; new L/R Stage-A and Stage-B tests are separate, while full-bank F15F integration test still installs the old C-only helpers; candidate output hook's identity to the older tested hook source is not pinned.
+- These are confirmed verification gaps, not proven causes of black screen/restart. Root cause remains unknown.
+- Next software work: audit DDE0/DDE1 direct and indirect writers/lifetime; pin candidate hook bytes to tested implementation; build continuous bank-aware L/R Stage-A→real dispatch→Stage-B tests; validate hook entry ABI, stack headroom and mode-transition behavior.
+- No additional flash write is authorized.
+
+---
+
+# CURRENT STATE OVERRIDE — update93 (2026-12-22)
+
+- Latest integrated record: docs/development_log/PCB800869_RTD2556VD_継続記録_update93_2026-12-22.md.
+- Active candidate branch: d-e030-lr-geometry-only-clean-20261222; draft PR #8.
+- The previous six-sector text-changing candidate was written to D and writer-verified, but the user reported black video and severely displaced/repeated OSD labels. The six original sectors 28000/29000/2F000/5F000/87000/88000 were then restored with VERIFY PASS; SR1 FC/SR2 18 and WP 00 restored. Visual recovery after rollback remains unconfirmed.
+- New geometry-only candidate: only 5F000/87000/88000. OSD strings, label tables, lookup hooks, reader path, EDID 25000 and vertical geometry are untouched.
+- Internal mode mapping is 0=Full, 1=C, 2=L, 3=R, 4=5:4. Because OSD strings remain stock by current user instruction, wording for values 2-4 will not match the remapped behavior. This is a geometry validation candidate, not final OSD.
+- USB-C C only; HDMI C/L/R at WQHD and 1080p. Horizontal crop only; VStart=0/VHeight=1536. HDMI 1080p native W/8 is modeled and still needs physical calibration.
+- Candidate CI tested commit 1a302e1e3354a434e26fe8785983d5b4d0c38636: 298 tests PASS and builder PASS. Subsequent changes only add manifest/readme metadata and a test comment; their CI rerun is not confirmed.
+- Artifact ZIP: D-E030-HDMI-LR-GEOMETRY-ONLY-NOT-FLASHED.zip; SHA256 cfbede6dd6c46bf1d3a3d83a92d678c2f92b754f7511bf6a2919ba523c4bc869. Three sector ORIG/NEW pairs and manifest included. PREPARED_NOT_FLASHED_NOT_AUTHORIZED.
+- No write authorization. Confirm rollback display recovery first; do not flash this candidate without separate explicit approval.
+
+---
+
+# CURRENT STATE OVERRIDE — update86 (2026-12-22)
+
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update86_2026-12-22.md`.
+- D output hook v3 source audited: B8:741A -> B8:7700; B8:75C3 -> B8:770D; APPLY_WINDOW B8:7713. Mode2 + DDE0=A5 applies L output window; mode4 applies 5:4; other modes full. Vertical output remains 0/1536. Old archived-D emulator tests pass, but not yet integrated with current C-only helper.
+- D text wrappers use B8:7800..7850 and 12-language labels at B8:7880..79DB; IDs 0x5B..0x5F. They require bank-aware reading because D8C0=08 is a memory-space selector, not bank selection. Existing stub tests do not validate end-to-end real text rendering.
+- Next: adapt Stage-A/B with persistent DDE0/DDE1 marker, add output hook, then integrate label wrappers with real bank-aware reader and end-to-end tests. Do not restore OSD reapply until ABI proven.
+- C-only physical baseline remains sectors 5F000/88000 with the update83 hashes. No flash authorization.
+
+---
+
+# CURRENT STATE OVERRIDE — update85 (2026-12-22)
+
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update85_2026-12-22.md`.
+- Prior user-confirmed OSD specification recovered from Library update47: 4:3 / 16:9 C / 16:9 L / 16:9 R / 5:4.
+- User-confirmed output windows: Full/C/R=(0,2048,0,1536); L=(1364,684,0,1536); 5:4=(64,1920,0,1536).
+- Current C-only firmware has not changed OSD strings, so its stock labels remain いっぱい / auto / 16:9 / 5:4 / 1:1; D9D4 value 1 currently triggers C under the visible Auto label.
+- L/R design audit updated to the confirmed target. Next: audit D text IDs/language data, D9D4 dispatch, B8:741A/B8:75C3 hooks and B8:7713 caller ABI before implementing.
+- Physical ORIG for follow-on patch remains the applied C-only hashes. No flash authorization.
+
+---
+
+# CURRENT STATE OVERRIDE — update84 (2026-12-22)
+
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update84_2026-12-22.md`.
+- Active design branch: `d-e030-lr-extension-design-20261222`.
+- C-only Stage-A comment corrected: D9D4 value 1 means stock OSD “Auto”; no machine-code behavior changed. C-only README now records physical writer VERIFY PASS.
+- L/R design audit: `docs/analysis/D_E030_LR_extension_design_audit_2026-12-22.md`.
+- Next implementation requires D-specific audit of menu dispatch, OSD strings, output-window entry/callers, and caller ABI. No L/R machine code or OSD reapply has been implemented yet.
+- Follow-on patch ORIG must be the physically applied C-only sectors: 5F000=`cbb76ae58bd2058fb76f22083e9a02ce0816e7c1c825327bffffe49ccc1479b2`, 88000=`e2585cd5b7e693b26bcf20e01a84785a8d6c73accd838d0676976039114adec8`. Fresh readback/preflight required before write.
+- No further flash write authorized.
+
+---
+
+# CURRENT STATE OVERRIDE — update83 (2026-12-22)
+
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update83_2026-12-22.md`.
+- C-only helper is physically applied on D. Writer VERIFY PASS for 0x5F000 and 0x88000; current expected NEW hashes: 5F000=`cbb76ae58bd2058fb76f22083e9a02ce0816e7c1c825327bffffe49ccc1479b2`, 88000=`e2585cd5b7e693b26bcf20e01a84785a8d6c73accd838d0676976039114adec8`. Independent post-write readback hashes not yet reported.
+- OSD labels: いっぱい / auto / 16:9 / 5:4 / 1:1. Upstream main `patapovich/pcb800869-rtd2556vd@d1dc85356851e07c7c5c03dc6ac03f8764c131af` documents stock D9D4 mapping 0=Full,1=Auto,2=16:9,3=5:4,4=1:1. Current C-only Stage-A tests value 1, therefore current C behavior is Auto, consistent with user's hardware report.
+- Old final-scope branch used a custom logical mapping 0=Full,1=C,2=L,3=R,4=5:4 and modified OSD text/reapply/output logic. It is not the current physical implementation and must not be copied blindly.
+- Next design target: retain current Auto/C behavior, add HDMI L/R for WQHD and 1080p, USB-C remains C-only; audit D menu dispatch and output-window handling first.
+- Any new patch-set must use the currently flashed C-only sector hashes as ORIG, not the pre-C-only WQHD+320 hashes. No further flash is authorized.
+
+---
+
+# CURRENT STATE OVERRIDE — update82 (2026-12-22)
+
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update82_2026-12-22.md`.
+- Development branch: `d-e030-crop-core-only-candidate-20261222`; implementation HEAD before update82: `2065400b3783a558078381be63a8a2c6d7656055`.
+- D board C-only helper write: sectors 0x5F000 and 0x88000 both writer VERIFY PASS; ALL 2 SECTORS VERIFIED; SR1 FC/SR2 18 and WP 00 restored.
+- User reports WQHD USB-C/HDMI C-equivalent correct aspect under OSD “auto”; HDMI Switch 1920x1080 also C-equivalent correct. HDMI PC 1920x1080 image is corrupted/unstable; cause unconfirmed.
+- User-reported OSD labels: いっぱい / auto / 16:9 / 5:4 / 1:1. Source predicate D9D4&7==1 is not yet mapped conclusively to displayed “auto” or “16:9”; audit this before changing mode logic.
+- C-only implementation changes only helper bodies in 0x5F000 and 0x88000. EDID 0x25000, OSD text/reapply, output-window hooks and vertical geometry are unchanged.
+- PC 1080p EDID/timing explanation is a hypothesis only. Do not modify EDID as a presumed fix without inspecting the actual D EDID and PC timing.
+- Next development: design HDMI L/R for 2560x1440 and 1920x1080 while preserving C; USB-C remains C-only. Audit D OSD mapping and existing output composition windows first. No further flash authorization.
+
+---
+
+# CURRENT STATE OVERRIDE — update81 (2026-12-22)
+
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update81_2026-12-22.md`.
+- Development branch: `d-e030-crop-core-only-candidate-20261222`; implementation HEAD before this status update: `bbb0cbca3453bd162e6fb6f70de467a93044e6dd`.
+- D-board state remains the restored WQHD+320 baseline (y). OSD-only z comparison showed no visible OSD/HDMI/USB-C behavior change; USB-C 1080p standalone C remains unverified.
+- New isolated candidate: C-only Stage-A/Stage-B, two sectors only (0x5F000 B5:FEF4 and 0x88000 B8:8000). USB-C/HDMI 2560x1440 C and 1920x1080 C; all other modes pass-through.
+- OSD text reader, OSD reapply hook, output-window hooks, EDID 0x25000, and vertical geometry are unchanged. The candidate does not reapply crop on OSD-only mode changes; select 16:9 C before input refresh.
+- Full repository tests: 291 PASS (Actions 51004034905). Candidate build: PASS (Actions 51004034859). Stage A 125 bytes; Stage B 192 bytes.
+- Candidate artifact ID 17523957789; ZIP SHA256 `c308d310636d73aa94bd5d23f8e4df630666ffb96e9105c07ea268812ae999bb`.
+- Candidate status: `PREPARED_NOT_FLASHED_NOT_AUTHORIZED`. No new flash write has been made. Require separate explicit user approval before writing. The patch-set writer preflights the exact ORIG hashes and aborts on mismatch.
+- HStart: WQHD USB-C +320; WQHD HDMI additional 0; 1080p USB-C +240; 1080p HDMI additional 0. The 1080p correction is still a proportional model, not physical calibration.
+
+---
+
+# CURRENT STATE OVERRIDE — update79 (2026-12-22)
+
+- Latest integrated record: docs/development_log/PCB800869_RTD2556VD_継続記録_update79_2026-12-22.md (commit 6815e9ad34862fd2a98b5e49dbe59748f69f6bea).
+- User applied the isolated OSD patch to D board: sectors 2F000, 87000, 28000, 29000; all four writer VERIFY PASS; SR1 FC/SR2 18 and WP 00 restored.
+- User then immediately ran rollback: all four ORIG sectors writer VERIFY PASS; SR1 FC/SR2 18 and WP 00 restored.
+- The patch was physically written and rolled back successfully according to writer logs. No independent readback was supplied for this latest operation.
+- No OSD/HDMI/USB-C behavior or power-cycle result was included in the user log. OSD fix success and video-side causality remain unconfirmed.
+- Current state is treated as the patch ORIG state after rollback. update78's historical statement that hardware was not written is superseded by update79, not overwritten.
+- Do not reflash until test intent and required observation are clarified. The next useful user-side information is whether any display behavior was observed while the patch was active.
+
+---
+
+# CURRENT STATE OVERRIDE — update78 (2026-12-22)
+
+- D board: user-run pre-probe WQHD+320 restoration completed on 2026-12-22; all five restored sectors passed writer VERIFY and independent readback. User reports return to original condition. Individual post-restore HDMI/USB-C/OSD checks remain unreported.
+- Latest integrated record: docs/development_log/PCB800869_RTD2556VD_継続記録_update78_2026-12-22.md (commit eec6264bb8c4cea0d3fe2ed3bbf4fa41e37ed30b).
+- Current isolated OSD work branch: d-osd-bank8-reader-isolated-20261222; based on restore branch commit 0b31c3ac51a8db58c76a6bca027fc42b4097c4f0.
+- Confirmed OSD text issue: D8C0=08 is a memory-space selector, not a bank selector; the original B2:9B37 -> B0:13F3 path reads code memory from the currently selected B2 bank instead of B8 text data.
+- Isolated fix is built: B2:9B37 redirects to B2:FFCE; the 48-byte wrapper dispatches selector 08 to B8:7A00 through the real common dispatcher 0x025E; all other selectors fall back to original B0:13F3. No common reader patch and no XDATA scratch.
+- Flashable package: patchset_D_osd_bank8_reader_isolated/flashable/; four sectors only: 2F000, 87000, 28000, 29000. Exact ORIG/NEW hashes and byte ranges are in its manifest.json.
+- CI: latest run 50966551246 PASS, 287 tests. Coverage includes real bank dispatcher, all five text tables ×12 language offsets, selector fallback, pointer carry, register/DPTR/bank/stack restoration, direct caller audit, package reproducibility, and output-window-byte preservation.
+- 0x28000 and 0x87000 ORIG hashes match the sectors restored on 2026-12-22. 0x29000 and 0x2F000 were not part of the previous five-sector probe write and are expected to match the 2026-12-19 full dump; current physical readback for these two sectors has not been independently captured. The patch-set writer must preflight all four sectors and will abort without writing on any mismatch.
+- Explicitly excluded: sectors 00000/5F000/88000/25000; Stage-A/Stage-B; HDMI/USB-C output-window or geometry hooks; OSD reapply hook; vertical geometry.
+- Hardware status: this OSD-only package has NOT been flashed. Next user-side step is to apply the patch-set and separately check OSD text, HDMI, and USB-C. Rollback is the same patch-set command with --revert. If OSD is fixed but HDMI/USB-C remain broken, record the video-side issue as independent; if all recover, treat OSD as a possible upstream cause, not proven causality.
+
+---
+
+# CURRENT STATE OVERRIDE — update77 (2026-12-22)
+
+- D board: user-run exact pre-probe WQHD+320 restoration completed; all five independent sector readbacks PASS. User reports return to original condition; individual HDMI/USB-C/OSD checks were not itemized.
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update77_2026-12-22.md`.
+- Latest record commit: `ffcd2f8e493f69651c5fe8d428b537cf3f6e4fca`.
+- Audit source: probe branch `d-e030-usbc-wqhd-hstart-probe-20261221`, Stage-A/OSD source commit `ca758380c0761459888de3184d2794b1b47e3f76`, Stage-B delta commit `d5279a6b1ca89f2486159b8228f67e5f28914e80`.
+- Confirmed OSD text bug: D8C0 is memory-space selector, not bank number; mode 08 falls through to code MOVC in current bank B2, reading B2:7880 instead of B8:7880. This explains text corruption only.
+- Stage-A active-input getter caller corruption is downgraded: R7 and outer ACC/PSW/R0/DPTR preservation are present, and getter's known clobbers do not include R1-R6/B.
+- Output-window source preserves caller PSW/carry and restores saved registers; real caller path still needs confirmation.
+- OSD reapply helper has a conditional ABI risk: it restores OSD-hook-entry R4-R7 before A8E6, while native A8E6 uses R4-R7. B0:0DFE reachability remains unproven; do not call this a confirmed failure cause.
+- D7D2..D7D8 remains an unapproved XDATA scratch candidate; dynamic/indirect access audit is incomplete.
+- No new flash writes. Do not flash until causes are isolated, corrected code is tested through real dispatcher/reader paths, and separate explicit approval is received.
+- update76 and earlier historical records remain preserved below.
+
+---
+
+# CURRENT STATE OVERRIDE — update76 (2026-12-21)
+
+- D board restored to exact pre-probe WQHD+320 five-sector baseline; runner SUCCESS and all five independent readbacks PASS. User reports return to original condition.
+- No additional flash write is planned or authorized during current static audit.
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update76_2026-12-21.md`.
+- Latest triage: `docs/analysis/D_E030_probe_failure_triage_2026-12-21.md` (update76 appended).
+- Confirmed high-confidence OSD text bug: D8C0 is a memory-space selector, not a bank number. B0:13F3 reads R3=01 as XDATA, R3=FE as indirect/IDATA, and other values as code-memory MOVC; it does not select bank8. Candidate wrappers set D8C0=08 and point at B8:7880, but renderer returns to bank2 and therefore reads B2:7880 code bytes. This likely explains OSD text corruption.
+- Candidate correction: write label bytes to an audited XDATA buffer and set descriptor 01:D7:D2, or implement a bank-aware reader. D7D2..D7D8 is only a candidate buffer; dynamic/indirect access audit remains.
+- Bank8:7A00..7B3F is 320 bytes of FF in the pre-candidate dump and can host replacement wrappers.
+- OSD reapply hook B0:0DFE reachability remains unproven: direct xref is B2:FEA4 only, which has no direct callers; known E584->F3F8 event path calls B2:FEFB directly.
+- OSD text bug does not explain HDMI black screen or USB-C no-image/detection. Continue separate audit of output-hook native register semantics, Stage A/B caller context, and OSD hook reachability.
+- Do not flash further firmware until all causes are isolated, corrections statically tested, and separate explicit approval is obtained.
+- update75 and earlier records remain historical.
+
+---
+
+# CURRENT STATE OVERRIDE — update75 (2026-12-21)
+
+- D board restored to exact pre-probe WQHD+320 five-sector baseline; runner SUCCESS and all five independent readbacks PASS. User reports return to original condition.
+- No additional flash write is planned or authorized during current static audit.
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update75_2026-12-21.md`.
+- Latest triage: `docs/analysis/D_E030_probe_failure_triage_2026-12-21.md` (update75 appended).
+- Stage-A active getter clobber is downgraded: Stage A saves R7; FFDD wrapper saves ACC/PSW/R0/DPTR.
+- B0:0DFE OSD hook reachability is unproven: direct xref is only B2:FEA4, which has no direct callers; known E584 -> F3F8 OSD path calls B2:FEFB directly and bypasses B0:0DFE. Existing test manually calls B8:79F0 and does not prove real hook reachability.
+- Text lookup pointer format D8C0..D8C2 -> B2:8794 is structurally consistent, and IDs 0x5B..0x5F dispatch to the patched stubs. However actual bank dispatcher side effects, far-text read path, label-table layout and glyph encoding remain unverified; existing text test stubs dispatcher 01F2.
+- A8E6 R4-R7 mismatch remains a code-level risk in OSD helper, but is not a proven cause and should not be prioritized above hook reachability.
+- Continue static audit of actual OSD call graph, far text reader, Stage A/B and output-hook native caller contexts, and D7E0..D7EC scratch.
+- Do not flash further firmware until cause is isolated, corrected, statically tested, and separate explicit approval is obtained.
+- update74 and earlier records remain historical.
+
+---
+
+# CURRENT STATE OVERRIDE — update74 (2026-12-21)
+
+- D board restored to exact pre-probe WQHD+320 five-sector baseline; runner SUCCESS and all five independent readbacks PASS. User reports the board is back to its original condition. See update73.
+- No further flash writes are authorized or planned during the current static audit.
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update74_2026-12-21.md`.
+- Latest failure triage: `docs/analysis/D_E030_probe_failure_triage_2026-12-21.md` (update74 correction appended).
+- Stage-A getter clobber is downgraded: the actual D getter path is B1:0312 -> B3:F8C9 -> F7B7 -> AB95/ABD9; Stage A saves R7 and the existing FFDD wrapper saves ACC/PSW/R0/DPTR.
+- Highest-priority unresolved suspicion: OSD reapply helper restores OSD hook-entry R4-R7 immediately before A8E6, although A8E6 uses R4-R7 arithmetically. It is not yet proven that the OSD hook entry registers match the native A8E6 call context. Audit B2:FEA4/B0:0DFE/B8:79F0 against native E030/A8CA/FCEA/04AA path.
+- OSD text lookup pointer format is consistent with B2:8794, but the added bank dispatch layers may change caller-live register state (especially R0); audit before ruling out OSD text corruption.
+- Remaining audit: output-hook stack/carry paths and D7E0..D7EC runtime scratch collision.
+- Do not flash further firmware until the cause is isolated, corrected, statically tested, and a separate explicit approval is obtained.
+- update73 below records the restoration completion; update72 and earlier states remain historical.
+
+---
+
+# CURRENT STATE OVERRIDE — update73 (2026-12-21)
+
+- D board was restored to the exact pre-probe WQHD+320 five-sector baseline.
+- User-run restore runner completed SUCCESS. All five pre-write probe hashes matched; writer VERIFY PASS on all five; independent restore readback PASS on all five.
+- Restore checkout HEAD: `9d38d7df19f3392cc66b1b0445112eee27b1a56e`; restore execution log directory: `/tmp/D_WQHD320_restore_9Pklyb`.
+- Restored sectors and SHA256:
+  - 00000: `e185e74830ebcbd45c30fe323aa444bb7ff8e1b7142ad844304a9f1e2d4886d6`
+  - 28000: `e85a021a6fc601bddb9b03fb91677c000c683ebd7b50adc3436dd249273cbc90`
+  - 5F000: `c69216bcad055963389b4bf06caa50c840d18b1531ca42801c116f2e88eb9855`
+  - 87000: `6809126d6e456d31a4d7a051edfb9011371985e053ee113fa6a0d315bf8603b4`
+  - 88000: `33293bebf26ac5a2ff36e0c00fb8856898478fab099327e6c912e52aa33d95c0`
+- JEDEC `5e 60 14`; flash protection restored SR1 `FC` / SR2 `18`; WP `00`.
+- EDID 25000 and existing WQHD hook sectors 30000/3E000/3F000 were not touched by this restore.
+- User reports: 「ひとまず、元の状況に戻りました。」Individual HDMI/USB-C/OSD test details were not itemized; do not infer separate test outcomes.
+- Probe failure root cause remains unknown. Continue static source/dump audit; highest-priority hypothesis is Stage-A active-input getter caller-context preservation. OSD lookup ABI, D7E0..D7EC scratch collision, and output-hook stack/carry semantics remain open.
+- Do not flash any further firmware without a new explicit approval. Integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update73_2026-12-21.md`.
+- Update72 below is historical and its restoration-pending state is superseded by this update73 override.
+
+---
+
+# CURRENT STATE OVERRIDE — update72 (2026-12-21)
+
+- D probe firmware was physically written and independently verified on 2026-12-21, but user reports USB-C not recognized, HDMI black screen, and OSD text corruption.
+- Current physical state: probe firmware presumed active; **restoration is pending**. Do not use the stale update71 section below as current physical state.
+- Restore target: exact pre-probe D WQHD+320 five-sector baseline. Guarded restore branch: `d-wqhd320-restore-preprobe-20261221`; latest update72 commit before this status update: `fe186fc19bbd3e11f3e070d0a4db06ffba1dfa63`.
+- Restore ZIP: `D-board-WQHD320-restore-five-sectors.zip`, SHA256 `13b1d259db6299ebbdf53ef9fbfd51213b5fdd5e33d596f6419baae7488b0848`.
+- Runner: `tools/restore_D_WQHD320_preprobe.sh`. It writes only 00000/28000/5F000/87000/88000, after exact current-probe hash checks, and independently verifies restored baseline hashes. EDID 25000 and 30000/3E000/3F000 are excluded.
+- User has explicitly approved restoration. Do not request approval again for this exact five-sector restoration.
+- Do not power-cycle or perform further display tests until runner reports SUCCESS and all five independent readbacks pass.
+- Fault triage: `docs/analysis/D_E030_probe_failure_triage_2026-12-21.md`; integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update72_2026-12-21.md`.
+- After restoration, confirm original USB-C/HDMI/OSD behavior before any further firmware development.
+
+---
+
+# Project status — PCB800869 / RTD2556VD
+
+Updated: 2026-12-21
+
+## CURRENT STATE — update71 override (2026-12-21)
+
+- The old active-state text below describing temporary instrumentation, pending restoration, snapshot capture, or no approval is historical and superseded by updates67–71.
+- D physical baseline: restored WQHD+320 six-sector state. Four temporary-instrumentation sectors independently read back to their original hashes.
+- Current active branch: `d-e030-usbc-wqhd-hstart-probe-20261221`.
+- Probe artifact 17428471840, ZIP SHA256 `bafb87645842b401079163a3f6a3fd97686a2c51b2da341c254bedfbf0e380a9`.
+- User explicitly approved this exact probe on 2026-12-21. Guarded runner `tools/apply_D_USB-C_WQHD_HStart_probe.sh` committed as `6e18a0adffd4dcd9aab77e2c82ac28673f01fd8c`.
+- Physical flash has NOT yet been performed. User-side execution is required. Runner checks exact ZIP/tool hashes, JEDEC, all five current ORIG sector hashes before writing, uses the verified patch-set writer with rollback, then independently reads back all five NEW hashes.
+- Do not confuse approval with completion. Do not start display evaluation until runner reports SUCCESS and all five independent readbacks pass.
+
+## Canonical development record
+
+- Latest integrated record: [PCB800869_RTD2556VD_継続記録_update67_2026-12-21.md](development_log/PCB800869_RTD2556VD_継続記録_update67_2026-12-21.md)
+- Previous integrated record: [PCB800869_RTD2556VD_継続記録_update63_2026-12-21.md](development_log/PCB800869_RTD2556VD_継続記録_update63_2026-12-21.md)
+- Operational rules: Library document `プロジェクト運用正本_v1.0_2026-12-21.md`.
+- GitHub repository: `rucca0000-ux/ipd3`
+- Active branch: **d-e030-usbc-wqhd-hstart-probe-20261221**
+- Latest branch HEAD before update71: **bae0f798521e69f70ed6ff7e9efe37bfc8f51cca**
+- Latest operational update: **update71** (approval received; guarded write runner committed)
+- Current candidate review: [D_E030_final_candidate_review_2026-12-21.md](analysis/D_E030_final_candidate_review_2026-12-21.md)
+
+> **Current-state override (update67):** D-board temporary instrumentation has been removed and all four affected sectors independently match their pre-instrumentation hashes. The active physical baseline is the 2026-12-20 WQHD+320 six-sector firmware. The final eight-case candidate is built and tested but NOT flashed or authorized. All older statements below saying the board is still instrumented, restoration has not run, a valid XDATA snapshot is pending, or DDC/ScalerDebug work is the current blocker are historical and superseded by update67. Do not follow those old next-step instructions.
+
+## Active D-board work
+
+- Hardware baseline before temporary measurement: D board, WQHD +320 six-sector firmware written 2026-12-20.
+- The approved temporary four-sector snapshot instrumentation was physically written on 2026-12-21.
+- Writer VERIFY PASS and independent readback SHA256 PASS were reported for all four sectors.
+- Current physical state: **temporarily instrumented; no valid XDATA snapshot has yet been obtained**.
+- User approval covers only the exact temporary four-sector instrumentation package. It does not authorize final multi-resolution firmware or unrelated flash writes.
+
+## Confirmed implementation scope
+
+- USB-C: C at 2560x1440 and 1920x1080.
+- HDMI: C/L/R at 2560x1440 and 1920x1080.
+- Eight cases total.
+- Horizontal crop only; preserve active vertical height.
+- USB-C L/R, 1280x720 and 5:4 are outside this scope.
+
+## Current technical blocker
+
+A8E6 receives two arguments derived from DD02 in the B3:921E -> F15F -> FCEA -> B5:FEF4 path. The active input port can be read by the existing B1:0312 getter (R7=3 USB-C, R7=4 HDMI). Runtime comparison of DD02/DD03, DA17/18, D88A/B and live VGIP values is still required to resolve the HDMI/USB-C native HStart difference.
+
+The temporary XDATA snapshot path previously returned the high byte of the requested address (D7FF=D7, FE05=FE). Reverse engineering of the D-board ScalerDebug routine found that the 0x80 01 hold command must be sent **before** the 0x3A/0x3B XDATA command. The host helper was corrected to this hold-first order. Physical validation is pending; see [ScalerDebug hold sequence analysis](analysis/D_E030_ScalerDebug_hold_sequence_reverse_engineering_2026-12-21.md).
+
+## Temporary measurement package
+
+- Artifact: `D-E030-snapshot-instrumentation-NOT-FLASHED` (immutable artifact label; physical package has since been applied).
+- Artifact ID: `17414825250`
+- ZIP SHA-256: `ef2994700436bebfeec75357937eadcbf7e79a83a90acfa7ed1c13ecf11ddbff`
+- Artifact contents were independently checked; all four ORIG/NEW hashes and restore-image hashes match the manifest and previously verified physical-sector ORIG hashes.
+- Write sectors: 0x5F000, 0x7D000, 0x7F000, 0x88000.
+- Write order: 0x88000 -> 0x5F000 -> 0x7D000 -> 0x7F000.
+- Restore order: 0x7F000, then 0x7D000, then 0x5F000 and 0x88000, using three separate patch-set calls.
+- Guarded runner: `tools/apply_D_snapshot_instrumentation.sh`.
+- The embedded artifact manifest still says PREPARED_NOT_FLASHED_NOT_AUTHORIZED because it is immutable build provenance; update61 records the explicit user approval, and update62 records the subsequent physical write/readback.
+
+## Flash read stability audit
+
+- Verified reader: `tools/rtd_isp_read.py`, `--verify-chunks`, explicit bus 5.
+- Verified writer: `tools/rtd_isp_write.py` double-reads every 256-byte chunk, re-seeks each chunk, retries data mismatches and transient I/O errors up to 3 times, and fails closed if verification cannot be established.
+- JEDEC ID on bus 5: `5e 60 14`.
+- All four instrumented sectors passed writer verify and independent readback hashes.
+- Writer regression tests: GitHub Actions run 50754944261 succeeded; 255 tests passed.
+
+## Debug-I2C tool status
+
+- `tools/rtd_dbg_halted.py` now enters the ScalerDebug hold loop first (0x80 01), then sends the XDATA command, fetches the result, and releases with 0x80 00.
+- 0x80 01/00 controls XDATA D884 and the ScalerDebug command loop; it is not a hardware CPU halt.
+- The 0x3A handler uses DBD6:DBD5 and stores its result in FF26; low-byte/high-byte host order is correct.
+- The helper rejects short I²C writes/reads and fails closed on readback mismatch.
+- Six helper tests pass locally. GitHub Actions snapshot workflow 50759761263 and repo-wide run 50759761228 succeeded.
+- No physical read has yet validated the corrected order. The next physical action is read-only: `python3 tools/rtd_dbg_halted.py -b 5 read d884 ff23 d7ff`.
+- Do not issue another D7FF arm write, any other XDATA write, or flash restore until the read-only check succeeds.
+
+## Latest verification
+
+- Snapshot instrumentation workflow run 50759761263: success.
+- Repo-wide test workflow run 50759761228: success.
+- Artifact expires 2027-01-04 06:48:58Z.
+
+
+## USB-C / DDC debug coexistence correction (2026-12-21)
+
+- Correction note: `docs/analysis/D_board_USB-C_DDC_debug_coexistence_correction_2026-12-21.md`.
+- DDC/ISP/debug slaves are routed only to the currently selected input. While Type-C is selected, HDMI DDC debug/ISP access is unavailable. This does not by itself prove whether a USB-C source and a PC HDMI debug cable can be physically connected simultaneously.
+- Earlier `/dev/i2c-5` mapping was identified as DP-3 rather than confirmed HDMI DDC. The later D884/FF23 responses on bus 5 do not independently establish connector mapping or USB-C coexistence. Bus mapping remains unresolved.
+- The previously suggested HDMI-arm → USB-C-select → HDMI-return capture sequence was not proven end-to-end. Do not repeat it as an established procedure.
+- Latest user read-only result: D884=01, FF23=6A, D7FF=A5, D7E0..D7F9 all 00. No valid snapshot.
+- No additional user operation, XDATA write, re-arm, flash write, or restore is requested. Continue static code/routing analysis on the assistant side.
+
+## Update65 — temporary instrumentation and restoration clarification (2026-12-21)
+
+- The 2026-12-21 four-sector write was temporary snapshot instrumentation, not the final multi-resolution firmware. The pre-existing D WQHD +320 state was the base and remains the intended restore target.
+- Final multi-resolution source/tests were advanced, but actual board/panel validation was not complete. Instrumentation was introduced before the planned hardware validation; the capture approach then failed due to unresolved DDC routing/coexistence constraints.
+- Restoration package is retained in GitHub Actions artifact 17414825250 (ZIP SHA256 ef2994700436bebfeec75357937eadcbf7e79a83a90acfa7ed1c13ecf11ddbff, recorded expiry 2027-01-04 06:48:58Z). update61 verified all restore images match the original physical-sector SHA256 values.
+- Restore must be performed as three separate patch-set calls: restore_interrupt_first (0x7F000), restore_address_second (0x7D000), restore_code_last (0x5F000 + 0x88000). Then independently read all four sectors and compare to the original SHA256 values. No restore has yet been performed.
+- See update65 for exact original hashes and the complete restore procedure. Do not run a full-set revert or reorder the three steps.
+- Current physical state remains temporarily instrumented; no valid snapshot; final multi-resolution firmware not flashed.
+## Update66 — restore execution prepared (2026-12-21)
+
+- User explicitly instructed removal of the temporary snapshot instrumentation and restoration to the pre-instrumentation D WQHD +320 state.
+- Artifact 17414825250 was downloaded again; ZIP SHA256 `ef2994700436bebfeec75357937eadcbf7e79a83a90acfa7ed1c13ecf11ddbff` matches. All restore sector files are 4096 bytes and match artifact manifest hashes.
+- Added `tools/restore_D_WQHD_plus320.sh` (commit 9f03daf81eaf39453818095e61b7d719a0e933ed). It verifies current sectors against the known original/instrumented hashes, then restores in three separate ordered patch sets (7F000, 7D000, then 5F000+88000) and performs independent verified readbacks.
+- Correction: the instrumented 7D000 hash computed from the actual artifact bytes is `9d27da28c50b86ace5c9e50b768db8fb6dc2915fbc51bf4dc92d3b813d2d7176`; an earlier runner draft transposed characters and has been corrected.
+- ChatGPT cannot access the user's local Ubuntu I2C/ISP bus. Physical restore has NOT yet run; do not mark D restored until runner SUCCESS and all four final original hashes PASS.
+
+## Update67 — D restoration complete; final eight-case candidate built (2026-12-21)
+
+- Physical D restored to the pre-instrumentation WQHD+320 state. User-run final independent readback PASS: 5F000=c69216bcad055963389b4bf06caa50c840d18b1531ca42801c116f2e88eb9855; 7D000=57f1381d5ab2aa471d2b78c3f649944b9bc70660c03c10b541a37544b36c04ed; 7F000=10ddb938d7f79e7bd67a11c8c75ea45e1636e10fa3a900978665490231d574e7; 88000=33293bebf26ac5a2ff36e0c00fb8856898478fab099327e6c912e52aa33d95c0.
+- Current D baseline: WQHD+320 six-sector firmware (25000, 30000, 3E000, 3F000, 5F000, 88000); EDIDs remain the WQHD configuration.
+- Final scope is eight cases: USB-C C at 2560x1440 and 1920x1080; HDMI C/L/R at both timings. Horizontal-only; no 720p or 5:4 input crop; 5:4 output window retained.
+- Input source selection uses D's B1:0312 -> B2:F8C9 active-input getter (R7=3 USB-C, R7=4 HDMI), not D9D0 menu index.
+- D WQHD HDMI effective +320 displacement is observed; 1080p HDMI +240 is a proportional W/8 model and needs final D-panel validation.
+- Active branch d-e030-multires-final-scope-20261221; build commit ca758380c0761459888de3184d2794b1b47e3f76.
+- Repo-wide tests: 281 PASS (Actions 50773138265). Candidate build: PASS (Actions 50773138054).
+- Candidate artifact D-E030-multires-crop-v2-final-NOT-FLASHED, ID 17426305047, SHA256 e7d44f488c7dfa46a441e8c2ea7e4d8544c10ff74c9f02ddec5b899b6def410e, expires 2027-03-21. Five sector pairs only (00000,28000,5F000,87000,88000); EDID and existing WQHD hook sectors unchanged. No combined image, no flash, no authorization.
+- DDC/ScalerDebug snapshot, DD03/R6 connector inference, and old twelve-case v1 are closed/superseded, not current blockers.
+- Full evidence hierarchy and exact hashes: docs/analysis/D_E030_final_candidate_review_2026-12-21.md.
+
+
+## Update68 — HStart interpretation and anti-drift guardrails (2026-12-21)
+
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update68_2026-12-21.md`.
+- Important correction: do not describe the WQHD result merely as an unexplained 320px offset. The recorded effective input windows are USB-C x=[320,2240) (C) and HDMI x=[640,2560) (R), matching the user's interpretation that these are meaningful C/R positions.
+- User hypothesis, not yet proven: HDMI HStart path applies as intended to produce R; USB-C's intended HStart write may be ineffective, may target an unrelated address/path, or port recognition may be reversed. Keep all alternatives open until a controlled physical test.
+- Next calibration strategy: trial-and-error on the real board, changing one port's HStart parameter at a time; observe whether the effective crop window changes. Do not restart the DDC/ScalerDebug snapshot detour. USB-C only needs C; HDMI needs C/L/R.
+- A-board 1920x1080 center-crop (+240, width 1440) remains a separate proven precedent; do not assume A's raw addresses apply to D.
+- Existing eight-case artifact remains NOT FLASHED / NOT AUTHORIZED. No flash operation was performed by this update.
+- Reopen update68 before future work if analysis begins drifting into superseded exploratory paths.
+
+
+## Update69 — USB-C WQHD HStart single-variable probe prepared (2026-12-21)
+
+- Probe branch: `d-e030-usbc-wqhd-hstart-probe-20261221`, based on final-scope branch HEAD at the time of branch creation.
+- Purpose: test whether USB-C WQHD C marker 1 actually controls the live HStart path and whether physical connector identity matches the active-input getter.
+- Only one value changed: Stage-B marker 1 from +320 to +240 (−80 source px). Markers 2–8, Stage A geometry, OSD output windows, active-input getter, EDID 0x25000, and vertical geometry are unchanged.
+- Candidate remains a full 8-case integration image with this one deliberate diagnostic deviation. It is not the production/final calibration.
+- Test expectation updated only for marker 1 and OSD reapply to USB-C WQHD C; HDMI and all other markers retain their previous expected values.
+- The probe is PREPARED_NOT_FLASHED_NOT_AUTHORIZED. No flash write has been performed or authorized.
+- Read the probe plan `docs/analysis/D_E030_USB-C_WQHD_HStart_probe_plan_2026-12-21.md` before any physical trial.
+
+
+## Update70 — D USB-C WQHD HStart probe built and audited (2026-12-21)
+
+- CI検証対象コードcommit: `d5279a6b1ca89f2486159b8228f67e5f28914e80`（後続commitは記録文書のみ）。
+- Only marker 1 (WQHD USB-C C) was changed from +320 to +240 (−80 px); the same logical marker was updated in normal Stage-B and OSD reapply Stage-B. Markers 2–8 and all other geometry are unchanged.
+- Full tests: 281 PASS (run 50780106812). Probe candidate build: SUCCESS (run 50780106791); Stage B 204 bytes within 248-byte budget.
+- Artifact ID 17428471840, SHA256 `bafb87645842b401079163a3f6a3fd97686a2c51b2da341c254bedfbf0e380a9`. ZIP integrity, five sector pairs, exact manifest hashes/counts, and comparison to the final eight-case candidate were independently checked. Only one byte each in sectors 0x5F000 (offset 0xF34) and 0x88000 (offset 0x80A) differ from the original final candidate.
+- Artifact status remains PREPARED_NOT_FLASHED_NOT_AUTHORIZED. No flash performed or authorized.
+- Full detail: `docs/development_log/PCB800869_RTD2556VD_継続記録_update70_2026-12-21.md`; physical test protocol: `docs/analysis/D_E030_USB-C_WQHD_HStart_probe_plan_2026-12-21.md`.
+
+- Reference repository main commit `patapovich/pcb800869-rtd2556vd@d1dc85356851e07c7c5c03dc6ac03f8764c131af` checked: input_icon active-input getter convention is consistent; aspect_modes/aspect_fix are output-window/frame-sync logic and do not establish D input-HStart port behavior.
+
+
+## Update71 — user approved D USB-C WQHD HStart probe (2026-12-21)
+
+- Exact approval received for artifact 17428471840 only; physical write still pending user-side runner execution.
+- Guarded writer added at `tools/apply_D_USB-C_WQHD_HStart_probe.sh`, commit `6e18a0adffd4dcd9aab77e2c82ac28673f01fd8c`.
+- ZIP SHA256 `bafb87645842b401079163a3f6a3fd97686a2c51b2da341c254bedfbf0e380a9`; five sectors 00000/28000/5F000/87000/88000 only. EDID 25000 and existing WQHD hook sectors 30000/3E000/3F000 unchanged.
+- Runner refuses to write unless JEDEC 5e 60 14 and all five ORIG hashes match, then uses the audited verified writer and performs independent NEW-hash readback.
+- Probe remains diagnostic: marker 1 WQHD USB-C C +240 vs +320 target (−80 px); no final calibration claim.
+- Full execution procedure and hashes: `docs/development_log/PCB800869_RTD2556VD_継続記録_update71_2026-12-21.md`.
