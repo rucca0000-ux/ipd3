@@ -31,9 +31,9 @@ It does not touch 0x00000, 0x28000, 0x30000, 0x3E000, 0x3F000, 0x87000, or EDID 
 ## HStart model
 
 - WQHD USB-C C: +320 from native A8E6 baseline.
-- WQHD HDMI C: +0 additional correction; the D WQHD hardware observation indicates the HDMI native path already carries the corresponding W/8 displacement.
+- WQHD HDMI C: +0 additional correction; the D HDMI native path is modeled as carrying original input W/8 (320 px) before the helper correction.
 - 1080p USB-C C: +240 from native baseline.
-- 1080p HDMI C: +0 additional correction; proportional native displacement is modeled as 240 and requires physical confirmation.
+- 1080p HDMI C: +0 additional correction; original input W/8 (240 px) is extrapolated and requires physical confirmation.
 
 The 1080p W/8 extension is a modeled value, not a direct D-board measurement. Stage-B tests validate arithmetic and register synchronization, not physical calibration.
 
