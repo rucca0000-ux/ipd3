@@ -459,9 +459,11 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
                 ))
                 self.assertEqual(cpu.x[0x0014], cpu.x[0xDCF5])
 
-                # This harness stops at the F15F post-refresh boundary.
-                # B8:7400 output-window hooks are a separate native path and
-                # are tested independently; do not require them in F15F here.
+                visited = {(bank, pc) for bank, pc, _op in cpu.executed_pc_trace}
+                self.assertIn((8, 0x7700), visited)
+                expected_window = (1364, 684) if mode == 2 else (0, 2048)
+                self.assertEqual(get16(cpu.x, 0xDA29), expected_window[0])
+                self.assertEqual(get16(cpu.x, 0xDA2B), expected_window[1])
 
                 self.assertEqual(cpu.iram[0x4C], 3)
                 self.assertEqual(cpu.x[0xFFFF], 3)
