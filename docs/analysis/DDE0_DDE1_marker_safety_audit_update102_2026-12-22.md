@@ -1,3 +1,7 @@
+> **Superseding correction — update103 (2026-12-22):** Section 5.1 below incorrectly stated that B4:B202 had no raw/common-thunk reference. It is reachable through the bank-local `06DE` far-call thunk and B0:0216→B0:1F40 dispatcher; 16 raw callsites exist, including four in the E030→A8CA/DA52 path. B4:B202 writes D8CF..D8D2 via 181D, so it can update D8D0/D8D1. Actual values at these call boundaries remain unresolved. Treat B4:B202 as a live candidate, not dead code. See `docs/analysis/D_B202_descriptor_writer_reachability_update103_2026-12-22.md`. Global DDE0/DDE1 marker safety remains OPEN.
+
+---
+
 # D基板 DDE0/DDE1 marker safety audit — update102
 
 日付: 2026-12-22
