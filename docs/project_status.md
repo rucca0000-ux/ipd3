@@ -1,3 +1,18 @@
+# CURRENT STATE OVERRIDE — update95 (2026-12-22)
+
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update95_2026-12-22.md`.
+- Detailed audit: `docs/analysis/D_E030_LR_v4_stack_and_native_input_mapper_audit_2026-12-22.md`.
+- Physical v3 geometry-only candidate was applied to D and failed (black screen; changing aspect setting caused red access lamp/apparent restart). The user rolled back exactly 0x5F000/0x87000/0x88000; writer VERIFY PASS on all three; protection restored. User confirmed original behavior returned.
+- The physically applied ZIP was SHA256 `5a144eed9ffc2be5db6a9d17149647ba87f8e27cfc93f8d9b48eaab2ec88f8c8`; it used the 178-byte output helper v3. Do not confuse it with current v4 source.
+- Current branch contains stack-safe output helper v4: 122 bytes, SHA256 `d58bf567100822c1993edcf1466b49fd022c2819e4ce93e9024114715cf84524`. It preserves ACC/DPTR/PSW only and does not modify R0-R7/B. It is not flashed.
+- Bank-aware CI on code commit `8df591a9798e2e6f4f85e89a78aaa4ff582b558f`: 303 tests PASS; candidate builder PASS. The test executes real common 0312 -> B3:F8C9 getter and real B8:7400 output-window path; DAF2/DAF3 values are seeded as test fixture, not a physical runtime read.
+- Integrated emulator peak SP: v3=0x83, v4=0x7C from test entry SP=0x64. Boot thunk B0:0000 initializes SP=0x53, but complete real caller stack depth is not yet established. Stack pressure is a plausible risk, not a proven cause of the physical failure.
+- DDE0/DDE1 direct references were not found in Ghidra XDATA xrefs or direct MOV DPTR immediates; startup clears the containing XDATA range. Dynamic/indirect writers remain incompletely ruled out.
+- Open items: trace runtime DAF2/DAF3 initialization; trace B3:921E and B8:7400 real caller stack; determine v3 physical failure cause; calibrate HDMI 1080p HStart W/8 model.
+- PR #8 remains draft. v4 is emulator-validated and unflashed. No new flash write is authorized. Preserve OSD strings/label tables/reader/lookup byte-for-byte.
+
+---
+
 # CURRENT STATE OVERRIDE — update94 (2026-12-22)
 
 - Latest integrated record: docs/development_log/PCB800869_RTD2556VD_継続記録_update94_2026-12-22.md.
