@@ -136,8 +136,12 @@ def assemble(source: str, base: int) -> tuple[bytes, dict[str, int]]:
             code.append(0x68 + int(u[-1]))
         elif op == "ADD" and re.fullmatch(r"A,R[0-7]", u):
             code.append(0x28 + int(u[-1]))
+        elif op == "ADD" and u.startswith("A,#"):
+            code.extend((0x24, number(arg.split("#", 1)[1])))
         elif op == "ADDC" and re.fullmatch(r"A,R[0-7]", u):
             code.append(0x38 + int(u[-1]))
+        elif op == "ADDC" and u.startswith("A,#"):
+            code.extend((0x34, number(arg.split("#", 1)[1])))
         elif op == "ORL" and re.fullmatch(r"A,R[0-7]", u):
             code.append(0x48 + int(u[-1]))
         elif op == "CJNE":
