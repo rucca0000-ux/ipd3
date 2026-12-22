@@ -2,10 +2,12 @@
 """Full bank-aware F15F regression for the D L/R Stage-A/Stage-B candidate.
 
 This reuses the authoritative full-D F15F harness and substitutes only the
-candidate Stage-A, Stage-B and output-window helpers. Active input is stubbed
-as HDMI (port 4) at the actual B3:F8C9 target of the common 0312 thunk. Hardware/scaler leaf
-stubs and the A8E6 capture stub remain as documented in the base harness.
+candidate Stage-A, Stage-B and output-window helpers. The common 0312 thunk
+reaches the real B3:F8C9 getter; the DAF2/DAF3 XDATA mapping is seeded as a
+test fixture. Hardware/scaler leaf stubs and the A8E6 capture stub remain as
+documented in the base harness.
 """
+import hashlib
 import sys
 import unittest
 from pathlib import Path
@@ -41,6 +43,7 @@ def build_banked_lr_f15f_cpu(input_width, height, mode):
     # real B8:7400 output-window path; preserve the fixed common 0x1000 page.
     banks[0][0x2000:0x10000] = full_dump[0x02000:0x10000]
     banks[3][0x4000:0x5000] = full_dump[0x34000:0x35000]
+    banks[7][0xF000:0x10000] = full_dump[0x7F000:0x80000]
     banks[8][0x2000:0x10000] = full_dump[0x82000:0x90000]
 
     # The real common 0312 -> 0204 -> 1F30 path selects B3:F8C9.
@@ -180,6 +183,51 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
             f"integrated output path crossed 0x7F stack boundary: {cpu.max_sp:#04x}",
         )
         self.assertEqual(cpu.iram[0x4C], 3)
+
+    def test_b7_callback_wrapper_reaches_real_b8_output_hook(self):
+        cpu, _, _ = build_banked_lr_f15f_cpu(2560, 1440, 2)
+        cpu.x[0xDDE0] = 0xA5
+        cpu.x[0xDDE1] = 3
+        cpu.x[0xDA10] = 0
+        cpu.x[0xDA2B] = 0x08
+        cpu.x[0xDA2C] = 0x00
+        cpu.x[0xDA35] = 0x06
+        cpu.x[0xDA36] = 0x00
+        cpu.iram[0x4C] = 7
+        cpu.x[0xFFFF] = 7
+        cpu.sp = 0x64
+        # Common 0BAC dispatches current-bank FC32; B7:FC32 forwards to 7000.
+        cpu.code[0x1104:0x1108] = bytes.fromhex("12 0B AC 22")
+
+        cpu.max_sp = cpu.sp
+        original_push = cpu.push
+
+        def tracked_push(value):
+            original_push(value)
+            cpu.max_sp = max(cpu.max_sp, cpu.sp)
+
+        cpu.push = tracked_push
+        cpu.run(0x1104, max_steps=1_000_000)
+
+        visited = {(bank, pc) for bank, pc, _op in cpu.executed_pc_trace}
+        print(
+            "B7 callback trace:",
+            sorted((bank, f"{pc:04X}") for bank, pc in visited
+                   if pc in (0xFC32, 0x7000, 0x7400, 0x7700, 0x741A, 0x75C3)),
+        )
+        self.assertIn((7, 0xFC32), visited)
+        self.assertIn((8, 0x7400), visited)
+        self.assertIn((8, 0x7700), visited)
+        self.assertEqual(native.get16(cpu.x, 0xDA29), 1364)
+        self.assertEqual(native.get16(cpu.x, 0xDA2B), 684)
+        self.assertEqual(native.get16(cpu.x, 0xDA33), 0)
+        self.assertEqual(native.get16(cpu.x, 0xDA35), 1536)
+        self.assertEqual(cpu.sp, 0x64)
+        self.assertEqual(cpu.iram[0x4C], 7)
+        print(
+            f"B7 callback stack: entry SP=0x64, peak SP={cpu.max_sp:#04x}, "
+            f"exit SP={cpu.sp:#04x}"
+        )
 
     def test_v3_helper_crosses_stack_boundary_on_b8_mode_dispatch(self):
         cpu, _, _ = build_banked_lr_f15f_cpu(2560, 1440, 2)
