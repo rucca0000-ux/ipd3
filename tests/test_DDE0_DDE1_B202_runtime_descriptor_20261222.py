@@ -25,18 +25,24 @@ from test_D_aspect_input_helper_v4 import (  # noqa: E402
 )
 
 
-def run_native_a8ca(xdata):
+def run_native_e030(xdata):
     dump = load_full_dump()
     code = bytearray(dump[:0x10000])
     banks = {
         bank: bytearray(dump[bank * 0x10000:(bank + 1) * 0x10000])
         for bank in range(9)
     }
+    # E030 is the real caller of A8CA. Starting at A8CA would skip the
+    # preceding 13B4 setup that establishes the R4-R7 values consumed by
+    # B4:B202. Stub only the terminal hardware/timing routine 1937 so the
+    # scenario can return after all descriptor writers have executed.
+    banks[3][0x1937] = 0x22  # RET
     cpu = CPUCarryPSW(code, 0, dict(xdata))
     cpu.set_code_banks(banks, fixed_ranges=((0x1000, 0x2000),))
+    cpu.sp = 0x53  # reset-time firmware stack baseline
     cpu.iram[0x4C] = 3
     cpu.wr(0xD0, 0)
-    cpu.run(0xA8CA, max_steps=1000000)
+    cpu.run(0xE030, max_steps=1000000)
     return cpu
 
 
@@ -49,11 +55,13 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
         )
         for label, mode, width, height, marker1 in scenarios:
             with self.subTest(label=label):
-                x = run_helper(initial_xdata(mode=mode, width=width, height=height))
+                # Start from the native input-timing state and execute E030
+                # itself, including its 13B4 register setup before A8CA/DA52.
+                x = initial_xdata(mode=mode, width=width, height=height)
                 # Preserve recognizable marker sentinels across the native call.
                 x[0xDDE0] = 0xA5
                 x[0xDDE1] = marker1
-                cpu = run_native_a8ca(x)
+                cpu = run_native_e030(x)
 
                 b202_entries = [
                     (bank, pc)
@@ -95,7 +103,7 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                     f"CDD9_marker_writes={marker_writes_from_cdd9}"
                 )
 
-                self.assertGreaterEqual(len(b202_entries), 1, "A8CA did not reach B4:B202")
+                self.assertGreaterEqual(len(b202_entries), 1, "E030/A8CA did not reach B4:B202")
                 self.assertGreaterEqual(len(groups), 1, "B202 did not write D8CF..D8D2")
                 self.assertEqual(cpu.iram[0x4C], 3, "far-call did not restore bank 3")
                 self.assertEqual(cpu.sp, 0x60, "stack imbalance after A8CA")
