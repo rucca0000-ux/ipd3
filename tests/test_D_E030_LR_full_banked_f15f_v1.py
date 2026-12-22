@@ -111,7 +111,21 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
         cpu.x[0xDA36] = 0x00
         cpu.code[0x1104:0x110B] = bytes.fromhex("90 74 00 12 02 5E 22")
         entry_sp = cpu.sp
+        original_push = cpu.push
+        cpu.max_sp = entry_sp
+
+        def tracked_push(value):
+            original_push(value)
+            cpu.max_sp = max(cpu.max_sp, cpu.sp)
+
+        cpu.push = tracked_push
         cpu.run(0x1104, max_steps=1_000_000)
+        cpu.push = original_push
+        print(
+            f"PASS B8:7400 integrated output path: "
+            f"entry SP=0x{entry_sp:02X}, peak SP=0x{cpu.max_sp:02X}, "
+            f"exit SP=0x{cpu.sp:02X}"
+        )
 
         self.assertEqual(
             (get16(cpu.x, 0xDA29), get16(cpu.x, 0xDA2B),
