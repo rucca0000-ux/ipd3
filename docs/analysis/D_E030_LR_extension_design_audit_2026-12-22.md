@@ -92,14 +92,25 @@ Library update47 records the user-confirmed output windows:
 
 Earlier D design uses the existing output-window path (entry noted as common routine 0x7713). The current C-only candidate deliberately does not modify or reapply this output window.
 
-Before reuse, inspect the exact D bytes/callers and establish:
-- whether 0x7713 is the correct D native output-window dispatcher in the currently flashed baseline;
-- which D9D4 values it accepts;
-- whether it sets DA29..DA36 or a different shadow set;
-- whether C/L/R mode change requires a new reapply hook or can safely rely on input refresh;
-- how the 5:4 mode is preserved.
+The earlier D-specific v3 source has now been retrieved from branch `d-aspect-horizontal-v4-work` and statically reviewed:
+- Hook A at B8:741A replaces `40 1A D0` with LJMP B8:7700.
+- Hook B at B8:75C3 replaces `02 71 2C` with LJMP B8:770D.
+- B8:7700 helper length 178 bytes; `APPLY_WINDOW` at B8:7713; `WRITE_WINDOW` at B8:775B.
+- It saves/restores ACC, R0-R7, B, DPTR, PSW and stack around WRITE_WINDOW.
+- It reads D9D4; mode 2 applies L output window only if XDATA DDE0=A5; mode 4 applies centered 5:4; Full/C/R and fallback use full 2048 window. VStart=0 and VHeight=1536 in all cases.
+- Existing emulator tests against the archived D full dump passed for Full, C, L, L fallback, R, and 5:4; separate tests cover APPLY_WINDOW register/flag preservation and both carry paths at hook A.
 
-No direct call to 0x7713 should be added to Stage B until caller ABI and output-register semantics are proven.
+This is D-specific static/emulator evidence, not physical validation on the current C-only image. Before reuse, the new candidate must verify the original hook bytes at 0x87000 and the DDE0 marker lifetime. No direct call to 0x7713 should be added to Stage B until caller ABI and marker timing are tested in the integrated helper.
+
+## 7. OSD label/text path
+
+The previous D v3 text implementation uses five wrappers at B8:7800, 7814, 7828, 783C, and 7850, with 12-language label data at B8:7880..79DB (348 bytes). The five text IDs are 0x5B..0x5F and the lookup redirects are in bank2 sector 0x28000.
+
+Important ABI correction: D8C0 is a memory-space selector, not a bank selector. A wrapper setting D8C0=08 cannot by itself make B0:13F3 read bank8 data; the bank-aware reader path from the isolated OSD patch is required. That patch uses the B2:9B37 redirect/B2:FFCE wrapper and B8:7A00 reader. The old v3 text-wrapper unit test only stubs the dispatcher to B2:8794; it does not exercise the real bank-aware read path or actual renderer end-to-end.
+
+The user previously applied and rolled back the isolated OSD reader patch and reported no visible OSD change. Since that test did not include a new L/R label table in the C-only physical image, it does not prove the new label path works or fails. Treat the actual text lookup route as unresolved until real D dispatch and glyph rendering are covered.
+
+## 8. Required implementation/test gates
 
 ## 7. Required implementation/test gates
 
