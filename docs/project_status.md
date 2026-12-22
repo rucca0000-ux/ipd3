@@ -1,3 +1,14 @@
+# CURRENT STATE OVERRIDE — update110 (2026-12-23)
+
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update110_2026-12-23.md`.
+- D-specific BA60 producer audit is now bounded: B3:5BCD and B3:7EEF call B3:7281 immediately before B3:BA60; R5=17h and R7=1Bh, so DCA6:DCA7 computes to 0295h. Do not use dev_b3 exports for D-board analysis.
+- B3:93C4 B202 caller remains unresolved: R5:R6 at B202 entry are D88F:D890; complete last-writer/value provenance remains open.
+- Test corrections from update109 are committed; corrected consolidated 25-module runner still needs user-side execution. Opcode 0x35 ADDC A,direct is implemented.
+- DDE0/DDE1 global marker safety remains OPEN. B4:B202 is reachable and writes D8CF..D8D2; other B202 callers and residual indirect writers remain under audit.
+- No flash read/write, no patch/flashable image, and no new write authorization. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID 0x25000, and vertical geometry.
+
+---
+
 # CURRENT STATE OVERRIDE — update109 (2026-12-23)
 
 - Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update109_2026-12-23.md`.
