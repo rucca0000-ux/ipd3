@@ -18,13 +18,15 @@ class Test8051RegisterBanks(unittest.TestCase):
         cpu.setR(0, 0xA5)
         cpu.state_trace_ranges = ((0x0004, 0x0005),)
         cpu.state_trace_xdata_addresses = (0x1234,)
+        cpu.state_trace_stack_depth = 4
         cpu.run(0x0000)
         self.assertEqual(len(cpu.state_trace), 1)
         row = cpu.state_trace[0]
         self.assertEqual(row[1:3], (0x0004, 0x22))
         self.assertEqual(row[8], 0x0003)
-        self.assertEqual(row[9][0], 0xA5)
-        self.assertEqual(row[10], ((0x1234, 0x5A),))
+        self.assertEqual(row[9][-2:], (0x03, 0x00))
+        self.assertEqual(row[10][0], 0xA5)
+        self.assertEqual(row[11], ((0x1234, 0x5A),))
         self.assertEqual(cpu.sp, 0x60)
 
     def test_r_registers_follow_psw_rs1_rs0(self):
