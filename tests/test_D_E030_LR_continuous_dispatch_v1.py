@@ -83,6 +83,9 @@ class TestContinuousLRStageAStageB(unittest.TestCase):
                 self.assertEqual(cpu.iram[0x45], marker)
                 self.assertEqual(cpu.x[0xDDE0], 0xA5)
                 self.assertEqual(cpu.x[0xDDE1], marker)
+                expected_window = (1364, 684) if mode == 2 else (0, 2048)
+                self.assertEqual(get16(cpu.x, 0xDA29), expected_window[0])
+                self.assertEqual(get16(cpu.x, 0xDA2B), expected_window[1])
                 self.assertEqual(cpu.sp, 0x60)
 
                 # Run the real D FCEA/FE9E
@@ -94,6 +97,8 @@ class TestContinuousLRStageAStageB(unittest.TestCase):
                 self.assertEqual(cpu.x[0xDDE0], 0xA5)
                 self.assertEqual(cpu.x[0xDDE1], marker)
                 self.assertEqual(get16(cpu.x, 0xDA15), cropped_width)
+                self.assertEqual(get16(cpu.x, 0xDA29), expected_window[0])
+                self.assertEqual(get16(cpu.x, 0xDA2B), expected_window[1])
                 self.assertEqual(get16(cpu.x, 0xDA21), height)
                 self.assertEqual(cpu.iram[0x4C], 3)
                 self.assertEqual(cpu.x[0xFFFF], 3)
