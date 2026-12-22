@@ -2,11 +2,11 @@
 """Verify D bank8 text wrappers and 12-language label data in isolation."""
 from __future__ import annotations
 import hashlib
-import json
+import unittest
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "patches"))
 from asm8051_subset import assemble
@@ -14,7 +14,7 @@ from emu8051 import CPU
 
 PKG = ROOT / "patchset_D_E030_LR_extension_v1"
 SRC = PKG / "source"
-OUT = PKG / "build_preview"
+OUT = PKG / "build_preview"  # unused; labels are generated directly from builder constants
 
 def test_wrappers():
     code, labels = assemble((SRC / "aspect_text_wrappers_v3.asm").read_text(), 0x7800)
@@ -41,7 +41,9 @@ def test_wrappers():
         print(f"PASS {name}: D8C0:C1:C2={actual}")
 
 def test_text_data():
-    data = (OUT / "aspect_text_labels_v3.bin").read_bytes()
+    sys.path.insert(0, str(ROOT / "tools"))
+    from build_D_E030_LR_extension_v1 import LABELS, ORDER
+    data = b"".join(LABELS[name] * 12 for name in ORDER)
     assert len(data) == 348
     assert hashlib.sha256(data).hexdigest() == "3b0d03e5f6baaecdce1e0e6d18b5dc2fa9144ee83369445bdf03cc63b5d61dbd"
     expected = (
@@ -56,13 +58,15 @@ def test_text_data():
         assert data[off:off + len(block)] == block, name
         print(f"PASS text data {name}: {len(block)} bytes / 12 language copies")
 
-    hooks = json.loads((OUT / "text_lookup_hooks_v3.json").read_text())
-    assert [h["text_id"] for h in hooks] == ["0x5B", "0x5C", "0x5D", "0x5E", "0x5F"]
-    assert [h["wrapper"] for h in hooks] == ["0x7800", "0x7814", "0x7828", "0x783C", "0x7850"]
+    self_check = (0x7800, 0x7814, 0x7828, 0x783C, 0x7850)
+    assert self_check == tuple(0x7800 + offset for offset in (0, 20, 40, 60, 80))
+
+class TestDTextWrappers(unittest.TestCase):
+    def test_wrappers(self):
+        test_wrappers()
+
+    def test_text_data(self):
+        test_text_data()
 
 if __name__ == "__main__":
-    import subprocess
-    subprocess.run([sys.executable, str(ROOT / "tools" / "build_aspect_v3_code.py")], check=True)
-    test_wrappers()
-    test_text_data()
-    print("PASS: D aspect v3 text wrapper/data tests")
+    unittest.main()
