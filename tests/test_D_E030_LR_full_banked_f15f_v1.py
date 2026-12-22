@@ -213,7 +213,7 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
 
         visited = {(bank, pc) for bank, pc, _op in cpu.executed_pc_trace}
         self.assertIn((5, 0xC1AB), visited)
-        self.assertIn((5, 0xFC32), visited)
+        self.assertIn((7, 0xFC32), visited)
         self.assertIn((8, 0x7000), visited)
         self.assertIn((8, 0x7400), visited)
         self.assertIn((8, 0x7700), visited)
@@ -223,6 +223,7 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
         self.assertEqual(native.get16(cpu.x, 0xDA35), 1536)
         self.assertEqual(cpu.sp, 0x53)
         self.assertEqual(cpu.iram[0x4C], 5)
+        self.assertLess(cpu.max_sp, 0x80)
         print(
             f"ACTUAL B5:C1AB path v4: entry SP=0x53, "
             f"peak SP={cpu.max_sp:#04x}, exit SP={cpu.sp:#04x}"
@@ -264,6 +265,7 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
         self.assertEqual(native.get16(cpu.x, 0xDA2B), 684)
         self.assertEqual(cpu.sp, 0x53)
         self.assertEqual(cpu.iram[0x4C], 5)
+        self.assertLess(cpu.max_sp, 0x80)
         print(
             f"ACTUAL B5:C1AB path v3: entry SP=0x53, "
             f"peak SP={cpu.max_sp:#04x}, exit SP={cpu.sp:#04x}"
