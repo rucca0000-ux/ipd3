@@ -1,3 +1,16 @@
+# CURRENT STATE OVERRIDE — update89 (2026-12-22)
+
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update89_2026-12-22.md`.
+- Active branch: `d-e030-lr-extension-candidate-20261222`; current head before status update: `8d888375fc3d9fbd32aced65ccd4c6be807b8497`.
+- L/R candidate v1 fixes: builder span variables defined; assembler now encodes ADD/ADDC immediate.
+- Full repository tests: 301 PASS (run 51018551942). Candidate build workflow: SUCCESS (run 51018552257).
+- Six-sector artifact: `D-E030-HDMI-LR-extension-NOT-FLASHED`, artifact ID 17530021034, SHA256 `63b5d4f6eac2aac21f8c94c5d15d2e89dfc64aba81c1488c55d41dd0fecc1f9a`, 29,631 bytes, expires 2027-03-22.
+- Sector ORIG/NEW hashes and assembled sizes are recorded in update89 and the L/R design audit.
+- Artifact remains PREPARED_NOT_FLASHED_NOT_AUTHORIZED. Physical D board remains on C-only patch. No L/R write authorization.
+- Next: final source diff review; add integrated Stage-A→Stage-B→output marker-lifetime tests; re-audit DDE0/DDE1 use and sector ORIG preflight. PC 1080p EDID remains deferred; sector 0x25000 untouched.
+
+---
+
 # CURRENT STATE OVERRIDE — update88 (2026-12-22)
 
 - Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update88_2026-12-22.md`.
