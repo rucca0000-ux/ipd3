@@ -42,10 +42,8 @@ def build_banked_lr_f15f_cpu(input_width, height, mode):
     banks[0][0x2000:0x10000] = full_dump[0x02000:0x10000]
     banks[8][0x2000:0x10000] = full_dump[0x82000:0x90000]
 
-    # Common B0:0312 -> B0:0204 -> B0:1F30 explicitly selects bank 3,
-    # then dispatches to B3:F8C9. Stub that exact banked target as HDMI=4.
-    # A B1:F8C9 stub would never be reached and caused the earlier false FAIL.
-    banks[3][0xF8C9:0xF8CC] = bytes((0x7F, 4, 0x22))
+    # The real common 0312 -> 0204 -> 1F30 path selects B3:F8C9.
+    # Its input-state byte DB0F=0x14 maps through F7B7 to R7=4 (HDMI).
 
     # Candidate Stage A in B8:8000 and Stage B in B5:FEF4.
     pre = asm_lr("pre_a8ca_lr_helper.asm", 0x8000)
@@ -78,6 +76,7 @@ def build_banked_lr_f15f_cpu(input_width, height, mode):
     banks[5][0xA8E6:0xA8E6 + len(a8e6)] = a8e6
 
     cpu.x[0xD9D4] = mode
+    cpu.x[0xDB0F] = 0x14
     cpu.x[0xDDE0] = 0x00
     cpu.x[0xDDE1] = 0x00
     return cpu, native_baseline, output_width
@@ -86,8 +85,8 @@ def build_banked_lr_f15f_cpu(input_width, height, mode):
 class TestFullBankedLRF15FPath(unittest.TestCase):
     def test_native_0312_dispatch_reads_real_B3_F8C9_port_state(self):
         _common, full_dump = native.common_d_code()
-        for port in (3, 4):
-            with self.subTest(port=port):
+        for raw_state, expected_port in ((0x13, 3), (0x14, 4)):
+            with self.subTest(raw_state=raw_state, expected_port=expected_port):
                 cpu = build_banked_current_f15f_cpu(2560, 1440)
                 banks = cpu.code_banks
                 # F7B7's code-table lookup at B3:489D is in sector 0x34000.
@@ -96,11 +95,11 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
                 cpu.code[0x1100:0x1104] = bytes.fromhex("12 03 12 22")
                 cpu.iram[0x4C] = 8
                 cpu.iram[0xD0] = 0
-                cpu.x[0xDB0F] = port
+                cpu.x[0xDB0F] = raw_state
                 cpu.setR(7, 0xAA)
                 cpu.run(0x1100, max_steps=100_000)
 
-                self.assertEqual(cpu.R(7), port)
+                self.assertEqual(cpu.R(7), expected_port)
                 self.assertEqual(cpu.iram[0x4C], 8)
                 self.assertEqual(cpu.sp, 0x60)
 
