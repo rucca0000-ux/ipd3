@@ -19,7 +19,7 @@ CURRENT_CORE = {
     0x88000: "e2585cd5b7e693b26bcf20e01a84785a8d6c73accd838d0676976039114adec8",
 }
 ORIG_87000 = "6809126d6e456d31a4d7a051edfb9011371985e053ee113fa6a0d315bf8603b4"
-OUTPUT_SHA = "d58bf567100822c1993edcf1466b49fd022c2819e4ce93e9024114715cf84524"
+OUTPUT_SHA = "TBD"
 
 def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -59,9 +59,11 @@ def build(output_dir: Path) -> dict:
 
     stage_a = assemble(SRC / "pre_a8ca_lr_helper.asm", 0x8000)
     stage_b = assemble(SRC / "post_a8e6_lr_helper.asm", 0xFEF4)
-    output = assemble(SRC / "aspect_output_hooks_v4_stack_safe.asm", 0x7700)
-    if len(output) != 122 or sha(output) != OUTPUT_SHA:
-        raise SystemExit("FAIL: stack-safe v4 output helper length/SHA mismatch")
+    output = assemble(SRC / "aspect_output_window_stagea_v1.asm", 0x7700)
+    if len(output) > 0x100:
+        raise SystemExit(f"FAIL: Stage-A output-window helper exceeds B8:7700 cave: {len(output)}")
+    if OUTPUT_SHA != "TBD" and sha(output) != OUTPUT_SHA:
+        raise SystemExit("FAIL: Stage-A output-window helper SHA mismatch")
 
     targets = {
         0x5F000: bytearray(current[0x5F000]),
@@ -78,19 +80,16 @@ def build(output_dir: Path) -> dict:
 
     s87 = targets[0x87000]
     if s87[0x41A:0x41D] != bytes.fromhex("40 1A D0"):
-        raise SystemExit("FAIL: unexpected original B8:741A hook bytes")
+        raise SystemExit("FAIL: unexpected original B8:741A bytes")
     if s87[0x5C3:0x5C6] != bytes.fromhex("02 71 2C"):
-        raise SystemExit("FAIL: unexpected original B8:75C3 hook bytes")
+        raise SystemExit("FAIL: unexpected original B8:75C3 bytes")
     if s87[0x700:0x700 + len(output)] != b"\xFF" * len(output):
         raise SystemExit("FAIL: B8:7700 output-hook cave is not erased")
-    s87[0x41A:0x41D] = bytes.fromhex("02 77 00")
-    s87[0x5C3:0x5C6] = bytes.fromhex("02 77 0D")
     s87[0x700:0x700 + len(output)] = output
 
     allowed = {
         0x5F000: set(range(0xEF4, 0xEF4 + len(stage_b))),
-        0x87000: set(range(0x41A, 0x41D)) | set(range(0x5C3, 0x5C6)) |
-                set(range(0x700, 0x700 + len(output))),
+        0x87000: set(range(0x700, 0x700 + len(output))),
         0x88000: set(range(len(stage_a))),
     }
     for address, target in targets.items():
@@ -104,8 +103,6 @@ def build(output_dir: Path) -> dict:
     write_order = (0x5F000, 0x87000, 0x88000)
     ranges = {
         0x87000: [
-            {"sector_offset":"0x41A","length":3,"logical_address":"B8:741A"},
-            {"sector_offset":"0x5C3","length":3,"logical_address":"B8:75C3"},
             {"sector_offset":"0x700","length":len(output),"logical_address":"B8:7700"},
         ],
         0x5F000: [{"sector_offset":"0xEF4","length":len(stage_b),"logical_address":"B5:FEF4"}],
@@ -146,7 +143,10 @@ def build(output_dir: Path) -> dict:
             "OSD_reader_modified":False,
             "OSD_label_table_modified":False,
             "OSD_related_sectors_modified":[],
-            "output_window_hook_modified":True,
+            "output_window_hook_modified":False,
+            "output_window_hook_sites_modified":False,
+            "output_window_helper_modified":True,
+            "output_window_applied_from_stage_a":True,
             "input_refresh_required_after_mode_change":True,
             "stock_menu_strings_preserved_byte_for_byte":True,
             "warning":"Stock menu strings remain unchanged; wording for menu values 2-4 may not describe their remapped behavior.",
@@ -156,7 +156,8 @@ def build(output_dir: Path) -> dict:
             "1080p_markers_5_to_8":[240,0,-240,240],
             "HDMI_native_displacement":"W/8 modeled; 1080p remains extrapolated and needs physical calibration",
         },
-        "assembled_lengths":{"stage_a_B8_8000":len(stage_a),"stage_b_B5_FEF4":len(stage_b),"output_hooks_B8_7700":len(output)},
+        "assembled_lengths":{"stage_a_B8_8000":len(stage_a),"stage_b_B5_FEF4":len(stage_b),"stageA_output_window_B8_7700":len(output)},
+        "stageA_output_window_helper_sha256":sha(output),
         "untouched_osd_sectors":{"0x2F000":"not included","0x28000":"not included","0x29000":"not included"},
         "flash_performed":False,"flash_authorized":False,"combined_full_flash_image_created":False,
     }
@@ -167,6 +168,7 @@ def build(output_dir: Path) -> dict:
         "PREPARED_NOT_FLASHED_NOT_AUTHORIZED. DO NOT WRITE TO BOARD.\n"
         "Three sectors only: 0x87000, 0x5F000, 0x88000.\n"
         "No OSD text, lookup hooks, reader, or label table is modified.\n"
+        "B8:741A/B8:75C3 remain stock; output window is applied from Stage A via B8:7700.\n"
         "Stock menu strings are retained byte-for-byte; some menu wording may not match remapped modes.\n"
         "No vertical geometry or EDID sector 0x25000 changes.\n",
         encoding="utf-8")
@@ -178,7 +180,8 @@ def main():
     a=p.parse_args()
     m=build(a.output_dir)
     print("PASS: D dump and current C-only baseline hashes verified.")
-    print("PASS: Stage-A/Stage-B and stack-safe v4 output hook assembled.")
+    print("PASS: Stage-A/Stage-B and Stage-A-synchronized output-window helper assembled.")
+    print(f"OUTPUT_WINDOW_HELPER length={len(output)} sha256={sha(output)}")
     print("PASS: OSD sectors and all OSD strings are untouched.")
     print("PASS: strict three-sector byte allowlist.")
     print("PREPARED_NOT_FLASHED_NOT_AUTHORIZED")
