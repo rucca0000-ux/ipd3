@@ -26,3 +26,5 @@ python3 -m unittest discover -s tests -v
 python3 tools/build_D_E030_LR_geometry_only_v1.py --output-dir /tmp/D_E030_LR_geometry_only_v1
 
 The builder checks the pinned D dump, current C-only helper-sector hashes, strict byte allowlists, and emits three ORIG/NEW sector pairs plus a writer-compatible manifest. It never writes flash.
+
+Candidate generation is CI-only and does not authorize physical flash writes.
