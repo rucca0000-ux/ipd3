@@ -26,12 +26,14 @@ def run_stage_a(width: int, height: int, mode: int, active_port: int):
     image = bytearray(common)
     image[:0x1000] = native.read_current_sector(0x00000)
     helper = assemble_new("pre_a8ca_lr_helper.asm", 0x8000)
+    output_window = assemble_new("aspect_output_window_stagea_v1.asm", 0x7700)
     wrapper_source = (
         ROOT / "patchset_D_E030_native_crop_v1" / "source"
         / "ffdd_pre_a8ca_wrapper.asm"
     ).read_text(encoding="utf-8")
     wrapper, _ = assemble(wrapper_source, 0xFFDD)
     image[0x8000:0x8000 + len(helper)] = helper
+    image[0x7700:0x7700 + len(output_window)] = output_window
     image[0xFFDD:0xFFDD + len(wrapper)] = wrapper
     image[0xF8C9:0xF8CC] = bytes((0x7F, active_port, 0x22))
     image[0xA8CA] = 0x22
