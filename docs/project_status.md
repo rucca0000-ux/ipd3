@@ -1,3 +1,15 @@
+# CURRENT STATE OVERRIDE — update79 (2026-12-22)
+
+- Latest integrated record: docs/development_log/PCB800869_RTD2556VD_継続記録_update79_2026-12-22.md (commit 6815e9ad34862fd2a98b5e49dbe59748f69f6bea).
+- User applied the isolated OSD patch to D board: sectors 2F000, 87000, 28000, 29000; all four writer VERIFY PASS; SR1 FC/SR2 18 and WP 00 restored.
+- User then immediately ran rollback: all four ORIG sectors writer VERIFY PASS; SR1 FC/SR2 18 and WP 00 restored.
+- The patch was physically written and rolled back successfully according to writer logs. No independent readback was supplied for this latest operation.
+- No OSD/HDMI/USB-C behavior or power-cycle result was included in the user log. OSD fix success and video-side causality remain unconfirmed.
+- Current state is treated as the patch ORIG state after rollback. update78's historical statement that hardware was not written is superseded by update79, not overwritten.
+- Do not reflash until test intent and required observation are clarified. The next useful user-side information is whether any display behavior was observed while the patch was active.
+
+---
+
 # CURRENT STATE OVERRIDE — update78 (2026-12-22)
 
 - D board: user-run pre-probe WQHD+320 restoration completed on 2026-12-22; all five restored sectors passed writer VERIFY and independent readback. User reports return to original condition. Individual post-restore HDMI/USB-C/OSD checks remain unreported.
