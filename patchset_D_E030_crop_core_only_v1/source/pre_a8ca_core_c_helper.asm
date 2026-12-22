@@ -1,5 +1,6 @@
 ; D-board core-only Stage A, B8:8000.
 ; Supports 16:9 C only for 2560x1440 and 1920x1080 on USB-C/HDMI.
+; This C-only implementation activates in OSD Auto (D9D4[2:0] = 1).
 ; No L/R, OSD reapply, text lookup, output-window or vertical changes.
 ; Marker 0x45: 1=WQHD USB-C C, 2=WQHD HDMI C,
 ;             5=1080p USB-C C, 6=1080p HDMI C.
@@ -11,7 +12,7 @@
 PRE_A8CA_CORE_C_ENTRY:
     MOV 0x45,#0x00
 
-    ; Only 16:9 C is active. Other OSD modes remain native pass-through.
+    ; Only Auto (D9D4[2:0] = 1) is active. Other modes pass through.
     MOV DPTR,#0xD9D4
     MOVX A,@DPTR
     ANL A,#0x07
