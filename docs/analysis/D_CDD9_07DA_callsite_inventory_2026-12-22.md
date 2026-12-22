@@ -123,3 +123,21 @@ Interpretation:
 Ghidra's C export for A6C9 is only _0_6 = 0; return; and explicitly reports removal of an unreachable block at A6D1. The raw conditional sequence explains why that block was treated as unreachable in the static decompilation.
 
 This supersedes treating B2:A6FB as an established live last-writer for D8D0/D8D1. It remains a candidate asynchronous path, not a proven normal-path descriptor setup. The D976 call-boundary base is therefore still unresolved.
+
+
+## 10. Correction to the artificial 0x0100 control test
+
+The 500,000-step runaway was caused by a test-fixture destination overlap, not by a demonstrated emulator instruction defect.
+
+The original control case used base 0xD87C and bound 0x0100. Its destination range includes:
+- D8CD at offset 0x51
+- D8CE at offset 0x52
+
+CDD9 itself stores and reloads its loop bound from D8CD:D8CE. The instrumented 1432 writer therefore overwrote the loop bound while the control test was running, changing the bound and preventing the loop from terminating. This explains the repeated CE69 branch and invalidates the original 0x0100 control-case result as a byte-order test.
+
+The control test has been corrected to use base 0xC000, whose 0x0100-byte destination range C000..C0FF does not overlap CDD9's D8xx control state. It still tests R2=0x01/R3=0x00 and expects exactly 256 writes ending at C0FF.
+
+Corrected test source commit: 6f2fd37751770007bfab9d17de91174bbfb77764.
+This revision has not yet been executed by the user; no PASS is claimed.
+
+The production D976 case remains the separate one-byte test using candidate D8xx bases. Its PASS result is not affected by this control-fixture overlap because a one-byte write at D87C does not reach D8CD/D8CE.
