@@ -94,6 +94,9 @@ def build(output_dir: Path) -> dict:
 
     stage_a = assemble(SRC / "pre_a8ca_lr_helper.asm", 0x8000)
     stage_b = assemble(SRC / "post_a8e6_lr_helper.asm", 0xFEF4)
+    # Exact helper spans are used by the strict byte-diff allowlist and manifest.
+    stage_a_span = len(stage_a)
+    stage_b_span = len(stage_b)
     output = assemble(SRC / "aspect_output_hooks_v3.asm", 0x7700)
     text_wrappers = assemble(SRC / "aspect_text_wrappers_v3.asm", 0x7800)
     reader_wrapper = assemble(SRC / "osd_text_read_wrapper.asm", 0xFFCE)
