@@ -133,6 +133,10 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
             (1364, 684, 0, 1536),
         )
         self.assertEqual(cpu.sp, entry_sp)
+        self.assertLessEqual(
+            cpu.max_sp, 0x7F,
+            f"integrated output path crossed 0x7F stack boundary: {cpu.max_sp:#04x}",
+        )
         self.assertEqual(cpu.iram[0x4C], 3)
 
     def test_real_f15f_stage_a_dispatch_stage_b_and_window_hooks(self):
