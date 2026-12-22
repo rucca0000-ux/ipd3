@@ -171,3 +171,14 @@ Final six-sector ORIG -> NEW SHA256:
 | 0x29000 | `704340686865c242e09c846213547bc1489c404c4f0dad2061f53ce4c77321f0` | `f96de267974bf0c3ddce7bf87e9a7581e47427a0bfa7872785509583ab208450` |
 
 This is software/build verification only. The artifact remains `PREPARED_NOT_FLASHED_NOT_AUTHORIZED`. No physical write has occurred for the L/R extension.
+
+
+## 11. Integrated marker lifetime and XDATA scratch audit (2026-12-22)
+
+- Added `TestLRIntegratedMarkerFlow`: Stage-A WQHD/1080p HDMI L cases produce markers 3/7 and DDE0=A5/DDE1=marker; Stage-B consumes IRAM 0x45 but retains DDE0/DDE1; the real D-specific bank8 output hook then selects the L output window (1364,684,0,1536).
+- This is a staged emulator handoff test: Stage-A, Stage-B and output-hook harnesses use separate CPU instances with the persistent XDATA values explicitly passed between them. It validates marker contract, not a cycle-accurate full-firmware call chain or scaler hardware.
+- Full suite after this addition: **302 tests PASS**; both repository tests workflow and candidate build workflow PASS.
+- A direct-byte scan of the pinned 1 MiB D full dump found no `90 DD E0` or `90 DD E1` sequences (MOV DPTR,#DDE0/DDE1) in any bank. This reduces the likelihood of a direct-literal collision with the chosen persistent marker bytes. It does not prove that no indirect pointer or runtime alias can ever address these XDATA locations.
+- Current branch head: `3154736d9daad1ae762f6c288a1060c50dd76806`.
+- Latest artifact: ID `17529377582`, SHA256 `c0834a78949875de00643fa8cb57e17800a38dccd0e108014bf82711ef1ac6ed`, 29,631 bytes, expires 2027-03-22.
+- Artifact remains `PREPARED_NOT_FLASHED_NOT_AUTHORIZED`. Physical L/R behavior remains untested.
