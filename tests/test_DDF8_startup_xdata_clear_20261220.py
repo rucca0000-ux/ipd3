@@ -35,15 +35,16 @@ class TestDDF8StartupXDataClear(unittest.TestCase):
         block_size = 0x100
         end_inclusive = start + block_count * block_size - 1
         self.assertEqual(end_inclusive, 0xFCFF)
-        self.assertLessEqual(start, 0xDDF8)
-        self.assertLessEqual(0xDDF8, end_inclusive)
+        for address in (0xD8D0, 0xD8D1, 0xDDE0, 0xDDE1, 0xDDF8):
+            self.assertLessEqual(start, address)
+            self.assertLessEqual(address, end_inclusive)
 
     def test_current_bank_decomp_has_no_dDF8_through_dDFC_global_symbols(self):
         cdir = ROOT / "docs" / "analysis" / "current_D_full_20261219" / "c"
         self.assertTrue(cdir.is_dir())
         for bank in range(9):
             source = (cdir / f"dev_b{bank}.c").read_text(encoding="utf-8")
-            for address in range(0xDDF8, 0xDDFD):
+            for address in (*range(0xDDE0, 0xDDE2), *range(0xDDF8, 0xDDFD)):
                 symbol = f"DAT_EXTMEM_dd{address & 0xFF:02x}"
                 self.assertNotRegex(source, re.compile(re.escape(symbol), re.I))
 
