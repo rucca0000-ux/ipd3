@@ -1,3 +1,15 @@
+# CURRENT STATE OVERRIDE — update101 (2026-12-22)
+
+- Latest integrated record: docs/development_log/PCB800869_RTD2556VD_継続記録_update100_2026-12-22.md.
+- Latest descriptor static sweep: docs/analysis/D_CDD9_descriptor_direct_assignment_sweep_2026-12-22.md.
+- User-run corrected isolated CDD9 tests at HEAD `bafbb5f...`: **4/4 PASS**. This remains isolated harness evidence only.
+- Static Ghidra C-export sweep found several known CDD9 candidates with mode=0 or explicit small D8xx bases/bounds. B3:E877/F179 call B3:7C85 (mode=0) before their 07DA call; B3:8D01 calls B3:7B34 (mode=0/base 002B) before B3:8EB1. B5:8F3E and B5:EA16, B8:5F48/61F2 establish explicit XDATA bases and bounded ranges.
+- B3:D976 does not itself assign D8D0/D8D1. Its two CDD9 call boundaries therefore still depend on an earlier/runtime descriptor writer; exact last-writer is unresolved.
+- This sweep covers explicit symbolic assignments in Ghidra C exports only; computed pointer stores, interrupt effects, and full caller execution remain unproven.
+- **DDE0/DDE1 global marker safety remains OPEN.** No flash read/write; no new write authorization. D remains at rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID 0x25000 and vertical geometry.
+
+---
+
 # CURRENT STATE OVERRIDE — update100 (2026-12-22)
 
 - Latest integrated record: docs/development_log/PCB800869_RTD2556VD_継続記録_update100_2026-12-22.md.
