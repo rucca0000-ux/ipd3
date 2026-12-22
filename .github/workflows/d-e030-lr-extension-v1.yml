@@ -8,7 +8,6 @@ on:
       - "patchset_D_E030_LR_extension_v1/**"
       - "tools/build_D_E030_LR_extension_v1.py"
       - "tests/test_D_E030_LR_extension_v1.py"
-      - ".github/workflows/d-e030-lr-extension-v1.yml"
   push:
     branches:
       - d-e030-lr-extension-candidate-20261222
