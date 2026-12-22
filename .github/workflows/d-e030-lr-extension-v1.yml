@@ -1,0 +1,36 @@
+name: D E030 HDMI L/R extension candidate
+
+on:
+  pull_request:
+    branches:
+      - d-e030-lr-extension-design-20261222
+  push:
+    branches:
+      - d-e030-lr-extension-candidate-20261222
+    paths:
+      - "patchset_D_E030_LR_extension_v1/**"
+      - "tools/build_D_E030_LR_extension_v1.py"
+      - "tests/test_D_E030_LR_extension_v1.py"
+      - ".github/workflows/d-e030-lr-extension-v1.yml"
+  workflow_dispatch:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Run complete repository tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Build review-only six-sector candidate
+        run: |
+          python3 tools/build_D_E030_LR_extension_v1.py \
+            --output-dir /tmp/D_E030_LR_extension_v1
+      - name: Upload review-only patch-set
+        uses: actions/upload-artifact@v4
+        with:
+          name: D-E030-HDMI-LR-extension-NOT-FLASHED
+          path: /tmp/D_E030_LR_extension_v1/
+          if-no-files-found: error
