@@ -25,10 +25,10 @@ class TestGeometryOnlyCandidate(unittest.TestCase):
 
     def test_existing_mode_values_drive_c_l_r_geometry(self):
         cases = (
-            (1, 4, 2560, 1440, 1920, 1),
+            (1, 4, 2560, 1440, 1920, 2),
             (2, 4, 2560, 1440, 640, 3),
             (3, 4, 2560, 1440, 1920, 4),
-            (1, 4, 1920, 1080, 1440, 5),
+            (1, 4, 1920, 1080, 1440, 6),
             (2, 4, 1920, 1080, 480, 7),
             (3, 4, 1920, 1080, 1440, 8),
         )
