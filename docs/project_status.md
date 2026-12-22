@@ -1,3 +1,14 @@
+# CURRENT STATE OVERRIDE — update100 (2026-12-22)
+
+- Latest integrated record: docs/development_log/PCB800869_RTD2556VD_継続記録_update100_2026-12-22.md.
+- Branch HEAD at confirmation: `bafbb5fdaa047714c989aa79e10eb75910a8a6f4`.
+- User-run corrected isolated CDD9 emulator tests at HEAD `bafbb5f...`: **4/4 PASS** (`Ran 4 tests`, `OK`, `TEST SUCCESS`). The earlier 3 PASS/1 ERROR run was at pre-fix HEAD `b0e6867...` and is superseded only for the test-fixture result.
+- The 0x0100 control fixture now writes to non-overlapping `C000..C0FF`; its prior D87C destination overlapped CDD9 loop-bound bytes D8CD/D8CE and caused self-modifying test behavior.
+- This is isolated CDD9 harness evidence only. D976 full caller path, D8D0/D8D1 runtime last-writer, all 27 caller candidates, computed/indirect dispatch, and all dynamic XDATA writers remain unclosed.
+- **DDE0/DDE1 global marker safety remains OPEN.** No flash read/write in this test; no new write authorization. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID 0x25000 and vertical geometry.
+
+---
+
 # CURRENT STATE OVERRIDE — update99 (2026-12-22)
 
 - Latest integrated record: docs/development_log/PCB800869_RTD2556VD_継続記録_update99_2026-12-22.md.
