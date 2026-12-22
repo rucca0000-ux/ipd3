@@ -23,7 +23,7 @@ class TestGeometryOnlyCandidate(unittest.TestCase):
             self.assertEqual(manifest["assembled_lengths"]["stageA_output_window_B8_7700"], 89)
             self.assertEqual(
                 manifest["stageA_output_window_helper_sha256"],
-                "710842fbd9e3de24570cc91a5b7f214fa5e47d6108e3ee521d0648216bbcbee2",
+                "5f8a75a2587d02e9afb69883f833ba5dd9787476f80f4288b4ac2e588746ece1",
             )
             self.assertEqual(len(manifest["sectors"]), 3)
             for address in ("2F000","28000","29000"):
