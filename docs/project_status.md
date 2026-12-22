@@ -1,3 +1,19 @@
+# CURRENT STATE OVERRIDE — update91 (2026-12-22)
+
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update91_2026-12-22.md`.
+- Active branch: `d-e030-lr-extension-candidate-20261222`; tested code HEAD: `f1c97e02a3c13a1e0dec1ddf614cb98ca2331320`.
+- OSD text dispatch was redesigned after real-bank testing exposed an invalid bank-selector tail path in the first v1 prototype. Old B8:7800 wrapper artifacts are superseded; do not flash them.
+- Current OSD path: five B2 hooks -> shared B2:FFA0 descriptor wrapper (24 bytes) -> native B2:8794 renderer; label data B8:7880..79DB; bank8 reader B8:7A00 and B2:FFCE wrapper.
+- New real-bank tests cover all five label hook entries, descriptor setup, native renderer tail-entry (renderer stubbed), and real B2:9B37 -> B2:FFCE -> B8:7A00 first-byte reads.
+- Full repository tests: 303 PASS (run 51020909126). Candidate build workflow: SUCCESS (run 51020909414).
+- Current artifact ID 17531037473; SHA256 `2b4ae7afa157b0507455138c43ea97b0d3d3e90a0e91a2cff228d54312fbf40f`; 29,653 bytes; expires 2027-03-22.
+- Current six-sector hashes are in update91 and the design audit. Artifact status PREPARED_NOT_FLASHED_NOT_AUTHORIZED.
+- Physical D remains C-only. No L/R write authorized.
+- PC HDMI 1080p EDID issue deferred; sector 0x25000 untouched. 1080p HDMI HStart W/8 remains modeled and requires physical calibration.
+- Next: final diff/manifest/ORIG preflight and rollback audit before requesting separate write authorization.
+
+---
+
 # CURRENT STATE OVERRIDE — update90 (2026-12-22)
 
 - Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update90_2026-12-22.md`.
