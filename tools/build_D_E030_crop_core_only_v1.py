@@ -22,7 +22,7 @@ EXPECTED = {
     0x5F000: "c69216bcad055963389b4bf06caa50c840d18b1531ca42801c116f2e88eb9855",
     0x88000: "33293bebf26ac5a2ff36e0c00fb8856898478fab099327e6c912e52aa33d95c0",
 }
-OLD_BUILDER = ROOT / "tools" / "build_D_E030_multires_crop_v2_final.py"
+OLD_BUILDER = ROOT / "tools" / "build_D_E030_native_crop_candidate.py"
 OLD_STAGE_A_SPAN = 40
 OLD_STAGE_B_SPAN = 137
 
