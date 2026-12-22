@@ -1,3 +1,14 @@
+# CURRENT STATE OVERRIDE — update118 (2026-12-23)
+
+- Latest integration record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update116_2026-12-23.md`; detailed B202 gate/caller analysis: `docs/analysis/D_B202_E030_runtime_gate_update116_2026-12-23.md`.
+- Current branch includes corrected E030 B202 gate assertions and new B3:7CA3/8139 caller micro-execution cases. The latest user-run result is still the prior 24 PASS / 1 FAIL at HEAD `f7fbd961...`; all commits after that, including test changes, remain unvalidated.
+- B3 caller expected R5:R6 at B202 entry: 7CEE→0x1000; 7DDE→0x2000; 8183→0x2000; 82A5→0x2000. The earlier DA35/DA2B interpretation is withdrawn; see analysis update116 section 7.
+- Next required user action: run the consolidated marker-audit runner once on the latest branch and return its log summary. No flash access or patch generation is needed.
+- B3:9402/D88F:D890, B1:58C8/81F2 descriptor provenance, unclassified raw call sites, and remaining computed/indirect writers remain open. **DDE0/DDE1 global marker safety remains OPEN.**
+- D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID sector 0x25000, and vertical geometry. No flash read/write or patch/flashable image generation.
+
+---
+
 # CURRENT STATE OVERRIDE — update117 (2026-12-23)
 
 - B202 E030 runtime gate findings are recorded in `docs/analysis/D_B202_E030_runtime_gate_update116_2026-12-23.md`. User-run diagnostic at prior HEAD `f7fbd961...` showed four B202 entries per E030 scenario, with callers B3:DAB7/A952/A995/A9E7 confirmed by stack return PCs and raw `LCALL 06DE` bytes.
