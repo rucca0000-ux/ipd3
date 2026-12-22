@@ -38,6 +38,10 @@ def run_native_e030(xdata):
     # to calculate descriptor fields, so stubbing it would invalidate results.
     cpu = CPUCarryPSW(code, 0, dict(xdata))
     cpu.set_code_banks(banks, fixed_ranges=((0x0000, 0x26E1),))
+    # Capture only B4:B202 and its shared 170C comparator. This is diagnostic
+    # instrumentation: it does not alter opcode semantics or firmware state.
+    cpu.state_trace_ranges = ((0xB202, 0xB402), (0x170C, 0x171D))
+    cpu.state_trace_xdata_addresses = tuple(range(0xD8C3, 0xD8E9)) + (0xDDE0, 0xDDE1)
     cpu.sp = 0x53  # reset-time firmware stack baseline
     cpu.iram[0x4C] = 3
     cpu.wr(0xD0, 0)
@@ -82,6 +86,38 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                 final_descriptor = tuple(cpu.x.get(a, 0) for a in range(0xD8CF, 0xD8D3))
                 final_base = (final_descriptor[1] << 8) | final_descriptor[2]
 
+                state = cpu.state_trace
+                entry_states = [row for row in state if row[1] == 0xB202 and row[0] == 4]
+                compare_states = [row for row in state if row[1] == 0x170C]
+                branch_ops = {0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70,
+                              0xB4, 0xB5, 0xB6, 0xB7, 0xB8, 0xB9, 0xBA,
+                              0xBB, 0xBC, 0xBD, 0xBE, 0xBF, 0xD5}
+                branch_states = [
+                    row for row in state
+                    if row[0] == 4 and 0xB202 <= row[1] < 0xB402 and row[2] in branch_ops
+                ]
+
+                def xdata_value(row, address):
+                    return dict(row[9]).get(address, 0)
+
+                entry_summary = [
+                    {
+                        "regs": row[8],
+                        "D8C3_D8C8": tuple(xdata_value(row, a) for a in range(0xD8C3, 0xD8C9)),
+                        "D8C9_D8CE": tuple(xdata_value(row, a) for a in range(0xD8C9, 0xD8CF)),
+                        "markers": (xdata_value(row, 0xDDE0), xdata_value(row, 0xDDE1)),
+                    }
+                    for row in entry_states
+                ]
+                compare_summary = [
+                    {"regs": row[8], "A": row[3], "PSW": row[4], "CY": row[5]}
+                    for row in compare_states
+                ]
+                branch_summary = [
+                    (f"{row[1]:04X}", f"{row[2]:02X}", row[3], row[5])
+                    for row in branch_states
+                ]
+
                 groups = []
                 if descriptor_writes:
                     self.assertEqual(len(descriptor_writes) % 4, 0, descriptor_writes)
@@ -93,6 +129,11 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                         )
                         groups.append(tuple(value for _pc, _address, value in group))
 
+                print(
+                    f"{label}: B202_state_entries={entry_summary!r} "
+                    f"170C_compare_states={compare_summary!r} "
+                    f"B202_branch_states={branch_summary!r}"
+                )
                 print(
                     f"{label}: B202_entries={len(b202_entries)} "
                     f"descriptor_groups={groups!r} "
