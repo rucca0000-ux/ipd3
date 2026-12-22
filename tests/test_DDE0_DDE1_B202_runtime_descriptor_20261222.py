@@ -23,6 +23,40 @@ from test_D_aspect_input_helper_v4 import (  # noqa: E402
 )
 
 
+class B202Reached(Exception):
+    """Stop a focused caller micro-execution at the B4:B202 entry."""
+
+
+class StopAtB202CPU(CPUCarryPSW):
+    def fetch_code(self, pc):
+        if (self.iram[0x4C] & 0x0F) == 4 and (pc & 0xFFFF) == 0xB202:
+            raise B202Reached
+        return super().fetch_code(pc)
+
+
+def run_to_b202_from_b3(entry, dptr=None):
+    dump = load_full_dump()
+    code = bytearray(dump[:0x10000])
+    banks = {
+        bank: bytearray(dump[bank * 0x10000:(bank + 1) * 0x10000])
+        for bank in range(9)
+    }
+    cpu = StopAtB202CPU(
+        code, 0, dict(initial_xdata(mode=1, width=2560, height=1440))
+    )
+    cpu.set_code_banks(banks, fixed_ranges=((0x0000, 0x26E1),))
+    cpu.sp = 0x53
+    cpu.iram[0x4C] = 3
+    cpu.wr(0xD0, 0)
+    if dptr is not None:
+        cpu.dptr = dptr
+    try:
+        cpu.run(entry, max_steps=100000)
+    except B202Reached:
+        return cpu
+    raise AssertionError(f"B3:{entry:04X} did not reach B4:B202")
+
+
 def run_native_e030(xdata):
     dump = load_full_dump()
     code = bytearray(dump[:0x10000])
@@ -51,6 +85,29 @@ def run_native_e030(xdata):
 
 
 class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
+    def test_b3_7ca3_8139_callers_supply_bounded_b202_bases(self):
+        # Stop at B4:B202 after executing the actual B3 helper/callsite bytes.
+        # B2A4's initial DAxx reads populate D8CB..D8CE, but its shared tail
+        # then normalizes R5:R6 to 0x2000 before the far call.
+        cases = (
+            ("7CEE", 0x7CE3, None, 0x1000),
+            ("7DDE", 0x7DDB, None, 0x2000),
+            ("8183", 0x8180, 0xDA35, 0x2000),
+            ("82A5", 0x82A2, 0xDA2B, 0x2000),
+        )
+        for label, entry, dptr, expected_base in cases:
+            with self.subTest(callsite=label):
+                cpu = run_to_b202_from_b3(entry, dptr=dptr)
+                regs = tuple(cpu.R(i) for i in range(8))
+                actual_base = (regs[5] << 8) | regs[6]
+                self.assertEqual(
+                    actual_base, expected_base,
+                    f"B3:{label} supplied unexpected B202 base; R4-R7={regs[4:8]!r}",
+                )
+                self.assertEqual(regs[7], 0)
+                self.assertEqual(regs[4], 0)
+                self.assertEqual(cpu.iram[0x4C] & 0x0F, 4)
+
     def test_e030_a8ca_scenarios_capture_b202_descriptor_without_marker_clobber(self):
         scenarios = (
             ("wqhd-c", 1, 2560, 1440, 0x00),
