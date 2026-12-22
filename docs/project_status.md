@@ -7,6 +7,7 @@
 - A second exact-pattern scan found no direct LCALL/LJMP CDD9 and no alternate MOV DPTR,#CDD9 + LCALL 024C sequence. It found exactly nine bank-local 07DA thunks (B0:07DA through B8:07DA), each using MOV DPTR,#CDD9 + LJMP common 024C. Computed/indirect dispatch remains outside this exact-pattern proof.
 - Raw full-D scan found 27 LCALL B0:07DA byte-pattern candidates across B3/B5/B8. Function-boundary and surrounding raw-byte checks are recorded in the audit. Inherited R2/R3, mode D8CF, and descriptor D8D0/D8D1 remain unresolved for several candidates.
 - D976 contains two CDD9 calls, each with one-byte R2:R3 setup; D8D0/D8D1 last-writer at those call boundaries is not proven. Other mode=1 candidates include B5:8F3E (base D8:AF, bound 0x0117), B5:EA16 (D8:7F, bound 1), B8:5F48 (D8:AA, bound 2), and B8:61F2 (D8:85, bound 1). These bounded examples do not establish global safety.
+- Reachability qualification: the former B2:A6FB D8CF/D8D0/D8D1 setup lies behind B2:A6C9 raw bytes C2 06 (CLR bit 06), 20 06 03 (JB bit 06), then LJMP A929. It is skipped on the ordinary path after the clear; it would require bit 06 to be set asynchronously between those instructions. Do not treat A6FB as an established live descriptor last-writer. D976 base remains unresolved.
 - DDE0/DDE1 marker safety remains OPEN. No flash read/write in this work; no new write authorization. Preserve OSD strings/lookup/reader, EDID 0x25000 and vertical geometry.
 
 ---
