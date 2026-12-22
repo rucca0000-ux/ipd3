@@ -129,3 +129,21 @@ The user previously applied and rolled back the isolated OSD reader patch and re
 - No changes to vertical geometry, framebuffer, or vertical scaling.
 - No reuse of old candidate artifacts as flash-ready images.
 - No flash write until a separately reviewed candidate receives explicit user authorization.
+
+
+## 9. Candidate implementation v1 (2026-12-22)
+
+A separate implementation branch `d-e030-lr-extension-candidate-20261222` now contains a six-sector review candidate.
+
+- Stage-A B8:8000: 235 assembled bytes, markers 1..8, port/mode/timing gating, R6/R7 preservation, DDE0=A5/DDE1=marker persistent state.
+- Stage-B B5:FEF4: 225 assembled bytes, signed corrections (+320,0,-320,+320 / +240,0,-240,+240), DCF5 and live VGIP synchronization, persistent DDE0/DDE1 cleared on pass-through.
+- Output hook B8:7700: 178 bytes; hooks B8:741A and B8:75C3; mode2+valid marker L window, mode4 5:4 window, other modes full.
+- Text wrappers B8:7800: 100 bytes; 12-language labels B8:7880..79DB: 348 bytes.
+- Bank8 reader B8:7A00: 18 bytes; bank2 wrapper B2:FFCE: 48 bytes; lookup redirects for IDs 0x5B..0x5F.
+- Six sectors: 0x2F000, 0x87000, 0x5F000, 0x88000, 0x28000, 0x29000.
+- No OSD reapply hook; after changing mode, input timing refresh/reconnect is required.
+
+The HDMI native HStart model uses original input width W/8 (WQHD 320, 1080p 240) before Stage-B correction. This is required to realize the update47 absolute input HStart targets: C=320/240, L=0, R=640/480. The 1080p native HDMI displacement is still extrapolated and requires physical calibration. The C-only test's former use of cropped output width/8 was corrected to original input width/8; this is a test-model correction, not a new physical measurement. User's C-only hardware report confirms aspect ratio but did not independently measure exact pixel-center alignment.
+
+The first CI attempt assembled Stage-A and found a Stage-B conditional branch 131 bytes away, beyond the 8051 relative branch range. A local trampoline was added. A subsequent source-level size/range audit reports Stage-A 235 bytes and Stage-B 225 bytes, with no relative branch out of range. Full repository CI and builder have not yet completed after this correction; do not claim candidate validation PASS until the actual test/build workflow completes.
+
