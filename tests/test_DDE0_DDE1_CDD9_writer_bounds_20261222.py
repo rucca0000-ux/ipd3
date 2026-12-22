@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""Execute the current bank-7 CDD9 writer with D976's real register setup.
+
+This isolates the CDD9 loop and its 1432 XDATA destination calculation. F777
+and F77E are deterministic source-byte stubs; 1432 is replaced by a small
+instrumented equivalent that writes base + 16-bit offset and preserves R0.
+"""
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "patches"))
+
+from current_d_full_readback import load_full_dump  # noqa: E402
+from emu8051 import CPU  # noqa: E402
+
+
+COMMON_1432_TRACE_STUB = bytes.fromhex(
+    # Input: A=data, R2=base high, R1=base low, DPTR=offset.
+    # Preserve R0, compute base+offset, then perform the XDATA write.
+    "C0 00 F8 "
+    "E5 82 29 F5 82 "
+    "E5 83 3A F5 83 "
+    "E8 F0 D0 00 22"
+)
+F777_RET_STUB = bytes.fromhex("22")
+F77E_BYTE_STUB = bytes.fromhex("74 5A 22")  # MOV A,#5A; RET
+
+
+def make_cdd9_cpu(base: int) -> CPU:
+    dump = load_full_dump()
+    if len(dump) != 0x100000:
+        raise AssertionError("pinned D full dump must be 1 MiB")
+
+    banks = {
+        bank: bytearray(dump[bank * 0x10000:(bank + 1) * 0x10000])
+        for bank in range(9)
+    }
+    common = bytearray(dump[:0x10000])
+
+    # Replace only the source-byte providers and the common 1432 write leaf.
+    banks[7][0xF777:0xF778] = F777_RET_STUB
+    banks[7][0xF77E:0xF781] = F77E_BYTE_STUB
+    common[0x1432:0x1432 + len(COMMON_1432_TRACE_STUB)] = COMMON_1432_TRACE_STUB
+
+    xdata = {
+        0xD8CF: 0x01,              # CDD9 destination mode = XDATA
+        0xD8D0: (base >> 8) & 0xFF,
+        0xD8D1: base & 0xFF,
+    }
+    cpu = CPU(bytes(common), 0, xdata)
+    cpu.set_code_banks(banks, fixed_ranges=((0x1000, 0x2000),))
+    cpu.sp = 0x53
+    cpu.iram[0x4C] = 7               # execute B7:CDD9
+    cpu.iram[0xD0] = 0               # register bank 0
+
+    # Exact B3:D976 -> B3:6C24 -> B0:07DA setup immediately before B7:CDD9.
+    # D976 sets R5=C0; 6C24 sets R3=1,R2=0,R7=C3,R6=2.
+    cpu.setR(6, 0x02)
+    cpu.setR(7, 0xC3)
+    cpu.setR(5, 0xC0)
+    cpu.setR(2, 0x00)
+    cpu.setR(3, 0x01)
+    return cpu
+
+
+class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dump = load_full_dump()
+
+    def test_current_d976_call_setup_and_dispatch_bytes(self):
+        # B3:D976: R5=C0, then LCALL B3:6C24 and LCALL B0:07DA.
+        self.assertEqual(
+            self.dump[0x3D976:0x3D99A],
+            bytes.fromhex(
+                "90 D8 C7 EF F0 7E 00 7F 02 7D 00 7B 01 "
+                "7A D8 79 C8 12 1B 0E 12 6D 1C 74 D8 F0 "
+                "A3 74 C8 F0 D2 0B 7D C0 12 6C 24 12 07 DA"
+            ),
+        )
+        self.assertEqual(
+            self.dump[0x007DA:0x007E0],
+            bytes.fromhex("90 CD D9 02 02 4C"),
+        )
+        self.assertEqual(
+            self.dump[0x7FEE9:0x7FEEC],
+            bytes.fromhex("AF 05 22"),  # MOV R7,R5; RET
+        )
+
+    def test_cdd9_uses_d8cd_d8ce_as_loop_bound_and_writes_one_byte(self):
+        # B3:6C24 sets R2=00 and R3=01. CDD9 stores these at D8CD/D8CE,
+        # reloads them as the high/low loop bound, and compares the offset
+        # high/low bytes against that value. This is 0x0001, not 0xD801.
+        cpu = make_cdd9_cpu(0xD87C)
+        cpu.run(0xCDD9, max_steps=20000)
+
+        writes = [(addr, value) for _pc, addr, value in cpu.xdata_write_trace]
+        destination_writes = [(addr, value) for addr, value in writes if addr >= 0xD000]
+        self.assertEqual(destination_writes, [(0xD87C, 0x5A)])
+        self.assertEqual(cpu.x.get(0xD8CD), 0x00)
+        self.assertEqual(cpu.x.get(0xD8CE), 0x01)
+        self.assertNotIn(0xDDE0, [addr for addr, _value in destination_writes])
+        self.assertNotIn(0xDDE1, [addr for addr, _value in destination_writes])
+        self.assertEqual(cpu.sp, 0x53)
+
+    def test_cdd9_destination_bases_used_by_current_callers_do_not_reach_dde0(self):
+        # The current D_b0..D_b8 XDATA cross-reference inventory identifies
+        # these fixed D8xx descriptor bases. Keep the CDD9 loop semantics
+        # pinned for each; low-page bases are outside the DDE region.
+        for base in (0xD87F, 0xD885, 0xD8A0, 0xD8AA, 0xD8AF):
+            with self.subTest(base=hex(base)):
+                cpu = make_cdd9_cpu(base)
+                cpu.run(0xCDD9, max_steps=20000)
+                destinations = [
+                    addr for _pc, addr, _value in cpu.xdata_write_trace
+                    if addr >= 0xD000
+                ]
+                self.assertEqual(destinations, [base])
+                self.assertNotIn(0xDDE0, destinations)
+                self.assertNotIn(0xDDE1, destinations)
+
+
+if __name__ == "__main__":
+    unittest.main()
