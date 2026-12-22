@@ -1,3 +1,23 @@
+# Superseding correction — B3:D976 raw current-D bytes (2026-12-22)
+
+The historical first paragraph below incorrectly states that the B2:A6FB -> B2:E886 -> B3:D976 path invokes CDD9 with count 0xD801. That claim is contradicted by the pinned current D full dump and must not be used for marker-safety decisions.
+
+Current source-of-truth references:
+- `readback_D_full_20261219/current_D_full_20261219.bin`, pinned SHA256 in `tools/current_d_full_readback.py`: `99923f8fe7ba8c2e76d82afc90f25e2b0af20c9a2f085463f6b111c95d31a2f1`.
+- Physical sector 0x3D000 is pinned by `tools/current_d_full_readback.py` as SHA256 `cb42497126a41fc80823c79f24a864db217a4761738b16e8ffb10a33ad5c8f59`.
+- Raw bytes at B3:D976:
+  `90 D8 C7 EF F0 7E 00 7F 02 7D 00 7B 01 7A D8 79 C8 12 1B 0E 12 6D 1C 74 D8 F0 A3 74 C8 F0 D2 0B 7D C0 12 6C 24 ...`
+
+Instruction interpretation:
+- `MOV DPTR,#D8C7; MOVX @DPTR,A` stores the incoming parameter at D8C7.
+- `R6=00, R7=02, R5=00, R3=01, R2=D8, R1=C8` immediately precede `LCALL B0:1B0E`.
+- The pinned `docs/analysis/c/D_b0.c` implementation of B0:1B0E shows that with XDATA mode param_3=1 and param_6=2, param_5=0, it writes exactly two zero bytes beginning at XDATA D8C8: D8C8 and D8C9. It does not fill D87C..FFFF and does not touch DDE0/DDE1.
+- D976 then writes D8C7/D8C8 and calls B3:6C24; the current full dump bytes at B3:6C24 are `7B 01 7A 00 7F C3 7E 02 22`, a small register-setup/return sequence. The shown D976 sequence contains no `LCALL CDD9`.
+
+This correction closes only the specific alleged D976->CDD9 0xD801 write path. It does not establish global safety of DDE0/DDE1. Continue auditing all dynamic writers and indirect dispatch against the current full D dump. Preserve the historical text below as a record of the earlier, superseded claim.
+
+---
+
 # Superseding marker-storage correction — 2026-12-20
 
 This file remains a historical audit of the former XDATA marker DDF8; its
