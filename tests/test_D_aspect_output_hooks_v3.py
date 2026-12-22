@@ -14,23 +14,41 @@ MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 
 class TestDAspectOutputHooksV3(unittest.TestCase):
-    def test_LR_candidate_helper_matches_the_validated_178_byte_helper(self):
+    def test_LR_candidate_v4_preserves_state_with_reduced_stack(self):
         sys.path.insert(0, str(ROOT / "tools"))
         from asm8051_subset import assemble
 
-        baseline = ROOT / "patchset_D_aspect_horizontal_v3" / "source" / "aspect_output_hooks_v3.asm"
-        candidate = ROOT / "patchset_D_E030_LR_geometry_only_v1" / "source" / "aspect_output_hooks_v3.asm"
-        baseline_bytes, _ = assemble(baseline.read_text(encoding="utf-8"), 0x7700)
+        candidate = ROOT / "patchset_D_E030_LR_geometry_only_v1" / "source" / "aspect_output_hooks_v4_stack_safe.asm"
         candidate_bytes, labels = assemble(candidate.read_text(encoding="utf-8"), 0x7700)
-
-        self.assertEqual(candidate_bytes, baseline_bytes)
-        self.assertEqual(len(candidate_bytes), 178)
-        self.assertEqual(
-            hashlib.sha256(candidate_bytes).hexdigest(),
-            "9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837",
-        )
+        self.assertLess(len(candidate_bytes), 178)
         self.assertEqual(labels["ENTRY_7400"], 0x7700)
         self.assertEqual(labels["ENTRY_75C3"], 0x770D)
+        self.assertEqual(labels["APPLY_WINDOW"], 0x7713)
+
+        bank8, _ = MODULE.build_bank8()
+        bank8[0x700:0x700 + 178] = b"\\xFF" * 178
+        bank8[0x700:0x700 + len(candidate_bytes)] = candidate_bytes
+        cpu = MODULE.CPUCarryPSW(bank8, 0x7000, MODULE.initial_xdata(2, 0xA5))
+        cpu.cy = 1
+        cpu.iram[0xD0] = 0
+        cpu.A = 0x55
+        cpu.dptr = 0x1234
+        for n in range(8):
+            cpu.setR(n, 0x50 + n)
+        cpu.iram[0xF0] = 0x66
+        cpu.run(labels["APPLY_WINDOW"], max_steps=100_000)
+
+        self.assertEqual(MODULE.window(cpu), (1364, 684, 0, 1536))
+        self.assertEqual(cpu.sp, 0x60)
+        self.assertEqual(cpu.cy, 1)
+        self.assertEqual(cpu.A, 0x55)
+        self.assertEqual(cpu.dptr, 0x1234)
+        self.assertEqual([cpu.R(n) for n in range(8)], list(range(0x50, 0x58)))
+        self.assertEqual(cpu.iram[0xF0], 0x66)
+        print(
+            f"PASS stack-safe v4 helper: length={len(candidate_bytes)}, "
+            f"sha256={hashlib.sha256(candidate_bytes).hexdigest()}"
+        )
 
     def test_real_d_bank8_modes(self):
         MODULE.test_real_d_bank8_modes()
