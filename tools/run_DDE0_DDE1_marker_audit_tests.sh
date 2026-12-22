@@ -55,6 +55,7 @@ TESTS=(
   tests/test_DDF8_startup_init_table_DCCF_descriptor_20261220.py
   tests/test_DDF8_startup_xdata_clear_20261220.py
   tests/test_D_E030_13b4_dynamic_xdata_audit.py
+  tests/test_emu8051_register_banks.py
 )
 
 failed=0
