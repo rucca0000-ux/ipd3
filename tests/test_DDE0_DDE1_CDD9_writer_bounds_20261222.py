@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Execute the current bank-7 CDD9 writer with D976's real register setup.
+"""Execute the bank-7 CDD9 loop with D976's observed R-register setup.
 
-This isolates the CDD9 loop and its 1432 XDATA destination calculation. F777
+This isolates CDD9 and its 1432 XDATA destination calculation; it does not emulate the full D976 caller path or prove the runtime last-writer for D8D0/D8D1. F777
 and F77E are deterministic source-byte stubs; 1432 is replaced by a small
 instrumented equivalent that writes base + 16-bit offset and preserves R0.
 """
@@ -59,7 +59,7 @@ def make_cdd9_cpu(base: int, r2: int = 0x00, r3: int = 0x01) -> CPU:
     cpu.iram[0x4C] = 7               # execute B7:CDD9
     cpu.iram[0xD0] = 0               # register bank 0
 
-    # Exact B3:D976 -> B3:6C24 -> B0:07DA setup immediately before B7:CDD9.
+    # Exact B3:D976 -> B3:6C24 -> B3:07DA register setup immediately before B7:CDD9.
     # D976 sets R5=C0; 6C24 sets R3=1,R2=0,R7=C3,R6=2.
     cpu.setR(6, 0x02)
     cpu.setR(7, 0xC3)
@@ -75,7 +75,7 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
         cls.dump = load_full_dump()
 
     def test_current_d976_call_setup_and_dispatch_bytes(self):
-        # B3:D976: R5=C0, then LCALL B3:6C24 and LCALL B0:07DA.
+        # B3:D976: R5=C0, then LCALL B3:6C24 and B3:07DA -> common 024C -> B7:CDD9.
         self.assertEqual(
             self.dump[0x3D976:0x3D99E],
             bytes.fromhex(
@@ -142,9 +142,9 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
         self.assertNotIn(0xDDE1, destinations)
 
     def test_d976_cdd9_range_does_not_reach_dde0_for_known_bases(self):
-        # The current D_b0..D_b8 XDATA cross-reference inventory identifies
-        # these fixed D8xx descriptor bases. Keep the CDD9 loop semantics
-        # pinned for each; low-page bases are outside the DDE region.
+        # These are observed fixed descriptor-base values in the current XDATA
+        # references plus the D87C setup path. This tests loop bounds for
+        # each base; it does not prove which base is live at D976 entry.
         for base in (0xD87C, 0xD87F, 0xD885, 0xD8A0, 0xD8AA, 0xD8AF):
             with self.subTest(base=hex(base)):
                 cpu = make_cdd9_cpu(base)
