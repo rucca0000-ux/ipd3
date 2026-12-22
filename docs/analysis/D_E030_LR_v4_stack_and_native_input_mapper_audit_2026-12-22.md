@@ -124,3 +124,56 @@ No new flash write is authorized. The v4 source remains an emulator-validated, u
 ## CI追補
 
 コード変更を含むbranch head `66fac93d605171c1b5e2d4664dc4f5e1705160f9` でpush/pull_request双方の303 testsとcandidate builderがPASSした。これ以降はupdate95および本監査文書の配置のみで、コード差分はない。v4は未flash。
+
+
+## 8. Menu-callback ordering audit and Stage-A output-window redesign (2026-12-22)
+
+### 8.1 Concrete menu callback path
+
+[Disassembly/decompiler inspection] B5:C1AB is a concrete caller of common B0:0BAC. Its first operations clear D87C..D87F through B5:AD16, then call common 0BAC before continuing its parameter-dependent work.
+
+The banked path from that call is:
+`B5:C1AB -> common B0:0BAC -> common 024C/1F70 -> B7:FC32 -> common 025E/1F80 -> B8:7000`.
+
+B7:FC32 loads DPTR=7000 and tail-dispatches through 025E. B8:7000 reads D9D4; modes 2/3/4 branch to B8:7400, while modes 0/1 use the other branch. The prior candidate's B8:741A and B8:75C3 hooks therefore execute on this menu-callback path.
+
+### 8.2 Stage-A is a separate later path
+
+[Emulator trace / call-path comparison] The B5:C1AB callback path executes B8:7000/B8:7400 and the old output hooks, but does not execute the candidate Stage-A helper at B8:8000 or Stage-B helper at B5:FEF4. Stage-A is reached separately through the E030/F15F input-refresh path.
+
+The old output helper used DDE0=A5 as a validity marker. Since the menu callback reaches B8:7400 before the separate Stage-A helper refreshes DA15 and DDE0/DDE1, the output hook could act on a marker from the previous input/mode state. This is a concrete ordering dependency and a plausible explanation for the failed v3 candidate; it is not yet a proven physical root cause.
+
+### 8.3 Stack hypothesis re-evaluated using B5:C1AB
+
+The bank-aware test started directly at B5:C1AB with SP=0x53, executed the B7/B8 callback path and restored SP/bank:
+- historical v3 output helper peak SP: 0x76;
+- historical v4 output helper peak SP: 0x6F.
+
+The separate stress test started at SP=0x64:
+- v3 peak SP: 0x83;
+- v4 peak SP: 0x7E.
+
+Thus stack pressure is possible in a deeper caller context, but the direct B5:C1AB harness from boot SP does not overflow 0x7F. The outer event-dispatcher stack depth and exact hardware upper-IRAM/stack boundary remain unverified. Stack overflow is not currently the leading explanation.
+
+### 8.4 New candidate architecture under development
+
+The current source revision moves custom output-window application out of the B8:741A/B8:75C3 OSD callback hooks:
+- B8:741A and B8:75C3 are restored to stock bytes.
+- A callable horizontal-only helper is placed at B8:7700.
+- Stage-A at B8:8000 calls B8:7700 only after setting the new DA15 input width and DDE0/DDE1 marker.
+- The helper writes only DA29/DA2B. It leaves vertical output registers untouched.
+- L is applied only when D9D4=2, DDE0=A5, and DDE1 is the fresh L marker (3 for WQHD or 7 for 1080p).
+- 5:4 uses HStart=64/HWidth=1920; Full/C/R and unsupported L use HStart=0/HWidth=2048.
+
+This removes the stale-marker dependency from the menu callback and applies the output window in the same Stage-A refresh transaction as the input crop. It is a design hypothesis under emulator validation, not physical validation.
+
+### 8.5 Validation state
+
+The new source file is:
+`patchset_D_E030_LR_geometry_only_v1/source/aspect_output_window_stagea_v1.asm`.
+
+The Stage-A source now calls B8:7700 in both the valid-marker and fallback/clear-marker exits. The builder has been changed to leave B8:741A/B8:75C3 untouched and to emit the helper only at B8:7700. Test harnesses are being updated to install this helper and verify the ordering.
+
+[CI status] Earlier commit `ba5bf66e5556e2af4e169f96832fe4f289dbe130` passed 307 tests with the prior hook-based design. Subsequent workflow attempts for the new architecture have failed before any job steps/logs were created; this is not a test assertion result. The Stage-A redesign is therefore not yet CI-validated.
+
+No new physical write is authorized. The three-sector candidate must be rebuilt, its helper SHA pinned, all CI tests and byte-diff/manifest audits must pass, and the final artifact must be reviewed before requesting any new flash authorization.
