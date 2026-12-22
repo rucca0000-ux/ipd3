@@ -2,10 +2,11 @@
 """Instruction-level tests for the D bank8 output hooks (real D code + synthetic branch harness)."""
 from __future__ import annotations
 import hashlib
+import unittest
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "patches"))
 from asm8051_subset import assemble
@@ -151,3 +152,14 @@ if __name__ == "__main__":
     test_apply_preserves_registers_and_flags()
     test_hook_a_both_carry_paths()
     print("PASS: D output hook v3 emulator tests")
+
+
+class TestDOutputHooks(unittest.TestCase):
+    def test_real_d_bank8_modes(self):
+        test_real_d_bank8_modes()
+
+    def test_apply_preserves_registers_and_flags(self):
+        test_apply_preserves_registers_and_flags()
+
+    def test_hook_a_both_carry_paths(self):
+        test_hook_a_both_carry_paths()
