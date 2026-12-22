@@ -1,3 +1,17 @@
+# CURRENT STATE OVERRIDE — update93 (2026-12-22)
+
+- Latest integrated record: docs/development_log/PCB800869_RTD2556VD_継続記録_update93_2026-12-22.md.
+- Active candidate branch: d-e030-lr-geometry-only-clean-20261222; draft PR #8.
+- The previous six-sector text-changing candidate was written to D and writer-verified, but the user reported black video and severely displaced/repeated OSD labels. The six original sectors 28000/29000/2F000/5F000/87000/88000 were then restored with VERIFY PASS; SR1 FC/SR2 18 and WP 00 restored. Visual recovery after rollback remains unconfirmed.
+- New geometry-only candidate: only 5F000/87000/88000. OSD strings, label tables, lookup hooks, reader path, EDID 25000 and vertical geometry are untouched.
+- Internal mode mapping is 0=Full, 1=C, 2=L, 3=R, 4=5:4. Because OSD strings remain stock by current user instruction, wording for values 2-4 will not match the remapped behavior. This is a geometry validation candidate, not final OSD.
+- USB-C C only; HDMI C/L/R at WQHD and 1080p. Horizontal crop only; VStart=0/VHeight=1536. HDMI 1080p native W/8 is modeled and still needs physical calibration.
+- Candidate CI tested commit 1a302e1e3354a434e26fe8785983d5b4d0c38636: 298 tests PASS and builder PASS. Subsequent changes only add manifest/readme metadata and a test comment; their CI rerun is not confirmed.
+- Artifact ZIP: D-E030-HDMI-LR-GEOMETRY-ONLY-NOT-FLASHED.zip; SHA256 cfbede6dd6c46bf1d3a3d83a92d678c2f92b754f7511bf6a2919ba523c4bc869. Three sector ORIG/NEW pairs and manifest included. PREPARED_NOT_FLASHED_NOT_AUTHORIZED.
+- No write authorization. Confirm rollback display recovery first; do not flash this candidate without separate explicit approval.
+
+---
+
 # CURRENT STATE OVERRIDE — update86 (2026-12-22)
 
 - Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update86_2026-12-22.md`.
