@@ -129,7 +129,10 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
     def test_0100_control_case_confirms_r2_is_high_byte(self):
         # Reversing D976's R2/R3 values gives bound 0x0100. This control
         # case pins byte order: R2 is the high byte, R3 is the low byte.
-        cpu = make_cdd9_cpu(0xD87C, r2=0x01, r3=0x00)
+        # D87C would overlap the loop-bound bytes D8CD/D8CE during a
+        # 0x0100-byte write (offsets 0x51/0x52), self-modifying the test.
+        # Use a non-overlapping destination so this remains a pure bound test.
+        cpu = make_cdd9_cpu(0xC000, r2=0x01, r3=0x00)
         try:
             cpu.run(0xCDD9, max_steps=500000)
         except RuntimeError as exc:
@@ -147,8 +150,8 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
             if pc == 0x1440
         ]
         self.assertEqual(len(destinations), 0x0100)
-        self.assertEqual(destinations[0], 0xD87C)
-        self.assertEqual(destinations[-1], 0xD97B)
+        self.assertEqual(destinations[0], 0xC000)
+        self.assertEqual(destinations[-1], 0xC0FF)
         self.assertNotIn(0xDDE0, destinations)
         self.assertNotIn(0xDDE1, destinations)
 
