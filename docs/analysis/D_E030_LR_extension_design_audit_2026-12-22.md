@@ -147,3 +147,27 @@ The HDMI native HStart model uses original input width W/8 (WQHD 320, 1080p 240)
 
 The first CI attempt assembled Stage-A and found a Stage-B conditional branch 131 bytes away, beyond the 8051 relative branch range. A local trampoline was added. A subsequent source-level size/range audit reports Stage-A 235 bytes and Stage-B 225 bytes, with no relative branch out of range. Full repository CI and builder have not yet completed after this correction; do not claim candidate validation PASS until the actual test/build workflow completes.
 
+
+
+## 10. CI and builder verification after v1 fixes (2026-12-22)
+
+Candidate branch head: `8d888375fc3d9fbd32aced65ccd4c6be807b8497`.
+
+- Fixed missing `stage_a_span` / `stage_b_span` assignments in the six-sector builder.
+- CI exposed that `asm8051_subset.py` sized immediate ADD/ADDC but did not encode them. Added standard 8051 encodings `ADD A,#imm` (0x24) and `ADDC A,#imm` (0x34).
+- Full repository unittest suite: **301 tests PASS**.
+- Candidate workflow: PASS. All seven helper/data lengths checked; exact C-only baseline sectors regenerated; pinned D dump and sector preconditions matched; only six declared sectors and allowlisted byte ranges changed; six-sector artifact uploaded.
+- Artifact: `D-E030-HDMI-LR-extension-NOT-FLASHED`, ID `17530021034`, ZIP SHA256 `63b5d4f6eac2aac21f8c94c5d15d2e89dfc64aba81c1488c55d41dd0fecc1f9a`, size 29,631 bytes, expires 2027-03-22.
+- Workflow run: `51018552257`; full tests workflow run: `51018551942`.
+
+Final six-sector ORIG -> NEW SHA256:
+| Sector | ORIG | NEW |
+|---|---|---|
+| 0x2F000 | `ed5a497b5b501f80910e87a509c5dc1ef35c2450d83d0d1c26b71d6d327b3f87` | `0c2f94e708611bb9de2092d77560af65598d130f66cab451c984208451ff6127` |
+| 0x87000 | `6809126d6e456d31a4d7a051edfb9011371985e053ee113fa6a0d315bf8603b4` | `ea2fd66a26462a0518386988f9cbb428c6659958f6b7f08730c99e49d0ad2b26` |
+| 0x5F000 | `cbb76ae58bd2058fb76f22083e9a02ce0816e7c1c825327bffffe49ccc1479b2` | `43b753f662c3a5e6f8f6d14f006e7ee31122988a8ed6443cb0cdd225d90fe732` |
+| 0x88000 | `e2585cd5b7e693b26bcf20e01a84785a8d6c73accd838d0676976039114adec8` | `6d19e3fcd7fd7104bbb14eb8eb9d6a9d9451ef3f86e7dbbd292db0bc15223671` |
+| 0x28000 | `e85a021a6fc601bddb9b03fb91677c000c683ebd7b50adc3436dd249273cbc90` | `c7f2180a5fcee038d4a077e3ef11f23e43793293fb64b27f17d094a88b1dbfb5` |
+| 0x29000 | `704340686865c242e09c846213547bc1489c404c4f0dad2061f53ce4c77321f0` | `f96de267974bf0c3ddce7bf87e9a7581e47427a0bfa7872785509583ab208450` |
+
+This is software/build verification only. The artifact remains `PREPARED_NOT_FLASHED_NOT_AUTHORIZED`. No physical write has occurred for the L/R extension.
