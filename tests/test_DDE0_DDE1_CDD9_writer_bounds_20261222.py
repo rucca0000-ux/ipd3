@@ -217,6 +217,46 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
                 self.assertEqual(cpu.iram[0x4C], 3)
                 self.assertEqual(cpu.sp, 0x53)
 
+    def test_b202_descriptor_writer_is_reachable_via_06de_dispatch(self):
+        dump = load_full_dump()
+        # Every bank has a far-call thunk: MOV DPTR,#B202; LJMP 0216.
+        thunk = bytes.fromhex("90 B2 02 02 02 16")
+        for bank in range(9):
+            start = bank * 0x10000 + 0x06DE
+            self.assertEqual(dump[start:start + len(thunk)], thunk)
+
+        # All raw LCALL 06DE sites in this pinned dump.
+        expected_sites = {
+            (1, 0x58C8), (1, 0x81F2), (2, 0x6DBB),
+            (3, 0x7CEE), (3, 0x7DDE), (3, 0x8183), (3, 0x82A5),
+            (3, 0x9402), (3, 0xA237), (3, 0xA952), (3, 0xA995),
+            (3, 0xA9E7), (3, 0xB76C), (3, 0xDAB7), (3, 0xE38D),
+            (5, 0xA1FA),
+        }
+        actual_sites = set()
+        for offset in range(0, len(dump) - 3):
+            if dump[offset:offset + 3] == bytes.fromhex("12 06 DE"):
+                actual_sites.add((offset >> 16, offset & 0xFFFF))
+        self.assertEqual(actual_sites, expected_sites)
+
+        # The E030 caller A8CA has three calls; its subordinate DA52 has one.
+        for bank, pc in ((3, 0xA952), (3, 0xA995), (3, 0xA9E7), (3, 0xDAB7)):
+            offset = bank * 0x10000 + pc
+            self.assertEqual(dump[offset:offset + 3], bytes.fromhex("12 06 DE"))
+
+        # B4:B202 writes the four-byte descriptor block D8CF..D8D2 via 181D.
+        b202 = dump[4 * 0x10000 + 0xB202:4 * 0x10000 + 0xB400]
+        self.assertIn(bytes.fromhex("90 D8 CF 12 18 1D"), b202)
+        # The far dispatcher selects bank 4 before returning into DPTR target.
+        self.assertEqual(
+            dump[0x0216:0x0228],
+            bytes.fromhex("E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 40"),
+        )
+        self.assertEqual(
+            dump[0x1F40:0x1F4B],
+            bytes.fromhex("F8 74 04 90 FF FF F5 4C F0 E8 22"),
+        )
+
     def test_marker_base_negative_controls_really_hit_dde0_and_dde1(self):
         # Emulator-only sensitivity control: if the runtime descriptor were
         # ever DDE0/DDE1, the two one-byte D976 calls would overwrite it.
