@@ -217,6 +217,10 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
         self.assertIn((8, 0x7000), visited)
         self.assertIn((8, 0x7400), visited)
         self.assertIn((8, 0x7700), visited)
+        # The OSD menu callback invokes the output-window path before the
+        # independent E030/F15F Stage-A and Stage-B crop helpers.
+        self.assertNotIn((8, 0x8000), visited)
+        self.assertNotIn((5, 0xFEF4), visited)
         self.assertEqual(native.get16(cpu.x, 0xDA29), 1364)
         self.assertEqual(native.get16(cpu.x, 0xDA2B), 684)
         self.assertEqual(native.get16(cpu.x, 0xDA33), 0)
