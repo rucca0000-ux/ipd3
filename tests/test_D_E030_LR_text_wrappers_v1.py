@@ -95,7 +95,8 @@ class TestDTextDispatch(unittest.TestCase):
         for offset, pointer, name in HOOKS:
             # MOV DPTR,#bank8-label; LJMP B2:FFA0 (same-bank tail transfer).
             patch = bytes((0x90, pointer >> 8, pointer & 0xFF, 0x02, 0xFF, 0xA0))
-            banks[2][offset:offset + 6] = patch
+            address = 0x8000 + offset
+            banks[2][address:address + 6] = patch
 
         for offset, pointer, name in HOOKS:
             with self.subTest(label=name):
