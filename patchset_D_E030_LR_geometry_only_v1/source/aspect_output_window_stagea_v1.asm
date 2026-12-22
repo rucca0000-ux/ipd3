@@ -8,14 +8,11 @@
 ; L is accepted only when Stage A has set DDE0=A5 and DDE1=3 (WQHD L)
 ; or 7 (1080p L). R/C/Full and unsupported L fall back to full width.
 ; Only DA29/DA2B (horizontal output window) are written.
-; ACC, DPTR and PSW are preserved; R0-R7 and B are untouched.
+; This is a leaf called only by the FFDD-wrapped Stage-A helper. FFDD already
+; saves/restores ACC, DPTR and PSW, so this leaf does not add its own stack
+; frame. R0-R7 and B are untouched.
 
 APPLY_OUTPUT_WINDOW_STAGEA:
-    PUSH ACC
-    PUSH DPL
-    PUSH DPH
-    PUSH PSW
-
     MOV DPTR,#0xD9D4
     MOVX A,@DPTR
     ANL A,#0x07
@@ -80,8 +77,4 @@ FULL_WIDTH:
     MOVX @DPTR,A
 
 RESTORE_STATE:
-    POP PSW
-    POP DPH
-    POP DPL
-    POP ACC
     RET
