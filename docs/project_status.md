@@ -1,3 +1,15 @@
+# CURRENT STATE OVERRIDE — update103 (2026-12-22)
+
+- Latest integrated record: docs/development_log/PCB800869_RTD2556VD_継続記録_update103_2026-12-22.md.
+- B4:B202 reachability audit: docs/analysis/D_B202_descriptor_writer_reachability_update103_2026-12-22.md.
+- **Correction to update102:** B4:B202 is NOT unreferenced. All 9 banks contain a `06DE` far-call thunk `90 B2 02 02 02 16`; B0:0216→B0:1F40 dispatches to bank4. Full raw scan found 16 LCALL 06DE sites.
+- Four B202 calls are in the E030 path: B3:A8CA at A952/A995/A9E7 and subordinate B3:DA52 at DAB7. B4:B202 calls `181D(0xD8CF)`, writing D8CF..D8D2 and therefore changing D8D0/D8D1 descriptor bytes.
+- Actual R4-R7 inputs and resulting D8D0/D8D1 values at the four E030 call boundaries remain unresolved. Treat B202 as a live descriptor-writer candidate, not dead code.
+- D976's two CDD9 calls remain one-byte each (R2:R3=00:01); corrected isolated tests previously passed 4/4. New static B202 reachability regression is added but not yet run.
+- **DDE0/DDE1 global marker safety remains OPEN.** No flash read/write or new write authorization. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID 0x25000 and vertical geometry.
+
+---
+
 # CURRENT STATE OVERRIDE — update102 (2026-12-22)
 
 - Latest integrated record: docs/development_log/PCB800869_RTD2556VD_継続記録_update102_2026-12-22.md.
