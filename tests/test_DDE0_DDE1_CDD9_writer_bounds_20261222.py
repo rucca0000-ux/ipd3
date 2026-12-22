@@ -85,8 +85,22 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
             ),
         )
         self.assertEqual(
-            self.dump[0x007DA:0x007E0],
+            self.dump[0x307DA:0x307E0],
             bytes.fromhex("90 CD D9 02 02 4C"),
+        )
+        self.assertEqual(
+            self.dump[0x7CE13:0x7CE1B],
+            bytes.fromhex("90 D8 CD E0 FE A3 E0 FF"),
+        )
+        self.assertEqual(self.dump[0x7CE69:0x7CE6B], bytes.fromhex("70 A8"))
+        # One input setup path establishes D8CF=1 and destination D87C.
+        self.assertEqual(
+            self.dump[0x2A6F0:0x2A6FF],
+            bytes.fromhex("90 D8 CF 74 01 F0 A3 74 D8 F0 74 7C 12 E8 86"),
+        )
+        self.assertEqual(
+            self.dump[0x2E883:0x2E888],
+            bytes.fromhex("7B 01 02 1B 0E"),
         )
         self.assertEqual(
             self.dump[0x7FEE9:0x7FEEC],
