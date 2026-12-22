@@ -32,11 +32,12 @@ def asm_lr(name, base):
 def build_banked_lr_f15f_cpu(input_width, height, mode):
     cpu = build_banked_current_f15f_cpu(input_width, height)
     banks = cpu.code_banks
+    _common, full_dump = native.common_d_code()
 
     # B1:F8C9 is the active-input getter reached through the real B0:0312
     # banked thunk. Return HDMI=4 so the candidate's port gate is deterministic.
     bank1 = bytearray(banks[0])
-    bank1[0xF000:0x10000] = read_current_sector(0x1F000)
+    bank1[0xF000:0x10000] = full_dump[0x1F000:0x20000]
     bank1[0xF8C9:0xF8CC] = bytes((0x7F, 4, 0x22))
     banks[1] = bank1
 
