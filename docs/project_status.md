@@ -1,3 +1,15 @@
+# CURRENT STATE OVERRIDE — update104 (2026-12-22)
+
+- Latest integrated record: docs/development_log/PCB800869_RTD2556VD_継続記録_update104_2026-12-22.md.
+- B4:B202 reachability and 16 callsites: docs/analysis/D_B202_descriptor_writer_reachability_update103_2026-12-22.md.
+- New runtime scenario test: tests/test_DDE0_DDE1_B202_runtime_descriptor_20261222.py. It executes banked B3:A8CA→DA52→B4:B202 for representative WQHD C/L/5:4 helper states and captures D8CF..D8D2 writes and DDE0/DDE1 writes. **Not yet run.**
+- Emulator now supports 8051 opcode 85 MOV direct,direct; unit test added.
+- Consolidated runner tools/run_DDE0_DDE1_marker_audit_tests.sh runs 24 relevant modules, fetches current personal branch only from a clean worktree, and logs to `~/DDE0_DDE1_marker_audit_20261222_full.log`.
+- B4:B202 remains a live descriptor writer: 16 raw LCALL 06DE sites, four in E030 A8CA/DA52 path. Its D8D0/D8D1 output values remain unresolved.
+- **DDE0/DDE1 global marker safety remains OPEN.** No flash read/write or new write authorization. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID 0x25000 and vertical geometry.
+
+---
+
 # CURRENT STATE OVERRIDE — update103 (2026-12-22)
 
 - Latest integrated record: docs/development_log/PCB800869_RTD2556VD_継続記録_update103_2026-12-22.md.
