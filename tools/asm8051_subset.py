@@ -37,6 +37,8 @@ def size(op: str, arg: str) -> int:
     if op in ("PUSH", "POP"):
         return 2
     if op == "MOV":
+        if re.fullmatch(r"A,@R[01]", u):
+            return 1
         if re.fullmatch(r"A,R[0-7]|R[0-7],A", u):
             return 1
         if re.fullmatch(r"(?:ACC|B|DPL|DPH|PSW),A", u):
@@ -61,8 +63,14 @@ def size(op: str, arg: str) -> int:
         return 3
     if op in ("JC", "JNC", "JNZ", "JZ", "SJMP"):
         return 2
-    if op in ("INC", "CLR", "RET"):
+    if op == "INC" and (u == "DPTR" or re.fullmatch(r"R[0-7]", u)):
         return 1
+    if op in ("CLR", "RET") or (op == "DEC" and u == "A"):
+        return 1
+    if op == "MOVC" and u == "A,@A+DPTR":
+        return 1
+    if op == "XCH" and u == "A,B":
+        return 2
     if op == "SWAP" and u == "A":
         return 1
     if op in ("LCALL", "LJMP"):
@@ -96,6 +104,8 @@ def assemble(source: str, base: int) -> tuple[bytes, dict[str, int]]:
             code.extend((0xD0, DIRECT[u]))
         elif op == "MOV" and re.fullmatch(r"(?:ACC|B|DPL|DPH|PSW),A", u):
             code.extend((0xF5, DIRECT[u.split(",", 1)[0]]))
+        elif op == "MOV" and re.fullmatch(r"A,@R[01]", u):
+            code.append(0xE6 + int(u[-1]))
         elif op == "MOV" and re.fullmatch(r"A,(?:0X[0-9A-F]+|[0-9]+)", u):
             code.extend((0xE5, number(arg.split(",", 1)[1])))
         elif op == "MOV" and re.fullmatch(r"(?:0X[0-9A-F]+|[0-9]+),A", u):
@@ -116,6 +126,8 @@ def assemble(source: str, base: int) -> tuple[bytes, dict[str, int]]:
             code.extend((0x74, number(arg.split("#", 1)[1])))
         elif op == "MOVX" and u == "A,@DPTR":
             code.append(0xE0)
+        elif op == "MOVX" and re.fullmatch(r"A,@R[01]", u):
+            code.append(0xE2 + int(u[-1]))
         elif op == "MOVX" and u == "@DPTR,A":
             code.append(0xF0)
         elif op == "ANL" and u.startswith("A,#"):
@@ -140,6 +152,14 @@ def assemble(source: str, base: int) -> tuple[bytes, dict[str, int]]:
             code.extend((opcode, rel(pc + 2, labels[u])))
         elif op == "INC" and u == "DPTR":
             code.append(0xA3)
+        elif op == "INC" and re.fullmatch(r"R[0-7]", u):
+            code.append(0x08 + int(u[1]))
+        elif op == "DEC" and u == "A":
+            code.append(0x14)
+        elif op == "MOVC" and u == "A,@A+DPTR":
+            code.append(0x93)
+        elif op == "XCH" and u == "A,B":
+            code.extend((0xC5, 0xF0))
         elif op == "CLR" and u == "A":
             code.append(0xE4)
         elif op == "SWAP" and u == "A":
