@@ -175,6 +175,8 @@ class TestLRStageB(unittest.TestCase):
             cpu, baseline = run_stage_b(marker, 2560, 1440)
             self.assertEqual(get16(cpu.x, 0xD88A), baseline)
             self.assertEqual(cpu.iram[0x45], 0)
+            self.assertEqual(cpu.x[0xDDE0], 0)
+            self.assertEqual(cpu.x[0xDDE1], 0)
             self.assertEqual(cpu.sp, 0x53)
 
 
