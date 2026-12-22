@@ -117,3 +117,13 @@ No physical flash read/write or flash candidate change was performed. No new wri
 The update106 scenario description above incorrectly proposed stubbing B3:1937 with RET. Do not use that stub. B4:B202 calls the common B0:1937 helper through E280 to calculate descriptor fields, so stubbing shared address 0x1937 would invalidate the descriptor result. The current test leaves 1937 intact and starts at B3:E030, executing the real 13B4 setup before A8CA/DA52/B202. See `docs/development_log/PCB800869_RTD2556VD_継続記録_update107_2026-12-22.md`.
 
 The corrected E030 scenario is not yet executed. DDE0/DDE1 global marker safety remains OPEN.
+
+
+## Superseding correction — update108 (2026-12-22)
+
+- B5:D750 is a consumer of DCA6/DCA7, not a producer. The xref inventory marks its DCA6/DCA7 accesses as reads; it copies them to D89A/D89B. Withdraw update107's claim that D750 bounds DCA6/DCA7.
+- Direct DCA6/DCA7 producer functions in the current xref inventory are B1:8F6F and B3:BA60. The nine 8F6F caller paths are bounded as recorded in update107; BA60 caller-entry parameter values remain unresolved.
+- B3:93C4 loads R4-R7 from D88E..D891 via 1829 before its B202 call at B3:9402. Therefore the descriptor base R5:R6 is D88F:D890. B3:9FA1/B3:8D01 writes D88E..D891, including D88F/D890 via 7B34; exact values at the B202 call boundary remain unresolved.
+- B3:8139's B2A4(DA35/DA2B) writes D8CB..D8CE but does not by itself prove B202's R5:R6 values.
+
+See `docs/development_log/PCB800869_RTD2556VD_継続記録_update108_2026-12-22.md`. Global DDE0/DDE1 marker safety remains OPEN.
