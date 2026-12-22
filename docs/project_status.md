@@ -1,3 +1,17 @@
+# CURRENT STATE OVERRIDE — update96 (2026-12-22)
+
+- Latest integrated continuation record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update96_2026-12-22.md`.
+- Active branch: `d-e030-lr-geometry-only-clean-20261222`.
+- Current branch HEAD: `8290fb773f95db2191d4aabc460e84ce57e192c5`.
+- PR #8 remains draft/unmerged. The previously flashed hook-based geometry candidate was rolled back; the user confirmed the original behavior returned.
+- The old B8:741A/B8:75C3 output-hook design is superseded. Bank-aware inspection found B5:C1AB -> common 0BAC -> B7:FC32 -> B8:7000 -> B8:7400 is the menu-callback path; it runs before the separate Stage-A crop helper and could consume a stale DDE0 marker.
+- Current source redesign: B8:741A/B8:75C3 remain stock. Stage-A at B8:8000 now calls the 105-byte B8:7700 helper after updating DA15 and DDE0/DDE1. The helper writes only horizontal DA29/DA2B; vertical geometry is untouched. Helper SHA256: `710842fbd9e3de24570cc91a5b7f214fa5e47d6108e3ee521d0648216bbcbee2`.
+- Stack measurements on the concrete B5:C1AB callback harness from SP=0x53: historical v3 peak SP=0x76; v4 peak SP=0x6F. The deeper SP=0x64 stress context reached v3=0x83 and v4=0x7E. Stack overflow is not currently the leading explanation; outer event-dispatcher depth remains unverified.
+- The current Stage-A synchronized design is still under validation. Latest GitHub Actions attempts failed before any job steps/logs were created, so they are not test assertion failures and do not validate this revision. The prior hook-based commit `ba5bf66e5556e2af4e169f96832fe4f289dbe130` had 307 tests PASS; do not transfer that result to the new design.
+- No current flashable artifact has been built/verified for the new design, and no new physical write is authorized. Do not ask the user to write until builder output, pinned hashes, exact byte allowlists, all tests, and the final manifest have been reviewed.
+
+---
+
 # CURRENT STATE OVERRIDE — update95 (2026-12-22)
 
 - Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update95_2026-12-22.md`.
