@@ -271,6 +271,72 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
             f"peak SP={cpu.max_sp:#04x}, exit SP={cpu.sp:#04x}"
         )
 
+    def test_common_0df8_dispatches_to_b5_c1ab_and_measures_v3_v4_stack(self):
+        peaks = {}
+        for version, source_name in (
+            ("v3", "aspect_output_hooks_v3.asm"),
+            ("v4", "aspect_output_hooks_v4_stack_safe.asm"),
+        ):
+            with self.subTest(version=version):
+                cpu, _, _ = build_banked_lr_f15f_cpu(2560, 1440, 2)
+                output = asm_lr(source_name, 0x7700)
+                banks = cpu.code_banks
+                banks[8][0x7700:0x7700 + len(output)] = output
+
+                cpu.x[0xDDE0] = 0xA5
+                cpu.x[0xDDE1] = 3
+                cpu.x[0xDA10] = 0
+                cpu.x[0xDA2B] = 0x08
+                cpu.x[0xDA2C] = 0x00
+                cpu.x[0xDA35] = 0x06
+                cpu.x[0xDA36] = 0x00
+
+                # Exact D common thunk bytes at B0:0DF8 are:
+                # MOV DPTR,#0xC1AB ; LJMP 0x0228.
+                # 0DF9 is the immediate operand byte 0xC1, not an entry point.
+                cpu.iram[0x4C] = 0
+                cpu.x[0xFFFF] = 0
+                cpu.sp = 0x53
+                cpu.setR(7, 3)
+                cpu.code[0x1104:0x1108] = bytes.fromhex("12 0D F8 22")
+
+                cpu.max_sp = cpu.sp
+                original_push = cpu.push
+
+                def tracked_push(value):
+                    original_push(value)
+                    cpu.max_sp = max(cpu.max_sp, cpu.sp)
+
+                cpu.push = tracked_push
+                cpu.run(0x1104, max_steps=1_000_000)
+                cpu.push = original_push
+
+                visited = {(bank, pc) for bank, pc, _op in cpu.executed_pc_trace}
+                self.assertIn((5, 0xC1AB), visited)
+                self.assertIn((7, 0xFC32), visited)
+                self.assertIn((8, 0x7000), visited)
+                self.assertIn((8, 0x7400), visited)
+                self.assertIn((8, 0x7700), visited)
+                self.assertEqual(native.get16(cpu.x, 0xDA29), 1364)
+                self.assertEqual(native.get16(cpu.x, 0xDA2B), 684)
+                self.assertEqual(native.get16(cpu.x, 0xDA33), 0)
+                self.assertEqual(native.get16(cpu.x, 0xDA35), 1536)
+                self.assertEqual(cpu.sp, 0x53)
+                self.assertEqual(cpu.iram[0x4C], 0)
+                self.assertEqual(cpu.x[0xFFFF], 0)
+                peaks[version] = cpu.max_sp
+
+        self.assertLess(peaks["v4"], peaks["v3"])
+        self.assertLessEqual(
+            peaks["v4"], 0x7F,
+            f"v4 common 0DF8 path crossed 0x7F: peak={peaks['v4']:#04x}",
+        )
+        print(
+            f"COMMON 0DF8 -> B5:C1AB -> B7:FC32 -> B8:7400 stack: "
+            f"v3 peak=0x{peaks['v3']:02X}, v4 peak=0x{peaks['v4']:02X}, "
+            f"entry/exit SP=0x53"
+        )
+
     def test_b7_callback_wrapper_reaches_real_b8_output_hook(self):
         cpu, _, _ = build_banked_lr_f15f_cpu(2560, 1440, 2)
         cpu.x[0xDDE0] = 0xA5
