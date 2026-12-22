@@ -93,3 +93,18 @@ Therefore, after an input has already been configured, changing D9D4 through the
 This creates a functional gap for normal menu operation: selecting L/R after input refresh does not run the Stage-A-only helper; if the previous Stage-A pass cleared DDE0 because the old mode was Full/5:4/unsupported, selecting L does not itself create a fresh crop marker or invoke the helper. Requiring a source reconnect/input refresh after every OSD mode change would be a separate user-visible limitation and is not the intended behavior unless explicitly accepted.
 
 A correct design must handle both event classes: input refresh (new timing/port/crop state) and OSD mode change (new output window for the existing input). It must also avoid applying stale input markers. Do not claim L/R menu switching works from Stage-A-only tests.
+
+
+## 9. Next architecture to evaluate (hypothesis, not implementation)
+
+The inspected call graph suggests evaluating the output-window update at the existing B8:7400 callback path rather than a Stage-A-only call:
+- During the F15F input-refresh sequence, Stage-A and Stage-B run before F8C0; F8C0/DBF3 then leads through 04B0/FEA4/C1AB/FC32 to B8:7000/7400. Thus a B8:7400 output helper can run after DBF3 has initialized DA29/DA2B.
+- During an OSD-only mode change, B5:C1AB -> B7:FC32 -> B8:7000/7400 is also the observed callback route. A helper at the existing output callback sites can therefore respond to the changed D9D4 without requiring an unrelated input refresh.
+
+The earlier hook-based approach had a marker-freshness concern and the physical v3 candidate failed. The next experiment should not simply restore v3. A safer candidate to investigate is:
+1. Keep a stack-reduced output helper (the v4 helper was 122 bytes and reduced measured stack high-water in the emulator).
+2. Rework Stage-A to publish a persistent *input capability/profile* marker for supported HDMI WQHD/1080p independently of the currently selected OSD mode. The current Stage-A helper clears DDE0/DDE1 and exits before identifying the input when D9D4 is Full/5:4; that behavior cannot support a later OSD-only switch to L/R.
+3. Let the post-DBF3 B8:7400 path consume the current D9D4 mode plus the validated input profile marker. On input refresh, Stage-A refreshes the marker before B8:7400. On OSD-only callback, the last completed input profile remains available. Unsupported timing/USB-C must clear or reject the L/R capability.
+4. Keep Stage-B responsible for input HStart only; keep output-window handling horizontal-only and preserve all vertical registers.
+
+This direction is not yet proven safe. Before implementation, audit DDE0/DDE1 lifetime and all dynamic writers; verify both B8:741A and B8:75C3 branch/return ABI; test menu-only mode changes from Full/5:4 to L/R and back; test HDMI↔USB-C and supported↔unsupported timing transitions; run the full F15F continuation and assert the final window after DBF3. Re-evaluate stack high-water from the real caller context. No flashable candidate should be produced until these gates pass.
