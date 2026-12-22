@@ -1,5 +1,17 @@
 # CURRENT STATE OVERRIDE — update96 (2026-12-22)
 
+- Latest integrated record remains update95; latest detailed follow-up audit: `docs/analysis/D_E030_LR_stagea_output_window_order_audit_2026-12-22.md`.
+- New finding: the Stage-A output-window candidate at B8:7700 is only tested through the F167 stop sentinel. The base harness explicitly stops before F8C0, and `test_stage_a_applies_output_window_after_input_crop` uses that truncated harness.
+- The known D continuation after F167 is F8C0 -> DBF3 -> common 04B0 -> B2:FEA4 -> B5:C1AB/B7:FC32 -> B8:7000/7400. Existing audit says DBF3 reinitializes DA29/DA2A and DA2B/DA2C, the same fields written by the Stage-A helper.
+- Therefore the current Stage-A placement has not been proven to survive the real post-refresh continuation and may be overwritten before the full transaction completes. Do not treat current tests as end-to-end output-window validation.
+- Next: extend emulator past F167, trace all writes to DA29/DA2A and DA2B/DA2C with bank:PC provenance, and assert final values after the full F8C0 continuation. Do not prepare or flash another candidate until this is resolved.
+- DAF2/DAF3 runtime writer remains untraced; getter test uses seeded fixture values. Full caller stack depth remains unverified.
+- Physical D remains at restored C-only baseline, confirmed by user after exact three-sector rollback. No additional flash write is authorized. OSD strings/labels/reader/lookup and EDID 0x25000 remain excluded from changes.
+
+---
+
+# CURRENT STATE OVERRIDE — update96 (2026-12-22)
+
 - Latest integrated continuation record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update96_2026-12-22.md`.
 - Active branch: `d-e030-lr-geometry-only-clean-20261222`.
 - Latest integrated record commit: `3ff60b38529de1b6e76f6d28d66f291a4899b21c` (update96).
