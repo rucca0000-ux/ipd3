@@ -1,7 +1,7 @@
 # CURRENT STATE OVERRIDE — update87 (2026-12-22)
 
-- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update87_2026-12-22.md`.
-- Active implementation branch: `d-e030-lr-extension-candidate-20261222`; draft validation PR #6 to design branch (not merge/flash authorization).
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update87_2026-12-22.md`; current head `085f97faafaa3bf23a93f4a592d78bb9711782d5`.
+- Active implementation branch: `d-e030-lr-extension-candidate-20261222`; draft validation PR #7 to design branch (not merge/flash authorization).
 - L/R candidate v1 source/test/builder exists. Six sectors: 0x2F000,0x87000,0x5F000,0x88000,0x28000,0x29000.
 - Stage-A B8:8000 235 bytes; Stage-B B5:FEF4 225 bytes; source-level branch-range audit reports no out-of-range relative branch.
 - Output hook B8:7700 178 bytes; text wrappers B8:7800 100 bytes; labels B8:7880 348 bytes; bank8 reader B8:7A00 18 bytes; B2:FFCE wrapper 48 bytes.
