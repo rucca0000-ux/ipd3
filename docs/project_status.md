@@ -1,3 +1,12 @@
+# CURRENT STATE OVERRIDE — update112 (2026-12-23)
+
+- `patches/emu8051.py` now implements 8051 `DIV AB` (opcode 0x84): quotient/remainder, CY clear, OV clear on valid divisor, and A/B preservation with OV set on divide-by-zero.
+- Added two opcode regression tests covering normal division and divide-by-zero semantics.
+- This fixes the next emulator execution blocker at E030 code address 0x067F. The native B202 runtime scenarios have NOT yet been rerun; no descriptor safety conclusion is changed.
+- DDE0/DDE1 global marker safety remains OPEN. No flash read/write, no patch/flashable image, and no new write authorization. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID 0x25000, and vertical geometry.
+
+---
+
 # CURRENT STATE OVERRIDE — update111 (2026-12-23)
 
 - Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update111_2026-12-23.md`.
