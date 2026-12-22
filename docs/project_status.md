@@ -1,3 +1,14 @@
+# CURRENT STATE OVERRIDE — update98 (2026-12-22)
+
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update98_2026-12-22.md`.
+- User-run CDD9 test results: 2 PASS, 1 FAIL due to A6FB raw-byte assertion offset, 1 ERROR due to 50,000-step emulator limit in the 0x0100 control case. These are pre-fix test results, not full PASS.
+- Test source corrected: A6FB assertion now starts at 0x2A6FB; E886 assertion now checks raw `A3 F0` at 0x2E886; control-case step budget increased to 500,000. Latest test source commit `de4f8e41bb283d0500e96da26beaf51a4e80c788`; no post-fix run yet.
+- Existing local worktree `~/D_CDD9_marker_audit_20261222` was created by the prior runner. Do not attempt to add it again; safely update that worktree to latest fetched branch commit before rerunning.
+- D976's R2=0/R3=1 CDD9 isolated case and candidate bases did not reach DDE0/DDE1 in the user's pre-fix test run. Global DDE0/DDE1 writer safety remains OPEN; D8D0/D8D1 runtime last-writer remains unresolved.
+- No flash read/write in this work; no new flash write is authorized.
+
+---
+
 # CURRENT STATE OVERRIDE — update97 (2026-12-22)
 
 - Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update97_2026-12-22.md`.
