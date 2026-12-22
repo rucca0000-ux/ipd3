@@ -1,3 +1,14 @@
+# CURRENT STATE OVERRIDE — update109 (2026-12-23)
+
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update109_2026-12-23.md`.
+- Latest consolidated audit run on prior HEAD `0d801c090ac795bdc82f9853c6c5d40e5c905534`: 22 PASS / 3 FAIL. Failure causes and corrections are recorded in update109.
+- Corrected emulator adds 8051 opcode 0x35 (`ADDC A,direct`) and regression tests. Corrected CDD9 tests no longer treat a stubbed 1B0E helper's inherited register state as the production D976 destination; DDE0/DDE1 negative controls now target the isolated CDD9 harness.
+- The corrected 25-module runner has not yet been executed. B202 runtime descriptor values remain unverified.
+- DDE0/DDE1 global marker safety remains OPEN. B4:B202 is reachable and writes D8CF..D8D2; unresolved caller inputs include B3:BA60/DCA6:DCA7 and B3:93C4/D88F:D890.
+- No flash read/write, no patch/flashable image, and no new write authorization. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID 0x25000, and vertical geometry.
+
+---
+
 # CURRENT STATE OVERRIDE — update108 (2026-12-22)
 
 - Latest integrated record: docs/development_log/PCB800869_RTD2556VD_継続記録_update108_2026-12-22.md.
