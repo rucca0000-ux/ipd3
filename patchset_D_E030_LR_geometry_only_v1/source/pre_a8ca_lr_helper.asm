@@ -7,7 +7,7 @@
 ; DDE0=A5 is persistent "valid horizontal crop" marker for the output hook.
 ; DDE1 stores the marker code. Full/5:4/unsupported clear DDE0/DDE1.
 ; Existing FFDD wrapper preserves ACC/PSW/R0/DPTR; this helper additionally
-; preserves R6 and R7 around the native active-input getter at B1:0312.
+; preserves R6 and R7 around the native active-input getter at common 0312 -> B3:F8C9.
 
 PRE_A8CA_LR_ENTRY:
     MOV A,R6
