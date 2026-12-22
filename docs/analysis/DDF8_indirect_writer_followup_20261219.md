@@ -1,3 +1,20 @@
+# Second superseding correction — D976 indirect CDD9 call (2026-12-22)
+
+The immediately preceding correction was incomplete: B3:D976 does indirectly invoke B7:CDD9. Its raw sequence contains `LCALL B0:07DA`, and current B0:07DA bytes are `90 CD D9 02 02 4C`, i.e. load target CDD9 and dispatch through common 024C. Therefore the sentence above claiming that D976 does not invoke CDD9 is withdrawn.
+
+Current full-D raw bytes establish this call setup:
+- B3:D976 sets R5=0xC0, then calls B3:6C24.
+- B3:6C24 bytes are `7B 01 7A 00 7F C3 7E 02 22`, setting R3=1, R2=0, R7=0xC3, R6=2.
+- D976 then calls B0:07DA -> B7:CDD9.
+- B7:CDD9 saves incoming R6/R7, then calls B7:FEE9. Current B7:FEE9 bytes are `AF 05 22` (MOV R7,R5; RET), so R7 becomes 0xC0 while R6 remains 0x02.
+- B7:CDD9's raw loop compares its 16-bit offset D8D3:D8D4 against R6:R7 and calls B0:1432 to write at base D8D1:D8D0 plus that offset. Thus the D976 invocation's loop bound is 0x02C0, not 0xD801. This raw-byte derivation differs from the earlier user-side 0x0100 interpretation and requires an instruction-level emulator test before final acceptance.
+
+Important remaining unknown: D976 does not set D8D0/D8D1 itself; it sets D8CF=1 through B3:6D1C and then dispatches CDD9. The last-writer provenance and actual D8D0:D8D1 base at this call are not yet established. The static Ghidra C exports show direct assignments of this descriptor to low-page bases (002B/002E/003A) and D8xx bases (D87F/D885/D8A0/D8AA/D8AF), but a path-specific last-writer proof is still required. If the D8xx base is at most D8AF, a 0x02C0-byte range ends no later than DB6E and does not reach DDE0/DDE1; do not turn that conditional into a global safety claim until the base is proven at the D976 call.
+
+The first B0:1B0E operation at D976 remains separate: it writes two bytes at D8C8/D8C9. The old 0xD801 range statement and the immediately preceding "no CDD9" statement are both superseded. DDE0/DDE1 safety remains OPEN.
+
+---
+
 # Superseding correction — B3:D976 raw current-D bytes (2026-12-22)
 
 The historical first paragraph below incorrectly states that the B2:A6FB -> B2:E886 -> B3:D976 path invokes CDD9 with count 0xD801. That claim is contradicted by the pinned current D full dump and must not be used for marker-safety decisions.
