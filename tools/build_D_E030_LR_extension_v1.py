@@ -155,6 +155,16 @@ def build(output_dir: Path) -> dict:
     s2f[0xFCE:0xFCE + len(reader_wrapper)] = reader_wrapper
     targets[0x2F000] = s2f
 
+    # The reader-only sectors must exactly reproduce the already-reviewed OSD reader patch.
+    expected_reader_sectors = {
+        0x2F000: "0c2f94e708611bb9de2092d77560af65598d130f66cab451c984208451ff6127",
+        0x28000: "c7f2180a5fcee038d4a077e3ef11f23e43793293fb64b27f17d094a88b1dbfb5",
+        0x29000: "f96de267974bf0c3ddce7bf87e9a7581e47427a0bfa7872785509583ab208450",
+    }
+    for address, expected in expected_reader_sectors.items():
+        if sha(bytes(targets[address])) != expected:
+            raise SystemExit(f"FAIL: OSD reader/text sector 0x{address:05X} does not match reviewed patch")
+
     # Declared write ranges and strict byte-diff allowlist.
     allowed = {
         0x2F000: set(range(0xFCE, 0xFCE + len(reader_wrapper))),
