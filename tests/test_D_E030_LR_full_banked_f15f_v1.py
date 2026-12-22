@@ -84,6 +84,26 @@ def build_banked_lr_f15f_cpu(input_width, height, mode):
 
 
 class TestFullBankedLRF15FPath(unittest.TestCase):
+    def test_native_0312_dispatch_reads_real_B3_F8C9_port_state(self):
+        _common, full_dump = native.common_d_code()
+        for port in (3, 4):
+            with self.subTest(port=port):
+                cpu = build_banked_current_f15f_cpu(2560, 1440)
+                banks = cpu.code_banks
+                # F7B7's code-table lookup at B3:489D is in sector 0x34000.
+                banks[3][0x4000:0x5000] = full_dump[0x34000:0x35000]
+                # Harness calls the real common 0312 thunk from bank 8.
+                cpu.code[0x1100:0x1104] = bytes.fromhex("12 03 12 22")
+                cpu.iram[0x4C] = 8
+                cpu.iram[0xD0] = 0
+                cpu.x[0xDB0F] = port
+                cpu.setR(7, 0xAA)
+                cpu.run(0x1100, max_steps=100_000)
+
+                self.assertEqual(cpu.R(7), port)
+                self.assertEqual(cpu.iram[0x4C], 8)
+                self.assertEqual(cpu.sp, 0x60)
+
     CASES = (
         # input width, height, D9D4 mode, expected DA15, marker, correction
         (2560, 1440, 2, 640, 3, -320),
