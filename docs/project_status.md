@@ -1,3 +1,13 @@
+# CURRENT STATE OVERRIDE — update86 (2026-12-22)
+
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update86_2026-12-22.md`.
+- D output hook v3 source audited: B8:741A -> B8:7700; B8:75C3 -> B8:770D; APPLY_WINDOW B8:7713. Mode2 + DDE0=A5 applies L output window; mode4 applies 5:4; other modes full. Vertical output remains 0/1536. Old archived-D emulator tests pass, but not yet integrated with current C-only helper.
+- D text wrappers use B8:7800..7850 and 12-language labels at B8:7880..79DB; IDs 0x5B..0x5F. They require bank-aware reading because D8C0=08 is a memory-space selector, not bank selection. Existing stub tests do not validate end-to-end real text rendering.
+- Next: adapt Stage-A/B with persistent DDE0/DDE1 marker, add output hook, then integrate label wrappers with real bank-aware reader and end-to-end tests. Do not restore OSD reapply until ABI proven.
+- C-only physical baseline remains sectors 5F000/88000 with the update83 hashes. No flash authorization.
+
+---
+
 # CURRENT STATE OVERRIDE — update85 (2026-12-22)
 
 - Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update85_2026-12-22.md`.
