@@ -193,3 +193,44 @@ This is software/build verification only. The artifact remains `PREPARED_NOT_FLA
 - Current branch head: `3154736d9daad1ae762f6c288a1060c50dd76806`.
 - Latest artifact: ID `17529377582`, SHA256 `c0834a78949875de00643fa8cb57e17800a38dccd0e108014bf82711ef1ac6ed`, 29,631 bytes, expires 2027-03-22.
 - Artifact remains `PREPARED_NOT_FLASHED_NOT_AUTHORIZED`. Physical L/R behavior remains untested.
+
+
+## 12. OSD label dispatch redesign and final candidate v1.1 (2026-12-22)
+
+A stronger real-bank integration test exposed that the first bank8 text-wrapper prototype did not establish a valid tail-call path through the bank selector routines. That prototype and its artifacts are superseded; it must not be flashed.
+
+### Corrected implementation
+
+- Replaced five bank2 lookup hooks with `MOV DPTR,#B8_label; LJMP B2:FFA0`.
+- Added shared `bank2_text_dispatch_wrapper.asm` at B2:FFA0 (24 bytes). It saves DPL/DPH on stack, sets D8C0=08 and D8C1:C2 to the bank8 label pointer, restores stack, then tail-jumps to native B2:8794 renderer.
+- Kept label bytes at B8:7880..79DB (348 bytes), bank8 MOVC helper at B8:7A00 (18 bytes), and bank2 reader wrapper at B2:FFCE (48 bytes).
+- The old `aspect_text_wrappers_v3.asm` bank8 prototype is marked DEPRECATED and is not assembled or included in the flashable artifact.
+- New text hook patch addresses remain B2:8710, 871D, 872A, 8736, 8742. All five point to B2:FFA0 with their respective bank8 label pointer.
+
+### Integration validation
+
+- New test exercises actual bank2 lookup hook -> B2:FFA0 descriptor wrapper -> B2:8794 renderer stub, for all five labels.
+- It then invokes the actual B2:9B37 reader path, bank2:FFCE wrapper, and B8:7A00 MOVC helper to read each selected label's first byte from bank8.
+- Full repository suite: **303 tests PASS**.
+- Candidate build workflow: SUCCESS. Six-sector allowlist, code cave preconditions, current C-only baseline and pinned D dump checks all PASS.
+- This validates bank selection, descriptor pointer setup, reader path and stack balance in the emulator. The renderer body itself is stubbed in the text-hook test; full visual OSD rendering remains a physical validation item.
+
+### Current v1.1 artifact
+
+- Workflow run: `51020909414`; tests run: `51020909126`.
+- Artifact ID: `17531037473`.
+- ZIP SHA256: `2b4ae7afa157b0507455138c43ea97b0d3d3e90a0e91a2cff228d54312fbf40f`.
+- Size: 29,653 bytes; expires 2027-03-22.
+- Status remains `PREPARED_NOT_FLASHED_NOT_AUTHORIZED`.
+
+Current six-sector ORIG -> NEW SHA256:
+| Sector | ORIG | NEW |
+|---|---|---|
+| 0x2F000 | `ed5a497b5b501f80910e87a509c5dc1ef35c2450d83d0d1c26b71d6d327b3f87` | `b8644c822879f496419e81b56428cf28e144983a5e5988c1a3b88afd75f8c7e3` |
+| 0x87000 | `6809126d6e456d31a4d7a051edfb9011371985e053ee113fa6a0d315bf8603b4` | `e0126b03390701a2b8e15d9baf5c3c5a527d02851082bf5dc22868704652aa78` |
+| 0x5F000 | `cbb76ae58bd2058fb76f22083e9a02ce0816e7c1c825327bffffe49ccc1479b2` | `43b753f662c3a5e6f8f6d14f006e7ee31122988a8ed6443cb0cdd225d90fe732` |
+| 0x88000 | `e2585cd5b7e693b26bcf20e01a84785a8d6c73accd838d0676976039114adec8` | `6d19e3fcd7fd7104bbb14eb8eb9d6a9d9451ef3f86e7dbbd292db0bc15223671` |
+| 0x28000 | `e85a021a6fc601bddb9b03fb91677c000c683ebd7b50adc3436dd249273cbc90` | `1176b8dcdfc9151a5ca2aff5dffdf0cdcf46caf277994b0053e4c88a8561dadf` |
+| 0x29000 | `704340686865c242e09c846213547bc1489c404c4f0dad2061f53ce4c77321f0` | `f96de267974bf0c3ddce7bf87e9a7581e47427a0bfa7872785509583ab208450` |
+
+All earlier v1 artifacts using B8:7800 text wrappers are superseded. Use only artifact `17531037473` if a later physical write is separately authorized.
