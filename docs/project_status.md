@@ -1,7 +1,7 @@
 # CURRENT STATE OVERRIDE — update97 (2026-12-22)
 
 - Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update97_2026-12-22.md`.
-- Detailed static audit: `docs/analysis/D_E030_LR_stagea_output_window_order_audit_2026-12-22.md` (latest audit commit `a1076a0ad6c1e997a90a2b068a7c439ff8576004`).
+- Detailed static audit: `docs/analysis/D_E030_LR_stagea_output_window_order_audit_2026-12-22.md` (latest DDE0/DDE1 writer-audit commit `9cc12893cc63f97e77c96de7079b468aa5989dff`).
 - Additional source/test mismatch: current `pre_a8ca_lr_helper.asm` and `ffdd_pre_a8ca_wrapper.asm` contain no call to B8:7700, while the banked test asserts B8:7700 was visited. The helper comment claims post-F8C0 placement, but no post-F8C0 callsite is present in those files.
 - Functional gap: the menu-callback test asserts that OSD-only B5:C1AB -> B7:FC32 -> B8:7400 does not visit B8:7700/8000 or B5:FEF4. Thus a normal OSD-only mode change does not invoke the Stage-A-only window helper. L/R switching cannot be considered implemented until both input-refresh and OSD-only callback paths are covered.
 - The Stage-A output-window test uses `run_with_f15f_failure_context()`, whose base harness stops at B3:F167 immediately before the real F8C0 call. It therefore does not test the output-window values after F8C0/DBF3 and later B8:7000/7400 processing.
@@ -9,7 +9,7 @@
 - Next: execute the full F8C0 continuation in a bank-aware emulator, trace all writes to DA29/DA2A and DA2B/DA2C with bank:PC provenance, and assert final values. No candidate build/flash request until this passes.
 - Next design direction under evaluation: retain a stack-reduced B8:7400 callback helper for both input-refresh and OSD-only mode changes, while Stage-A publishes a persistent HDMI timing/port capability marker independent of D9D4. This is a hypothesis only; audit marker writers, hook ABI and complete post-DBF3 path before implementation.
 - Superseding correction: B3:D976 does indirectly call B7:CDD9 through B0:07DA. The earlier 0xD801 claim is superseded; current raw register trace indicates a 0x02C0 loop bound after FEE9, while D8D0/D8D1 destination-base last-writer at this call remains unresolved. The initial B0:1B0E call separately writes D8C8/D8C9. DDE0/DDE1 safety remains OPEN. See the latest correction at the top of `docs/analysis/DDF8_indirect_writer_followup_20261219.md` and update97.
-- Added `tests/test_DDE0_DDE1_CDD9_writer_bounds_20261222.py` to execute the bank-7 CDD9 loop with an instrumented 1432 leaf. The test is not yet verified: GitHub Actions runs for commit `a477dfd` (run IDs `51068329907` and `51068329980`) failed before any job steps/logs were created. Do not count this test as PASS; local execution is the remaining validation step.
+- Added `tests/test_DDE0_DDE1_CDD9_writer_bounds_20261222.py`. It isolates B7:CDD9 with D976's R-register setup, stubs F777/F77E/FEFF and instruments common 1432; it checks R2=0/R3=1 as one byte and a reversed 0x0100 control case. It seeds candidate bases but does not execute the full caller path or prove D8D0/D8D1 last-writer. The preceding revision's Actions runs 51068329907/51068329980 failed before steps/logs; latest test commit 71d0d54 has no completed validation. Do not count as PASS.
 - DAF2/DAF3 runtime initialization and DDE0/DDE1 dynamic writer audit remain open. No new flash write is authorized. Preserve OSD text/lookup/reader, EDID 0x25000, and vertical geometry.
 
 ---
