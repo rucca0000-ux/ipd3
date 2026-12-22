@@ -1,3 +1,17 @@
+# CURRENT STATE OVERRIDE — update90 (2026-12-22)
+
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update90_2026-12-22.md`.
+- Active branch: `d-e030-lr-extension-candidate-20261222`; implementation head for tested code: `3154736d9daad1ae762f6c288a1060c50dd76806`.
+- Full repository tests: 302 PASS (run 51018927573); candidate six-sector build workflow: SUCCESS (run 51018927604).
+- Added staged Stage-A→Stage-B→real output-hook marker-lifetime regression for WQHD/1080p HDMI L. It passes; emulator stages pass DDE0/DDE1 state between separate harnesses, not cycle-accurate full firmware.
+- Pinned D full dump scan: no direct `90 DD E0` / `90 DD E1` MOV DPTR immediate references found. Indirect/runtime aliases are not ruled out.
+- Latest artifact ID 17529377582, SHA256 `c0834a78949875de00643fa8cb57e17800a38dccd0e108014bf82711ef1ac6ed`, 29,631 bytes, expires 2027-03-22.
+- Artifact remains PREPARED_NOT_FLASHED_NOT_AUTHORIZED. Physical D board remains C-only; no L/R write authorized.
+- PC HDMI 1080p EDID issue deferred; sector 0x25000 unchanged. 1080p HDMI HStart model remains extrapolated.
+- Next: final diff/manifest/ORIG preflight and rollback audit before requesting physical write approval.
+
+---
+
 # CURRENT STATE OVERRIDE — update89 (2026-12-22)
 
 - Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update89_2026-12-22.md`.
