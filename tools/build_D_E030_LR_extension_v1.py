@@ -284,6 +284,9 @@ def main() -> None:
     print("PASS: only six declared sectors and byte ranges changed.")
     print("PREPARED_NOT_FLASHED_NOT_AUTHORIZED")
     print("Assembled lengths:",result["assembled_lengths"])
+    print("Sector manifest (ORIG -> NEW SHA256):")
+    for item in result["sectors"]:
+        print(f'  {item["sector"]}: {item["orig_sha256"]} -> {item["new_sha256"]}')
     print("Output:",args.output_dir)
 
 if __name__=="__main__":
