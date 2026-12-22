@@ -39,11 +39,11 @@ LABELS = {
 }
 ORDER = ("4:3", "16:9 C", "16:9 L", "16:9 R", "5:4")
 TEXT_HOOKS = (
-    (0x710, "12 9A E9 74 4D F0", "90 78 00 02 02 5E"),
-    (0x71D, "12 9A E9 74 4E F0", "90 78 14 02 02 5E"),
-    (0x72A, "12 9A E9 74 26 F0", "90 78 28 02 02 5E"),
-    (0x736, "12 9A E9 74 4E F0", "90 78 3C 02 02 5E"),
-    (0x742, "12 9A E9 74 4E F0", "90 78 50 02 02 5E"),
+    (0x710, "12 9A E9 74 4D F0", "90 78 80 02 FF A0"),
+    (0x71D, "12 9A E9 74 4E F0", "90 78 B0 02 FF A0"),
+    (0x72A, "12 9A E9 74 26 F0", "90 79 04 02 FF A0"),
+    (0x736, "12 9A E9 74 4E F0", "90 79 58 02 FF A0"),
+    (0x742, "12 9A E9 74 4E F0", "90 79 AC 02 FF A0"),
 )
 READER_WRAPPER_HEX = (
     "75 83 00 BB 08 27 C0 F0 E8 C0 E0 E5 82 29 F5 82 "
@@ -98,7 +98,7 @@ def build(output_dir: Path) -> dict:
     stage_a_span = len(stage_a)
     stage_b_span = len(stage_b)
     output = assemble(SRC / "aspect_output_hooks_v3.asm", 0x7700)
-    text_wrappers = assemble(SRC / "aspect_text_wrappers_v3.asm", 0x7800)
+    text_dispatch = assemble(SRC / "bank2_text_dispatch_wrapper.asm", 0xFFA0)
     reader_wrapper = assemble(SRC / "osd_text_read_wrapper.asm", 0xFFCE)
     reader_helper = assemble(SRC / "bank8_text_byte_reader.asm", 0x7A00)
     labels = b"".join(LABELS[name] * 12 for name in ORDER)
@@ -106,14 +106,13 @@ def build(output_dir: Path) -> dict:
         raise SystemExit(f"FAIL: Stage-A length {len(stage_a)} exceeds 0x600")
     if not (0 < len(stage_b) <= 0xF8):
         raise SystemExit(f"FAIL: Stage-B length {len(stage_b)} exceeds 0xF8")
-    if (len(output), len(text_wrappers), len(labels), len(reader_wrapper), len(reader_helper)) != (178, 100, 348, 48, 18):
+    if (len(output), len(text_dispatch), len(labels), len(reader_wrapper), len(reader_helper)) != (178, 24, 348, 48, 18):
         raise SystemExit("FAIL: unexpected output/text/reader component length")
     expected_components = {
         "output_hooks": "9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837",
-        "text_wrappers": "742f863b2d48c9a6fc335071f1f6037088b997a2700f49ba0534a984fd48a4d4",
         "text_labels": "3b0d03e5f6baaecdce1e0e6d18b5dc2fa9144ee83369445bdf03cc63b5d61dbd",
     }
-    for name, data in (("output_hooks", output), ("text_wrappers", text_wrappers), ("text_labels", labels)):
+    for name, data in (("output_hooks", output), ("text_labels", labels)):
         if sha(data) != expected_components[name]:
             raise SystemExit(f"FAIL: {name} SHA256 mismatch")
 
@@ -136,7 +135,6 @@ def build(output_dir: Path) -> dict:
     s87[0x41A:0x41D] = bytes.fromhex("02 77 00")
     s87[0x5C3:0x5C6] = bytes.fromhex("02 77 0D")
     s87[0x700:0x700 + len(output)] = output
-    s87[0x800:0x800 + len(text_wrappers)] = text_wrappers
     s87[0x880:0x880 + len(labels)] = labels
     s87[0xA00:0xA00 + len(reader_helper)] = reader_helper
 
@@ -153,15 +151,19 @@ def build(output_dir: Path) -> dict:
         raise SystemExit("FAIL: unexpected original B2:9B37 bytes")
     s29[0xB37:0xB3A] = bytes.fromhex("02 FF CE")
     s2f = bytearray(sector(dump, 0x2F000))
+    if s2f[0xFA0:0xFA0 + len(text_dispatch)] != b"\xFF" * len(text_dispatch):
+        raise SystemExit("FAIL: B2:FFA0 text-dispatch cave is not erased")
     if s2f[0xFCE:0x1000] != b"\xFF" * 50:
         raise SystemExit("FAIL: B2:FFCE reader-wrapper cave is not erased")
+    s2f[0xFA0:0xFA0 + len(text_dispatch)] = text_dispatch
     s2f[0xFCE:0xFCE + len(reader_wrapper)] = reader_wrapper
+    if s2f[0xFCE:0xFCE + len(reader_wrapper)] != reader_wrapper:
+        raise SystemExit("FAIL: bank2 reader wrapper bytes differ from assembled source")
     targets[0x2F000] = s2f
 
-    # The reader-only sectors must exactly reproduce the already-reviewed OSD reader patch.
+    # The original bank2:9B37 hook is pinned; the combined 2F000 sector
+    # contains both the reviewed bank8 reader wrapper and the new text dispatch.
     expected_reader_sectors = {
-        0x2F000: "0c2f94e708611bb9de2092d77560af65598d130f66cab451c984208451ff6127",
-        0x28000: "c7f2180a5fcee038d4a077e3ef11f23e43793293fb64b27f17d094a88b1dbfb5",
         0x29000: "f96de267974bf0c3ddce7bf87e9a7581e47427a0bfa7872785509583ab208450",
     }
     for address, expected in expected_reader_sectors.items():
@@ -170,10 +172,10 @@ def build(output_dir: Path) -> dict:
 
     # Declared write ranges and strict byte-diff allowlist.
     allowed = {
-        0x2F000: set(range(0xFCE, 0xFCE + len(reader_wrapper))),
+        0x2F000: set(range(0xFA0, 0xFA0 + len(text_dispatch))) |
+                 set(range(0xFCE, 0xFCE + len(reader_wrapper))),
         0x87000: set(range(0x41A, 0x41D)) | set(range(0x5C3, 0x5C6)) |
                 set(range(0x700, 0x700 + len(output))) |
-                set(range(0x800, 0x800 + len(text_wrappers))) |
                 set(range(0x880, 0x880 + len(labels))) |
                 set(range(0xA00, 0xA00 + len(reader_helper))),
         0x28000: set(i for off, _, _ in TEXT_HOOKS for i in range(off, off + 6)),
@@ -191,16 +193,18 @@ def build(output_dir: Path) -> dict:
     flashable = output_dir / "flashable"
     flashable.mkdir()
     changed_ranges = {
-        0x2F000: [{"sector_offset":"0xFCE","length":len(reader_wrapper),"logical_address":"B2:FFCE"}],
+        0x2F000: [
+            {"sector_offset":"0xFA0","length":len(text_dispatch),"logical_address":"B2:FFA0"},
+            {"sector_offset":"0xFCE","length":len(reader_wrapper),"logical_address":"B2:FFCE"},
+        ],
         0x87000: [
             {"sector_offset":"0x41A","length":3,"logical_address":"B8:741A"},
             {"sector_offset":"0x5C3","length":3,"logical_address":"B8:75C3"},
             {"sector_offset":"0x700","length":len(output),"logical_address":"B8:7700"},
-            {"sector_offset":"0x800","length":len(text_wrappers),"logical_address":"B8:7800"},
             {"sector_offset":"0x880","length":len(labels),"logical_address":"B8:7880"},
             {"sector_offset":"0xA00","length":len(reader_helper),"logical_address":"B8:7A00"},
         ],
-        0x28000: [{"sector_offset":f"0x{off:03X}","length":6,"logical_address":f"B2:{0x8000+off:04X}","wrapper_address":f"B8:{int(patch_hex[3:5],16)*256+int(patch_hex[6:8],16):04X}"} for off,_,patch_hex in TEXT_HOOKS],
+        0x28000: [{"sector_offset":f"0x{off:03X}","length":6,"logical_address":f"B2:{0x8000+off:04X}","label_address":f"B8:{int(patch_hex[3:5],16)*256+int(patch_hex[6:8],16):04X}","wrapper_address":"B2:FFA0"} for off,_,patch_hex in TEXT_HOOKS],
         0x29000: [{"sector_offset":"0xB37","length":3,"logical_address":"B2:9B37"}],
         0x5F000: [{"sector_offset":"0xEF4","length":stage_b_span,"logical_address":"B5:FEF4"}],
         0x88000: [{"sector_offset":"0x000","length":stage_a_span,"logical_address":"B8:8000"}],
@@ -252,7 +256,7 @@ def build(output_dir: Path) -> dict:
             "stage_a_B8_8000":len(stage_a),
             "stage_b_B5_FEF4":len(stage_b),
             "output_hooks_B8_7700":len(output),
-            "text_wrappers_B8_7800":len(text_wrappers),
+            "text_dispatch_wrapper_B2_FFA0":len(text_dispatch),
             "text_labels_B8_7880":len(labels),
             "bank8_reader_B8_7A00":len(reader_helper),
             "reader_wrapper_B2_FFCE":len(reader_wrapper),
