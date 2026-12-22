@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import sys
 import tempfile
 import unittest
@@ -75,6 +76,20 @@ class TestDOsdOnlyPackage(unittest.TestCase):
                 preserved["not_touched_sectors"],
                 ["0x00000", "0x5F000", "0x88000", "0x25000"],
             )
+
+            # The committed flashable pair files must be exactly reproducible.
+            committed = ROOT / "patchset_D_osd_bank8_reader_isolated" / "flashable"
+            for item in manifest["sectors"]:
+                addr = int(item["sector"], 16)
+                stem = f"sector_{addr:05X}"
+                for suffix in ("orig", "new"):
+                    self.assertEqual(
+                        (committed / f"{stem}_{suffix}.bin").read_bytes(),
+                        (out / f"{stem}_{suffix}.bin").read_bytes(),
+                        f"committed {stem}_{suffix}.bin differs from builder output",
+                    )
+            committed_manifest = json.loads((committed / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(committed_manifest, manifest)
 
 
 if __name__ == "__main__":
