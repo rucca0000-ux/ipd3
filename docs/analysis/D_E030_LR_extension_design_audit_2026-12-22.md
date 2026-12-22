@@ -234,3 +234,17 @@ Current six-sector ORIG -> NEW SHA256:
 | 0x29000 | `704340686865c242e09c846213547bc1489c404c4f0dad2061f53ce4c77321f0` | `f96de267974bf0c3ddce7bf87e9a7581e47427a0bfa7872785509583ab208450` |
 
 All earlier v1 artifacts using B8:7800 text wrappers are superseded. Use only artifact `17531037473` if a later physical write is separately authorized.
+
+
+## 13. patch-set write-order / rollback audit and final manifest (2026-12-22)
+
+- Reviewed `tools/rtd_isp_write.py` patch-set path.
+- Preflight reads all six sectors before unprotect/write. A sector must match ORIG, NEW, or an interrupted ORIG/NEW erase-program state; any other state aborts before writing.
+- Writer order is `fills_only(new,orig)` first, then ascending sector address. Builder now computes the same order and records it in manifest: **0x2F000, 0x28000, 0x29000, 0x5F000, 0x87000, 0x88000**. Only 0x2F000 is fill-only (all changed bytes were FF).
+- On write/verify failure, writer attempts ORIG restore for the failed sector and every sector written in that invocation, newest first. If any restore fails, it keeps ISP mode and does not restart MCU. Otherwise it restores SR1/SR2/WP and resumes MCU.
+- Already-NEW sectors are skipped during preflight; if the board is already partially NEW from an earlier run, the command continues from that state. The rollback scope is sectors written in the current invocation, not pre-existing NEW sectors. This is the intended resume behavior; verify current state before retrying after an interrupted operation.
+- Manifest now includes explicit write-order policy, preflight rule, and failure/rollback behavior. Artifact README warns of the six-sector sequence and ISP recovery behavior.
+- Full suite: **303 tests PASS** (run `51021566382`). Candidate build: SUCCESS (run `51021566270`).
+- Final artifact: ID `17531741416`, SHA256 `877ec34a2d7d1140ff136d0ce06254e6808abfa318684356f273e3c1648bbca1`, size 30,238 bytes, expires 2027-03-22.
+- Tested code and builder branch head: `a124e57f371fd62fd1b28dfb3bbb5ddc3e67c17c`.
+- Status remains `PREPARED_NOT_FLASHED_NOT_AUTHORIZED`; no physical L/R write occurred.
