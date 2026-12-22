@@ -42,13 +42,15 @@ class CPU:
     # SFR/IRAM direct access
     def rd(self, a):
         if a == 0xE0: return self.iram[0xE0]
+        if a == 0x81: return self.sp
         if a == 0x82: return self.dptr & 0xFF
         if a == 0x83: return self.dptr >> 8
         return self.iram[a]
 
     def wr(self, a, v):
         v &= 0xFF
-        if a == 0x82: self.dptr = (self.dptr & 0xFF00) | v
+        if a == 0x81: self.sp = v
+        elif a == 0x82: self.dptr = (self.dptr & 0xFF00) | v
         elif a == 0x83: self.dptr = (self.dptr & 0xFF) | v << 8
         else: self.iram[a] = v
 
@@ -126,6 +128,15 @@ class CPU:
             elif op == 0xE0:
                 self.A = self.x.get(self.dptr, 0)
                 self.xdata_read_trace.append((pc, self.dptr, self.A))
+                pc += 1
+            elif op in (0xE2, 0xE3):  # MOVX A,@R0 / @R1
+                address = self.R(op - 0xE2)
+                self.A = self.x.get(address, 0)
+                self.xdata_read_trace.append((pc, address, self.A))
+                pc += 1
+            elif op in (0xE6, 0xE7):  # MOV A,@R0 / @R1
+                address = self.R(op - 0xE6)
+                self.A = self.iram[address]
                 pc += 1
             elif op == 0xF0:
                 self.xdata_write_trace.append((pc, self.dptr, self.A))
