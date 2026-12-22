@@ -65,6 +65,9 @@ class TestDDF8Path181DReachability(unittest.TestCase):
         self.assertIn("0xd8c7", writers["a8e6"][0].lower())
         self.assertIn("0xd8cb", writers["a8e6"][1].lower())
         self.assertNotRegex(functions["a8e6"], r"(?i)(?:dde0|dde1|ddf8)")
+        for destination in (0xD8C7, 0xD8CB):
+            for marker in (0xDDE0, 0xDDE1):
+                self.assertFalse(destination <= marker < destination + 4)
 
     def test_f15f_same_bank_reachable_181d_calls_use_fixed_literal_destinations(self):
         functions = parse_bank(3)
@@ -100,6 +103,9 @@ class TestDDF8Path181DReachability(unittest.TestCase):
             dump[0x3B2DB:0x3B2E1],
             bytes.fromhex("E4 FC FD 02 18 1D"),
         )
+        # The inherited-DPTR thunk writes D8CB..D8CE, not the DD-page gap.
+        for marker in (0xDDE0, 0xDDE1):
+            self.assertFalse(0xD8CB <= marker < 0xD8CB + 4)
 
     def test_c715_dispatch_and_all_181d_destinations_are_fixed_d8xx(self):
         from current_d_full_readback import load_full_dump
