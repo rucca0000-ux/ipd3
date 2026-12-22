@@ -1,3 +1,16 @@
+# CURRENT STATE OVERRIDE — update82 (2026-12-22)
+
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update82_2026-12-22.md`.
+- Development branch: `d-e030-crop-core-only-candidate-20261222`; implementation HEAD before update82: `2065400b3783a558078381be63a8a2c6d7656055`.
+- D board C-only helper write: sectors 0x5F000 and 0x88000 both writer VERIFY PASS; ALL 2 SECTORS VERIFIED; SR1 FC/SR2 18 and WP 00 restored.
+- User reports WQHD USB-C/HDMI C-equivalent correct aspect under OSD “auto”; HDMI Switch 1920x1080 also C-equivalent correct. HDMI PC 1920x1080 image is corrupted/unstable; cause unconfirmed.
+- User-reported OSD labels: いっぱい / auto / 16:9 / 5:4 / 1:1. Source predicate D9D4&7==1 is not yet mapped conclusively to displayed “auto” or “16:9”; audit this before changing mode logic.
+- C-only implementation changes only helper bodies in 0x5F000 and 0x88000. EDID 0x25000, OSD text/reapply, output-window hooks and vertical geometry are unchanged.
+- PC 1080p EDID/timing explanation is a hypothesis only. Do not modify EDID as a presumed fix without inspecting the actual D EDID and PC timing.
+- Next development: design HDMI L/R for 2560x1440 and 1920x1080 while preserving C; USB-C remains C-only. Audit D OSD mapping and existing output composition windows first. No further flash authorization.
+
+---
+
 # CURRENT STATE OVERRIDE — update81 (2026-12-22)
 
 - Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update81_2026-12-22.md`.
