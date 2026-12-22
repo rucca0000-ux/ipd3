@@ -75,3 +75,31 @@ commit `f0905c6db7042c7696646864baa0dc02dd69b17c` でB202 runtime testを修正�
 - Ghidra function/xrefにcallerが現れない4実行箇所の関数境界・コード領域分類。
 
 **DDE0/DDE1 global marker safety remains OPEN.** 今回の結果はE030の代表シナリオに限定される。フラッシュread/write、patch/flashable image生成、実機書込みは行っていない。Dはrollback/C-only baselineのまま。OSD文字列/lookup/reader、EDID sector 0x25000、vertical geometryを変更しない。
+
+
+## 6. Additional static bounds for B3 callers
+
+[解析事実] The D-specific Ghidra C export and pinned raw bytes also bound four non-E030 B202 callers:
+
+### B3:7CA3
+
+- At B3:7CEE, the caller sets R5=0x10, then calls B3:B2B4. B2B4 raw bytes `7F 00 7E 00 7C 00 22` set R7=0, R6=0, R4=0 and return. R5 remains 0x10. If B202's descriptor gate is taken, R5:R6 = **0x1000**.
+- At B3:7DDE, the caller uses B3:B2A9. Its raw sequence sets R4=0/R5=0, stores the D8CB descriptor through 181D, then sets R5=0x20 and falls through the B2B4 zeroing tail (R7=0, R6=0, R4=0) before returning. If the B202 gate is taken, R5:R6 = **0x2000**.
+
+Both values exclude DDE0/DDE1.
+
+### B3:8139
+
+- At B3:8183, DPTR is set to DA35 before B3:B2A4. B2A4 reads XDATA[DA35] into R6 and XDATA[DA36] into R7, sets R4=0/R5=0, and writes the four-byte D8CB descriptor through 181D. If B202's gate is taken, R5:R6 = **0x00DA35**.
+- At B3:82A5, the same helper is called with DPTR=DA2B. If the gate is taken, R5:R6 = **0x00DA2B**.
+
+These four statically bounded call boundaries cannot supply R5:R6 = DDE0 or DDE1, regardless of whether the B202 descriptor-store gate is taken.
+
+### Remaining open B202 callers
+
+- B3:9402 through B3:93C4: R5:R6 = D88F:D890; last-writer/value provenance remains OPEN.
+- B1:58C8 and B1:81F2: R4-R7 are sourced through D8CB..D8CE / related D8A7/D8AF descriptors; exact last-writer provenance at each call remains OPEN.
+- B2:6DBB, B3:A237, B3:B76C, B3:E38D, B5:A1FA: raw direct-call byte patterns remain unclassified as executed instruction boundaries/caller paths.
+- B5:A8E6 Ghidra xref versus the absence of a literal `12 06 DE` in its current function extent remains unresolved; raw B5:A1FA is outside that extent and must not be conflated with it.
+
+This section is static D-image analysis only. It does not substitute for the corrected runtime regression, and does not close global DDE0/DDE1 safety.
