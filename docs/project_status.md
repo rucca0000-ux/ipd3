@@ -1,3 +1,15 @@
+# CURRENT STATE OVERRIDE — update117 (2026-12-23)
+
+- B202 E030 runtime gate findings are recorded in `docs/analysis/D_B202_E030_runtime_gate_update116_2026-12-23.md`. User-run diagnostic at prior HEAD `f7fbd961...` showed four B202 entries per E030 scenario, with callers B3:DAB7/A952/A995/A9E7 confirmed by stack return PCs and raw `LCALL 06DE` bytes.
+- B202 descriptor writer gate: all four E030 entries reach B248 with A=0, R6=0, R7=1; JNZ is not taken; each exits at B25F and does not execute B262/B273. Corrected E030 assertions are in commit `f0905c6db7042c7696646864baa0dc02dd69b17c`.
+- Additional B3 caller-boundary micro-execution tests were added in commit `95ffd2c306c0bace0d1577227afbc8a0bbd945b2`. They execute helper sequences and stop at B4:B202 entry. Expected R5:R6 bases: B3:7CEE→0x1000; B3:7DDE→0x2000; B3:8183→0x2000; B3:82A5→0x2000. The B2A4 path's DA35/DA2B bytes are transient D8CB..D8CE data; the shared B2B2/B2B4 tail normalizes R5:R6 to 0x2000 before B202.
+- The B3:8139 00DA35/00DA2B base interpretation previously appended to update116 is explicitly withdrawn and corrected in its section 7.
+- The updated test suite has NOT yet been run. Current branch requires one consolidated runner execution to validate both the corrected E030 gate test and the new B3 caller micro-execution tests.
+- B3:93C4 (D88F:D890), B1:58C8/81F2 (D8CB..D8CE/related descriptors), and unclassified raw sites B2:6DBB, B3:A237/B76C/E38D, B5:A1FA remain open. Ghidra xref/function-boundary discrepancies remain recorded.
+- DDE0/DDE1 global marker safety remains OPEN. No flash read/write or patch/flashable image generation. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID sector 0x25000, and vertical geometry.
+
+---
+
 # CURRENT STATE OVERRIDE — update116 (2026-12-23)
 
 - User-run diagnostic at HEAD `f7fbd961990182eb57a069523781b673c65d831d`: 24 PASS / 1 FAIL. The sole B202 test failure was an incorrect expectation that every B202 entry must write D8CF..D8D2.
