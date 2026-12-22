@@ -1,4 +1,5 @@
 name: D E030 HDMI L/R geometry-only candidate
+# Re-run trigger after geometry-only regression-test correction.
 on:
   push:
     branches:
