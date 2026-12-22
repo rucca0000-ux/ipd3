@@ -131,6 +131,33 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                     (f"{row[1]:04X}", f"{row[2]:02X}", row[3], row[5])
                     for row in branch_states
                 ]
+                # B202's descriptor writer at B273 is gated by JNZ at B248.
+                # B244..B247 computes (R7 XOR 1) OR R6; A=0 means R6=0,
+                # R7=1, so JNZ is not taken and B202 exits via B25F.
+                gate_states = [
+                    {
+                        "A": row[3],
+                        "R6": row[10][6],
+                        "R7": row[10][7],
+                        "opcode": row[2],
+                    }
+                    for row in branch_states
+                    if row[1] == 0xB248
+                ]
+                caller_candidates = [
+                    item["caller_return_pc_candidate"] for item in entry_summary
+                ]
+                caller_banks = [
+                    item["caller_bank_candidate"] for item in entry_summary
+                ]
+                b25f_count = sum(
+                    1 for bank, pc, _op in cpu.executed_pc_trace
+                    if bank == 4 and pc == 0xB25F
+                )
+                b262_or_b273_executed = any(
+                    bank == 4 and pc in (0xB262, 0xB273)
+                    for bank, pc, _op in cpu.executed_pc_trace
+                )
 
                 groups = []
                 if descriptor_writes:
@@ -146,7 +173,9 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                 print(
                     f"{label}: B202_state_entries={entry_summary!r} "
                     f"170C_compare_states={compare_summary!r} "
-                    f"B202_branch_states={branch_summary!r}"
+                    f"B202_branch_states={branch_summary!r} "
+                    f"B202_B248_gate_states={gate_states!r} "
+                    f"caller_candidates={caller_candidates!r}"
                 )
                 print(
                     f"{label}: B202_entries={len(b202_entries)} "
@@ -157,8 +186,26 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                     f"CDD9_marker_writes={marker_writes_from_cdd9}"
                 )
 
-                self.assertGreaterEqual(len(b202_entries), 1, "E030/A8CA did not reach B4:B202")
-                self.assertGreaterEqual(len(groups), 1, "B202 did not write D8CF..D8D2")
+                self.assertEqual(len(b202_entries), 4, "unexpected number of E030 B202 entries")
+                # Runtime stack-frame provenance plus raw bytes confirms the four
+                # LCALL 06DE return addresses in B3: A952/A995/A9E7/DAB7.
+                self.assertEqual(
+                    caller_candidates, ["DABA", "A955", "A998", "A9EA"],
+                    "unexpected B202 caller return-PC sequence",
+                )
+                self.assertEqual(caller_banks, [3, 3, 3, 3])
+                self.assertEqual(len(gate_states), 4, "missing B248 descriptor gate snapshots")
+                self.assertTrue(
+                    all(s["opcode"] == 0x70 and s["A"] == 0 and
+                        s["R6"] == 0 and s["R7"] == 1 for s in gate_states),
+                    f"B202 B248 gate did not select the early-exit state: {gate_states!r}",
+                )
+                self.assertEqual(b25f_count, 4, "B202 did not take the expected B25F exit")
+                self.assertFalse(b262_or_b273_executed, "B202 unexpectedly entered descriptor writer")
+                self.assertEqual(
+                    descriptor_writes, [],
+                    f"E030 scenarios unexpectedly wrote D8CF..D8D2: {descriptor_writes!r}",
+                )
                 self.assertEqual(cpu.iram[0x4C], 3, "far-call did not restore bank 3")
                 self.assertEqual(cpu.sp, 0x53, "stack imbalance after E030")
                 self.assertEqual(all_marker_writes, [], "native E030 path wrote DDE0/DDE1")
