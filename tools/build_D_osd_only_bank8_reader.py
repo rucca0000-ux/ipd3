@@ -51,6 +51,7 @@ def build(out_dir: Path) -> dict:
         actual = sha(bytes(sectors[addr]))
         if actual != expected:
             raise SystemExit(f"baseline sector {addr:05X} SHA256 mismatch: {actual}")
+    original_sectors = {addr: bytes(image) for addr, image in sectors.items()}
 
     # Reuse the already-tested v3 text wrappers and 12-language label data.
     text_wrappers, _ = assemble(
@@ -123,7 +124,7 @@ def build(out_dir: Path) -> dict:
 
     # Output-window hook locations must remain byte-for-byte original.
     for start, end in ((0x41A, 0x42A), (0x5C3, 0x5D3)):
-        if s87000[start:end] != sectors[0x87000][start:end]:
+        if s87000[start:end] != original_sectors[0x87000][start:end]:
             raise SystemExit("internal error: output-window bytes changed")
 
     new_images = {
@@ -146,7 +147,7 @@ def build(out_dir: Path) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
     entries = []
     for addr in SECTOR_ORDER:
-        orig = bytes(sectors[addr])
+        orig = original_sectors[addr]
         new = new_images[addr]
         stem = f"sector_{addr:05X}"
         (out_dir / f"{stem}_orig.bin").write_bytes(orig)
