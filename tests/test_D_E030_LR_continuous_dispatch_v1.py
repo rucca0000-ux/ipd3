@@ -80,6 +80,10 @@ class TestContinuousLRStageAStageB(unittest.TestCase):
                 self.assertEqual(cpu.x[0xDDE0], 0xA5)
                 self.assertEqual(cpu.x[0xDDE1], marker)
 
+                # run_stage_a returns an immutable code snapshot; the later
+                # banked helper harness overlays physical sectors in place.
+                cpu.code = bytearray(cpu.code)
+
                 # Return to B3 caller context and run the real D FCEA/FE9E
                 # helper path on this same CPU instance.
                 cpu.iram[0x4C] = 3
