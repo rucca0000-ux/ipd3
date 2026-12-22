@@ -184,6 +184,91 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
         )
         self.assertEqual(cpu.iram[0x4C], 3)
 
+    def test_actual_b5_c1ab_menu_handler_uses_b8_output_path_from_boot_sp(self):
+        cpu, _, _ = build_banked_lr_f15f_cpu(2560, 1440, 2)
+        cpu.x[0xDDE0] = 0xA5
+        cpu.x[0xDDE1] = 3
+        cpu.x[0xDA10] = 0
+        cpu.x[0xDA2B] = 0x08
+        cpu.x[0xDA2C] = 0x00
+        cpu.x[0xDA35] = 0x06
+        cpu.x[0xDA36] = 0x00
+        # B5:C1AB is the concrete caller of common 0BAC found in the D dump.
+        # Start at the boot-initialized SP and invoke it in bank 5.
+        cpu.iram[0x4C] = 5
+        cpu.x[0xFFFF] = 5
+        cpu.sp = 0x53
+        cpu.setR(7, 3)
+        cpu.code[0x1104:0x1108] = bytes.fromhex("12 C1 AB 22")
+
+        cpu.max_sp = cpu.sp
+        original_push = cpu.push
+
+        def tracked_push(value):
+            original_push(value)
+            cpu.max_sp = max(cpu.max_sp, cpu.sp)
+
+        cpu.push = tracked_push
+        cpu.run(0x1104, max_steps=1_000_000)
+
+        visited = {(bank, pc) for bank, pc, _op in cpu.executed_pc_trace}
+        self.assertIn((5, 0xC1AB), visited)
+        self.assertIn((5, 0xFC32), visited)
+        self.assertIn((8, 0x7000), visited)
+        self.assertIn((8, 0x7400), visited)
+        self.assertIn((8, 0x7700), visited)
+        self.assertEqual(native.get16(cpu.x, 0xDA29), 1364)
+        self.assertEqual(native.get16(cpu.x, 0xDA2B), 684)
+        self.assertEqual(native.get16(cpu.x, 0xDA33), 0)
+        self.assertEqual(native.get16(cpu.x, 0xDA35), 1536)
+        self.assertEqual(cpu.sp, 0x53)
+        self.assertEqual(cpu.iram[0x4C], 5)
+        print(
+            f"ACTUAL B5:C1AB path v4: entry SP=0x53, "
+            f"peak SP={cpu.max_sp:#04x}, exit SP={cpu.sp:#04x}"
+        )
+
+    def test_actual_b5_c1ab_menu_handler_with_v3_output_helper(self):
+        cpu, _, _ = build_banked_lr_f15f_cpu(2560, 1440, 2)
+        v3 = asm_lr("aspect_output_hooks_v3.asm", 0x7700)
+        banks = cpu.code_banks
+        banks[8][0x7700:0x7700 + len(v3)] = v3
+        cpu.x[0xDDE0] = 0xA5
+        cpu.x[0xDDE1] = 3
+        cpu.x[0xDA10] = 0
+        cpu.x[0xDA2B] = 0x08
+        cpu.x[0xDA2C] = 0x00
+        cpu.x[0xDA35] = 0x06
+        cpu.x[0xDA36] = 0x00
+        cpu.iram[0x4C] = 5
+        cpu.x[0xFFFF] = 5
+        cpu.sp = 0x53
+        cpu.setR(7, 3)
+        cpu.code[0x1104:0x1108] = bytes.fromhex("12 C1 AB 22")
+
+        cpu.max_sp = cpu.sp
+        original_push = cpu.push
+
+        def tracked_push(value):
+            original_push(value)
+            cpu.max_sp = max(cpu.max_sp, cpu.sp)
+
+        cpu.push = tracked_push
+        cpu.run(0x1104, max_steps=1_000_000)
+
+        visited = {(bank, pc) for bank, pc, _op in cpu.executed_pc_trace}
+        self.assertIn((5, 0xC1AB), visited)
+        self.assertIn((8, 0x7400), visited)
+        self.assertIn((8, 0x7700), visited)
+        self.assertEqual(native.get16(cpu.x, 0xDA29), 1364)
+        self.assertEqual(native.get16(cpu.x, 0xDA2B), 684)
+        self.assertEqual(cpu.sp, 0x53)
+        self.assertEqual(cpu.iram[0x4C], 5)
+        print(
+            f"ACTUAL B5:C1AB path v3: entry SP=0x53, "
+            f"peak SP={cpu.max_sp:#04x}, exit SP={cpu.sp:#04x}"
+        )
+
     def test_b7_callback_wrapper_reaches_real_b8_output_hook(self):
         cpu, _, _ = build_banked_lr_f15f_cpu(2560, 1440, 2)
         cpu.x[0xDDE0] = 0xA5
