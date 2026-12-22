@@ -12,6 +12,11 @@ class CPU:
         self.xdata_write_trace = []
         self.xdata_read_trace = []
         self.code_read_trace = []
+        # Optional instruction-state snapshots for narrowly scoped firmware audits.
+        # Empty ranges keep the normal emulator path and memory use unchanged.
+        self.state_trace_ranges = ()
+        self.state_trace_xdata_addresses = ()
+        self.state_trace = []
 
     def set_code_banks(self, banks, fixed_ranges=((0x1000, 0x2000),)):
         """Enable bank-aware code fetch with explicit fixed/common ranges.
@@ -94,6 +99,29 @@ class CPU:
         while pc != 0xFFFF:
             self.steps += 1
             op = self.fetch_code(pc)
+            if self.state_trace_ranges and any(
+                start <= (pc & 0xFFFF) < end
+                for start, end in self.state_trace_ranges
+            ):
+                bank = self.iram[0x4C] & 0x0F
+                self.state_trace.append((
+                    -1 if any(
+                        start <= (pc & 0xFFFF) < end
+                        for start, end in self.fixed_code_ranges
+                    ) else bank,
+                    pc & 0xFFFF,
+                    op,
+                    self.A,
+                    self.rd(0xD0),
+                    self.cy,
+                    self.dptr,
+                    self.sp,
+                    tuple(self.R(i) for i in range(8)),
+                    tuple(
+                        (address, self.x.get(address, 0))
+                        for address in self.state_trace_xdata_addresses
+                    ),
+                ))
             if self.code_banks is not None:
                 is_fixed = any(
                     start <= (pc & 0xFFFF) < end
