@@ -1,3 +1,14 @@
+# CURRENT STATE OVERRIDE — update115 (2026-12-23)
+
+- Correction to update106: raw patterns B3:A952/A995/A9E7 and DAB7 do not establish direct B202 calls from A8CA/DA52; they lie outside the recorded Ghidra function extents. Withdraw that direct caller attribution pending runtime provenance.
+- Current D Ghidra function-xref tables list CODE:06DE caller functions B1:584F/812E, B3:7CA3/8139/93C4, and B5:A8E6. Raw pattern sites remain unverified instruction-boundary candidates; B5:A8E6 xref vs raw-pattern location also needs reconciliation.
+- Far-call trampoline enters B4:B202 through RET after stack-based dispatch, so B202 entry's top stack word is not its caller return PC. Optional state trace now captures an eight-byte stack tail; test reports candidate caller PC and original bank from the saved frame.
+- Current branch HEAD before this status update: `21966f2ba243d5083e962bf2d3a2aa9ad8c7df22`; details: `docs/development_log/PCB800869_RTD2556VD_継続記録_update115_2026-12-23.md`.
+- New diagnostic suite has NOT yet been run. Previous user-run result at HEAD `10038d6...` was 24 PASS / 1 FAIL; B202 descriptor writes were zero in wqhd-c, wqhd-l, and five-four. DDE0/DDE1 marker safety remains OPEN.
+- No flash read/write, no firmware/flashable patch image changes, and no new write authorization. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID 0x25000, and vertical geometry.
+
+---
+
 # CURRENT STATE OVERRIDE — update114 (2026-12-23)
 
 - B202 raw-code inspection established conditional descriptor-store gates: shared B0:170C compares two 32-bit register values; zero comparison results route to an early path. B202 entry count alone does not establish descriptor-store reachability.
