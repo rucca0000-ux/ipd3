@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Execute the pinned E030 A8CA path and capture B4:B202 descriptor writes.
+
+This is a scenario test, not a proof for every runtime input state. It starts
+from representative input-helper outputs and runs the real banked A8CA/DA52/
+B202 code. Hardware-independent helpers remain real; failures expose any
+unsupported emulator opcode or missing path setup.
+"""
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "patches"))
+sys.path.insert(0, str(ROOT / "tests"))
+
+from current_d_full_readback import load_full_dump  # noqa: E402
+from test_D_aspect_input_helper_v4 import (  # noqa: E402
+    CPUCarryPSW,
+    initial_xdata,
+    run_helper,
+)
+
+
+def run_native_a8ca(xdata):
+    dump = load_full_dump()
+    code = bytearray(dump[:0x10000])
+    banks = {
+        bank: bytearray(dump[bank * 0x10000:(bank + 1) * 0x10000])
+        for bank in range(9)
+    }
+    cpu = CPUCarryPSW(code, 0, dict(xdata))
+    cpu.set_code_banks(banks, fixed_ranges=((0x1000, 0x2000),))
+    cpu.iram[0x4C] = 3
+    cpu.wr(0xD0, 0)
+    cpu.run(0xA8CA, max_steps=1000000)
+    return cpu
+
+
+class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
+    def test_e030_a8ca_scenarios_capture_b202_descriptor_without_marker_clobber(self):
+        scenarios = (
+            ("wqhd-c", 1, 2560, 1440, 0x00),
+            ("wqhd-l", 2, 2560, 1440, 0x02),
+            ("five-four", 4, 2560, 1440, 0x0A),
+        )
+        for label, mode, width, height, marker1 in scenarios:
+            with self.subTest(label=label):
+                x = run_helper(initial_xdata(mode=mode, width=width, height=height))
+                # Preserve recognizable marker sentinels across the native call.
+                x[0xDDE0] = 0xA5
+                x[0xDDE1] = marker1
+                cpu = run_native_a8ca(x)
+
+                b202_entries = [
+                    (bank, pc)
+                    for bank, pc, _op in cpu.executed_pc_trace
+                    if bank == 4 and pc == 0xB202
+                ]
+                descriptor_writes = [
+                    (pc, address, value)
+                    for pc, address, value in cpu.xdata_write_trace
+                    if 0xD8CF <= address <= 0xD8D2
+                ]
+                marker_writes_from_cdd9 = [
+                    item for item in cpu.xdata_write_trace
+                    if item[0] == 0x1440 and item[1] in (0xDDE0, 0xDDE1)
+                ]
+                final_descriptor = tuple(cpu.x.get(a, 0) for a in range(0xD8CF, 0xD8D3))
+                final_base = (final_descriptor[1] << 8) | final_descriptor[2]
+
+                groups = []
+                if descriptor_writes:
+                    self.assertEqual(len(descriptor_writes) % 4, 0, descriptor_writes)
+                    for index in range(0, len(descriptor_writes), 4):
+                        group = descriptor_writes[index:index + 4]
+                        self.assertEqual(
+                            [address for _pc, address, _value in group],
+                            [0xD8CF, 0xD8D0, 0xD8D1, 0xD8D2],
+                        )
+                        groups.append(tuple(value for _pc, _address, value in group))
+
+                print(
+                    f"{label}: B202_entries={len(b202_entries)} "
+                    f"descriptor_groups={groups!r} "
+                    f"final_D8CF_D8D2={final_descriptor!r} "
+                    f"final_base={final_base:04X} "
+                    f"CDD9_marker_writes={marker_writes_from_cdd9}"
+                )
+
+                self.assertGreaterEqual(len(b202_entries), 1, "A8CA did not reach B4:B202")
+                self.assertGreaterEqual(len(groups), 1, "B202 did not write D8CF..D8D2")
+                self.assertEqual(cpu.iram[0x4C], 3, "far-call did not restore bank 3")
+                self.assertEqual(cpu.sp, 0x60, "stack imbalance after A8CA")
+                self.assertEqual(marker_writes_from_cdd9, [], "CDD9 writer hit DDE0/DDE1")
+                for values in groups:
+                    base = (values[1] << 8) | values[2]
+                    self.assertNotIn(base, (0xDDE0, 0xDDE1), f"B202 produced marker base {base:04X}")
+                self.assertNotIn(final_base, (0xDDE0, 0xDDE1))
+
+
+if __name__ == "__main__":
+    unittest.main()
