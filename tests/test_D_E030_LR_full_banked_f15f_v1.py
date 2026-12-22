@@ -41,6 +41,7 @@ def build_banked_lr_f15f_cpu(input_width, height, mode):
     # real B8:7400 output-window path; preserve the fixed common 0x1000 page.
     banks[0][0x2000:0x10000] = full_dump[0x02000:0x10000]
     banks[3][0x4000:0x5000] = full_dump[0x34000:0x35000]
+    banks[7][0xF000:0x10000] = full_dump[0x7F000:0x80000]
     banks[8][0x2000:0x10000] = full_dump[0x82000:0x90000]
 
     # The real common 0312 -> 0204 -> 1F30 path selects B3:F8C9.
@@ -146,7 +147,11 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
         cpu.x[0xDA2C] = 0x00
         cpu.x[0xDA35] = 0x06
         cpu.x[0xDA36] = 0x00
-        cpu.code[0x1104:0x110B] = bytes.fromhex("90 74 00 12 02 5E 22")
+        # Real aspect callback chain: common 0BAC -> common 024C
+        # -> B7:FC32 -> common 025E -> B8:7000 -> B8:7400.
+        cpu.iram[0x4C] = 7
+        cpu.x[0xFFFF] = 7
+        cpu.code[0x1104:0x1108] = bytes.fromhex("12 0B AC 22")
         entry_sp = cpu.sp
         original_push = cpu.push
         cpu.max_sp = entry_sp
@@ -174,7 +179,7 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
             cpu.max_sp, 0x7F,
             f"integrated output path crossed 0x7F stack boundary: {cpu.max_sp:#04x}",
         )
-        self.assertEqual(cpu.iram[0x4C], 3)
+        self.assertEqual(cpu.iram[0x4C], 7)
 
     def test_real_f15f_stage_a_dispatch_stage_b_and_window_hooks(self):
         for input_width, height, mode, expected_width, marker, correction in self.CASES:
