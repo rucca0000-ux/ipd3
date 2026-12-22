@@ -141,3 +141,14 @@ Corrected test source commit: 6f2fd37751770007bfab9d17de91174bbfb77764.
 This revision has not yet been executed by the user; no PASS is claimed.
 
 The production D976 case remains the separate one-byte test using candidate D8xx bases. Its PASS result is not affected by this control-fixture overlap because a one-byte write at D87C does not reach D8CD/D8CE.
+
+
+## 11. Superseding test-result correction — update100 (2026-12-22)
+
+The historical test status in sections 5 and 10 above describes the pre-fix run and is superseded for the corrected control fixture:
+
+- Pre-fix HEAD `b0e6867d379324e6b610f13b7b504f20d825737c`: 3 PASS / 1 ERROR.
+- Corrected fixture uses destination base `0xC000`, range `C000..C0FF`, avoiding overlap with CDD9 loop-bound bytes D8CD/D8CE.
+- User reran at HEAD `bafbb5fdaa047714c989aa79e10eb75910a8a6f4`: **4/4 PASS**, `Ran 4 tests`, `OK`, `TEST SUCCESS`.
+
+This PASS validates the isolated CDD9 emulator tests only. It does not close D976's runtime D8D0/D8D1 last-writer, the full caller paths for all 27 candidates, computed/indirect dispatch, or global DDE0/DDE1 dynamic-writer safety. Marker safety remains OPEN.
