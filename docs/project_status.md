@@ -1,3 +1,15 @@
+# CURRENT STATE OVERRIDE — update120 (2026-12-23)
+
+- Latest integration record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update120_2026-12-23.md`; detailed B1 caller analysis: `docs/analysis/D_DDE0_DDE1_B1_584F_812E_provenance_update120_2026-12-23.md`.
+- Branch at start of update120: `f7d79dd021844f7a18ac3ba22a1858dc53426d36`; added B1 runtime diagnostic test `895d909cc1859d37ef58504d208a19b1ef7450d0`; updated consolidated runner `f7d79dd021844f7a18ac3ba22a1858dc53426d36`.
+- Last confirmed user-run full audit remains update118: HEAD `2429652ab0f1cfbd6055c5497d4be61671a442ce`, 25 PASS / 0 FAIL. New update120 test has not run. GitHub Actions jobs for new commits were created but job records show `runner_id=0`, `steps=[]`; no test logs, so do not treat as test failure or PASS.
+- B1:584F first B202 caller loads D8CB..D8CE into R4..R7 via 1829; base R5:R6=D8CC:D8CD. B1:812E is a second B202 caller. It stores current R4..R7 to D8CB..CE via 181D; 5FE4(D8A7) reads only D8AA, not four bytes. Second B202 base is current arithmetic/register state; provenance remains OPEN.
+- B1:886D obtains D88F:D890 from DCA8:DCA3 or DCA2:DCAC. Known B1:8F6F callers supply bounded small constants; B3:BA60 supplies D87D/D87E with inherited register provenance unresolved. B1:BE59 and B1:D8BE are additional dynamic D88F/D890 writer families, still OPEN.
+- Next: user-run consolidated marker audit runner once to validate B1 diagnostic; then continue B1:812E register provenance, B1:BE59/D8BE, B3:BA60 inputs, remaining B202 callers, and computed/indirect writers.
+- **DDE0/DDE1 global marker safety remains OPEN.** No flash read/write, no patch/flashable image generation, no new write authorization. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID sector 0x25000, and vertical geometry.
+
+---
+
 # CURRENT STATE OVERRIDE — update119 (2026-12-23)
 
 - Latest integration record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update119_2026-12-23.md`; detailed D88F/D890 analysis: `docs/analysis/D_DDE0_DDE1_D88F_D890_producer_update119_2026-12-23.md`.
