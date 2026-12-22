@@ -181,6 +181,54 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
         )
         self.assertEqual(cpu.iram[0x4C], 7)
 
+    def test_v3_helper_crosses_stack_boundary_on_real_callback_chain(self):
+        cpu, _, _ = build_banked_lr_f15f_cpu(2560, 1440, 2)
+        v3 = asm_lr("aspect_output_hooks_v3.asm", 0x7700)
+        self.assertEqual(len(v3), 178)
+        self.assertEqual(
+            hashlib.sha256(v3).hexdigest(),
+            "9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837",
+        )
+        banks = cpu.code_banks
+        banks[8][0x7700:0x7700 + 178] = v3
+
+        cpu.x[0xDDE0] = 0xA5
+        cpu.x[0xDDE1] = 3
+        cpu.x[0xDA10] = 0
+        cpu.x[0xDA2B] = 0x08
+        cpu.x[0xDA2C] = 0x00
+        cpu.x[0xDA35] = 0x06
+        cpu.x[0xDA36] = 0x00
+        cpu.iram[0x4C] = 7
+        cpu.x[0xFFFF] = 7
+        cpu.sp = 0x64
+        cpu.code[0x1104:0x1108] = bytes.fromhex("12 0B AC 22")
+
+        cpu.max_sp = cpu.sp
+        original_push = cpu.push
+
+        def tracked_push(value):
+            original_push(value)
+            cpu.max_sp = max(cpu.max_sp, cpu.sp)
+
+        cpu.push = tracked_push
+        cpu.run(0x1104, max_steps=500_000)
+
+        self.assertEqual(native.get16(cpu.x, 0xDA29), 1364)
+        self.assertEqual(native.get16(cpu.x, 0xDA2B), 684)
+        self.assertEqual(native.get16(cpu.x, 0xDA33), 0)
+        self.assertEqual(native.get16(cpu.x, 0xDA35), 1536)
+        self.assertEqual(cpu.sp, 0x64)
+        self.assertEqual(cpu.iram[0x4C], 7)
+        self.assertGreater(
+            cpu.max_sp, 0x7F,
+            f"v3 helper did not exceed 0x7F in the measured context: {cpu.max_sp:#04x}",
+        )
+        print(
+            f"MEASURED v3 actual callback chain: entry SP=0x64, "
+            f"peak SP={cpu.max_sp:#04x}, exit SP={cpu.sp:#04x}"
+        )
+
     def test_real_f15f_stage_a_dispatch_stage_b_and_window_hooks(self):
         for input_width, height, mode, expected_width, marker, correction in self.CASES:
             with self.subTest(input_width=input_width, height=height, mode=mode):
