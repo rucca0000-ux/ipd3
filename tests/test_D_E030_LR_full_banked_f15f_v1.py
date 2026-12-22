@@ -341,6 +341,50 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
             f"entry/exit SP=0x53"
         )
 
+    def test_osd_callback_precedes_stage_a_and_window_is_not_reapplied(self):
+        cpu, _, _ = build_banked_lr_f15f_cpu(2560, 1440, 2)
+        cpu.x[0xDDE0] = 0
+        cpu.x[0xDDE1] = 0
+        cpu.x[0xDA29] = 0
+        cpu.x[0xDA2A] = 0
+        cpu.x[0xDA2B] = 0x08
+        cpu.x[0xDA2C] = 0
+        cpu.iram[0x4C] = 5
+        cpu.x[0xFFFF] = 5
+        cpu.sp = 0x53
+        cpu.setR(7, 3)
+        cpu.code[0x1104:0x1108] = bytes.fromhex("12 C1 AB 22")
+        cpu.run(0x1104, max_steps=1_000_000)
+
+        menu_trace = {(bank, pc) for bank, pc, _op in cpu.executed_pc_trace}
+        self.assertIn((5, 0xC1AB), menu_trace)
+        self.assertIn((8, 0x7400), menu_trace)
+        self.assertNotIn((8, 0x8000), menu_trace)
+        self.assertNotIn((5, 0xFEF4), menu_trace)
+        self.assertEqual(cpu.x[0xDDE0], 0)
+        self.assertEqual(native.get16(cpu.x, 0xDA29), 0)
+        self.assertEqual(native.get16(cpu.x, 0xDA2B), 2048)
+
+        # Run Stage A only after the menu callback. It now produces a valid
+        # L marker and input crop, but the B8:7400 hook is not re-entered.
+        cpu.iram[0x4C] = 8
+        cpu.x[0xFFFF] = 8
+        cpu.code[0x1104:0x1108] = bytes.fromhex("12 80 00 22")
+        cpu.run(0x1104, max_steps=500_000)
+        stage_trace = {(bank, pc) for bank, pc, _op in cpu.executed_pc_trace}
+        self.assertIn((8, 0x8000), stage_trace)
+        self.assertEqual(cpu.x[0xDDE0], 0xA5)
+        self.assertEqual(cpu.x[0xDDE1], 3)
+        self.assertEqual(native.get16(cpu.x, 0xDA15), 640)
+        self.assertEqual(native.get16(cpu.x, 0xDA29), 0)
+        self.assertEqual(native.get16(cpu.x, 0xDA2B), 2048)
+
+        print(
+            "ORDERING PROOF: menu callback ran before Stage A; Stage A set "
+            "L marker/input width but output window remained FULL until "
+            "the B8:7400 callback is entered again."
+        )
+
     def test_b7_callback_wrapper_reaches_real_b8_output_hook(self):
         cpu, _, _ = build_banked_lr_f15f_cpu(2560, 1440, 2)
         cpu.x[0xDDE0] = 0xA5
