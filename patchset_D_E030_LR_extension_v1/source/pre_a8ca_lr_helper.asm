@@ -6,10 +6,12 @@
 ;   5 USB-C 1080p C, 6 HDMI 1080p C, 7 HDMI 1080p L, 8 HDMI 1080p R.
 ; DDE0=A5 is persistent "valid horizontal crop" marker for the output hook.
 ; DDE1 stores the marker code. Full/5:4/unsupported clear DDE0/DDE1.
-; Existing FFDD wrapper preserves ACC/PSW/R0/DPTR; this helper preserves R7
-; around the native active-input getter at B1:0312.
+; Existing FFDD wrapper preserves ACC/PSW/R0/DPTR; this helper additionally
+; preserves R6 and R7 around the native active-input getter at B1:0312.
 
 PRE_A8CA_LR_ENTRY:
+    MOV A,R6
+    PUSH ACC
     MOV 0x45,#0x00
     MOV DPTR,#0xDDE0
     CLR A
@@ -149,6 +151,8 @@ SET_PERSISTENT:
     INC DPTR
     MOV A,0x45
     MOVX @DPTR,A
+    POP ACC
+    MOV R6,A
     RET
 
 LR_EXIT:
@@ -158,4 +162,6 @@ LR_EXIT:
     MOVX @DPTR,A
     INC DPTR
     MOVX @DPTR,A
+    POP ACC
+    MOV R6,A
     RET
