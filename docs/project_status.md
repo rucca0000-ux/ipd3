@@ -1,3 +1,15 @@
+# CURRENT STATE OVERRIDE — update84 (2026-12-22)
+
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update84_2026-12-22.md`.
+- Active design branch: `d-e030-lr-extension-design-20261222`.
+- C-only Stage-A comment corrected: D9D4 value 1 means stock OSD “Auto”; no machine-code behavior changed. C-only README now records physical writer VERIFY PASS.
+- L/R design audit: `docs/analysis/D_E030_LR_extension_design_audit_2026-12-22.md`.
+- Next implementation requires D-specific audit of menu dispatch, OSD strings, output-window entry/callers, and caller ABI. No L/R machine code or OSD reapply has been implemented yet.
+- Follow-on patch ORIG must be the physically applied C-only sectors: 5F000=`cbb76ae58bd2058fb76f22083e9a02ce0816e7c1c825327bffffe49ccc1479b2`, 88000=`e2585cd5b7e693b26bcf20e01a84785a8d6c73accd838d0676976039114adec8`. Fresh readback/preflight required before write.
+- No further flash write authorized.
+
+---
+
 # CURRENT STATE OVERRIDE — update83 (2026-12-22)
 
 - Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update83_2026-12-22.md`.
