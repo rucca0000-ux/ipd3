@@ -73,6 +73,8 @@ def size(op: str, arg: str) -> int:
         return 2
     if op == "SWAP" and u == "A":
         return 1
+    if op == "AJMP":
+        return 2
     if op in ("LCALL", "LJMP"):
         return 3
     raise ValueError(f"unsupported instruction: {op} {arg}")
@@ -168,6 +170,13 @@ def assemble(source: str, base: int) -> tuple[bytes, dict[str, int]]:
             code.append(0xE4)
         elif op == "SWAP" and u == "A":
             code.append(0xC4)
+        elif op == "AJMP":
+            target = labels[u] if u in labels else number(arg)
+            if ((pc + 2) & 0xF800) != (target & 0xF800):
+                raise ValueError(
+                    f"AJMP target outside 2 KiB page: {pc:04X} -> {target:04X}"
+                )
+            code.extend((0x01 | ((target >> 3) & 0xE0), target & 0xFF))
         elif op in ("LCALL", "LJMP"):
             target = labels[u] if u in labels else number(arg)
             code.extend((0x12 if op == "LCALL" else 0x02, (target >> 8) & 0xFF, target & 0xFF))
