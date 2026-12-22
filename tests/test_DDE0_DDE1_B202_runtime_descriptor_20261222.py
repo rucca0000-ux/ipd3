@@ -2,8 +2,8 @@
 """Execute the pinned E030 caller path and capture B4:B202 descriptor writes.
 
 This scenario test is not a proof for every runtime input state. It executes
-E030's real 13B4 setup, then the banked A8CA/DA52/B202 path. Only the terminal
-hardware/timing routine 1937 is stubbed to let the scenario return.
+E030's real 13B4 setup and the banked A8CA/DA52/B202 path, including the real
+common 1937 helper used both by B202 and the subsequent E030 continuation.
 """
 from __future__ import annotations
 
@@ -32,9 +32,8 @@ def run_native_e030(xdata):
     }
     # E030 is the real caller of A8CA. Starting at A8CA would skip the
     # preceding 13B4 setup that establishes the R4-R7 values consumed by
-    # B4:B202. Stub only the terminal hardware/timing routine 1937 so the
-    # scenario can return after all descriptor writers have executed.
-    code[0x1937] = 0x22  # common-range RET stub
+    # B4:B202. Keep the shared 1937 helper unmodified: B202 itself calls it
+    # to calculate descriptor fields, so stubbing it would invalidate results.
     cpu = CPUCarryPSW(code, 0, dict(xdata))
     cpu.set_code_banks(banks, fixed_ranges=((0x1000, 0x2000),))
     cpu.sp = 0x53  # reset-time firmware stack baseline
