@@ -242,6 +242,9 @@ def build(output_dir: Path) -> dict:
         "physical_baseline": "D board after C-only core write, 2026-12-22",
         "physical_baseline_sector_sha256": {f"0x{k:05X}":v for k,v in CURRENT_CORE.items()},
         "write_sectors": [f"0x{x:05X}" for x in write_order],
+        "write_order_policy": "patch-set fills_only first, then ascending sector address",
+        "writer_preflight": "all six sectors must match ORIG/NEW or an interrupted ORIG/NEW write before any write begins",
+        "writer_failure_behavior": "on write/verify failure, attempts ORIG restore for the failed sector and sectors written in this invocation; if restore fails, scaler remains in ISP mode",
         "sectors": sectors,
         "scope": {
             "USB-C":["2560x1440 C","1920x1080 C"],
@@ -280,7 +283,10 @@ def build(output_dir: Path) -> dict:
     (output_dir/"PREPARED_NOT_FLASHED.txt").write_text(
         "D E030 HDMI L/R extension candidate.\n"
         "PREPARED_NOT_FLASHED_NOT_AUTHORIZED. DO NOT WRITE TO BOARD.\n"
-        "Six sectors only: 2F000, 87000, 5F000, 88000, 28000, 29000.\n"
+        "Six sectors only: 2F000, 28000, 29000, 5F000, 87000, 88000.\n"
+        "patch-set preflights all six sectors before writing; fill-only 2F000 first, then ascending address.\n"
+        "On write/verify failure, it attempts to restore the failed and previously written sectors to ORIG.\n"
+        "If restoration fails, keep power and ISP cable connected; the writer leaves the scaler in ISP mode.\n"
         "EDID 25000 and vertical geometry are untouched.\n"
         "Select the desired OSD mode, then refresh/reconnect input timing; no OSD reapply hook is included.\n",
         encoding="utf-8")
