@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Build a D E030 HDMI L/R geometry-only candidate.
 
-Only the two existing C-only helper bodies and the D output-window hook are
-changed. All OSD text, lookup hooks, reader code, and label tables are kept
-byte-for-byte identical to the pinned D dump. This tool never writes flash.
+Only the Stage-A input-crop helper, Stage-B HStart helper, and Stage-A-invoked
+output-window helper are changed. B8:741A/B8:75C3 remain stock. All OSD text,
+lookup hooks, reader code, and label tables remain byte-for-byte identical
+to the pinned D dump. This tool never writes flash.
 """
 from __future__ import annotations
 import argparse, hashlib, json, subprocess, sys, tempfile
@@ -181,7 +182,11 @@ def main():
     m=build(a.output_dir)
     print("PASS: D dump and current C-only baseline hashes verified.")
     print("PASS: Stage-A/Stage-B and Stage-A-synchronized output-window helper assembled.")
-    print(f"OUTPUT_WINDOW_HELPER length={len(output)} sha256={sha(output)}")
+    print(
+        "OUTPUT_WINDOW_HELPER "
+        f"length={m['assembled_lengths']['stageA_output_window_B8_7700']} "
+        f"sha256={m['stageA_output_window_helper_sha256']}"
+    )
     print("PASS: OSD sectors and all OSD strings are untouched.")
     print("PASS: strict three-sector byte allowlist.")
     print("PREPARED_NOT_FLASHED_NOT_AUTHORIZED")
