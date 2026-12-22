@@ -9,6 +9,7 @@
 - Next: execute the full F8C0 continuation in a bank-aware emulator, trace all writes to DA29/DA2A and DA2B/DA2C with bank:PC provenance, and assert final values. No candidate build/flash request until this passes.
 - Next design direction under evaluation: retain a stack-reduced B8:7400 callback helper for both input-refresh and OSD-only mode changes, while Stage-A publishes a persistent HDMI timing/port capability marker independent of D9D4. This is a hypothesis only; audit marker writers, hook ABI and complete post-DBF3 path before implementation.
 - Superseding correction: B3:D976 does indirectly call B7:CDD9 through B0:07DA. The earlier 0xD801 claim is superseded; current raw register trace indicates a 0x02C0 loop bound after FEE9, while D8D0/D8D1 destination-base last-writer at this call remains unresolved. The initial B0:1B0E call separately writes D8C8/D8C9. DDE0/DDE1 safety remains OPEN. See the latest correction at the top of `docs/analysis/DDF8_indirect_writer_followup_20261219.md` and update97.
+- Added `tests/test_DDE0_DDE1_CDD9_writer_bounds_20261222.py` to execute the bank-7 CDD9 loop with an instrumented 1432 leaf. It is not yet verified: GitHub Actions runs for commit `8a64bd9` failed before any job steps/logs; rerun attempt 2 also ended without steps/logs. Do not count this test as PASS.
 - DAF2/DAF3 runtime initialization and DDE0/DDE1 dynamic writer audit remain open. No new flash write is authorized. Preserve OSD text/lookup/reader, EDID 0x25000, and vertical geometry.
 
 ---
