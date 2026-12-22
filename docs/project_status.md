@@ -2,7 +2,7 @@
 
 - Latest integrated continuation record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update96_2026-12-22.md`.
 - Active branch: `d-e030-lr-geometry-only-clean-20261222`.
-- Current branch HEAD: `8290fb773f95db2191d4aabc460e84ce57e192c5`.
+- Latest integrated record commit: `3ff60b38529de1b6e76f6d28d66f291a4899b21c` (update96).
 - PR #8 remains draft/unmerged. The previously flashed hook-based geometry candidate was rolled back; the user confirmed the original behavior returned.
 - The old B8:741A/B8:75C3 output-hook design is superseded. Bank-aware inspection found B5:C1AB -> common 0BAC -> B7:FC32 -> B8:7000 -> B8:7400 is the menu-callback path; it runs before the separate Stage-A crop helper and could consume a stale DDE0 marker.
 - Current source redesign: B8:741A/B8:75C3 remain stock. Stage-A at B8:8000 now calls the 105-byte B8:7700 helper after updating DA15 and DDE0/DDE1. The helper writes only horizontal DA29/DA2B; vertical geometry is untouched. Helper SHA256: `710842fbd9e3de24570cc91a5b7f214fa5e47d6108e3ee521d0648216bbcbee2`.
