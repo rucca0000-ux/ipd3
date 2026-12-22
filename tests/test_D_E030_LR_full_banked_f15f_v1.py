@@ -15,7 +15,6 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tests"))
 
 from asm8051_subset import assemble
-from current_d_full_readback import read_sector as read_current_sector
 from test_D_E030_full_banked_f15f_v1 import (
     build_banked_current_f15f_cpu,
     run_with_f15f_failure_context,
@@ -32,14 +31,11 @@ def asm_lr(name, base):
 def build_banked_lr_f15f_cpu(input_width, height, mode):
     cpu = build_banked_current_f15f_cpu(input_width, height)
     banks = cpu.code_banks
-    _common, full_dump = native.common_d_code()
 
-    # B1:F8C9 is the active-input getter reached through the real B0:0312
-    # banked thunk. Return HDMI=4 so the candidate's port gate is deterministic.
-    bank1 = bytearray(banks[0])
-    bank1[0xF000:0x10000] = full_dump[0x1F000:0x20000]
-    bank1[0xF8C9:0xF8CC] = bytes((0x7F, 4, 0x22))
-    banks[1] = bank1
+    # Common B0:0312 -> B0:0204 -> B0:1F30 explicitly selects bank 3,
+    # then dispatches to B3:F8C9. Stub that exact banked target as HDMI=4.
+    # A B1:F8C9 stub would never be reached and caused the earlier false FAIL.
+    banks[3][0xF8C9:0xF8CC] = bytes((0x7F, 4, 0x22))
 
     # Candidate Stage A in B8:8000 and Stage B in B5:FEF4.
     pre = asm_lr("pre_a8ca_lr_helper.asm", 0x8000)
