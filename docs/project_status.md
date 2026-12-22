@@ -1,3 +1,18 @@
+# CURRENT STATE OVERRIDE — update102 (2026-12-22)
+
+- Latest integrated record: docs/development_log/PCB800869_RTD2556VD_継続記録_update102_2026-12-22.md.
+- DDE0/DDE1 audit: docs/analysis/DDE0_DDE1_marker_safety_audit_update102_2026-12-22.md.
+- Consolidated test runner: tools/run_DDE0_DDE1_marker_audit_tests.sh.
+- User-run corrected isolated CDD9 tests: 4/4 PASS at `bafbb5f...`. The two D976 CDD9 calls each use R2:R3=00:01 (one byte); the former 0xD801 count claim is withdrawn.
+- Reset B0:233A clears XDATA D700..FCFF, including D8D0/D8D1 and DDE0/DDE1. The B0:1DC9 init table (70 records, terminator 1ECC) does not rewrite these four addresses.
+- 9-bank Ghidra XDATA xrefs contain no direct DDE0/DDE1 R/W references; no raw `90 DD E0/E1` MOV DPTR immediate patterns.
+- Known fixed descriptor bases and audited 1420/1432/181D ranges avoid DDE0/DDE1. B2:E931→68B7→63E3→1432 is bounded to at most DD16.
+- D976 runtime D8D0/D8D1 last-writer remains unresolved. B4:B202 can write D8CF..D8D2 via 181D but has no direct caller/reference found; computed dispatch remains unexcluded. Other indirect writer paths remain under review.
+- New full D976 banked two-call emulator regression is added but not yet run. GitHub Actions runs had runner_id=0 and no steps; no CI test result.
+- **DDE0/DDE1 global marker safety remains OPEN.** No flash read/write or new write authorization. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID 0x25000 and vertical geometry.
+
+---
+
 # CURRENT STATE OVERRIDE — update101 (2026-12-22)
 
 - Latest integrated record: docs/development_log/PCB800869_RTD2556VD_継続記録_update100_2026-12-22.md.
