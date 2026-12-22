@@ -128,7 +128,7 @@ def build(output_dir: Path) -> dict:
         "target":"PCB800869 RTD2556VD board D / LP097QX1",
         "status":"PREPARED_NOT_FLASHED_NOT_AUTHORIZED",
         "baseline_dump":{"path":str(DUMP.relative_to(ROOT)),"sha256":DUMP_SHA},
-        "physical_baseline":"D board after C-only core patch; prior text-changing candidate rollback writer-verified",
+        "physical_baseline":"D board after C-only core patch; geometry-only v3 trial rollback writer-verified and user-confirmed visually restored",
         "physical_baseline_sector_sha256":{f"0x{k:05X}":v for k,v in CURRENT_CORE.items()},
         "write_sectors":[f"0x{x:05X}" for x in write_order],
         "write_order_policy":"ascending sector address; no fill-only sector",
