@@ -88,3 +88,21 @@ The diagnostic revision has not yet been run. No post-diagnostic test result is 
 ## 7. Physical safety
 
 No flash read or write was performed. D remains at the user-confirmed rollback/C-only baseline. No new flash write is authorized. OSD strings, lookup/reader, EDID 0x25000 and vertical geometry remain untouched.
+
+
+## 8. Alternate dispatch-pattern scan
+
+A second raw scan checked all nine bank images for:
+- direct LCALL CDD9 (12 CD D9)
+- direct LJMP CDD9 (02 CD D9)
+- MOV DPTR,#CDD9 followed by LCALL common 024C
+- MOV DPTR,#CDD9 followed by LJMP common 024C
+
+Results:
+- No direct LCALL CDD9 pattern found.
+- No direct LJMP CDD9 pattern found.
+- No MOV DPTR,#CDD9 + LCALL 024C pattern found.
+- Exactly nine MOV DPTR,#CDD9 + LJMP 024C patterns found, one at B0:07DA through B8:07DA. These are the bank-local copies of the same 07DA thunk.
+- The 27 LCALL 07DA candidates listed above are therefore the only direct raw call patterns found to these bank-local thunks in the pinned image.
+
+Scope limitation: this exact-byte scan does not rule out computed DPTR dispatch to CDD9, modified target registers, indirect function tables, or calls assembled from different instruction sequences. Those remain part of the global audit.
