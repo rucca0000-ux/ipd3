@@ -20,7 +20,7 @@ CURRENT_CORE = {
     0x88000: "e2585cd5b7e693b26bcf20e01a84785a8d6c73accd838d0676976039114adec8",
 }
 ORIG_87000 = "6809126d6e456d31a4d7a051edfb9011371985e053ee113fa6a0d315bf8603b4"
-OUTPUT_SHA = "710842fbd9e3de24570cc91a5b7f214fa5e47d6108e3ee521d0648216bbcbee2"
+OUTPUT_SHA = "5f8a75a2587d02e9afb69883f833ba5dd9787476f80f4288b4ac2e588746ece1"
 
 def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
