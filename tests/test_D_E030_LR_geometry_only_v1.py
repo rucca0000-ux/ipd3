@@ -16,12 +16,18 @@ class TestGeometryOnlyCandidate(unittest.TestCase):
             self.assertFalse(manifest["scope"]["OSD_lookup_hooks_modified"])
             self.assertFalse(manifest["scope"]["OSD_reader_modified"])
             self.assertTrue(manifest["scope"]["stock_menu_strings_preserved_byte_for_byte"])
+            self.assertFalse(manifest["scope"]["output_window_hook_modified"])
+            self.assertFalse(manifest["scope"]["output_window_hook_sites_modified"])
+            self.assertTrue(manifest["scope"]["output_window_helper_modified"])
+            self.assertTrue(manifest["scope"]["output_window_applied_from_stage_a"])
             self.assertEqual(len(manifest["sectors"]), 3)
             for address in ("2F000","28000","29000"):
                 self.assertFalse((out/"flashable"/f"sector_{address}_new.bin").exists())
             original = DUMP.read_bytes()
             new87 = (out/"flashable"/"sector_87000_new.bin").read_bytes()
             self.assertEqual(new87[0x880:0x1000], original[0x87880:0x88000])
+            self.assertEqual(new87[0x41A:0x41D], original[0x8741A:0x8741D])
+            self.assertEqual(new87[0x5C3:0x5C6], original[0x875C3:0x875C6])
 
     def test_existing_mode_values_drive_c_l_r_geometry(self):
         cases = (
@@ -38,6 +44,9 @@ class TestGeometryOnlyCandidate(unittest.TestCase):
                 self.assertEqual(get16(cpu.x,0xDA15),expected_width)
                 self.assertEqual(cpu.iram[0x45],marker)
                 self.assertEqual(cpu.x[0xDDE0],0xA5)
+                expected_window = (1364, 684) if marker in (3, 7) else (0, 2048)
+                self.assertEqual(get16(cpu.x,0xDA29),expected_window[0])
+                self.assertEqual(get16(cpu.x,0xDA2B),expected_window[1])
 
 if __name__ == "__main__":
     unittest.main()
