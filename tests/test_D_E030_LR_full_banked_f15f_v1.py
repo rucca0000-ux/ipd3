@@ -194,12 +194,13 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
         cpu.x[0xDA35] = 0x06
         cpu.x[0xDA36] = 0x00
         # B5:C1AB is the concrete caller of common 0BAC found in the D dump.
-        # Start at the boot-initialized SP and invoke it in bank 5.
-        cpu.iram[0x4C] = 5
-        cpu.x[0xFFFF] = 5
+        # Common 0DF9 -> 0228 -> 1F50 dispatches the callback into B5:C1AB.
+        # Start at boot SP with the original common bank selected.
+        cpu.iram[0x4C] = 0
+        cpu.x[0xFFFF] = 0
         cpu.sp = 0x53
         cpu.setR(7, 3)
-        cpu.code[0x1104:0x1108] = bytes.fromhex("12 C1 AB 22")
+        cpu.code[0x1104:0x1108] = bytes.fromhex("12 0D F9 22")
 
         cpu.max_sp = cpu.sp
         original_push = cpu.push
@@ -222,10 +223,10 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
         self.assertEqual(native.get16(cpu.x, 0xDA33), 0)
         self.assertEqual(native.get16(cpu.x, 0xDA35), 1536)
         self.assertEqual(cpu.sp, 0x53)
-        self.assertEqual(cpu.iram[0x4C], 5)
+        self.assertEqual(cpu.iram[0x4C], 0)
         self.assertLess(cpu.max_sp, 0x80)
         print(
-            f"ACTUAL B5:C1AB path v4: entry SP=0x53, "
+            f"ACTUAL common 0DF9 -> B5:C1AB path v4: entry SP=0x53, "
             f"peak SP={cpu.max_sp:#04x}, exit SP={cpu.sp:#04x}"
         )
 
@@ -241,11 +242,11 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
         cpu.x[0xDA2C] = 0x00
         cpu.x[0xDA35] = 0x06
         cpu.x[0xDA36] = 0x00
-        cpu.iram[0x4C] = 5
-        cpu.x[0xFFFF] = 5
+        cpu.iram[0x4C] = 0
+        cpu.x[0xFFFF] = 0
         cpu.sp = 0x53
         cpu.setR(7, 3)
-        cpu.code[0x1104:0x1108] = bytes.fromhex("12 C1 AB 22")
+        cpu.code[0x1104:0x1108] = bytes.fromhex("12 0D F9 22")
 
         cpu.max_sp = cpu.sp
         original_push = cpu.push
@@ -259,15 +260,16 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
 
         visited = {(bank, pc) for bank, pc, _op in cpu.executed_pc_trace}
         self.assertIn((5, 0xC1AB), visited)
+        self.assertIn((7, 0xFC32), visited)
         self.assertIn((8, 0x7400), visited)
         self.assertIn((8, 0x7700), visited)
         self.assertEqual(native.get16(cpu.x, 0xDA29), 1364)
         self.assertEqual(native.get16(cpu.x, 0xDA2B), 684)
         self.assertEqual(cpu.sp, 0x53)
-        self.assertEqual(cpu.iram[0x4C], 5)
+        self.assertEqual(cpu.iram[0x4C], 0)
         self.assertLess(cpu.max_sp, 0x80)
         print(
-            f"ACTUAL B5:C1AB path v3: entry SP=0x53, "
+            f"ACTUAL common 0DF9 -> B5:C1AB path v3: entry SP=0x53, "
             f"peak SP={cpu.max_sp:#04x}, exit SP={cpu.sp:#04x}"
         )
 
