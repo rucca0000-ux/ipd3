@@ -99,6 +99,16 @@ class TestFullBankedLRF15FPath(unittest.TestCase):
                 cpu.x[0xDB0F] = raw_state
                 cpu.setR(7, 0xAA)
                 cpu.run(0x1100, max_steps=100_000)
+                visited = [
+                    (bank, f"{pc:04X}", op)
+                    for bank, pc, op in cpu.executed_pc_trace
+                    if pc in (0x0312, 0x0204, 0x1F30, 0xF8C9, 0xF7B7, 0xAB95, 0xABD9)
+                ]
+                print(
+                    f"GETTER raw=0x{raw_state:02X} expected={expected_port} "
+                    f"R7={cpu.R(7)} DB0F={cpu.x.get(0xDB0F)} "
+                    f"bank={cpu.iram[0x4C]} trace={visited}"
+                )
 
                 self.assertEqual(cpu.R(7), expected_port)
                 self.assertEqual(cpu.iram[0x4C], 8)
