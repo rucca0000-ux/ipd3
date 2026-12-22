@@ -1,3 +1,14 @@
+# CURRENT STATE OVERRIDE — update114 (2026-12-23)
+
+- B202 raw-code inspection established conditional descriptor-store gates: shared B0:170C compares two 32-bit register values; zero comparison results route to an early path. B202 entry count alone does not establish descriptor-store reachability.
+- Added optional, default-disabled emulator state snapshots for B4:B202 and shared B0:170C. The B202 runtime test now reports entry R0..R7/XDATA, comparator inputs/results keyed by stack return PC, and branch decisions. Existing descriptor-write assertions remain active.
+- Added a regression test for state-trace snapshots and corrected its null-byte fixture.
+- Current branch HEAD before this status update: `43377315349a8c8bccc50e75069a7963608097bb`; update114 record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update114_2026-12-23.md`.
+- The new diagnostic suite has NOT yet been run. Prior post-boundary-fix run was 24 PASS / 1 FAIL; B202 descriptor writes remained zero in wqhd-c, wqhd-l, and five-four. DDE0/DDE1 marker safety remains OPEN.
+- No flash read/write, no firmware/flashable patch image changes, and no new write authorization. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID 0x25000, and vertical geometry.
+
+---
+
 # CURRENT STATE OVERRIDE — update113 (2026-12-23)
 
 - User-run B202 runtime test after DIV AB support: E030 reaches B4:B202 four times in each of three scenarios, but no D8CF..D8D2 descriptor writes were captured. This is not a pass; DDE0/DDE1 marker safety remains OPEN.
