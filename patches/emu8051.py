@@ -190,6 +190,9 @@ class CPU:
             elif op == 0x13: n = self.A | self.cy << 8; self.cy = n & 1; self.A = n >> 1; pc += 1
             elif 0x68 <= op <= 0x6F: self.A = self.A ^ self.R(op - 0x68); pc += 1
             elif 0x48 <= op <= 0x4F: self.A = self.A | self.R(op - 0x48); pc += 1
+            elif op == 0x42:  # ORL direct,A
+                self.wr(b1, self.rd(b1) | self.A)
+                pc += 2
             elif op in (0x45, 0x55, 0x65):
                 v = self.rd(b1); self.A = (self.A | v) if op == 0x45 else (self.A & v) if op == 0x55 else (self.A ^ v); pc += 2
             elif op == 0x73: pc = (self.dptr + self.A) & 0xFFFF
