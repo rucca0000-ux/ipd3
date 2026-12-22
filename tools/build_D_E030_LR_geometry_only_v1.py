@@ -19,7 +19,7 @@ CURRENT_CORE = {
     0x88000: "e2585cd5b7e693b26bcf20e01a84785a8d6c73accd838d0676976039114adec8",
 }
 ORIG_87000 = "6809126d6e456d31a4d7a051edfb9011371985e053ee113fa6a0d315bf8603b4"
-OUTPUT_SHA = "9963e4ba418520ae7a575d5eb77a4476ac8a9cfebe72b18465dc390eaea95837"
+OUTPUT_SHA = "PENDING_STACK_SAFE_V4_SHA"
 
 def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -59,9 +59,12 @@ def build(output_dir: Path) -> dict:
 
     stage_a = assemble(SRC / "pre_a8ca_lr_helper.asm", 0x8000)
     stage_b = assemble(SRC / "post_a8e6_lr_helper.asm", 0xFEF4)
-    output = assemble(SRC / "aspect_output_hooks_v3.asm", 0x7700)
-    if sha(output) != OUTPUT_SHA or len(output) != 178:
-        raise SystemExit("FAIL: output-window hook bytes differ from reviewed D v3 source")
+    output = assemble(SRC / "aspect_output_hooks_v4_stack_safe.asm", 0x7700)
+    if len(output) >= 178:
+        raise SystemExit("FAIL: stack-safe v4 output helper did not shrink")
+    print("OUTPUT_SHA256_STACK_SAFE_V4:", sha(output), "length:", len(output))
+    if OUTPUT_SHA != "PENDING_STACK_SAFE_V4_SHA" and sha(output) != OUTPUT_SHA:
+        raise SystemExit("FAIL: stack-safe v4 output helper SHA mismatch")
 
     targets = {
         0x5F000: bytearray(current[0x5F000]),
