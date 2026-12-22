@@ -19,7 +19,7 @@ CURRENT_CORE = {
     0x88000: "e2585cd5b7e693b26bcf20e01a84785a8d6c73accd838d0676976039114adec8",
 }
 ORIG_87000 = "6809126d6e456d31a4d7a051edfb9011371985e053ee113fa6a0d315bf8603b4"
-OUTPUT_SHA = "PENDING_STACK_SAFE_V4_SHA"
+OUTPUT_SHA = "d58bf567100822c1993edcf1466b49fd022c2819e4ce93e9024114715cf84524"
 
 def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -60,11 +60,8 @@ def build(output_dir: Path) -> dict:
     stage_a = assemble(SRC / "pre_a8ca_lr_helper.asm", 0x8000)
     stage_b = assemble(SRC / "post_a8e6_lr_helper.asm", 0xFEF4)
     output = assemble(SRC / "aspect_output_hooks_v4_stack_safe.asm", 0x7700)
-    if len(output) >= 178:
-        raise SystemExit("FAIL: stack-safe v4 output helper did not shrink")
-    print("OUTPUT_SHA256_STACK_SAFE_V4:", sha(output), "length:", len(output))
-    if OUTPUT_SHA != "PENDING_STACK_SAFE_V4_SHA" and sha(output) != OUTPUT_SHA:
-        raise SystemExit("FAIL: stack-safe v4 output helper SHA mismatch")
+    if len(output) != 122 or sha(output) != OUTPUT_SHA:
+        raise SystemExit("FAIL: stack-safe v4 output helper length/SHA mismatch")
 
     targets = {
         0x5F000: bytearray(current[0x5F000]),
@@ -181,7 +178,7 @@ def main():
     a=p.parse_args()
     m=build(a.output_dir)
     print("PASS: D dump and current C-only baseline hashes verified.")
-    print("PASS: Stage-A/Stage-B and output hook assembled.")
+    print("PASS: Stage-A/Stage-B and stack-safe v4 output hook assembled.")
     print("PASS: OSD sectors and all OSD strings are untouched.")
     print("PASS: strict three-sector byte allowlist.")
     print("PREPARED_NOT_FLASHED_NOT_AUTHORIZED")
