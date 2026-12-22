@@ -62,8 +62,11 @@ def run_stage_b(marker: int, width: int, height: int):
     helper = assemble_new("post_a8e6_lr_helper.asm", 0xFEF4)
     code[0xFEF4:0xFEF4 + len(helper)] = helper
     baseline = native.a8e6_hstart_baseline(height)
-    if marker in (2, 3, 4, 6, 7, 8):
-        baseline += width // 8
+    # HDMI native path contributes W_input/8, not cropped output_width/8.
+    if marker in (2, 3, 4):
+        baseline += 2560 // 8
+    elif marker in (6, 7, 8):
+        baseline += 1920 // 8
     a8e6 = native.capture_and_run_a8e6_stub(baseline=baseline, width=width)
     code[0xA8E6:0xA8E6 + len(a8e6)] = a8e6
     x = {0xDCF4: 0x55, 0x0016: 0xA0, 0x0017: 0x55,
