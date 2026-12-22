@@ -1,3 +1,26 @@
+# Third superseding correction — D976 CDD9 loop bound and destination setup (2026-12-22)
+
+The preceding 0x02C0 loop-bound derivation is also withdrawn. It treated R6:R7 immediately after FEE9 as the persistent loop bound, but the actual loop reloads R6/R7 from D8CD/D8CE on every iteration.
+
+Raw B7:CDD9 control flow:
+- At B7:CE13, `MOV DPTR,#D8CD; MOVX A,@DPTR; MOV R6,A; INC DPTR; MOVX A,@DPTR; MOV R7,A`.
+- It compares the current 16-bit offset D8D3:D8D4 against R6:R7.
+- At B7:CE69, `70 A8` branches back to B7:CE13, reloading D8CD/D8CE for the next iteration.
+- B3:D976 sets R2=0 and R3=1 through B3:6C24. CDD9 stores these at D8CD=0 and D8CE=1. Under the observed high-byte/low-byte comparison, the loop bound for this D976 call is therefore 0x0001 (one byte), not 0x02C0 and not 0xD801.
+
+The user's earlier 0x0100 observation is not reproduced by this specific D976->CDD9 register path; it may refer to a separate counter/path and must not be conflated.
+
+Destination base:
+- B7:CDD9 passes D8D1:D8D0 as the base to B0:1432, with D8D3:D8D4 as the offset.
+- Current B2:A6F0 raw bytes set D8CF=1, D8D0=D8, then call B2:E886 with A=0x7C. Current Ghidra C for B2:E886 is `*(param_2 + 1) = param_1`, which is consistent with setting D8D1=0x7C and base D87C.
+- This is a candidate last-writer path, but its temporal relation to the B2:DAEB -> B0:0C5A -> B3:E68B -> D3:D976 event has not yet been proven. Keep the exact runtime base as unresolved until the event/caller ordering is established.
+
+The first B0:1B0E call in D976 remains a separate two-byte XDATA fill at D8C8/D8C9. The D976 CDD9 loop, if the D87C descriptor is current, writes one byte at D87C and does not reach DDE0/DDE1. This remains conditional on proving the descriptor's last writer.
+
+Global DDE0/DDE1 safety remains OPEN because other 07DA -> CDD9 callsites and their R2/R3 loop bounds and D8D0/D8D1 bases have not yet been exhaustively executed. The historical 0xD801 claim and the intervening 0x02C0 derivation are both superseded.
+
+---
+
 # Second superseding correction — D976 indirect CDD9 call (2026-12-22)
 
 The immediately preceding correction was incomplete: B3:D976 does indirectly invoke B7:CDD9. Its raw sequence contains `LCALL B0:07DA`, and current B0:07DA bytes are `90 CD D9 02 02 4C`, i.e. load target CDD9 and dispatch through common 024C. Therefore the sentence above claiming that D976 does not invoke CDD9 is withdrawn.
