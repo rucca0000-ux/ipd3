@@ -19,6 +19,7 @@ Existing OSD menu strings are preserved byte-for-byte. Firmware mode values are 
 USB-C: C only at 2560x1440 and 1920x1080.
 HDMI: C/L/R at 2560x1440 and 1920x1080.
 Horizontal only; VStart=0 and VHeight=1536 remain fixed.
+After changing the menu mode, refresh/reconnect the input timing; this candidate adds no OSD reapply hook.
 HDMI 1080p native HStart W/8 remains extrapolated and needs physical calibration.
 
 Build:
