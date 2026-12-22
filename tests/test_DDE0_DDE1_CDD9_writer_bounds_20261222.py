@@ -130,7 +130,18 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
         # Reversing D976's R2/R3 values gives bound 0x0100. This control
         # case pins byte order: R2 is the high byte, R3 is the low byte.
         cpu = make_cdd9_cpu(0xD87C, r2=0x01, r3=0x00)
-        cpu.run(0xCDD9, max_steps=500000)
+        try:
+            cpu.run(0xCDD9, max_steps=500000)
+        except RuntimeError as exc:
+            # Preserve the loop counters and writer progress so a runaway can
+            # be distinguished from a slow-but-finite 256-iteration control.
+            raise AssertionError(
+                "0x0100 control case did not return: "
+                f"D8CD:D8CE={cpu.x.get(0xD8CD, 0):02X}:{cpu.x.get(0xD8CE, 0):02X}, "
+                f"D8D3:D8D4={cpu.x.get(0xD8D3, 0):02X}:{cpu.x.get(0xD8D4, 0):02X}, "
+                f"writes={len([1 for pc, _addr, _value in cpu.xdata_write_trace if pc == 0x1440])}, "
+                f"steps={cpu.steps}; {exc}"
+            ) from exc
         destinations = [
             addr for pc, addr, _value in cpu.xdata_write_trace
             if pc == 0x1440
