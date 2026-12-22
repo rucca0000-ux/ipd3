@@ -99,8 +99,8 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
             bytes.fromhex("90 D8 CF 74 01 F0 A3 74 D8 F0 74 7C 12 E8 86"),
         )
         self.assertEqual(
-            self.dump[0x2E883:0x2E888],
-            bytes.fromhex("7B 01 02 1B 0E"),
+            self.dump[0x2E886:0x2E888],
+            bytes.fromhex("A3 F0"),  # INC DPTR; MOVX @DPTR,A writes D8D1
         )
         self.assertEqual(
             self.dump[0x7FEE9:0x7FEEC],
