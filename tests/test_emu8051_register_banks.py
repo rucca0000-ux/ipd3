@@ -53,6 +53,14 @@ class Test8051RegisterBanks(unittest.TestCase):
         self.assertEqual(cpu.A, 0x10)
         self.assertEqual(cpu.cy, 1)
 
+    def test_mov_direct_direct_copies_source_to_destination(self):
+        # MOV 20h,#12h ; MOV 21h,20h ; RET
+        code = bytes.fromhex("75 20 12 85 20 21 22")
+        cpu = CPU(bytearray(code).ljust(0x10000, b"\\0"), 0, {})
+        cpu.run(0)
+        self.assertEqual(cpu.iram[0x20], 0x12)
+        self.assertEqual(cpu.iram[0x21], 0x12)
+
     def test_dec_indirect_r0_updates_internal_ram(self):
         code = bytes.fromhex("16 22")  # DEC @R0 ; RET
         cpu = CPU(bytearray(code).ljust(0x10000, b"\0"), 0, {})
