@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Regression checks for the D L/R geometry-only candidate."""
-# Assembler dependency is pinned by the geometry-only CI workflow.
+# Assembler dependency and input-refresh requirement are pinned by CI.
 import tempfile, unittest
 from pathlib import Path
 from tools.build_D_E030_LR_geometry_only_v1 import build, DUMP
