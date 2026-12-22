@@ -1,6 +1,20 @@
 # CURRENT STATE OVERRIDE — update92 (2026-12-22)
 
 - Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update92_2026-12-22.md`.
+- Active branch: `d-e030-lr-extension-candidate-20261222`; current branch head before this status update: `f8a3f6dab10abbdbdf87e0a4fb50506dbfeb7f9e`; tested code/builder HEAD: `a124e57f371fd62fd1b28dfb3bbb5ddc3e67c17c`.
+- Full repository tests: 303 PASS (run 51021566382); candidate build: SUCCESS (run 51021566270).
+- Final current artifact ID 17531741416; SHA256 `877ec34a2d7d1140ff136d0ce06254e6808abfa318684356f273e3c1648bbca1`; size 30,238 bytes; expires 2027-03-22.
+- Manifest write order matches `rtd_isp_write.py patch-set`: 0x2F000 fill-only first, then 0x28000, 0x29000, 0x5F000, 0x87000, 0x88000. All-six preflight and rollback semantics documented.
+- OSD text dispatch uses five B2 hooks -> B2:FFA0 shared descriptor wrapper -> native B2:8794; bank8 labels B8:7880, reader B2:FFCE/B8:7A00. Emulator validates lookup, descriptor, and reader path; full renderer/display still needs physical validation.
+- Artifact remains PREPARED_NOT_FLASHED_NOT_AUTHORIZED. Physical D remains on C-only patch. No L/R write authorized.
+- PC HDMI 1080p EDID issue deferred; sector 0x25000 untouched. 1080p HDMI HStart W/8 remains modeled and requires physical calibration.
+- Next: only after separate explicit user authorization, run the six-sector preflight/write/verify. Until then, do not write flash.
+
+---
+
+# CURRENT STATE OVERRIDE — update92 (2026-12-22)
+
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update92_2026-12-22.md`.
 - Active branch: `d-e030-lr-extension-candidate-20261222`; tested code/builder HEAD: `a124e57f371fd62fd1b28dfb3bbb5ddc3e67c17c`.
 - Full repository tests: 303 PASS (run 51021566382); candidate build: SUCCESS (run 51021566270).
 - Final current artifact ID 17531741416; SHA256 `877ec34a2d7d1140ff136d0ce06254e6808abfa318684356f273e3c1648bbca1`; size 30,238 bytes; expires 2027-03-22.
