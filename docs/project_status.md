@@ -1,3 +1,14 @@
+# CURRENT STATE OVERRIDE — update108 (2026-12-22)
+
+- Latest integrated record: docs/development_log/PCB800869_RTD2556VD_継続記録_update108_2026-12-22.md.
+- B202 writer/caller analysis: docs/analysis/D_B202_descriptor_writer_reachability_update106_2026-12-22.md, with superseding corrections update107 and update108.
+- Correction: B5:D750 reads DCA6/DCA7; it is not a producer. Direct DCA6/DCA7 producer functions are B1:8F6F and B3:BA60. The nine 8F6F callsites are bounded; BA60 inputs from B3:5BCD/B3:7EEF remain unresolved.
+- B3:93C4 loads R4-R7 from D88E..D891 before B202; its R5:R6 base is D88F:D890, populated by B3:9FA1/B3:8D01 via B3:7B34. Exact call-boundary values remain unresolved.
+- Corrected B202 scenario starts at B3:E030 and executes real 13B4 setup; common 1937 remains unmodified because B202 uses it. Emulator opcode 0x42 added with regression test. Scenario and consolidated runner still unexecuted after corrections.
+- DDE0/DDE1 global marker safety remains OPEN. No flash read/write or new write authorization. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID 0x25000 and vertical geometry.
+
+---
+
 # CURRENT STATE OVERRIDE — update107 (2026-12-22)
 
 - Latest integrated record: docs/development_log/PCB800869_RTD2556VD_継続記録_update107_2026-12-22.md.
