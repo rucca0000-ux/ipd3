@@ -44,7 +44,7 @@ def build_banked_lr_f15f_cpu(input_width, height, mode):
     banks[8][0x2000:0x10000] = full_dump[0x82000:0x90000]
 
     # The real common 0312 -> 0204 -> 1F30 path selects B3:F8C9.
-    # Its input-state byte DB0F=0x14 maps through F7B7 to R7=4 (HDMI).
+    # The test fixture supplies the native DAF2/DAF3 input map and DB0F=4.
 
     # Candidate Stage A in B8:8000 and Stage B in B5:FEF4.
     pre = asm_lr("pre_a8ca_lr_helper.asm", 0x8000)
@@ -77,8 +77,9 @@ def build_banked_lr_f15f_cpu(input_width, height, mode):
     banks[5][0xA8E6:0xA8E6 + len(a8e6)] = a8e6
 
     cpu.x[0xD9D4] = mode
-    # Native input-port mapper: DB0F=3/4 selects DAF2/DAF3; the
-    # initialized indices 3/4 map through B3:489D to port IDs 3/4.
+    # Test fixture only: DB0F=3/4 selects DAF2/DAF3; fixture indices 3/4
+    # map through B3:489D to port IDs 3/4. Runtime DAF2/DAF3 initialization
+    # is not yet traced to its writer/source.
     cpu.x[0xDAF2] = 3
     cpu.x[0xDAF3] = 4
     cpu.x[0xDB0F] = 4
