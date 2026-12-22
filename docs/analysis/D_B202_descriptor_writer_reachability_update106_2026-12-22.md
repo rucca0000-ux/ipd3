@@ -1,0 +1,110 @@
+# D基板 B4:B202 descriptor writer reachability and caller inventory — update106
+
+日付: 2026-12-22  
+対象基板: D  
+対象readback: `readback_D_full_20261219/current_D_full_20261219.bin`  
+SHA256: `99923f8fe7ba8c2e76d82afc90f25e2b0af20c9a2f085463f6b111c95d31a2f1`  
+対象branch: `d-e030-lr-geometry-only-clean-20261222`  
+基準HEAD: `8205472161062f3aa32d064d4ddb6bc5e3d5446c`
+
+## 1. B4:B202 descriptor write
+
+[解析事実] B4:B202 is reached through a bank-local far-call thunk at CODE:06DE. The exact 6-byte thunk is present in all nine banks:
+
+```
+90 B2 02 02 02 16
+```
+
+This is `MOV DPTR,#B202; LJMP 0216`.
+
+The common dispatcher path:
+- B0:0216: `E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 40`
+- B0:1F40: `F8 74 04 90 FF FF F5 4C F0 E8 22`
+
+The dispatcher saves the active bank, selects bank 4, and dispatches through DPTR to B4:B202. It restores the caller bank through the common return path.
+
+[解析事実] B4:B202 contains `LCALL 181D` with DPTR set to `D8CF`. The common B0:181D writer stores R4, R5, R6, R7 sequentially at DPTR..DPTR+3. Therefore:
+- D8CF = R4
+- D8D0 = R5
+- D8D1 = R6
+- D8D2 = R7
+
+D8D0/D8D1 are the two-byte destination-base descriptor consumed by the CDD9 writer. B202 can therefore change that descriptor. The safety question is whether any reachable caller can supply R5:R6 = DDE0 or DDE1.
+
+B202 has conditional branches before the descriptor store. Reaching B4:B202 does not alone prove that the D8CF..D8D2 store executes; the runtime condition and actual R4-R7 values matter.
+
+## 2. Raw callsite inventory
+
+A full raw scan of the pinned 1 MiB D dump found exactly 16 `LCALL 06DE` byte-pattern sites:
+
+| Bank | Callsite |
+|---|---|
+| B1 | 58C8, 81F2 |
+| B2 | 6DBB |
+| B3 | 7CEE, 7DDE, 8183, 82A5, 9402, A237, A952, A995, A9E7, B76C, DAB7, E38D |
+| B5 | A1FA |
+
+The scan is a raw-byte inventory. It is not, by itself, proof that every byte-pattern site is an instruction boundary or that every path executes.
+
+## 3. E030 / A8CA / DA52 path
+
+[解析事実] B3:E030 raw entry setup:
+- R0 = 10
+- R4 = DA
+- R5 = 01
+- R3 = 01
+- R2 = DA
+- R1 = 77
+- R6 = 00
+- R7 = 17
+- then `LCALL 13B4`
+- then `LCALL A8CA`
+
+The E030 path contains three B202 far calls inside A8CA:
+- B3:A952
+- B3:A995
+- B3:A9E7
+
+A8CA calls subordinate B3:DA52, which contains the fourth E030-path B202 call:
+- B3:DAB7
+
+The earlier runtime scenario harness started directly at A8CA. That bypassed E030's preceding 13B4 register setup and therefore did not represent the actual caller register provenance. This was corrected in `tests/test_DDE0_DDE1_B202_runtime_descriptor_20261222.py`: it now starts at E030 with native timing XDATA, runs the real 13B4 and A8CA/DA52 path, and stubs only terminal B3:1937 with RET so the scenario can return after the descriptor writers. The corrected test is not yet executed.
+
+## 4. Emulator extension
+
+An independent bank-aware execution attempt reached B4:1712 after 793 steps and stopped on opcode `0x42`, which is 8051 `ORL direct,A`. This was an emulator coverage gap, not a firmware fault.
+
+Added to `patches/emu8051.py`:
+```
+ORL direct,A:
+    direct = direct OR A
+```
+
+Added regression `test_orl_direct_accumulator_updates_direct_byte` to `tests/test_emu8051_register_banks.py`. The test fixture's null-byte padding was also normalized to `b"\\0"`.
+
+The E030 scenario test's final SP assertion now uses the reset-time stack baseline 0x53, because the test starts at E030 with SP=0x53 and the emulator's sentinel return should restore that same value.
+
+## 5. Remaining callers outside E030
+
+The other 12 raw sites are not covered by the E030 scenario:
+- B1:584F / 812E
+- B2:6DBB
+- B3:7CA3 (7CEE, 7DDE)
+- B3:8139 (8183, 82A5)
+- B3:93C4 (9402)
+- B3:A237
+- B3:B76C
+- B3:E38D
+- B5:A1FA
+
+Ghidra C exports expose partial high-level contexts for B1:584F, B1:812E, B3:7CA3, B3:8139, and B3:93C4, but the register provenance at each B202 call boundary is not yet proven. B2:6DBB, B3:A237/B76C/E38D, and B5:A1FA need further raw-byte/function-boundary analysis. Do not infer their D8D0/D8D1 values from neighboring calls or from the E030 scenario.
+
+## 6. Current conclusion
+
+[確認済み] B4:B202 is reachable through the 06DE far-call thunk; 16 raw callsites exist; four are in E030/A8CA/DA52. B202 can write D8D0/D8D1 via the D8CF four-byte descriptor store.
+
+[未確認] Actual R4-R7 and whether the conditional descriptor-store block executes at each E030 call boundary; the corresponding values for the remaining 12 sites; all other computed/indirect descriptor writers.
+
+**DDE0/DDE1 global marker safety remains OPEN.** The corrected E030 scenario test and the remaining caller audit must be completed before declaring these addresses safe.
+
+No physical flash read/write or flash candidate change was performed. No new write authorization. D remains at the user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID sector 0x25000, and vertical geometry.
