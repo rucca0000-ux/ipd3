@@ -101,7 +101,7 @@ def build(output_dir: Path) -> dict:
     output_dir.mkdir(parents=True)
     flashable = output_dir / "flashable"
     flashable.mkdir()
-    write_order = (0x87000, 0x5F000, 0x88000)
+    write_order = (0x5F000, 0x87000, 0x88000)
     ranges = {
         0x87000: [
             {"sector_offset":"0x41A","length":3,"logical_address":"B8:741A"},
@@ -120,7 +120,7 @@ def build(output_dir: Path) -> dict:
         sectors.append({
             "sector": f"0x{address:05X}", "orig_sha256": sha(old),
             "new_sha256": sha(new), "changed_ranges": ranges[address],
-            "fills_only": address == 0x87000,
+            "fills_only": False,
         })
 
     manifest = {
@@ -131,7 +131,7 @@ def build(output_dir: Path) -> dict:
         "physical_baseline":"D board after C-only core patch; prior text-changing candidate rollback writer-verified",
         "physical_baseline_sector_sha256":{f"0x{k:05X}":v for k,v in CURRENT_CORE.items()},
         "write_sectors":[f"0x{x:05X}" for x in write_order],
-        "write_order_policy":"fill-only 0x87000 first, then ascending sector address",
+        "write_order_policy":"ascending sector address; no fill-only sector",
         "writer_preflight":"all three sectors must match ORIG/NEW or interrupted ORIG/NEW write before any write begins",
         "sectors":sectors,
         "scope":{
