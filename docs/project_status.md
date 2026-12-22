@@ -1,3 +1,16 @@
+# CURRENT STATE OVERRIDE — update88 (2026-12-22)
+
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update88_2026-12-22.md`.
+- Active branch: `d-e030-lr-extension-candidate-20261222`; current head before this status update: `0359dc45267e5606807d0b5990706cf250087f9a`.
+- D C-only physical write of 0x5F000 and 0x88000: both VERIFY PASS; ALL 2 SECTORS VERIFIED; SR1/SR2 and WP restored.
+- User-reported physical result: USB-C/HDMI Auto at the literal input label "1560×1440" is aspect-correct/C-like; HDMI Nintendo Switch 1920×1080 is aspect-correct/C-like; HDMI PC 1920×1080 is distorted. OSD still shows "いっぱい、auto、16:9、5:4、1:1".
+- The literal "1560×1440" is preserved; whether it was intended as 2560×1440 is not confirmed.
+- PC 1080p special-EDID/timing interaction is a user hypothesis, not confirmed. Defer EDID work; candidate does not modify sector 0x25000.
+- L/R candidate v1 source/tests/builder are present but not yet fully tested/built. No flashable artifact or flash authorization claimed.
+- Next: full unittest + six-sector builder; audit artifact and manifest; then request explicit approval before any L/R write.
+
+---
+
 # CURRENT STATE OVERRIDE — update87 (2026-12-22)
 
 - Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update87_2026-12-22.md`; current head `085f97faafaa3bf23a93f4a592d78bb9711782d5`.
