@@ -1,3 +1,17 @@
+# CURRENT STATE OVERRIDE — update81 (2026-12-22)
+
+- Latest integrated record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update81_2026-12-22.md`.
+- Development branch: `d-e030-crop-core-only-candidate-20261222`; implementation HEAD before this status update: `bbb0cbca3453bd162e6fb6f70de467a93044e6dd`.
+- D-board state remains the restored WQHD+320 baseline (y). OSD-only z comparison showed no visible OSD/HDMI/USB-C behavior change; USB-C 1080p standalone C remains unverified.
+- New isolated candidate: C-only Stage-A/Stage-B, two sectors only (0x5F000 B5:FEF4 and 0x88000 B8:8000). USB-C/HDMI 2560x1440 C and 1920x1080 C; all other modes pass-through.
+- OSD text reader, OSD reapply hook, output-window hooks, EDID 0x25000, and vertical geometry are unchanged. The candidate does not reapply crop on OSD-only mode changes; select 16:9 C before input refresh.
+- Full repository tests: 291 PASS (Actions 51004034905). Candidate build: PASS (Actions 51004034859). Stage A 125 bytes; Stage B 192 bytes.
+- Candidate artifact ID 17523957789; ZIP SHA256 `c308d310636d73aa94bd5d23f8e4df630666ffb96e9105c07ea268812ae999bb`.
+- Candidate status: `PREPARED_NOT_FLASHED_NOT_AUTHORIZED`. No new flash write has been made. Require separate explicit user approval before writing. The patch-set writer preflights the exact ORIG hashes and aborts on mismatch.
+- HStart: WQHD USB-C +320; WQHD HDMI additional 0; 1080p USB-C +240; 1080p HDMI additional 0. The 1080p correction is still a proportional model, not physical calibration.
+
+---
+
 # CURRENT STATE OVERRIDE — update79 (2026-12-22)
 
 - Latest integrated record: docs/development_log/PCB800869_RTD2556VD_継続記録_update79_2026-12-22.md (commit 6815e9ad34862fd2a98b5e49dbe59748f69f6bea).
