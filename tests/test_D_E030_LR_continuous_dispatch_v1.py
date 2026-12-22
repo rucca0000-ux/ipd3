@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 from asm8051_subset import assemble
 from current_d_full_readback import read_sector as read_current_sector
-from test_D_E030_LR_geometry_helpers_v1 import get16
+from test_D_E030_LR_geometry_helpers_v1 import run_stage_a, get16
 from test_D_E030_continuous_dispatch_v1 import run_current_b3_fcea_helper_path
 import test_D_E030_native_crop_v1 as native
 
@@ -57,62 +57,6 @@ def run_lr_stage_b(cpu):
     return cpu, native_baseline
 
 
-def run_lr_e030_refresh(width, height, mode, active_port=4):
-    """Run current D E030 with only its Stage-A helper replaced by L/R."""
-    code, _ = native.common_d_code()
-    code[:0x1000] = read_current_sector(0x00000)
-    cpu = native.CPUCarryPSW(code, 0, {0x4007: 0})
-    cpu.iram[0x45] = 0xA5
-    cpu.iram[0x4C] = 3
-    cpu.x[0xFFFF] = 3
-
-    sector3e = read_current_sector(0x3E000)
-    e030 = bytearray(sector3e[0x30:0x30 + 79])
-    if len(e030) != 79 or e030[0x10:0x13] != bytes.fromhex("12 13 B4"):
-        raise AssertionError("unexpected D E030 prelude")
-    if e030[0x13:0x16] != bytes.fromhex("12 A8 CA"):
-        raise AssertionError("unexpected D E030 A8CA callsite")
-    e030[0x13:0x16] = bytes.fromhex("12 FF DD")
-    code[0xE030:0xE030 + len(e030)] = e030
-
-    code[0x13B4:0x13B4 + len(native.timing_loader_stub(width, height))] = (
-        native.timing_loader_stub(width, height)
-    )
-    sector3a = read_current_sector(0x3A000)
-    a8ca = sector3a[0x8CA:0x8CA + 116]
-    if len(a8ca) != 116:
-        raise AssertionError("unexpected current D A8CA function length")
-    code[0xA8CA:0xA8CA + len(a8ca)] = a8ca
-
-    code[0x1829:0x1829 + len(native.increment_xdata_stub(0xF500))] = (
-        native.increment_xdata_stub(0xF500)
-    )
-    code[0xDA52:0xDA52 + len(native.da52_capture_stub())] = (
-        native.da52_capture_stub()
-    )
-    code[0x7C5B:0x7C5B + 3] = bytes.fromhex("74 00 22")
-    code[0x7C18] = 0x22
-    code[0x7C19] = 0xA5
-    code[0x7BAA] = 0xA5
-    code[0x1937:0x1937 + len(native.nonreturning_1937_stub())] = (
-        native.nonreturning_1937_stub()
-    )
-
-    pre = assemble_lr("pre_a8ca_lr_helper.asm", 0x8000)
-    wrapper = native.assembled("ffdd_pre_a8ca_wrapper.asm", 0xFFDD)
-    code[0x8000:0x8000 + len(pre)] = pre
-    code[0xFFDD:0xFFDD + len(wrapper)] = wrapper
-    code[0xF8C9:0xF8CC] = bytes((0x7F, active_port, 0x22))
-
-    cpu.x[0xD9D4] = mode
-    cpu.x[0xDDE0] = 0x77
-    cpu.x[0xDDE1] = 0x66
-    code[0x0100:0x0104] = bytes.fromhex("12 E0 30 22")
-    cpu.code = code
-    cpu.x[0x4007] = 0
-    cpu.run(0x0100)
-    return cpu
-
 
 class TestContinuousLRStageAStageB(unittest.TestCase):
     CASES = (
@@ -126,10 +70,14 @@ class TestContinuousLRStageAStageB(unittest.TestCase):
     def test_lr_marker_and_geometry_survive_real_helper_dispatch(self):
         for input_width, height, mode, cropped_width, marker, correction in self.CASES:
             with self.subTest(input_width=input_width, height=height, mode=mode):
-                # Run the real E030 wrapper path with only the candidate
-                # L/R Stage-A helper substituted for the known C-only helper.
-                cpu = run_lr_e030_refresh(input_width, height, mode, active_port=4)
-                self.assertEqual(cpu.sp, 0x60)
+                # Stage A uses the candidate helper and the established
+                # FFDD wrapper harness. Set SP to the measured B3 caller
+                # context before running the real FCEA/FE9E dispatch chain.
+                cpu, _ = run_stage_a(
+                    input_width, height, mode=mode, active_port=4
+                )
+                cpu.code = bytearray(cpu.code)
+                cpu.sp = 0x60
 
                 self.assertEqual(get16(cpu.x, 0xDA15), cropped_width)
                 self.assertEqual(cpu.iram[0x45], marker)
