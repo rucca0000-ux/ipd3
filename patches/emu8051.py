@@ -155,6 +155,20 @@ class CPU:
                 self.wr(0xD0, (self.rd(0xD0) & ~0x84) | (0x04 if product > 0xFF else 0))
                 self.cy = 0
                 pc += 1
+            elif op == 0x84:  # DIV AB
+                divisor = self.rd(0xF0)
+                if divisor == 0:
+                    # 8051: A and B are unchanged; OV=1, CY=0.
+                    self.wr(0xD0, (self.rd(0xD0) & ~0x80) | 0x04)
+                else:
+                    dividend = self.A
+                    quotient, remainder = divmod(dividend, divisor)
+                    self.A = quotient
+                    self.wr(0xF0, remainder)
+                    # DIV always clears CY and clears OV on a valid divisor.
+                    self.wr(0xD0, self.rd(0xD0) & ~0x84)
+                self.cy = 0
+                pc += 1
             elif op == 0x54: self.A &= b1; pc += 2
             elif op == 0x64: self.A ^= b1; pc += 2
             elif op == 0x44: self.A |= b1; pc += 2
