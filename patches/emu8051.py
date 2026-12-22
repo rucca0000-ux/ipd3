@@ -16,6 +16,7 @@ class CPU:
         # Empty ranges keep the normal emulator path and memory use unchanged.
         self.state_trace_ranges = ()
         self.state_trace_xdata_addresses = ()
+        self.state_trace_stack_depth = 0
         self.state_trace = []
 
     def set_code_banks(self, banks, fixed_ranges=((0x1000, 0x2000),)):
@@ -120,6 +121,13 @@ class CPU:
                         ((self.iram[self.sp] << 8) | self.iram[self.sp - 1])
                         if self.sp >= 2 else None
                     ),
+                    tuple(
+                        self.iram[a]
+                        for a in range(
+                            max(0, self.sp - max(0, self.state_trace_stack_depth) + 1),
+                            self.sp + 1,
+                        )
+                    ) if self.state_trace_stack_depth else (),
                     tuple(self.R(i) for i in range(8)),
                     tuple(
                         (address, self.x.get(address, 0))
