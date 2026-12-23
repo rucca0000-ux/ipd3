@@ -106,6 +106,7 @@ def make_d976_cpu(base: int | None = None) -> CPU:
     cpu.sp = 0x53
     cpu.iram[0x4C] = 3
     cpu.iram[0xD0] = 0
+    cpu.iram[0x07] = 4  # E68B's R7 parameter selects the D976 path.
     return cpu
 
 
@@ -166,7 +167,16 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
         )
 
     def test_current_d976_call_setup_and_dispatch_bytes(self):
-        # B3:D976: R5=C0, then LCALL B3:6C24 and B3:07DA -> common 024C -> B7:CDD9.
+        # B3:E68B receives R7=4 and calls D976; D976 then enters the
+        # 07DA -> real 024C/1Fxx far-call path to B7:CDD9.
+        self.assertEqual(
+            self.dump[0x3E68B:0x3E690],
+            bytes.fromhex("90 D8 C6 EF F0"),  # E68B stores its R7 parameter.
+        )
+        self.assertEqual(
+            self.dump[0x3E6AC:0x3E6AF],
+            bytes.fromhex("12 D9 76"),  # E68B calls D976 after the R7==4 check.
+        )
         self.assertEqual(
             self.dump[0x3D976:0x3D99E],
             bytes.fromhex(
@@ -241,11 +251,12 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
 
 
     def test_full_d976_executes_both_one_byte_cdd9_calls(self):
-        # Execute D976 with the real 024C/1Fxx far-call trampoline and real
-        # 1B0E helper. At each 1432 entry, verify that R1:R2 matches the live
+        # Execute the real E68B(R7=4)->D976 path with the real 024C/1Fxx
+        # far-call trampoline and real 1B0E helper. At each 1432 entry,
+        # verify that R1:R2 matches the live
         # D8D1:D8D0 descriptor and that the one-byte offset is zero.
         cpu = make_d976_cpu()
-        cpu.run(0xD976, max_steps=200000)
+        cpu.run(0xE68B, max_steps=200000)
 
         cdd9_entries = [
             (bank, pc) for bank, pc, _op in cpu.executed_pc_trace
@@ -279,13 +290,13 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
         self.assertEqual(cpu.sp, 0x53)
 
     def test_d976_inherited_descriptor_base_negative_controls(self):
-        # The real far-call path must consume the descriptor already present
-        # at D8D0:D8D1. This is a synthetic sensitivity control, not a claim
-        # about the production base before E68B calls D976.
+        # The real E68B->D976 far-call path must consume the descriptor
+        # already present at D8D0:D8D1. This is a synthetic sensitivity
+        # control, not a claim about the production base before E68B.
         for base in (0xDDE0, 0xDDE1):
             with self.subTest(base=f"{base:04X}"):
                 cpu = make_d976_cpu(base)
-                cpu.run(0xD976, max_steps=200000)
+                cpu.run(0xE68B, max_steps=200000)
                 call_rows = [row for row in cpu.state_trace if row[1] == 0x1432]
                 self.assertEqual(len(call_rows), 2)
                 for row in call_rows:
