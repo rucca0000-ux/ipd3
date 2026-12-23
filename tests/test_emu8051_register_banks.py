@@ -150,7 +150,7 @@ class Test8051RegisterBanks(unittest.TestCase):
     def test_iram_write_watchpoint_reports_instruction_source(self):
         # MOV 40h,#02 ; DJNZ 40h,-3 ; RET
         code = bytes.fromhex("75 40 02 D5 40 FD 22")
-        cpu = CPU(bytearray(code).ljust(0x10000, b"\\0"), 0, {})
+        cpu = CPU(bytearray(code).ljust(0x10000, b"\0"), 0, {})
         cpu.watch_iram_writes((0x40,))
         cpu.run(0)
         stats = cpu.iram_write_watch_stats
@@ -161,7 +161,7 @@ class Test8051RegisterBanks(unittest.TestCase):
                          (2, [1, 0], [1, 0]))
 
         # MOV @R0,A must also be visible when R0 points at watched IRAM[40].
-        indirect = CPU(bytearray(bytes.fromhex("F6 22")).ljust(0x10000, b"\\0"), 0, {})
+        indirect = CPU(bytearray(bytes.fromhex("F6 22")).ljust(0x10000, b"\0"), 0, {})
         indirect.iram[0] = 0x40
         indirect.A = 0xA5
         indirect.watch_iram_writes((0x40,))
