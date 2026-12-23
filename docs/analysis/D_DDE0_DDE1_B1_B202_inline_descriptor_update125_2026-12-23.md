@@ -124,3 +124,17 @@ B4:B202 raw codeでは、writer helperを呼ぶ前にDPTRへ固定値を設定�
 ### 6.3 適用範囲
 
 このstatic boundはcurrent D full dumpのB4:B202本体と上記helperの呼出し先についての解析である。B202に到達する全callerの入力状態・別のindirect writer・他bankの別ルートまで含めたglobal proofではない。B1 corrected runtime testでB202 bodyの実行PC、D8C3..D8EC writes、marker writesを同時に取得するよう追加instrumentationを入れた（commit `e14cc5e214258780a4618ed6faab0ecce79fc435`）。そのtestは未実行。
+
+## 7. Prior B3/E030 test "base" assertions also withdrawn
+
+The same semantic error existed in the earlier `tests/test_DDE0_DDE1_B202_runtime_descriptor_20261222.py`:
+- B3 caller test named its R5:R6 snapshot a "B202 base" and asserted 0x1000/0x2000.
+- E030 test derived `final_base` from D8D0:D8D1 within the D8CF..D8D2 descriptor and compared it against DDE0/DDE1.
+
+After tracing B4:B202, neither value is established as an XDATA pointer. R5:R6 is just the live register pair at B202 entry. D8D0:D8D1 are fields within the fixed D8CF..D8D2 geometry descriptor; no evidence shows they are dereferenced as an XDATA address. These pointer/base comparisons were invalid and have been removed.
+
+Test correction commits:
+- `7c5a8b65c81350c806ff200cacdd937b798b70d2`: rename the B3 check to expected R5:R6 register-state characterization; remove final_base and DDE comparison assertions.
+- `2ee972255acbccdd21f7ac09343b2deff7811384`: tidy diagnostic output.
+
+The 0x1000/0x2000 register snapshots remain useful for characterizing the four B3 callsites, but they are not safety bounds for XDATA writes. The D8CF..D8D2 values remain descriptor output only. Marker safety evidence comes from actual XDATA write destinations and static writer DPTR provenance, not numerical coincidence with these fields.
