@@ -176,21 +176,11 @@ class TestDDE0DDE1B1B202Caller(unittest.TestCase):
                 cdd9_destination, (0xDDE0, 0xDDE1),
                 f"B202 output descriptor would direct CDD9 to marker: {cdd9_destination:04X}",
             )
-        self.assertEqual(
-            len(cdd9_descriptor_writes) % 4, 0,
-            f"incomplete D8CF..D8D2 descriptor writes: {cdd9_descriptor_writes!r}",
-        )
-        for index in range(0, len(cdd9_descriptor_writes), 4):
-            group = cdd9_descriptor_writes[index:index + 4]
-            self.assertEqual(
-                [address for _pc, address, _value in group],
-                [0xD8CF, 0xD8D0, 0xD8D1, 0xD8D2],
-            )
-            cdd9_destination = (group[1][2] << 8) | group[2][2]
-            self.assertNotIn(
-                cdd9_destination, (0xDDE0, 0xDDE1),
-                f"B202 wrote CDD9 destination marker: {cdd9_destination:04X}",
-            )
+        # Do not group all D8CF..D8D2 writes into four-byte records:
+        # CDD9 itself rewrites D8D2/D8D3/D8D4 for each output byte, so its
+        # writes are interleaved with the upstream descriptor setup. The
+        # authoritative destination check is the live descriptor captured
+        # at each B202 entry above, plus the marker write trace below.
         self.assertEqual(marker_writes, [], f"B1 path wrote marker addresses: {marker_writes!r}")
 
 
