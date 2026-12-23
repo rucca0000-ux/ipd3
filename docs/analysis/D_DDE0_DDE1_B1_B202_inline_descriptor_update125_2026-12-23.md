@@ -131,7 +131,7 @@ The same semantic error existed in the earlier `tests/test_DDE0_DDE1_B202_runtim
 - B3 caller test named its R5:R6 snapshot a "B202 base" and asserted 0x1000/0x2000.
 - E030 test derived `final_base` from D8D0:D8D1 within the D8CF..D8D2 descriptor and compared it against DDE0/DDE1.
 
-After tracing B4:B202, neither value is established as an XDATA pointer. R5:R6 is just the live register pair at B202 entry. D8D0:D8D1 are fields within the fixed D8CF..D8D2 geometry descriptor; no evidence shows they are dereferenced as an XDATA address. These pointer/base comparisons were invalid and have been removed.
+After tracing B4:B202, R5:R6 is just the live register pair at B202 entry and is not an XDATA pointer. D8D0:D8D1 are fields within the fixed D8CF..D8D2 descriptor; unlike R5:R6, however, they are consumed downstream by B7:CDD9 as the XDATA destination base passed to B0:1432. The D8D0:D8D1-vs-DDE0/DDE1 check is therefore a valid CDD9 destination guard, not a B202 pointer check. That guard was restored with the explicit name `final_cdd9_destination`; only the R5:R6 "base" assertions remain removed.
 
 Test correction commits:
 - `7c5a8b65c81350c806ff200cacdd937b798b70d2`: rename the B3 check to expected R5:R6 register-state characterization; remove final_base and DDE comparison assertions.
@@ -201,3 +201,38 @@ Added `test_all_direct_06de_callsite_inventory` to `tests/test_DDE0_DDE1_B202_ru
 ### 8.7 Scope
 
 All 16 direct B202 thunk callsites are now inventoried. Their B202 internal writer destinations remain fixed within D8C3..D8EF as described in §6. Some raw caller function boundaries remain unclassified, but this does not create a dynamic B202 writer target because the B202 body/helper writer DPTR provenance is fixed. Other independent XDATA writers outside B202 remain under audit; global DDE0/DDE1 marker safety remains OPEN.
+
+## 9. Critical downstream consumer: D8D0:D8D1 are CDD9 destination base
+
+A subsequent consumer trace corrects the earlier over-broad statement about D8D0:D8D1.
+
+B7:CDD9 decomp passes:
+```c
+FUN_CODE_1432(
+    uVar3,
+    CONCAT11(DAT_EXTMEM_d8d3, DAT_EXTMEM_d8d4),
+    DAT_EXTMEM_d8d1,
+    DAT_EXTMEM_d8d0,
+    DAT_EXTMEM_d8cf
+);
+```
+
+B0:1432 decomp:
+- If mode `D8CF == 1`, writes to XDATA address `(D8D0:D8D1) + (D8D3:D8D4)`.
+- If mode `D8CF == 0` or `0xFE`, it uses the low-byte form `D8D1 + offset_low` (per the two corresponding branches).
+Therefore D8D0:D8D1 are a real downstream CDD9 destination base when mode=1. The B202 routine itself writes the descriptor structure at fixed addresses, but the **values** it stores in D8D0/D8D1 can control a later XDATA write.
+
+CDD9's loop uses D8CD:D8CE as a 16-bit offset bound and increments D8D3:D8D4. Thus base-only comparison against DDE0/DDE1 is a useful direct-hit guard but is not, by itself, a complete range-overlap proof if a multi-byte count is used. The existing CDD9 regression test pins:
+- R2:R3=0001 as the production D976 one-byte bound in its two calls;
+- an emulator-only 0100 control range C000..C0FF;
+- negative controls that deliberately hit DDE0 and DDE1 when the destination base is set to those markers.
+
+The exact production last-writer/value provenance of D8D0:D8D1 and all CDD9 caller bounds remains a separate open audit. Do not infer production destination from the stubbed D976 test, whose 1B0E setup helper is replaced.
+
+The E030 B202 test's former `final_base` guard has been restored as `final_cdd9_destination`, and each captured D8CF..D8D2 descriptor group is checked for direct DDE0/DDE1 destination values. B1 runtime test now captures D8CF..D8D2 at both B202 entries and checks the same CDD9 destination fields (commits `cb2907ce66a04af89234a52af895fd726a327632`, `697cf861611f73a76abbb3e8075650986830dd3f`, `400dbcab2d4250d672dd4e35c4c46684e479683c`).
+
+This correction does not change the fact that R5:R6 is not a pointer. It narrows the semantic distinction:
+- R5:R6: ordinary live B202 entry registers, not a destination.
+- D8D0:D8D1: B202 output descriptor fields consumed by CDD9 as destination base.
+- B202 write addresses: fixed D8C3..D8EF.
+- CDD9 write addresses: computed from descriptor base + loop offset and must be range-checked separately.
