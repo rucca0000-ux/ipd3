@@ -92,3 +92,34 @@ This corrected test has NOT yet been user-run. Do not mark it PASS.
 - Global DDE0/DDE1 marker safety remains **OPEN**.
 
 No flash read/write, no patch/flashable image generation, no physical write. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID sector 0x25000, and vertical geometry.
+
+## 6. B4:B202本体・helperのXDATA writer bounds（static raw audit）
+
+追加でcurrent D full dumpのB4:B202と関連helperをraw byteで追跡した。
+
+### 6.1 read/write helperの実体
+
+- B4:E234 raw `E0 FC A3 E0 FD A3 E0 FE A3 E0 FF 22`: 現在DPTRから4 byteを読み、R4..R7へ格納するread helper。
+- B4:E239 raw `A3 E0 FE A3 E0 FF 22`: DPTRを進めて後続byteを読むread helper。
+- B4:E297 raw begins `12 18 1D`: 現在DPTRを維持したままB0:181Dへtail/callし、R4..R7の4 byteをXDATAへ書くwriter wrapper。B202側は呼出し前にDPTRをD8C3/D8C7/D8D3/D8D7等へ設定。
+- B4:E25E raw `... 02 18 1D`: register arithmetic後にB0:181Dへtail-jumpするwriter wrapper。B202側がDPTRをD8DBへ設定してから呼ぶ。
+- B4:E287 raw `90 D8 E3 02 18 1D`: DPTR=D8E3を設定して4-byte writerへtail-jump。
+- B4:E280 raw `AD 03 AC 02 02 19 37`: R2/R3を算術helperの入力へ移してB0:1937へtail-jump。B0:1937 raw routineは算術処理で、XDATA MOVX writerを含まない。
+- B4:E28DはR4..R7をR0..R3へ移すだけでXDATA writerではない。
+- B4:D693はDPTR=D8ECでB0:1829を呼び、直後のinline bytes `00 00 00 00`をD8EC..D8EFへ書く。その後もDPTR=D8ECでB0:181Dを呼び、D8E8/D8E3/D8E7等の固定領域をread/updateする。D8E7のMOVX writeもDPTRを明示的にD8E7へ設定した後の1-byte write。
+- B0:1657、B0:170C、B0:171D、B0:1744、B4:15CCは確認した範囲では算術/比較/shift helperであり、XDATA writerではない。
+
+### 6.2 B202 writer destination
+
+B4:B202 raw codeでは、writer helperを呼ぶ前にDPTRへ固定値を設定している。確認できた4-byte write先:
+- D8C3 / D8C7 / D8D3 / D8D7（E297経由）
+- D8CF / D8DB / D8DF（181DまたはE25E経由）
+- D8E3（E287経由）
+- D8EC..D8EF（D693内の1829 inline literalおよび181D）
+- D8E7（D693内の1-byte MOVX update）
+
+これらの構造体領域はD8C3..D8EFに収まり、DDE0/DDE1とは重ならない。B202内でR5:R6をXDATA pointerとして使う根拠はなく、今回のB1 captureで表示された0000/0002は単なるregister snapshotである。
+
+### 6.3 適用範囲
+
+このstatic boundはcurrent D full dumpのB4:B202本体と上記helperの呼出し先についての解析である。B202に到達する全callerの入力状態・別のindirect writer・他bankの別ルートまで含めたglobal proofではない。B1 corrected runtime testでB202 bodyの実行PC、D8C3..D8EC writes、marker writesを同時に取得するよう追加instrumentationを入れた（commit `e14cc5e214258780a4618ed6faab0ecce79fc435`）。そのtestは未実行。
