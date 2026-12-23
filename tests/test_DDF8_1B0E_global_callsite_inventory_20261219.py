@@ -103,6 +103,7 @@ class TestDDF81B0EGlobalCallsiteInventory(unittest.TestCase):
         spans = {
             "B0:22DD common 32-byte fill": (0xD88E, 0x20),
             "B0:24FA common 6-byte fill": (0xD88E, 0x06),
+            "B2:E87B from 2E850": (0xD891, 0x100),
             "B2:E87B from F529/E0": (0xE080, 0x100),
             "B2:E87B from F529/E1": (0xE180, 0x100),
             "B3:AFE9": (0xD87E, 0x0F),
@@ -123,11 +124,12 @@ class TestDDF81B0EGlobalCallsiteInventory(unittest.TestCase):
             "B7:E7A9": (0xDC2E, 0x06),
             "B7:FCdd": (0xDD07, 0x01),
             "B7:FCEC": (0xDC17, 0x10),
+            "B7:FE4A/9F20": (0xD87D, 0x58),
             "B8:2BEB": (0xD883, 0x10),
             "B8:42D1 maximum inherited width": (0xD892, 0x100),
             "B8:5F48": (0xD8AA, 0x02),
         }
-        self.assertEqual(len(spans), 25)
+        self.assertEqual(len(spans), 27)
         for name, (start, length) in spans.items():
             end = start + length
             with self.subTest(name=name, start=f"{start:04X}", end=f"{end:04X}"):
@@ -146,7 +148,6 @@ class TestDDF81B0EGlobalCallsiteInventory(unittest.TestCase):
             "B3:6DA3": (0x2B, 0x10),
             "B7:C74E": (0x2B, 0x10),
             "B7:87F4": (0x2B, 0x10),
-            "B7:FE4A": (0x2B, 0x58),
         }
         for name, (start, length) in low_page_spans.items():
             end = start + length
