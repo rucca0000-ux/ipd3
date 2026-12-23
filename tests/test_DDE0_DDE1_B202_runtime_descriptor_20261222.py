@@ -239,7 +239,6 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                     f"{label}: B202_entries={len(b202_entries)} "
                     f"descriptor_groups={groups!r} "
                     f"final_D8CF_D8D2={final_descriptor!r} "
-                    
                     f"all_marker_writes={all_marker_writes} "
                     f"CDD9_marker_writes={marker_writes_from_cdd9}"
                 )
