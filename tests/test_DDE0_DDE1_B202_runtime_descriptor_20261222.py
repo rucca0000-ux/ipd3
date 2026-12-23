@@ -85,6 +85,32 @@ def run_native_e030(xdata):
 
 
 class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
+    def test_all_direct_06de_callsite_inventory(self):
+        dump = load_full_dump()
+        expected = {
+            0: (),
+            1: (0x58C8, 0x81F2),
+            2: (0x6DBB,),
+            3: (
+                0x7CEE, 0x7DDE, 0x8183, 0x82A5, 0x9402,
+                0xA237, 0xA952, 0xA995, 0xA9E7, 0xB76C,
+                0xDAB7, 0xE38D,
+            ),
+            4: (),
+            5: (0xA1FA,),
+            6: (),
+            7: (),
+            8: (),
+        }
+        actual = {}
+        for bank in range(9):
+            image = dump[bank * 0x10000:(bank + 1) * 0x10000]
+            actual[bank] = tuple(
+                offset for offset in range(0x10000 - 2)
+                if image[offset:offset + 3] == b"\\x12\\x06\\xde"
+            )
+        self.assertEqual(actual, expected, "raw LCALL 06DE caller inventory changed")
+
     def test_b3_7ca3_8139_callers_supply_expected_r5_r6_register_state(self):
         # Stop at B4:B202 after executing the actual B3 helper/callsite bytes.
         # B2A4's initial DAxx reads populate D8CB..D8CE, but its shared tail
