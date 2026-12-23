@@ -1,5 +1,20 @@
 # CURRENT STATE OVERRIDE — update128 (2026-12-23)
 
+- Active branch: `d-e030-lr-geometry-only-clean-20261222`; latest branch HEAD before this status update: `24ba750882b258b0ebe024a49b7bc1f50e69cd78`.
+- Latest integration record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update128_2026-12-23.md`; detailed analysis: `docs/analysis/D_DDE0_DDE1_marker_audit_update128_2026-12-23.md`.
+- Upstream reference repository checked: `patapovich/pcb800869-rtd2556vd`, main HEAD `d1dc85356851e07c7c5c03dc6ac03f8764c131af` (2026-12-04). Its README confirms the RTD2556VD/LP097QX1 project context. The archived upstream C export in this repo confirms B0:171D shifts the four-byte R4:R7 working value right by a requested bit count, and B0:1937 performs carry-adjusted high-order arithmetic for two 16-bit operands. B202 uses these helpers; its output descriptor is calculated geometry arithmetic, not a direct copy of entry R5:R6.
+- Important correction to update127: B3:93C4 writes four inline zero bytes to D88E..D891 using B0:1829. Therefore D88F/D890 are not inherited inputs to the CCEA→D5A6→93C4 B202 path. B3:7A7E loads DA1D:DA1E into R6:R7 and clears R4:R5; B3:93C4 calls it before saving/restoring R4-R7 around the B202 call at B3:9402. The B202 output calculation on this path is driven by DA1D:DA1E and D8C3..D8EF state, not D88F/D890.
+- `tests/test_D_aspect_input_helper_v4.py::initial_xdata` seeds DA1D:DA1E with its `vfp` parameter (default 0x0465). XDATA xref TSVs show reads in B3/B5/B8 and no direct software write xrefs. Treat this as a runtime timing/geometry input; the exact production source/value is not yet proven.
+- B202 writer-path coverage has been expanded: four B3:7CEE/7DDE/8183/82A5 callers now execute through B202 return and capture D8CF..D8D2; a new F15F path test tracks any of the 16 direct B202 callers reached, especially B5:A1FA and B3:9402, and checks entry/exit descriptor bases plus marker writes. A raw-byte test pins the B3:93C4 zeroing and DA1D/E load.
+- D976 and E28A are each mode-1, one-byte CDD9 callers. Their D8D0:D8D1 base remains inherited and unresolved. B202 output writer is a plausible producer; runtime outputs from the new tests are still needed to bound it.
+- GitHub Actions `tests` job failed before runner allocation (`runner_id=0`, no steps/log). This is not a test pass/fail result. The consolidated local runner `tools/run_DDE0_DDE1_marker_audit_tests.sh` already includes the updated CDD9, B202 and B1 tests and performs a clean-worktree check plus `git fetch personal`; one local run is needed after the assistant-side analysis is complete.
+- update128 analysis/development-log files were initially created on main and then mirrored to the active branch. Those main-side commits are documentation-only; no firmware/source/test changes were made on main.
+- DDE0/DDE1 global marker safety remains **OPEN**. No flash read/write, no patch/flashable image generation, no physical write. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID sector 0x25000, and vertical geometry.
+
+---
+
+# CURRENT STATE OVERRIDE — update128 (2026-12-23)
+
 - Active branch: `d-e030-lr-geometry-only-clean-20261222`; latest branch HEAD before this status update: `764f96f3e3731a03d6fdb919495b88cdedd002c0`.
 - Latest integration record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update128_2026-12-23.md`; detailed analysis: `docs/analysis/D_DDE0_DDE1_marker_audit_update128_2026-12-23.md`.
 - Important correction to update127: B3:93C4 writes four inline zero bytes to D88E..D891 using B0:1829. Therefore D88F/D890 are not inherited inputs to the CCEA→D5A6→93C4 B202 path. B3:7A7E loads DA1D:DA1E into R6:R7 and clears R4:R5; B3:93C4 calls it before saving/restoring R4-R7 around the B202 call at B3:9402. The B202 output calculation on this path is driven by DA1D:DA1E and D8C3..D8EF state, not D88F/D890.
