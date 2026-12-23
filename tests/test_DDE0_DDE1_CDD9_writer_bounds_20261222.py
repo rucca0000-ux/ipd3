@@ -70,6 +70,38 @@ def make_cdd9_cpu(base: int, r2: int = 0x00, r3: int = 0x01) -> CPU:
     return cpu
 
 
+def make_e28a_cpu(base: int | None = None) -> CPU:
+    """Run E28A with its mode-1 branch enabled and the real far-call path."""
+    dump = load_full_dump()
+    if len(dump) != 0x100000:
+        raise AssertionError("pinned D full dump must be 1 MiB")
+
+    banks = {
+        bank: bytearray(dump[bank * 0x10000:(bank + 1) * 0x10000])
+        for bank in range(9)
+    }
+    common = bytearray(dump[:0x10000])
+    banks[7][0xF777:0xF778] = F777_RET_STUB
+    banks[7][0xF77E:0xF781] = F77E_BYTE_STUB
+    common[0x1432:0x1432 + len(COMMON_1432_TRACE_STUB)] = COMMON_1432_TRACE_STUB
+
+    xdata = {0xD8CF: 0x01, 0xDAEA: 0x10}
+    if base is not None:
+        xdata[0xD8D0] = (base >> 8) & 0xFF
+        xdata[0xD8D1] = base & 0xFF
+
+    cpu = CPU(bytes(common), 0, xdata)
+    cpu.set_code_banks(banks, fixed_ranges=((0x1000, 0x2000),))
+    cpu.state_trace_ranges = ((0xCDD9, 0xCE80), (0x1432, 0x1450))
+    cpu.state_trace_xdata_addresses = tuple(range(0xD8CF, 0xD8D5)) + (0xDDE0, 0xDDE1)
+    cpu.state_trace_stack_depth = 8
+    cpu.sp = 0x53
+    cpu.iram[0x4C] = 3
+    cpu.iram[0xD0] = 0
+    cpu.iram[0x07] = 4
+    return cpu
+
+
 def make_d976_cpu(base: int | None = None) -> CPU:
     """Run D976 through the real far-call trampoline and real 1B0E helper.
 
@@ -312,6 +344,62 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
                     if pc == 0x1440
                 ]
                 self.assertEqual(writes, [base, base])
+                self.assertEqual(cpu.iram[0x4C], 3)
+                self.assertEqual(cpu.sp, 0x53)
+
+    def test_full_e28a_executes_one_byte_cdd9_call_with_real_far_dispatch(self):
+        cpu = make_e28a_cpu()
+        cpu.run(0xE28A, max_steps=200000)
+
+        cdd9_entries = [
+            (bank, pc) for bank, pc, _op in cpu.executed_pc_trace
+            if bank == 7 and pc == 0xCDD9
+        ]
+        self.assertEqual(cdd9_entries, [(7, 0xCDD9)])
+        call_rows = [row for row in cpu.state_trace if row[1] == 0x1432]
+        self.assertEqual(len(call_rows), 1)
+        row = call_rows[0]
+        regs = row[10]
+        xdata = dict(row[11])
+        descriptor_base = (xdata.get(0xD8D0, 0) << 8) | xdata.get(0xD8D1, 0)
+        register_base = (regs[2] << 8) | regs[1]
+        self.assertEqual(regs[3], 1)
+        self.assertEqual(register_base, descriptor_base)
+        self.assertEqual((xdata.get(0xD8D3, 0), xdata.get(0xD8D4, 0)), (0, 0))
+        writes = [
+            (addr, value) for pc, addr, value in cpu.xdata_write_trace
+            if pc == 0x1440
+        ]
+        self.assertEqual(writes, [(0x0000, 0x5A)])
+        self.assertFalse(
+            any(addr in (0xD8D0, 0xD8D1) for _pc, addr, _value in cpu.xdata_write_trace)
+        )
+        self.assertEqual(cpu.iram[0x4C], 3)
+        self.assertEqual(cpu.sp, 0x53)
+
+    def test_e28a_inherited_descriptor_base_negative_controls(self):
+        # E28A's real far-call path consumes the descriptor at D8D0:D8D1.
+        # Synthetic bases prove the caller's write destination, not the
+        # production base before D0F7/72F5 invokes E28A.
+        for base in (0xDDE0, 0xDDE1):
+            with self.subTest(base=f"{base:04X}"):
+                cpu = make_e28a_cpu(base)
+                cpu.run(0xE28A, max_steps=200000)
+                call_rows = [row for row in cpu.state_trace if row[1] == 0x1432]
+                self.assertEqual(len(call_rows), 1)
+                row = call_rows[0]
+                regs = row[10]
+                xdata = dict(row[11])
+                descriptor_base = (xdata.get(0xD8D0, 0) << 8) | xdata.get(0xD8D1, 0)
+                register_base = (regs[2] << 8) | regs[1]
+                self.assertEqual(descriptor_base, base)
+                self.assertEqual(register_base, base)
+                self.assertEqual(regs[3], 1)
+                writes = [
+                    (addr, value) for pc, addr, value in cpu.xdata_write_trace
+                    if pc == 0x1440
+                ]
+                self.assertEqual(writes, [(base, 0x5A)])
                 self.assertEqual(cpu.iram[0x4C], 3)
                 self.assertEqual(cpu.sp, 0x53)
 
