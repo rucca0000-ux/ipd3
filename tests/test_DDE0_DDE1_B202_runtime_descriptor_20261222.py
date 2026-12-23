@@ -85,24 +85,26 @@ def run_native_e030(xdata):
 
 
 class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
-    def test_b3_7ca3_8139_callers_supply_bounded_b202_bases(self):
+    def test_b3_7ca3_8139_callers_supply_expected_r5_r6_register_state(self):
         # Stop at B4:B202 after executing the actual B3 helper/callsite bytes.
         # B2A4's initial DAxx reads populate D8CB..D8CE, but its shared tail
-        # then normalizes R5:R6 to 0x2000 before the far call.
+        # then normalizes the live R5:R6 register pair before the far call.
+        # This is register-state characterization only: B202 does not use
+        # R5:R6 as an XDATA pointer/base.
         cases = (
             ("7CEE", 0x7CE3, None, 0x1000),
             ("7DDE", 0x7DDB, None, 0x2000),
             ("8183", 0x8180, 0xDA35, 0x2000),
             ("82A5", 0x82A2, 0xDA2B, 0x2000),
         )
-        for label, entry, dptr, expected_base in cases:
+        for label, entry, dptr, expected_r5_r6 in cases:
             with self.subTest(callsite=label):
                 cpu = run_to_b202_from_b3(entry, dptr=dptr)
                 regs = tuple(cpu.R(i) for i in range(8))
-                actual_base = (regs[5] << 8) | regs[6]
+                actual_r5_r6 = (regs[5] << 8) | regs[6]
                 self.assertEqual(
-                    actual_base, expected_base,
-                    f"B3:{label} supplied unexpected B202 base; R4-R7={regs[4:8]!r}",
+                    actual_r5_r6, expected_r5_r6,
+                    f"B3:{label} supplied unexpected R5:R6 register state; R4-R7={regs[4:8]!r}",
                 )
                 self.assertEqual(regs[7], 0)
                 self.assertEqual(regs[4], 0)
@@ -142,8 +144,7 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                     item for item in all_marker_writes if item[0] == 0x1440
                 ]
                 final_descriptor = tuple(cpu.x.get(a, 0) for a in range(0xD8CF, 0xD8D3))
-                final_base = (final_descriptor[1] << 8) | final_descriptor[2]
-
+                
                 state = cpu.state_trace
                 entry_states = [row for row in state if row[1] == 0xB202 and row[0] == 4]
                 compare_states = [
@@ -238,7 +239,7 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                     f"{label}: B202_entries={len(b202_entries)} "
                     f"descriptor_groups={groups!r} "
                     f"final_D8CF_D8D2={final_descriptor!r} "
-                    f"final_base={final_base:04X} "
+                    
                     f"all_marker_writes={all_marker_writes} "
                     f"CDD9_marker_writes={marker_writes_from_cdd9}"
                 )
@@ -267,10 +268,6 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                 self.assertEqual(cpu.sp, 0x53, "stack imbalance after E030")
                 self.assertEqual(all_marker_writes, [], "native E030 path wrote DDE0/DDE1")
                 self.assertEqual(marker_writes_from_cdd9, [], "CDD9 writer hit DDE0/DDE1")
-                for values in groups:
-                    base = (values[1] << 8) | values[2]
-                    self.assertNotIn(base, (0xDDE0, 0xDDE1), f"B202 produced marker base {base:04X}")
-                self.assertNotIn(final_base, (0xDDE0, 0xDDE1))
 
 
 if __name__ == "__main__":
