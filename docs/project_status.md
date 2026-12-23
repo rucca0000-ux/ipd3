@@ -1,3 +1,14 @@
+# CURRENT STATE OVERRIDE — update123 (2026-12-23)
+
+- Latest integration record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update123_2026-12-23.md`; detailed analysis: `docs/analysis/D_DDE0_DDE1_B1_DJNZ_write_source_update123_2026-12-23.md`.
+- User-run update122 runner at HEAD `6407be085772cedd26593f2b3a8f8d323f111147`: RC=1, 25 PASS / 1 FAIL. B1 runtime stopped at B1:`59E1`, `D5 40 FD`, with 1,856,892 writes captured by the old `wr(0x40)` override; first values 0,255,254,... and last 237,...,190; final IRAM[40]=`BE`. This proves decrement writes occur but does not identify all writers or establish a reset/re-entry mechanism; old trace missed indirect IRAM write paths.
+- Added source-aware IRAM write watchpoints in emulator, B1 test now reports IRAM[40] write sources grouped by PC/opcode/bank/source, and unit tests cover direct MOV/DJNZ plus F6 indirect write. Commits: emulator `0e2cb2f68a727ceb12d47dbdbf9b5840147e71a1`, B1 test `eb237b277747957f5ca8bb94eee5c0c0906a08bf`, unit test `c48074afc70aec7f87b342a4ab3a929b536a0209`, fixture fix `dcda4735b499ea6d0e58a8b777b7da28a9a4d680`, accumulator watchpoint `da75e38efd2267dc8a99e1b5805ba5ca5a6d6634`.
+- Analysis record documents the old trace limits and arithmetic discrepancy. New source-aware test suite has NOT yet been user-run; do not treat as validated.
+- Next: inspect GitHub Actions result, then run consolidated marker audit on latest branch to obtain writer-specific IRAM[40] summary; identify non-DJNZ writer/reinitialization and continue B1 path to both B202 entries.
+- DDE0/DDE1 global marker safety remains OPEN. No flash read/write, no patch/flashable image generation, no physical write. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID sector 0x25000, and vertical geometry.
+
+---
+
 # CURRENT STATE OVERRIDE — update122 (2026-12-23)
 
 - Latest integration record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update122_2026-12-23.md`; detailed analysis: `docs/analysis/D_DDE0_DDE1_B1_DJNZ_direct40_trace_update122_2026-12-23.md`.
