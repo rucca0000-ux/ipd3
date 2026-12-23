@@ -65,6 +65,12 @@ class TestDDF81829InlineLiteralWriterBounds(unittest.TestCase):
         )
         # Representative literal call: DPTR=D8CB, then four inline bytes.
         self.assert_bytes(0x158B8, "90 D8 CB 12 18 29 00 00 00 0A")
+        helper_1829 = self.dump[0x1829:0x1840]
+        helper_1840 = self.dump[0x1840:0x1859]
+        for bank in range(9):
+            base = bank * 0x10000
+            self.assertEqual(self.dump[base + 0x1829:base + 0x1840], helper_1829)
+            self.assertEqual(self.dump[base + 0x1840:base + 0x1859], helper_1840)
 
     def test_all_79_lcall_1829_sites_have_d8_or_d9_dptr_provenance(self):
         actual = set()
