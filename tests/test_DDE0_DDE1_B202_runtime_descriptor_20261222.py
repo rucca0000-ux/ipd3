@@ -254,7 +254,7 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
             bytes.fromhex("E0 FE A3 E0 FF E4 FC FD 22"),
         )
         self.assertEqual(
-            dump[0x393D9:0x393E1],
+            dump[0x393DC:0x393E4],
             bytes.fromhex("90 DA 1D 12 7A 7E C0 04"),
         )
 
