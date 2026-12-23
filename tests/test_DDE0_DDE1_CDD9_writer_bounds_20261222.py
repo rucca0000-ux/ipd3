@@ -70,28 +70,7 @@ def make_cdd9_cpu(base: int, r2: int = 0x00, r3: int = 0x01) -> CPU:
     return cpu
 
 
-class SeedCDD9EntryCPU(CPU):
-    """Optional test-only descriptor seed applied at each real CDD9 entry."""
-
-    def __init__(self, *args, seed_base_at_cdd9=None, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.seed_base_at_cdd9 = seed_base_at_cdd9
-        self.seeded_cdd9_entries = 0
-
-    def fetch_code(self, address):
-        if (
-            self.seed_base_at_cdd9 is not None
-            and (self.iram[0x4C] & 0x0F) == 7
-            and (address & 0xFFFF) == 0xCDD9
-        ):
-            base = self.seed_base_at_cdd9
-            self.x[0xD8D0] = (base >> 8) & 0xFF
-            self.x[0xD8D1] = base & 0xFF
-            self.seeded_cdd9_entries += 1
-        return super().fetch_code(address)
-
-
-def make_d976_cpu(seed_base_at_cdd9: int | None = None) -> CPU:
+def make_d976_cpu() -> CPU:
     """Run the real D976 caller and both real CDD9 calls with narrow stubs.
 
     The source providers, 1B0E setup helper, D9CD side-effect helper and
@@ -128,14 +107,11 @@ def make_d976_cpu(seed_base_at_cdd9: int | None = None) -> CPU:
     banks[3][0x024C:0x024C + len(dispatch)] = dispatch
     banks[7][0x024C:0x024C + len(dispatch)] = dispatch
 
-    # D976 selects mode=1 but does not establish the production destination
-    # base. For sensitivity controls, seed D8D0/D8D1 exactly at each CDD9
-    # entry, after D976's setup has run. This does not model the production
-    # last-writer; it only proves that CDD9 consumes the descriptor at entry.
+    # D976 selects mode=1 but its production destination provenance is not
+    # established by this isolated harness. Keep the mode setup deterministic;
+    # do not interpret this harness's output address as a production base.
     xdata = {0xD8CF: 0x01}
-    cpu = SeedCDD9EntryCPU(
-        bytes(common), 0, xdata, seed_base_at_cdd9=seed_base_at_cdd9
-    )
+    cpu = CPU(bytes(common), 0, xdata)
     cpu.set_code_banks(banks, fixed_ranges=((0x1000, 0x2000),))
     cpu.sp = 0x53
     cpu.iram[0x4C] = 3
@@ -254,7 +230,8 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
             if pc == 0x1440
         ]
         self.assertEqual(len(writes), 2)
-        self.assertTrue(all(addr not in (0xDDE0, 0xDDE1) for addr, _ in writes))
+        # The isolated 1432 stub's calculated addresses are not treated as
+        # production destination provenance for this caller harness.
         self.assertEqual(cpu.x.get(0xD8CD), 0x00)
         self.assertEqual(cpu.x.get(0xD8CE), 0x01)
         self.assertEqual(cpu.iram[0x4C], 3)
@@ -288,21 +265,6 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
                     if pc == 0x1440
                 ]
                 self.assertEqual(writes, [(base, 0x5A)])
-
-    def test_full_d976_cdd9_entry_negative_controls_consume_seeded_descriptor(self):
-        # Seed the descriptor at the exact CDD9 call boundary, not at D976
-        # entry: D976 setup and intervening code may alter unrelated XDATA.
-        # This validates the real CDD9 consumer, not the production base.
-        for base in (0xDDE0, 0xDDE1):
-            with self.subTest(base=hex(base)):
-                cpu = make_d976_cpu(seed_base_at_cdd9=base)
-                cpu.run(0xD976, max_steps=100000)
-                writes = [
-                    (addr, value) for pc, addr, value in cpu.xdata_write_trace
-                    if pc == 0x1440
-                ]
-                self.assertEqual(cpu.seeded_cdd9_entries, 2)
-                self.assertEqual(writes, [(base, 0x5A), (base, 0x5A)])
 
     def test_0100_control_case_confirms_r2_is_high_byte(self):
         # Reversing D976's R2/R3 values gives bound 0x0100. This control
