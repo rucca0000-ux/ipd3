@@ -181,6 +181,10 @@ class CPU:
                 address = self.R(op - 0xE6)
                 self.A = self.iram[address]
                 pc += 1
+            elif op in (0xF6, 0xF7):  # MOV @R0 / @R1,A
+                address = self.R(op - 0xF6)
+                self.iram[address] = self.A
+                pc += 1
             elif op == 0xF0:
                 self.xdata_write_trace.append((pc, self.dptr, self.A))
                 self.x[self.dptr] = self.A
