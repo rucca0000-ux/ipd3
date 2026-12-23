@@ -46,6 +46,7 @@ class CaptureB1B202CPU(CPUCarryPSW):
                 "stack_tail": tail,
                 "d8c3_d8ce": tuple(self.x.get(a, 0) for a in range(0xD8C3, 0xD8CF)),
                 "d8cb_d8ce": tuple(self.x.get(a, 0) for a in range(0xD8CB, 0xD8CF)),
+                "d8cf_d8d2": tuple(self.x.get(a, 0) for a in range(0xD8CF, 0xD8D3)),
                 "markers": (self.x.get(0xDDE0, 0), self.x.get(0xDDE1, 0)),
             })
             if len(self.b202_states) >= self.stop_on_hit:
@@ -112,6 +113,10 @@ class TestDDE0DDE1B1B202Caller(unittest.TestCase):
             item for item in cpu.xdata_write_trace
             if 0xD8CB <= item[1] <= 0xD8CE
         ]
+        cdd9_descriptor_writes = [
+            item for item in cpu.xdata_write_trace
+            if 0xD8CF <= item[1] <= 0xD8D2
+        ]
         b202_body = [
             (bank, pc, op)
             for bank, pc, op in cpu.executed_pc_trace
@@ -122,6 +127,7 @@ class TestDDE0DDE1B1B202Caller(unittest.TestCase):
             if 0xD8C3 <= item[1] <= 0xD8EC
         ]
         print(f"B1 path D8CB..D8CE writes: {descriptor_seed_writes!r}")
+        print(f"B1 path D8CF..D8D2 CDD9 descriptor writes: {cdd9_descriptor_writes!r}")
         print(
             "B1 first B202 body:",
             {"steps": len(b202_body),
@@ -131,6 +137,11 @@ class TestDDE0DDE1B1B202Caller(unittest.TestCase):
              "reached_B273": any(pc == 0xB273 for _bank, pc, _op in b202_body)},
         )
         print(f"B1 path D8C3..D8EC writes: {structure_writes!r}")
+        print(
+            "B1 CDD9 destination descriptors:",
+            [(state["d8cf_d8d2"], (state["d8cf_d8d2"][1] << 8) | state["d8cf_d8d2"][2])
+             for state in states],
+        )
         print(f"B1 path marker writes: {marker_writes!r}")
         print(
             "B1 path D8CB..D8CE final:",
@@ -151,6 +162,28 @@ class TestDDE0DDE1B1B202Caller(unittest.TestCase):
             [(0xA5, 0x5A), (0xA5, 0x5A)],
             "DDE0/DDE1 sentinels changed at B202 entry",
         )
+        for state in states:
+            descriptor = state["d8cf_d8d2"]
+            cdd9_destination = (descriptor[1] << 8) | descriptor[2]
+            self.assertNotIn(
+                cdd9_destination, (0xDDE0, 0xDDE1),
+                f"B202 output descriptor would direct CDD9 to marker: {cdd9_destination:04X}",
+            )
+        self.assertEqual(
+            len(cdd9_descriptor_writes) % 4, 0,
+            f"incomplete D8CF..D8D2 descriptor writes: {cdd9_descriptor_writes!r}",
+        )
+        for index in range(0, len(cdd9_descriptor_writes), 4):
+            group = cdd9_descriptor_writes[index:index + 4]
+            self.assertEqual(
+                [address for _pc, address, _value in group],
+                [0xD8CF, 0xD8D0, 0xD8D1, 0xD8D2],
+            )
+            cdd9_destination = (group[2][2] << 8) | group[3][2]
+            self.assertNotIn(
+                cdd9_destination, (0xDDE0, 0xDDE1),
+                f"B202 wrote CDD9 destination marker: {cdd9_destination:04X}",
+            )
         self.assertEqual(marker_writes, [], f"B1 path wrote marker addresses: {marker_writes!r}")
 
 
