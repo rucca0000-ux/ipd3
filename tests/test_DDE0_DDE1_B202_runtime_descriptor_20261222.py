@@ -107,7 +107,7 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
             image = dump[bank * 0x10000:(bank + 1) * 0x10000]
             actual[bank] = tuple(
                 offset for offset in range(0x10000 - 2)
-                if image[offset:offset + 3] == b"\\x12\\x06\\xde"
+                if image[offset:offset + 3] == b"\x12\x06\xde"
             )
         self.assertEqual(actual, expected, "raw LCALL 06DE caller inventory changed")
 
