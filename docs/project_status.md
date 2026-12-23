@@ -1,3 +1,16 @@
+# CURRENT STATE OVERRIDE — update125 (2026-12-23)
+
+- Latest integration record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update125_2026-12-23.md`; detailed analysis: `docs/analysis/D_DDE0_DDE1_B1_B202_inline_descriptor_update125_2026-12-23.md`.
+- User-run update124 at HEAD `33aafebc9b43cb72cc5fc86f0d05c4ba008da111`: RC=1, 25 PASS / 1 FAIL. B1 test reached B4:B202 twice. Entry R5:R6 snapshots were 0000 and 0002; both marker snapshots remained A5/5A; marker write trace was empty. Failure was the invalid assertion that first R5:R6 must equal DDE0.
+- Root cause: B1:584F does `MOV DPTR,#D8CB; LCALL B0:1829`; four inline bytes `00 00 00 0A` at B1:58C4..58C7 follow that call. B0:1829 saves destination DPTR, obtains the LCALL return address as source, calls B0:1840 four times, then jumps after the inline bytes. B0:1840 uses MOVC and MOVX, consistent with copying those bytes into D8CB..D8CE. Thus the test's artificial D8CB..CE=DDE0 seed was overwritten before B202.
+- Additional correction: B4:B202's decomp shows fixed geometry/rectangle structures D8C3..D8E8 and helpers, not an R5:R6 XDATA pointer. The old field name `base` and DDE0 assertion were conceptually invalid.
+- Test corrected at `441a990e8d3c2440da402b4c4838b44397d8afc0`; inline byte offsets corrected at `f879a1fdbaa9d138e3113a9ed2272efa449c01c3`. It now captures D8C3..CE at B202 entries, D8CB..CE writes, checks first inline descriptor 00 00 00 0A, and checks DDE0/DDE1 sentinels/no marker writes. Corrected test has NOT yet been user-run.
+- Analysis and development records were corrected for exact addresses: `07f9f9217cd61a3363482a051c9778e5eaff3ffd`, `d0a1c28b55262bc54b784b9bee1cdb767a4215b4`.
+- Next: run the consolidated marker audit on latest branch. Then continue auditing B202's helper-1937 dynamic XDATA behavior and remaining callers. R5:R6 must not be treated as a pointer unless separately proven.
+- DDE0/DDE1 global marker safety remains OPEN. No flash read/write, no patch/flashable image generation, no physical write. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID sector 0x25000, and vertical geometry.
+
+---
+
 # CURRENT STATE OVERRIDE — update124 (2026-12-23)
 
 - Latest integration record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update124_2026-12-23.md`; detailed analysis: `docs/analysis/D_DDE0_DDE1_B1_DJNZ_loop_init_update124_2026-12-23.md`.
