@@ -1,6 +1,21 @@
 # CURRENT STATE OVERRIDE — update125 (2026-12-23)
 
 - Latest integration record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update125_2026-12-23.md`; detailed analysis: `docs/analysis/D_DDE0_DDE1_B1_B202_inline_descriptor_update125_2026-12-23.md`.
+- Latest branch HEAD before this status update: `2df53b1ebac68f41fe2e317dc7a293ae8cb1b53e`.
+- User-run update124 at HEAD `33aafebc9b43cb72cc5fc86f0d05c4ba008da111`: RC=1, 25 PASS / 1 FAIL. B1 test reached B4:B202 twice. Entry R5:R6 snapshots were 0000 and 0002; both marker snapshots remained A5/5A; marker write trace was empty. Failure was the invalid assertion that first R5:R6 must equal DDE0.
+- Root cause: B1:584F does `MOV DPTR,#D8CB` at 58BE and `LCALL B0:1829` at 58C1; four inline bytes `00 00 00 0A` at B1:58C4..58C7 follow that call. B0:1829 saves destination DPTR, obtains the LCALL return address as source, calls B0:1840 four times, then jumps after the inline bytes. B0:1840 uses MOVC and MOVX, consistent with copying those bytes into D8CB..D8CE. Thus the test's artificial D8CB..CE=DDE0 seed was overwritten before B202.
+- Additional correction: B4:B202's decomp shows fixed geometry/rectangle structures D8C3..D8E8 and helpers, not an R5:R6 XDATA pointer. The old field name `base` and DDE0 assertion were conceptually invalid.
+- Test corrections: `441a990e8d3c2440da402b4c4838b44397d8afc0`; inline byte offsets: `f879a1fdbaa9d138e3113a9ed2272efa449c01c3`; B202 body PC/structure-write instrumentation: `e14cc5e214258780a4618ed6faab0ecce79fc435`. The corrected test captures D8C3..CE at each B202 entry, D8CB..CE writes, B202 body branch reachability (B248/B262/B273), D8C3..D8EC writes, and DDE0/DDE1 writes. It asserts the first inline descriptor 00 00 00 0A and marker sentinels/no marker writes. Corrected test has NOT yet been user-run.
+- Static B4:B202 + helper raw audit: generic writer helpers receive fixed DPTRs set by B202 callers. Confirmed destinations are within D8C3..D8EF (including D8CF, D8D7, D8DB, D8DF, D8E3..E6, D8E7, D8E8..EB, D8EC..EF). B0:1937 and arithmetic/compare/shift helpers are not XDATA writers. This local static bound excludes DDE0/DDE1 for the analyzed B202 body/helper set; it does NOT prove global marker safety or cover all callers/other indirect writers.
+- Analysis/dev records updated: `5ccd7b30a615143c26cb97c23f23d54cb244930d`, `2df53b1ebac68f41fe2e317dc7a293ae8cb1b53e`.
+- Next: run the consolidated marker audit on latest branch to validate the corrected B1 runtime fixture and capture actual B202 body branch/writes. Then continue auditing remaining B202 callers and all other indirect pointer writers. Do not treat R5:R6 as a pointer.
+- DDE0/DDE1 global marker safety remains OPEN. No flash read/write, no patch/flashable image generation, no physical write. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID sector 0x25000, and vertical geometry.
+
+---
+
+# CURRENT STATE OVERRIDE — update125 (2026-12-23)
+
+- Latest integration record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update125_2026-12-23.md`; detailed analysis: `docs/analysis/D_DDE0_DDE1_B1_B202_inline_descriptor_update125_2026-12-23.md`.
 - User-run update124 at HEAD `33aafebc9b43cb72cc5fc86f0d05c4ba008da111`: RC=1, 25 PASS / 1 FAIL. B1 test reached B4:B202 twice. Entry R5:R6 snapshots were 0000 and 0002; both marker snapshots remained A5/5A; marker write trace was empty. Failure was the invalid assertion that first R5:R6 must equal DDE0.
 - Root cause: B1:584F does `MOV DPTR,#D8CB; LCALL B0:1829`; four inline bytes `00 00 00 0A` at B1:58C4..58C7 follow that call. B0:1829 saves destination DPTR, obtains the LCALL return address as source, calls B0:1840 four times, then jumps after the inline bytes. B0:1840 uses MOVC and MOVX, consistent with copying those bytes into D8CB..D8CE. Thus the test's artificial D8CB..CE=DDE0 seed was overwritten before B202.
 - Additional correction: B4:B202's decomp shows fixed geometry/rectangle structures D8C3..D8E8 and helpers, not an R5:R6 XDATA pointer. The old field name `base` and DDE0 assertion were conceptually invalid.
