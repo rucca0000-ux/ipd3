@@ -229,6 +229,37 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
                 if image[offset:offset + 3] == b"\x12\x07\xda"
             )
         self.assertEqual(actual, expected, "raw LCALL 07DA caller inventory changed")
+        for bank in range(9):
+            image = self.dump[bank * 0x10000:(bank + 1) * 0x10000]
+            self.assertEqual(
+                image[0x07DA:0x07E0],
+                bytes.fromhex("90 CD D9 02 02 4C"),
+                f"B{bank}:07DA thunk target/dispatch bytes changed",
+            )
+            self.assertEqual(
+                tuple(
+                    offset for offset in range(0x10000 - 2)
+                    if image[offset:offset + 3] == b"\\x90\\x07\\xda"
+                ),
+                (),
+                f"B{bank} contains an alternate MOV DPTR,#07DA dispatch",
+            )
+            self.assertEqual(
+                tuple(
+                    offset for offset in range(0x10000 - 2)
+                    if image[offset:offset + 3] == b"\\x02\\x07\\xda"
+                ),
+                (),
+                f"B{bank} contains an alternate LJMP 07DA entry",
+            )
+            self.assertEqual(
+                tuple(
+                    offset for offset in range(0x10000 - 2)
+                    if image[offset:offset + 3] in (b"\\x12\\xcd\\xd9", b"\\x02\\xcd\\xd9")
+                ),
+                (),
+                f"B{bank} contains a direct LCALL/LJMP CDD9 entry",
+            )
 
     def test_d976_and_e28a_use_fixed_one_byte_cdd9_bound(self):
         # B3:6C24 is executable register setup, not a no-op:
