@@ -232,9 +232,15 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
             self.dump[0x36C24:0x36C2D],
             bytes.fromhex("7B 01 7A 00 7F C3 7E 02 22"),
         )
-        # E28A sets mode=1, calls 6C24, then enters the CDD9 thunk.
+        # 6D1C sets D8CF=1 and leaves DPTR at D8D0; each caller then
+        # writes its two-byte CDD9 destination base through that DPTR.
         self.assertEqual(
-            self.dump[0x3E28A:0x3E2B1],
+            self.dump[0x36D1C:0x36D24],
+            bytes.fromhex("90 D8 CF 74 01 F0 A3 22"),
+        )
+        # E28A sets mode=1, writes D8D0:D8D1= DCA0, then enters CDD9.
+        self.assertEqual(
+            self.dump[0x3E28A:0x3E2B3],
             bytes.fromhex(
                 "EF 24 FC 70 40 12 6D 24 30 E0 2D 90 1D 17 "
                 "E0 54 0F 90 DC A1 F0 12 6D 1C 74 DC F0 "
@@ -364,20 +370,23 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
             (addr, value) for pc, addr, value in cpu.xdata_write_trace
             if pc == 0x1440
         ]
-        self.assertEqual(len(writes), 2)
-        self.assertEqual(writes, [(0x0000, 0x5A), (0x0000, 0x5A)])
-        self.assertFalse(
-            any(addr in (0xD8D0, 0xD8D1) for _pc, addr, _value in cpu.xdata_write_trace)
+        self.assertEqual(writes, [(0xD8C8, 0x5A), (0xD8C9, 0x5A)])
+        descriptor_writes = [
+            (addr, value) for _pc, addr, value in cpu.xdata_write_trace
+            if addr in (0xD8D0, 0xD8D1)
+        ]
+        self.assertEqual(
+            descriptor_writes,
+            [(0xD8D0, 0xD8), (0xD8D1, 0xC8), (0xD8D0, 0xD8), (0xD8D1, 0xC9)],
         )
         self.assertEqual(cpu.x.get(0xD8CD), 0x00)
         self.assertEqual(cpu.x.get(0xD8CE), 0x01)
         self.assertEqual(cpu.iram[0x4C], 3)
         self.assertEqual(cpu.sp, 0x53)
 
-    def test_d976_inherited_descriptor_base_negative_controls(self):
-        # The real E68B->D976 far-call path must consume the descriptor
-        # already present at D8D0:D8D1. This is a synthetic sensitivity
-        # control, not a claim about the production base before E68B.
+    def test_d976_replaces_synthetic_descriptor_base_before_cdd9(self):
+        # 6D1C leaves DPTR at D8D0. D976 writes D8D0:D8D1 itself before
+        # each CDD9 call, replacing any synthetic inherited descriptor.
         for base in (0xDDE0, 0xDDE1):
             with self.subTest(base=f"{base:04X}"):
                 cpu = make_d976_cpu(base)
@@ -389,14 +398,17 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
                     xdata = dict(row[11])
                     descriptor_base = (xdata.get(0xD8D0, 0) << 8) | xdata.get(0xD8D1, 0)
                     register_base = (regs[2] << 8) | regs[1]
-                    self.assertEqual(descriptor_base, base)
-                    self.assertEqual(register_base, base)
+                    expected_base = (0xD8C8, 0xD8C9)[len([
+                        r for r in call_rows[:call_rows.index(row)]
+                    ])]
+                    self.assertEqual(descriptor_base, expected_base)
+                    self.assertEqual(register_base, expected_base)
                     self.assertEqual(regs[3], 1)
                 writes = [
                     addr for pc, addr, _value in cpu.xdata_write_trace
                     if pc == 0x1440
                 ]
-                self.assertEqual(writes, [base, base])
+                self.assertEqual(writes, [0xD8C8, 0xD8C9])
                 self.assertEqual(cpu.iram[0x4C], 3)
                 self.assertEqual(cpu.sp, 0x53)
 
@@ -423,17 +435,17 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
             (addr, value) for pc, addr, value in cpu.xdata_write_trace
             if pc == 0x1440
         ]
-        self.assertEqual(writes, [(0x0000, 0x5A)])
-        self.assertFalse(
-            any(addr in (0xD8D0, 0xD8D1) for _pc, addr, _value in cpu.xdata_write_trace)
+        self.assertEqual(writes, [(0xDCA0, 0x5A)])
+        self.assertEqual(
+            [(addr, value) for _pc, addr, value in cpu.xdata_write_trace
+             if addr in (0xD8D0, 0xD8D1)],
+            [(0xD8D0, 0xDC), (0xD8D1, 0xA0)],
         )
         self.assertEqual(cpu.iram[0x4C], 3)
         self.assertEqual(cpu.sp, 0x53)
 
-    def test_e28a_inherited_descriptor_base_negative_controls(self):
-        # E28A's real far-call path consumes the descriptor at D8D0:D8D1.
-        # Synthetic bases prove the caller's write destination, not the
-        # production base before D0F7/72F5 invokes E28A.
+    def test_e28a_replaces_synthetic_descriptor_base_before_cdd9(self):
+        # E28A's real path writes D8D0:D8D1= DCA0 after 6D1C.
         for base in (0xDDE0, 0xDDE1):
             with self.subTest(base=f"{base:04X}"):
                 cpu = make_e28a_cpu(base)
@@ -445,14 +457,14 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
                 xdata = dict(row[11])
                 descriptor_base = (xdata.get(0xD8D0, 0) << 8) | xdata.get(0xD8D1, 0)
                 register_base = (regs[2] << 8) | regs[1]
-                self.assertEqual(descriptor_base, base)
-                self.assertEqual(register_base, base)
+                self.assertEqual(descriptor_base, 0xDCA0)
+                self.assertEqual(register_base, 0xDCA0)
                 self.assertEqual(regs[3], 1)
                 writes = [
                     (addr, value) for pc, addr, value in cpu.xdata_write_trace
                     if pc == 0x1440
                 ]
-                self.assertEqual(writes, [(base, 0x5A)])
+                self.assertEqual(writes, [(0xDCA0, 0x5A)])
                 self.assertEqual(cpu.iram[0x4C], 3)
                 self.assertEqual(cpu.sp, 0x53)
 
@@ -484,14 +496,11 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
             (addr, value) for pc, addr, value in cpu.xdata_write_trace
             if pc == 0x1440
         ]
-        self.assertEqual(writes, [(0x0000, 0x5A)])
-        self.assertFalse(
-            any(addr in (0xD8D0, 0xD8D1) for _pc, addr, _value in cpu.xdata_write_trace)
-        )
+        self.assertEqual(writes, [(0xDCA0, 0x5A)])
         self.assertEqual(cpu.iram[0x4C], 3)
         self.assertEqual(cpu.sp, 0x53)
 
-    def test_d0f7_e28a_inherited_descriptor_marker_controls(self):
+    def test_d0f7_e28a_replaces_synthetic_descriptor_base_before_cdd9(self):
         for base in (0xDDE0, 0xDDE1):
             with self.subTest(base=f"{base:04X}"):
                 cpu = make_d0f7_cpu(base)
@@ -508,14 +517,14 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
                 xdata = dict(row[11])
                 descriptor_base = (xdata.get(0xD8D0, 0) << 8) | xdata.get(0xD8D1, 0)
                 register_base = (regs[2] << 8) | regs[1]
-                self.assertEqual(descriptor_base, base)
-                self.assertEqual(register_base, base)
+                self.assertEqual(descriptor_base, 0xDCA0)
+                self.assertEqual(register_base, 0xDCA0)
                 self.assertEqual(regs[3], 1)
                 writes = [
                     (addr, value) for pc, addr, value in cpu.xdata_write_trace
                     if pc == 0x1440
                 ]
-                self.assertEqual(writes, [(base, 0x5A)])
+                self.assertEqual(writes, [(0xDCA0, 0x5A)])
                 self.assertEqual(cpu.iram[0x4C], 3)
                 self.assertEqual(cpu.sp, 0x53)
 
