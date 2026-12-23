@@ -253,7 +253,7 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
 
     def test_current_d976_call_setup_and_dispatch_bytes(self):
         # B3:E68B receives R7=4 and calls D976; D976 then enters the
-        # 07DA -> real 024C/1Fxx far-call path to B7:CDD9.
+        # 07DA -> B3:024C/1Fxx far-call path to B7:CDD9.
         self.assertEqual(
             self.dump[0x3E68B:0x3E690],
             bytes.fromhex("90 D8 C6 EF F0"),  # E68B stores its R7 parameter.
@@ -274,8 +274,8 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
             self.dump[0x307DA:0x307E0],
             bytes.fromhex("90 CD D9 02 02 4C"),
         )
-        # The real common far-call trampoline at B0:024C pushes the
-        # caller-bank return trampoline and DPTR target before switching.
+        # The B3:024C bank-call trampoline pushes the caller-bank return
+        # trampoline and DPTR target before switching.
         self.assertEqual(
             self.dump[0x3024C:0x3025E],
             bytes.fromhex("E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 70"),
