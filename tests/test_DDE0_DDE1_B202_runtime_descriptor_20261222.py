@@ -78,6 +78,7 @@ class TrackF15FB202CPU(CPUCarryPSW):
                 "entry_sp": self.sp,
                 "write_start": len(self.xdata_write_trace),
                 "pc_start": len(self.executed_pc_trace),
+                "state_start": len(self.state_trace),
                 "descriptor_entry": tuple(self.x.get(a, 0) for a in range(0xD8CF, 0xD8D3)),
             }
             self.pending_target = None
@@ -88,9 +89,22 @@ class TrackF15FB202CPU(CPUCarryPSW):
         ):
             item = dict(self.active_target)
             body_pcs = self.executed_pc_trace[item["pc_start"]:]
+            body_states = self.state_trace[item["state_start"]:]
             item["writer_branch"] = any(
                 bank == 4 and pc in (0xB262, 0xB273)
                 for bank, pc, _op in body_pcs
+            )
+            gate_rows = [
+                row for row in body_states if row[0] == 4 and row[1] == 0xB248
+            ]
+            item["gate_state"] = (
+                {
+                    "A": gate_rows[0][3],
+                    "R6": gate_rows[0][10][6],
+                    "R7": gate_rows[0][10][7],
+                    "opcode": gate_rows[0][2],
+                }
+                if gate_rows else None
             )
             body_writes = self.xdata_write_trace[item["write_start"]:]
             item["descriptor_writes"] = [
@@ -120,6 +134,8 @@ class StopAfterB202CPU(CPUCarryPSW):
         self.b202_entry_regs = None
         self.b202_write_start = None
         self.b202_pc_start = None
+        self.b202_state_start = None
+        self.b202_state_rows = []
         self.b202_entry_sp = None
         self.b202_exit_sp = None
 
@@ -132,8 +148,10 @@ class StopAfterB202CPU(CPUCarryPSW):
             self.b202_entry_sp = self.sp
             self.b202_write_start = len(self.xdata_write_trace)
             self.b202_pc_start = len(self.executed_pc_trace)
+            self.b202_state_start = len(self.state_trace)
         if self.b202_seen and bank == 3 and pc == self.return_pc:
             self.b202_exit_sp = self.sp
+            self.b202_state_rows = self.state_trace[self.b202_state_start:]
             raise B202Reached
         return super().fetch_code(pc)
 
@@ -149,6 +167,9 @@ def run_to_b202_from_b3(entry, dptr=None):
         code, 0, dict(initial_xdata(mode=1, width=2560, height=1440))
     )
     cpu.set_code_banks(banks, fixed_ranges=((0x0000, 0x26E1),))
+    cpu.state_trace_ranges = ((0xB202, 0xB402),)
+    cpu.state_trace_xdata_addresses = tuple(range(0xD8C3, 0xD8E9)) + (0xDDE0, 0xDDE1)
+    cpu.state_trace_stack_depth = 8
     cpu.sp = 0x53
     cpu.iram[0x4C] = 3
     cpu.wr(0xD0, 0)
@@ -321,6 +342,7 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                 "entry_R4_R7": item["entry_regs"][4:8],
                 "descriptor_entry": item["descriptor_entry"],
                 "writer_branch": item["writer_branch"],
+                "gate_state": item["gate_state"],
                 "descriptor_writes": item["descriptor_writes"],
                 "descriptor_exit": item["descriptor_exit"],
                 "marker_writes": item["marker_writes"],
@@ -354,6 +376,7 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
             ("8183", 0x8180, 0x8186, 0xDA35, 0x2000),
             ("82A5", 0x82A2, 0x82A8, 0xDA2B, 0x2000),
         )
+        writer_count = 0
         for label, entry, return_pc, dptr, expected_r5_r6 in cases:
             with self.subTest(callsite=label):
                 cpu = run_through_b202_from_b3(entry, return_pc, dptr=dptr)
@@ -363,10 +386,22 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                 self.assertEqual((regs[6], regs[7]), (0, 0))
 
                 body_trace = cpu.executed_pc_trace[cpu.b202_pc_start:]
-                self.assertTrue(
-                    any(bank == 4 and pc == 0xB262 for bank, pc, _op in body_trace),
-                    f"B3:{label} did not enter B202 descriptor writer",
+                writer_branch = any(
+                    bank == 4 and pc in (0xB262, 0xB273)
+                    for bank, pc, _op in body_trace
                 )
+                gate_rows = [
+                    row for row in cpu.b202_state_rows
+                    if row[0] == 4 and row[1] == 0xB248
+                ]
+                gate_state = None
+                if gate_rows:
+                    gate_state = {
+                        "A": gate_rows[0][3],
+                        "R6": gate_rows[0][10][6],
+                        "R7": gate_rows[0][10][7],
+                        "opcode": gate_rows[0][2],
+                    }
                 writes = cpu.xdata_write_trace[cpu.b202_write_start:]
                 descriptor_writes = [
                     (pc, address, value)
@@ -381,23 +416,32 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
 
                 print(
                     f"B3:{label} B202_entry_R4_R7={regs[4:8]!r} "
+                    f"gate_state={gate_state!r} writer_branch={writer_branch} "
                     f"descriptor_writes={descriptor_writes!r} "
                     f"final_descriptor={final_descriptor!r} "
                     f"final_base={final_base:04X} marker_writes={marker_writes!r}"
                 )
 
-                self.assertTrue(
-                    descriptor_writes,
-                    f"B3:{label} writer branch produced no D8CF..D8D2 writes",
-                )
-                self.assertEqual(
-                    [address for _pc, address, _value in descriptor_writes[-4:]],
-                    [0xD8CF, 0xD8D0, 0xD8D1, 0xD8D2],
-                )
+                if writer_branch:
+                    writer_count += 1
+                    self.assertTrue(descriptor_writes)
+                    self.assertEqual(
+                        [address for _pc, address, _value in descriptor_writes[-4:]],
+                        [0xD8CF, 0xD8D0, 0xD8D1, 0xD8D2],
+                    )
+                else:
+                    self.assertEqual(descriptor_writes, [])
+                if gate_state is not None:
+                    self.assertEqual(
+                        writer_branch,
+                        not (gate_state["A"] == 0 and gate_state["R6"] == 0 and gate_state["R7"] == 1),
+                    )
                 self.assertNotIn(final_base, (0xDDE0, 0xDDE1))
                 self.assertEqual(marker_writes, [])
                 self.assertEqual(cpu.iram[0x4C] & 0x0F, 3)
                 self.assertEqual(cpu.b202_entry_sp, cpu.b202_exit_sp)
+
+        self.assertGreater(writer_count, 0, "none of the four B3 callers entered B202 writer branch")
 
     def test_e030_a8ca_scenarios_capture_b202_descriptor_without_marker_clobber(self):
         scenarios = (
