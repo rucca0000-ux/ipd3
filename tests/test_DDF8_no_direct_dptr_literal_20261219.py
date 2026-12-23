@@ -14,12 +14,13 @@ from current_d_full_readback import load_full_dump  # noqa: E402
 class TestDDF8NoDirectDptrLiteral(unittest.TestCase):
     def test_current_full_dump_has_no_mov_dptr_immediate_dDF8(self):
         image = load_full_dump()
-        literal = bytes((0x90, 0xDD, 0xF8))  # MOV DPTR,#0xDDF8
-        hits = [
-            offset for offset in range(len(image) - 2)
-            if image[offset:offset + 3] == literal
-        ]
-        self.assertEqual(hits, [])
+        for address in (0xDDE0, 0xDDE1, 0xDDF8):
+            literal = bytes((0x90, address >> 8, address & 0xFF))
+            hits = [
+                offset for offset in range(len(image) - 2)
+                if image[offset:offset + 3] == literal
+            ]
+            self.assertEqual(hits, [], f"MOV DPTR,#{address:04X} at {hits!r}")
 
 
 if __name__ == "__main__":
