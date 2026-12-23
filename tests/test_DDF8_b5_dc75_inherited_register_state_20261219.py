@@ -74,6 +74,8 @@ class TestB5DC75InheritedRegisterState(unittest.TestCase):
         )
         actual = [address for _pc, address, _value in cpu.xdata_write_trace]
         self.assertEqual(actual, [0xD87C] + list(range(0xD87D, 0xD8BD)))
+        self.assertNotIn(0xDDE0, actual)
+        self.assertNotIn(0xDDE1, actual)
         self.assertNotIn(0xDDF8, actual)
 
 
