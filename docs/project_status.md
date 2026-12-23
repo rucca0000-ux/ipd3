@@ -1,3 +1,13 @@
+# CURRENT STATE OVERRIDE — update122 (2026-12-23)
+
+- Latest commits: B1 direct-RAM diagnostic trace `66f831225bcbf5abd257805829857e0fc192614d`; isolated DJNZ direct-address regression test `67122cdcabb549f2b6e3e1df10763f14a4b8cb32`.
+- User's update121 rerun: 25 PASS / 1 FAIL. F6/F7 register-bank tests passed; B1 runtime test stopped at B1:59E1 bytes `D5 40 FD` with runaway. The trace snapshots did NOT include IRAM[0x40], so the earlier inference that direct[40] stayed unchanged was unsupported and is withdrawn. The final direct[40]=BE alone does not establish whether DJNZ decremented, wrapped, or was reinitialized.
+- Added instrumentation to the B1 diagnostic to log every direct write to IRAM[0x40] and show first/last values if runaway recurs. Added isolated emulator regression for `DJNZ 40h,-3` terminating at zero.
+- Next: user-run consolidated audit on latest branch to obtain direct[40] write history. If it reaches B202, inspect both B202 entry bases and marker writes. If still runaway, use write sequence to distinguish repeated loop counter reset from emulator memory semantics.
+- DDE0/DDE1 global marker safety remains OPEN. No flash read/write, no patch/flashable image generation, no physical write. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID sector 0x25000, and vertical geometry.
+
+---
+
 # CURRENT STATE OVERRIDE — update121 (2026-12-23)
 
 - Latest integration record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update121_2026-12-23.md`; detailed correction: `docs/analysis/D_DDE0_DDE1_B1_runtime_emulator_fix_update121_2026-12-23.md`.
