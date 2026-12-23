@@ -38,8 +38,22 @@ class TrackF15FB202CPU(CPUCarryPSW):
     """Track the B5:A1FA and B3:9402 B202 calls inside the F15F path."""
 
     TARGETS = {
-        (5, 0xA1FA): (5, 0xA1FD),
+        (1, 0x58C8): (1, 0x58CB),
+        (1, 0x81F2): (1, 0x81F5),
+        (2, 0x6DBB): (2, 0x6DBE),
+        (3, 0x7CEE): (3, 0x7CF1),
+        (3, 0x7DDE): (3, 0x7DE1),
+        (3, 0x8183): (3, 0x8186),
+        (3, 0x82A5): (3, 0x82A8),
         (3, 0x9402): (3, 0x9405),
+        (3, 0xA237): (3, 0xA23A),
+        (3, 0xA952): (3, 0xA955),
+        (3, 0xA995): (3, 0xA998),
+        (3, 0xA9E7): (3, 0xA9EA),
+        (3, 0xB76C): (3, 0xB76F),
+        (3, 0xDAB7): (3, 0xDABA),
+        (3, 0xE38D): (3, 0xE390),
+        (5, 0xA1FA): (5, 0xA1FD),
     }
 
     def __init__(self, *args, **kwargs):
