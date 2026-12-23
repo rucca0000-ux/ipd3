@@ -137,6 +137,16 @@ class Test8051RegisterBanks(unittest.TestCase):
         self.assertEqual(cpu.iram[0x31], 0x5A)
         self.assertEqual(cpu.iram[0x09], 0x00)
 
+    def test_djnz_direct_decrements_internal_ram_until_zero(self):
+        # DJNZ 40h,-3 ; RET. The branch targets the DJNZ itself.
+        code = bytes.fromhex("D5 40 FD 22")
+        cpu = CPU(bytearray(code).ljust(0x10000, b"\\0"), 0, {})
+        cpu.iram[0x40] = 3
+        cpu.run(0)
+        self.assertEqual(cpu.iram[0x40], 0)
+        self.assertEqual(cpu.steps, 4)
+        self.assertEqual(cpu.sp, 0x60)
+
     def test_dec_indirect_r0_updates_internal_ram(self):
         code = bytes.fromhex("16 22")  # DEC @R0 ; RET
         cpu = CPU(bytearray(code).ljust(0x10000, b"\0"), 0, {})
