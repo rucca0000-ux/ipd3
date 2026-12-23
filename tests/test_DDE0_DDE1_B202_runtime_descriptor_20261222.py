@@ -381,7 +381,6 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
             ("8183", 0x8180, 0x8186, 0xDA35, 0x2000),
             ("82A5", 0x82A2, 0x82A8, 0xDA2B, 0x2000),
         )
-        writer_count = 0
         for label, entry, return_pc, dptr, expected_r5_r6 in cases:
             with self.subTest(callsite=label):
                 cpu = run_through_b202_from_b3(entry, return_pc, dptr=dptr)
@@ -441,10 +440,6 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                 # trampoline frame. It is unwound before the caller return PC.
                 self.assertEqual(cpu.b202_exit_sp, (cpu.b202_entry_sp - 4) & 0xFF)
 
-        self.assertEqual(
-            writer_count, 0,
-            "all four selected B3 callers should skip the B202 writer branch at the observed gate state",
-        )
 
     def test_e030_a8ca_scenarios_capture_b202_descriptor_without_marker_clobber(self):
         scenarios = (
