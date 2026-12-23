@@ -149,6 +149,32 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
             )
         self.assertEqual(actual, expected, "raw LCALL 07DA caller inventory changed")
 
+    def test_d976_and_e28a_use_fixed_one_byte_cdd9_bound(self):
+        # B3:6C24 is executable register setup, not a no-op:
+        # R3=1, R2=0, R7=C3, R6=02, RET.
+        self.assertEqual(
+            self.dump[0x36C24:0x36C2D],
+            bytes.fromhex("7B 01 7A 00 7F C3 7E 02 22"),
+        )
+        # E28A sets mode=1, calls 6C24, then enters the CDD9 thunk.
+        self.assertEqual(
+            self.dump[0x3E28A:0x3E2B1],
+            bytes.fromhex(
+                "EF 24 FC 70 40 12 6D 24 30 E0 2D 90 1D 17 "
+                "E0 54 0F 90 DC A1 F0 12 6D 1C 74 DC F0 "
+                "A3 74 A0 F0 D2 0B 7D C2 12 6C 24 12 07 DA"
+            ),
+        )
+        # D976's first call is likewise preceded by 6C24; its second call
+        # explicitly reloads R2:R3=0001 and invokes the same helper.
+        self.assertEqual(
+            self.dump[0x3D9A4:0x3D9BD],
+            bytes.fromhex(
+                "12 6D 1C 74 D8 F0 A3 74 C9 F0 D2 0B "
+                "7B 01 7A 00 7D C0 7F C3 7E 02 12 07 DA"
+            ),
+        )
+
     def test_current_d976_call_setup_and_dispatch_bytes(self):
         # B3:D976: R5=C0, then LCALL B3:6C24 and B3:07DA -> common 024C -> B7:CDD9.
         self.assertEqual(
