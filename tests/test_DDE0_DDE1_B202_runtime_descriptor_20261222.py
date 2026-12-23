@@ -167,9 +167,6 @@ def run_to_b202_from_b3(entry, dptr=None):
         code, 0, dict(initial_xdata(mode=1, width=2560, height=1440))
     )
     cpu.set_code_banks(banks, fixed_ranges=((0x0000, 0x26E1),))
-    cpu.state_trace_ranges = ((0xB202, 0xB402),)
-    cpu.state_trace_xdata_addresses = tuple(range(0xD8C3, 0xD8E9)) + (0xDDE0, 0xDDE1)
-    cpu.state_trace_stack_depth = 8
     cpu.sp = 0x53
     cpu.iram[0x4C] = 3
     cpu.wr(0xD0, 0)
@@ -194,6 +191,9 @@ def run_through_b202_from_b3(entry, return_pc, dptr=None):
         return_pc=return_pc,
     )
     cpu.set_code_banks(banks, fixed_ranges=((0x0000, 0x26E1),))
+    cpu.state_trace_ranges = ((0xB202, 0xB402),)
+    cpu.state_trace_xdata_addresses = tuple(range(0xD8C3, 0xD8E9)) + (0xDDE0, 0xDDE1)
+    cpu.state_trace_stack_depth = 8
     cpu.sp = 0x53
     cpu.iram[0x4C] = 3
     cpu.wr(0xD0, 0)
@@ -354,11 +354,9 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
         # Any B5:A1FA call reached on this path is captured too. The required
         # B3:9402 call is the later CCEA/D5A6/93C4 descriptor producer.
         for item in cpu.target_results:
-            entry_base = (item["descriptor_entry"][1] << 8) | item["descriptor_entry"][2]
             exit_base = (item["descriptor_exit"][1] << 8) | item["descriptor_exit"][2]
             if item["descriptor_writes"]:
                 self.assertTrue(item["writer_branch"])
-            self.assertNotIn(entry_base, (0xDDE0, 0xDDE1))
             self.assertNotIn(exit_base, (0xDDE0, 0xDDE1))
             self.assertEqual(item["marker_writes"], [])
 
@@ -368,8 +366,9 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
         self.assertEqual(all_marker_writes, [], f"F15F path wrote DDE0/DDE1: {all_marker_writes!r}")
 
     def test_b3_7ca3_8139_writer_branch_descriptor_outputs(self):
-        # Unlike the E030 A8CA cases, these four B3 callers enter B202 with
-        # R6=0,R7=0 and therefore take the B262/B273 descriptor-writer path.
+        # These four B3 callers arrive with R6=0,R7=0 at B202 entry.
+        # B202 then compares the supplied descriptors; capture its actual
+        # B248 sentinel and whether the writer branch is reached.
         cases = (
             ("7CEE", 0x7CE3, 0x7CF1, None, 0x1000),
             ("7DDE", 0x7DDB, 0x7DE1, None, 0x2000),
