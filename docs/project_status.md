@@ -1,6 +1,22 @@
 # CURRENT STATE OVERRIDE — update125 (2026-12-23)
 
 - Latest integration record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update125_2026-12-23.md`; detailed analysis: `docs/analysis/D_DDE0_DDE1_B1_B202_inline_descriptor_update125_2026-12-23.md`.
+- Latest branch HEAD before this status update: `39dec344273e7caa688777687fb8305252d39b8c`.
+- User-run update124 at HEAD `33aafebc9b43cb72cc5fc86f0d05c4ba008da111`: RC=1, 25 PASS / 1 FAIL. B1 test reached B4:B202 twice. Entry R5:R6 snapshots were 0000 and 0002; both marker snapshots remained A5/5A; marker write trace was empty. Failure was the invalid assertion that first R5:R6 must equal DDE0.
+- Root cause: B1:584F sets DPTR=D8CB at 58BE and calls B0:1829 at 58C1; four inline bytes `00 00 00 0A` at B1:58C4..58C7 follow. B0:1829 uses the LCALL return address as source, calls B0:1840 four times, and resumes after the inline bytes; B0:1840 uses MOVC and MOVX. This overwrites the test's artificial D8CB..CE=DDE0 seed before B202.
+- Additional correction: B4:B202 works on fixed geometry structures D8C3..D8EF, not an R5:R6 XDATA pointer. R5:R6=0000/0002 at B1 entries and 1000/2000 at B3 entries are register snapshots only. D8D0:D8D1 inside D8CF..D8D2 are descriptor fields, not a proven pointer. All old "base" assertions/comparisons were removed from B1 and B3/E030 tests.
+- Static B4:B202 + helper raw audit: generic writer helpers receive fixed DPTRs set by B202 callers. Confirmed destination envelope is D8C3..D8EF (D8CF/D8D7/D8DB/D8DF/D8E3..E6/D8E7/D8E8..EB/D8EC..EF). B0:1937 and arithmetic/compare/shift helpers are not XDATA writers. This local static bound excludes DDE0/DDE1 for the analyzed B202 body/helper set.
+- Full-dump scan found exactly 16 direct `LCALL 06DE` sites: B1:58C8/81F2; B2:6DBB; B3:7CEE/7DDE/8183/82A5/9402/A237/A952/A995/A9E7/B76C/DAB7/E38D; B5:A1FA. Five previously unclassified sites were mapped locally to fixed D8 structure operations. B3:A237's 7B07 writer uses caller DPTR=D8CB and a second fixed D88E destination. Some raw function boundaries remain unresolved, but B202's own writer DPTRs remain fixed.
+- Test corrections: `441a990e8d3c2440da402b4c4838b44397d8afc0`, `f879a1fdbaa9d138e3113a9ed2272efa449c01c3`, `e14cc5e214258780a4618ed6faab0ecce79fc435`, `7c5a8b65c81350c806ff200cacdd937b798b70d2`, `2ee972255acbccdd21f7ac09343b2deff7811384`, `43ba7ca5aaed26cc141b2245dc711e66e37a681c`, `d120b531af6fcd1eb1f7d393706c5d65aac75803`. B1 test captures inline descriptor writes, B202 body PC reachability (B248/B262/B273), D8C3..D8EC writes, and DDE0/DDE1 writes. B202 test scans all 9 banks for the exact 16 direct callsites. These corrected tests have NOT yet been user-run.
+- Latest analysis/dev records: `a0d87bb494838c36c57b60294b0d10c4c7af2cd7`, `39dec344273e7caa688777687fb8305252d39b8c`.
+- Next: run the consolidated marker audit on latest branch to validate corrected B1/B3/E030 tests and the 16-callsite inventory. Then continue auditing independent XDATA writers outside B202 and remaining indirect pointer writers. Do not treat R5:R6 or D8D0:D8D1 as pointers.
+- DDE0/DDE1 global marker safety remains OPEN. No flash read/write, no patch/flashable image generation, no physical write. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID sector 0x25000, and vertical geometry.
+
+---
+
+# CURRENT STATE OVERRIDE — update125 (2026-12-23)
+
+- Latest integration record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update125_2026-12-23.md`; detailed analysis: `docs/analysis/D_DDE0_DDE1_B1_B202_inline_descriptor_update125_2026-12-23.md`.
 - Latest branch HEAD before this status update: `8ec4aa5126da041179014d14068b52d8c0f75420`.
 - User-run update124 at HEAD `33aafebc9b43cb72cc5fc86f0d05c4ba008da111`: RC=1, 25 PASS / 1 FAIL. B1 test reached B4:B202 twice. Entry R5:R6 snapshots were 0000 and 0002; both marker snapshots remained A5/5A; marker write trace was empty. Failure was the invalid assertion that first R5:R6 must equal DDE0.
 - Root cause: B1:584F sets DPTR=D8CB at 58BE and calls B0:1829 at 58C1; four inline bytes `00 00 00 0A` at B1:58C4..58C7 follow. B0:1829 uses the LCALL return address as source, calls B0:1840 four times, and resumes after the inline bytes; B0:1840 uses MOVC and MOVX. This overwrites the test's artificial D8CB..CE=DDE0 seed before B202.
