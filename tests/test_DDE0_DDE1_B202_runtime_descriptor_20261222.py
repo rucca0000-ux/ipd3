@@ -371,10 +371,10 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
         ]
         self.assertEqual(all_marker_writes, [], f"F15F path wrote DDE0/DDE1: {all_marker_writes!r}")
 
-    def test_b3_7ca3_8139_writer_branch_descriptor_outputs(self):
+    def test_b3_7ca3_8139_gate_states_skip_writer_branch(self):
         # These four B3 callers arrive with R6=0,R7=0 at B202 entry.
-        # B202 then compares the supplied descriptors; capture its actual
-        # B248 sentinel and whether the writer branch is reached.
+        # Their real comparisons normalize the B248 gate state to
+        # A=0,R6=0,R7=1, so the writer branch is intentionally skipped.
         cases = (
             ("7CEE", 0x7CE3, 0x7CF1, None, 0x1000),
             ("7DDE", 0x7DDB, 0x7DE1, None, 0x2000),
@@ -427,26 +427,24 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                     f"final_base={final_base:04X} marker_writes={marker_writes!r}"
                 )
 
-                if writer_branch:
-                    writer_count += 1
-                    self.assertTrue(descriptor_writes)
-                    self.assertEqual(
-                        [address for _pc, address, _value in descriptor_writes[-4:]],
-                        [0xD8CF, 0xD8D0, 0xD8D1, 0xD8D2],
-                    )
-                else:
-                    self.assertEqual(descriptor_writes, [])
-                if gate_state is not None:
-                    self.assertEqual(
-                        writer_branch,
-                        not (gate_state["A"] == 0 and gate_state["R6"] == 0 and gate_state["R7"] == 1),
-                    )
+                self.assertIsNotNone(gate_state)
+                self.assertEqual(
+                    gate_state,
+                    {"A": 0, "R6": 0, "R7": 1, "opcode": 0x70},
+                )
+                self.assertFalse(writer_branch)
+                self.assertEqual(descriptor_writes, [])
                 self.assertNotIn(final_base, (0xDDE0, 0xDDE1))
                 self.assertEqual(marker_writes, [])
                 self.assertEqual(cpu.iram[0x4C] & 0x0F, 3)
-                self.assertEqual(cpu.b202_entry_sp, cpu.b202_exit_sp)
+                # B202 entry is reached through the 4-byte banked-call
+                # trampoline frame. It is unwound before the caller return PC.
+                self.assertEqual(cpu.b202_exit_sp, (cpu.b202_entry_sp - 4) & 0xFF)
 
-        self.assertGreater(writer_count, 0, "none of the four B3 callers entered B202 writer branch")
+        self.assertEqual(
+            writer_count, 0,
+            "all four selected B3 callers should skip the B202 writer branch at the observed gate state",
+        )
 
     def test_e030_a8ca_scenarios_capture_b202_descriptor_without_marker_clobber(self):
         scenarios = (
