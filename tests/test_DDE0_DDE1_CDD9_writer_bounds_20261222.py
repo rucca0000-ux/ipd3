@@ -70,13 +70,12 @@ def make_cdd9_cpu(base: int, r2: int = 0x00, r3: int = 0x01) -> CPU:
     return cpu
 
 
-def make_d976_cpu() -> CPU:
-    """Run the real D976 caller and both real CDD9 calls with narrow stubs.
+def make_d976_cpu(base: int | None = None) -> CPU:
+    """Run D976 through the real far-call trampoline and real 1B0E helper.
 
-    The source providers, 1B0E setup helper, D9CD side-effect helper and
-    024C far-dispatch wrapper are stubbed; common 1432 is replaced by an
-    instrumented equivalent. D976, 6C24/6D1C, both 07DA thunks, CDD9 and
-    FEE9 remain executable raw code from the pinned D readback.
+    Only the external source-byte providers, D9CD peripheral side effect, and
+    common 1432 write leaf are stubbed. The 024C/1Fxx bank-call/return
+    trampoline is left as the pinned firmware code.
     """
     dump = load_full_dump()
     if len(dump) != 0x100000:
@@ -88,31 +87,22 @@ def make_d976_cpu() -> CPU:
     }
     common = bytearray(dump[:0x10000])
 
-    # Deterministic source providers used by CDD9.
     banks[7][0xF777:0xF778] = F777_RET_STUB
     banks[7][0xF77E:0xF781] = F77E_BYTE_STUB
     banks[7][0xFEFF:0xFF00] = F777_RET_STUB
-
-    # D976's unrelated initial setup helper and D9CD side effects are isolated.
-    common[0x1B0E:0x1B0F] = bytes.fromhex("22")
-    banks[3][0xD9CD:0xD9CE] = bytes.fromhex("22")
-
-    # Instrument the real 1432 destination calculation.
+    banks[3][0xD9CD:0xD9CE] = bytes.fromhex("22")  # peripheral side effect only
     common[0x1432:0x1432 + len(COMMON_1432_TRACE_STUB)] = COMMON_1432_TRACE_STUB
 
-    # D976's bank-local 07DA thunk jumps to 024C. Preserve the caller bank
-    # across the CDD9 call; both bank-3 entry and bank-7 return bytes are
-    # patched because instruction fetch follows the live bank selector.
-    dispatch = bytes.fromhex("C0 4C 75 4C 07 12 CD D9 D0 4C 22")
-    banks[3][0x024C:0x024C + len(dispatch)] = dispatch
-    banks[7][0x024C:0x024C + len(dispatch)] = dispatch
-
-    # D976 selects mode=1 but its production destination provenance is not
-    # established by this isolated harness. Keep the mode setup deterministic;
-    # do not interpret this harness's output address as a production base.
     xdata = {0xD8CF: 0x01}
+    if base is not None:
+        xdata[0xD8D0] = (base >> 8) & 0xFF
+        xdata[0xD8D1] = base & 0xFF
+
     cpu = CPU(bytes(common), 0, xdata)
     cpu.set_code_banks(banks, fixed_ranges=((0x1000, 0x2000),))
+    cpu.state_trace_ranges = ((0xCDD9, 0xCE80), (0x1432, 0x1450))
+    cpu.state_trace_xdata_addresses = tuple(range(0xD8CF, 0xD8D5)) + (0xDDE0, 0xDDE1)
+    cpu.state_trace_stack_depth = 8
     cpu.sp = 0x53
     cpu.iram[0x4C] = 3
     cpu.iram[0xD0] = 0
