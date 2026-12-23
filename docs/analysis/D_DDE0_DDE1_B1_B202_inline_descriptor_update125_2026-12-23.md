@@ -83,11 +83,11 @@ This corrected test has NOT yet been user-run. Do not mark it PASS.
 [Static analysis]
 - B1:584F's inline literal overwrites the test's attempted DDE0 seed at D8CB..CE before the first B202 call.
 - R5:R6 at B202 entry is not a proven pointer/base and cannot be used for a safety claim.
-- B202 is a fixed-structure geometry/rectangle routine centered on D8C3..D8E8; helper 1937 and all indirect/dynamic write effects still require complete bounds/reachability audit.
+- B202 is a fixed-structure geometry/rectangle routine. The subsequent raw audit traced its writer helpers to fixed destinations within D8C3..D8EF; see §6. Runtime confirmation of the actual body branch remains pending.
 
 [Open]
 - Corrected update125 runtime test result.
-- Full B202/helper-1937 dynamic write bounds.
+- Corrected runtime confirmation of B202 body branch and actual structure writes.
 - Other B202 callers and indirect pointer writers.
 - Global DDE0/DDE1 marker safety remains **OPEN**.
 
@@ -114,7 +114,8 @@ No flash read/write, no patch/flashable image generation, no physical write. D r
 B4:B202 raw codeでは、writer helperを呼ぶ前にDPTRへ固定値を設定している。確認できた4-byte write先:
 - D8C3 / D8C7 / D8D3 / D8D7（E297経由）
 - D8CF / D8DB / D8DF（181DまたはE25E経由）
-- D8E3（E287経由）
+- D8E3..D8E6（E287経由）
+- D8E8..D8EB（B202内の181D経由）
 - D8EC..D8EF（D693内の1829 inline literalおよび181D）
 - D8E7（D693内の1-byte MOVX update）
 
