@@ -277,7 +277,7 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
         # The real common far-call trampoline at B0:024C pushes the
         # caller-bank return trampoline and DPTR target before switching.
         self.assertEqual(
-            self.dump[0x024C:0x025E],
+            self.dump[0x3024C:0x3025E],
             bytes.fromhex("E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 70"),
         )
         self.assertEqual(
