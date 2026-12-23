@@ -120,7 +120,7 @@ class Test8051RegisterBanks(unittest.TestCase):
     def test_mov_indirect_r0_accumulator_updates_internal_ram(self):
         # MOV @R0,A ; RET
         code = bytes.fromhex("F6 22")
-        cpu = CPU(bytearray(code).ljust(0x10000, b"\\0"), 0, {})
+        cpu = CPU(bytearray(code).ljust(0x10000, b"\0"), 0, {})
         cpu.iram[0] = 0x30
         cpu.A = 0xA5
         cpu.run(0)
@@ -129,7 +129,7 @@ class Test8051RegisterBanks(unittest.TestCase):
     def test_mov_indirect_r1_accumulator_uses_selected_register_bank(self):
         # MOV @R1,A ; RET, with R1 in register bank 2.
         code = bytes.fromhex("F7 22")
-        cpu = CPU(bytearray(code).ljust(0x10000, b"\\0"), 0, {})
+        cpu = CPU(bytearray(code).ljust(0x10000, b"\0"), 0, {})
         cpu.wr(0xD0, 0x10)
         cpu.iram[0x11] = 0x31
         cpu.A = 0x5A
