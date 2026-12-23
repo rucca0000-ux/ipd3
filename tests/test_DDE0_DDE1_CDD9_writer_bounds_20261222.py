@@ -153,9 +153,6 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
             )
         self.assertEqual(actual, expected, "raw LCALL 07DA caller inventory changed")
 
-    def setUpClass(cls):
-        cls.dump = load_full_dump()
-
     def test_current_d976_call_setup_and_dispatch_bytes(self):
         # B3:D976: R5=C0, then LCALL B3:6C24 and B3:07DA -> common 024C -> B7:CDD9.
         self.assertEqual(
