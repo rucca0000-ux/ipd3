@@ -239,7 +239,7 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
             self.assertEqual(
                 tuple(
                     offset for offset in range(0x10000 - 2)
-                    if image[offset:offset + 3] == b"\\x90\\x07\\xda"
+                    if image[offset:offset + 3] == b"\x90\x07\xda"
                 ),
                 (),
                 f"B{bank} contains an alternate MOV DPTR,#07DA dispatch",
@@ -247,7 +247,7 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
             self.assertEqual(
                 tuple(
                     offset for offset in range(0x10000 - 2)
-                    if image[offset:offset + 3] == b"\\x02\\x07\\xda"
+                    if image[offset:offset + 3] == b"\x02\x07\xda"
                 ),
                 (),
                 f"B{bank} contains an alternate LJMP 07DA entry",
@@ -255,7 +255,7 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
             self.assertEqual(
                 tuple(
                     offset for offset in range(0x10000 - 2)
-                    if image[offset:offset + 3] in (b"\\x12\\xcd\\xd9", b"\\x02\\xcd\\xd9")
+                    if image[offset:offset + 3] in (b"\x12\xcd\xd9", b"\x02\xcd\xd9")
                 ),
                 (),
                 f"B{bank} contains a direct LCALL/LJMP CDD9 entry",
