@@ -156,7 +156,7 @@ def make_d0f7_cpu(base: int | None = None) -> CPU:
 
 
 def make_d976_cpu(base: int | None = None) -> CPU:
-    """Run D976 through the real far-call trampoline and real 1B0E helper.
+    """Prepare the real E68B(R7=4)->D976 path with far-call and 1B0E intact.
 
     Only the external source-byte providers, D9CD peripheral side effect, and
     common 1432 write leaf are stubbed. The 024C/1Fxx bank-call/return
