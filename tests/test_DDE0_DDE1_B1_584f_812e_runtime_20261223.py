@@ -112,7 +112,25 @@ class TestDDE0DDE1B1B202Caller(unittest.TestCase):
             item for item in cpu.xdata_write_trace
             if 0xD8CB <= item[1] <= 0xD8CE
         ]
+        b202_body = [
+            (bank, pc, op)
+            for bank, pc, op in cpu.executed_pc_trace
+            if bank == 4 and 0xB202 <= pc < 0xB402
+        ]
+        structure_writes = [
+            item for item in cpu.xdata_write_trace
+            if 0xD8C3 <= item[1] <= 0xD8EC
+        ]
         print(f"B1 path D8CB..D8CE writes: {descriptor_seed_writes!r}")
+        print(
+            "B1 first B202 body:",
+            {"steps": len(b202_body),
+             "unique_pcs": sorted({pc for _bank, pc, _op in b202_body}),
+             "reached_B248": any(pc == 0xB248 for _bank, pc, _op in b202_body),
+             "reached_B262": any(pc == 0xB262 for _bank, pc, _op in b202_body),
+             "reached_B273": any(pc == 0xB273 for _bank, pc, _op in b202_body)},
+        )
+        print(f"B1 path D8C3..D8EC writes: {structure_writes!r}")
         print(f"B1 path marker writes: {marker_writes!r}")
         print(
             "B1 path D8CB..D8CE final:",
