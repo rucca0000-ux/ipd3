@@ -89,7 +89,7 @@ class CPU:
     @property
     def A(self): return self.iram[0xE0]
     @A.setter
-    def A(self, v): self.iram[0xE0] = v & 0xFF
+    def A(self, v): self._write_iram(0xE0, v, "accumulator")
 
     def register_bank_base(self):
         """Return the IRAM base address selected by PSW.RS1:RS0."""
