@@ -62,9 +62,9 @@ def run_b1_fed6_to_second_b202():
         for bank in range(9)
     }
     x = initial_xdata(mode=1, width=2560, height=1440)
-    # B1:584F's LCALL 1829 at 58BB is followed by four inline bytes
-    # 00 00 00 0A. The shared 1829 helper consumes those bytes as a
-    # four-byte XDATA literal for D8CB..D8CE; do not pre-seed this region.
+    # B1:584F's LCALL 1829 at 58C1 is followed by four inline bytes
+    # 00 00 00 0A at 58C4..58C7. The shared 1829 helper consumes those
+    # bytes as a four-byte XDATA literal for D8CB..D8CE; do not pre-seed this region.
     x[0xDDE0] = 0xA5
     x[0xDDE1] = 0x5A
 
@@ -121,7 +121,7 @@ class TestDDE0DDE1B1B202Caller(unittest.TestCase):
         self.assertEqual(len(states), 2)
         self.assertEqual(
             states[0]["d8cb_d8ce"], (0x00, 0x00, 0x00, 0x0A),
-            "B1:584F inline literal at 58BE..58C1 was not copied to D8CB..D8CE",
+            "B1:584F inline literal at 58C4..58C7 was not copied to D8CB..D8CE",
         )
         self.assertEqual(
             [(address, value) for _pc, address, value in descriptor_seed_writes[:4]],
