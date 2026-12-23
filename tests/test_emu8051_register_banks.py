@@ -147,6 +147,32 @@ class Test8051RegisterBanks(unittest.TestCase):
         self.assertEqual(cpu.steps, 4)
         self.assertEqual(cpu.sp, 0x60)
 
+    def test_iram_write_watchpoint_reports_instruction_source(self):
+        # MOV 40h,#02 ; DJNZ 40h,-3 ; RET
+        code = bytes.fromhex("75 40 02 D5 40 FD 22")
+        cpu = CPU(bytearray(code).ljust(0x10000, b"\\0"), 0, {})
+        cpu.watch_iram_writes((0x40,))
+        cpu.run(0)
+        stats = cpu.iram_write_watch_stats
+        mov = stats[(0x40, 0x0000, 0x75, 0, "direct")]
+        djnz = stats[(0x40, 0x0003, 0xD5, 0, "direct")]
+        self.assertEqual((mov["count"], mov["first"]), (1, [2]))
+        self.assertEqual((djnz["count"], djnz["first"], djnz["last"]),
+                         (2, [1, 0], [1, 0]))
+
+        # MOV @R0,A must also be visible when R0 points at watched IRAM[40].
+        indirect = CPU(bytearray(bytes.fromhex("F6 22")).ljust(0x10000, b"\\0"), 0, {})
+        indirect.iram[0] = 0x40
+        indirect.A = 0xA5
+        indirect.watch_iram_writes((0x40,))
+        indirect.run(0)
+        self.assertEqual(
+            indirect.iram_write_watch_stats[
+                (0x40, 0x0000, 0xF6, 0, "indirect-register")
+            ]["first"],
+            [0xA5],
+        )
+
     def test_dec_indirect_r0_updates_internal_ram(self):
         code = bytes.fromhex("16 22")  # DEC @R0 ; RET
         cpu = CPU(bytearray(code).ljust(0x10000, b"\0"), 0, {})
