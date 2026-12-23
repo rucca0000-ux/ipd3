@@ -1,6 +1,21 @@
 # CURRENT STATE OVERRIDE — update125 (2026-12-23)
 
 - Latest integration record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update125_2026-12-23.md`; detailed analysis: `docs/analysis/D_DDE0_DDE1_B1_B202_inline_descriptor_update125_2026-12-23.md`.
+- Latest branch HEAD before this status update: `8ec4aa5126da041179014d14068b52d8c0f75420`.
+- User-run update124 at HEAD `33aafebc9b43cb72cc5fc86f0d05c4ba008da111`: RC=1, 25 PASS / 1 FAIL. B1 test reached B4:B202 twice. Entry R5:R6 snapshots were 0000 and 0002; both marker snapshots remained A5/5A; marker write trace was empty. Failure was the invalid assertion that first R5:R6 must equal DDE0.
+- Root cause: B1:584F sets DPTR=D8CB at 58BE and calls B0:1829 at 58C1; four inline bytes `00 00 00 0A` at B1:58C4..58C7 follow. B0:1829 uses the LCALL return address as source, calls B0:1840 four times, and resumes after the inline bytes; B0:1840 uses MOVC and MOVX. This overwrites the test's artificial D8CB..CE=DDE0 seed before B202.
+- Additional correction: B4:B202 works on fixed geometry structures D8C3..D8EF, not an R5:R6 XDATA pointer. R5:R6=0000/0002 at B1 entry and 1000/2000 at B3 entries are register snapshots only. D8D0:D8D1 inside D8CF..D8D2 are descriptor fields, not a proven pointer. All old "base" assertions/comparisons were removed from B1 and B3/E030 tests.
+- Test corrections: `441a990e8d3c2440da402b4c4838b44397d8afc0`, `f879a1fdbaa9d138e3113a9ed2272efa449c01c3`, `e14cc5e214258780a4618ed6faab0ecce79fc435`, `7c5a8b65c81350c806ff200cacdd937b798b70d2`, `2ee972255acbccdd21f7ac09343b2deff7811384`. B1 test now captures inline descriptor writes, B202 body PC reachability (B248/B262/B273), D8C3..D8EC writes, and DDE0/DDE1 writes. Corrected tests have NOT yet been user-run.
+- Static B4:B202 + helper raw audit: generic writer helpers receive fixed DPTRs set by B202 callers. Confirmed destination envelope is D8C3..D8EF (D8CF/D8D7/D8DB/D8DF/D8E3..E6/D8E7/D8E8..EB/D8EC..EF). B0:1937 and arithmetic/compare/shift helpers are not XDATA writers. This local static bound excludes DDE0/DDE1 for the analyzed B202 body/helper set; it does NOT prove global marker safety or cover all callers/other indirect writers.
+- Analysis/dev records latest commits: `611f81767e3e39aa718a244494e65b1c213a6dfb`, `8ec4aa5126da041179014d14068b52d8c0f75420`.
+- Next: run the consolidated marker audit on latest branch to validate corrected B1/B3/E030 tests and capture actual B202 body branch/writes. Then continue auditing unclassified B202 callsites and all other indirect pointer writers. Do not treat R5:R6 or D8D0:D8D1 as pointers.
+- DDE0/DDE1 global marker safety remains OPEN. No flash read/write, no patch/flashable image generation, no physical write. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID sector 0x25000, and vertical geometry.
+
+---
+
+# CURRENT STATE OVERRIDE — update125 (2026-12-23)
+
+- Latest integration record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update125_2026-12-23.md`; detailed analysis: `docs/analysis/D_DDE0_DDE1_B1_B202_inline_descriptor_update125_2026-12-23.md`.
 - Latest branch HEAD before this status update: `2df53b1ebac68f41fe2e317dc7a293ae8cb1b53e`.
 - User-run update124 at HEAD `33aafebc9b43cb72cc5fc86f0d05c4ba008da111`: RC=1, 25 PASS / 1 FAIL. B1 test reached B4:B202 twice. Entry R5:R6 snapshots were 0000 and 0002; both marker snapshots remained A5/5A; marker write trace was empty. Failure was the invalid assertion that first R5:R6 must equal DDE0.
 - Root cause: B1:584F does `MOV DPTR,#D8CB` at 58BE and `LCALL B0:1829` at 58C1; four inline bytes `00 00 00 0A` at B1:58C4..58C7 follow that call. B0:1829 saves destination DPTR, obtains the LCALL return address as source, calls B0:1840 four times, then jumps after the inline bytes. B0:1840 uses MOVC and MOVX, consistent with copying those bytes into D8CB..D8CE. Thus the test's artificial D8CB..CE=DDE0 seed was overwritten before B202.
