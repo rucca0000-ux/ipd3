@@ -145,7 +145,7 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
             image = self.dump[bank * 0x10000:(bank + 1) * 0x10000]
             actual[bank] = tuple(
                 offset for offset in range(0x10000 - 2)
-                if image[offset:offset + 3] == b"\\x12\\x07\\xda"
+                if image[offset:offset + 3] == b"\x12\x07\xda"
             )
         self.assertEqual(actual, expected, "raw LCALL 07DA caller inventory changed")
 
