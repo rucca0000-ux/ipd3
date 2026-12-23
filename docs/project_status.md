@@ -1,3 +1,22 @@
+# CURRENT STATE OVERRIDE — update132 (2026-12-24)
+
+- Active branch: `d-e030-lr-geometry-only-clean-20261222`; latest branch HEAD before this status update: `42bdecd621d66dd9288a04d70724f3dfc0c83ee3`.
+- Latest integration record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update132_2026-12-24.md`; detailed analysis: `docs/analysis/D_DDE0_DDE1_marker_audit_update132_2026-12-24.md`.
+- Operating policy `プロジェクト運用正本_v1.0_2026-12-21.md` was re-read from Library. It confirms assistant responsibility for analysis/code/tests/records and user requests limited to genuinely necessary physical read/write/upload/display checks.
+- Upstream reference repo checked: `patapovich/pcb800869-rtd2556vd`, main HEAD `d1dc85356851e07c7c5c03dc6ac03f8764c131af`. Own repository main HEAD at review: `04a62787dca757286a86e1940d0eb80f85d8062a`.
+- User-uploaded runner log `ubuntu ubuntu ubuntu ubuntu1.txt` on main: HEAD `d9dfff55458d77937311dd2109b04d7be07f85c6`, RC=1, PASSED=23, FAILED=3. Failures were CDD9 (10), B202 (5), and B1 (1). The log shows D976 CDD9 writes to 0xD8C8/0xD8C9 and E28A/D0F7→E28A writes to 0xDCA0.
+- Critical correction: B3:6D1C raw bytes are `90 D8 CF 74 01 F0 A3 22`; it writes D8CF=1, increments DPTR, and returns with DPTR=D8D0. D976 then explicitly writes D8D0:D8D1=D8:C8 before its first CDD9 call and D8:C9 before its second. E28A writes D8D0:D8D1=DC:A0 before CDD9. Thus D976/E28A do not inherit the CDD9 destination base; earlier update131 statements to the contrary are superseded by update132.
+- CDD9 tests now pin 6D1C and the D976/E28A immediate stores, assert D976 destinations D8C8/D8C9 and E28A/D0F7 destination DCA0, and check DDE0/DDE1 sentinels remain unchanged. Isolated CDD9 negative controls still prove arbitrary marker bases can be written by the common writer.
+- Raw scan of the pinned 1 MiB D dump: exactly 27 `LCALL 07DA` sites, matching the inventory; no `LJMP 07DA`, no `MOV DPTR,#07DA`, no direct `LCALL/LJMP CDD9`; each bank's 07DA thunk is `90 CD D9 02 02 4C`.
+- B202 test correction: the selected four B3 call paths reach B248 with A=0,R6=0,R7=1, opcode 0x70 (JNZ), so the writer branch is correctly skipped. The earlier expectation that one must enter B262/B273 was invalid. The observed SP 0x59→0x55 difference is the 4-byte banked-call frame unwind between B202 entry and caller return; test now checks this boundary.
+- B1 test correction: D8CF..D8D2 writes are not atomic four-byte groups because upstream D8CF/D8D0/D8D1 setup interleaves with CDD9's per-byte D8D2/D8D3/D8D4 writes. The invalid grouping assertion was removed; B202 entry snapshots and marker write trace remain authoritative.
+- Updated test files: `tests/test_DDE0_DDE1_CDD9_writer_bounds_20261222.py`, `tests/test_DDE0_DDE1_B202_runtime_descriptor_20261222.py`, `tests/test_DDE0_DDE1_B1_584f_812e_runtime_20261223.py`.
+- GitHub Actions tests run for latest test commit `42bdecd621d66dd9288a04d70724f3dfc0c83ee3`: run `51403299225` is on retry attempt 2, queued at last check; attempt 1 failed before runner allocation with no steps/logs. Do not call the updated tests passed until a runner completes them.
+- DDE0/DDE1 global marker safety remains **OPEN** pending final review of all remaining dynamic XDATA writers and B202-produced descriptors. The two previously unresolved direct CDD9 caller bases are now explained and non-marker.
+- No flash read/write, no patch/flashable image generation, no physical write. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID sector 0x25000, and vertical geometry.
+
+---
+
 # CURRENT STATE OVERRIDE — update131 (2026-12-23)
 
 - Active branch: `d-e030-lr-geometry-only-clean-20261222`; latest branch HEAD before this status update: `c4e009b376d968c91f79b4187ef06431de4024c8`.
