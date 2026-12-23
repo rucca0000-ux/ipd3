@@ -34,6 +34,28 @@ class StopAtB202CPU(CPUCarryPSW):
         return super().fetch_code(pc)
 
 
+class StopAfterB202CPU(CPUCarryPSW):
+    """Capture one B202 body and stop at its caller's return PC."""
+
+    def __init__(self, *args, return_pc, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.return_pc = return_pc
+        self.b202_seen = False
+        self.b202_entry_regs = None
+        self.b202_write_start = None
+
+    def fetch_code(self, pc):
+        bank = self.iram[0x4C] & 0x0F
+        pc &= 0xFFFF
+        if bank == 4 and pc == 0xB202 and not self.b202_seen:
+            self.b202_seen = True
+            self.b202_entry_regs = tuple(self.R(i) for i in range(8))
+            self.b202_write_start = len(self.xdata_write_trace)
+        if self.b202_seen and bank == 3 and pc == self.return_pc:
+            raise B202Reached
+        return super().fetch_code(pc)
+
+
 def run_to_b202_from_b3(entry, dptr=None):
     dump = load_full_dump()
     code = bytearray(dump[:0x10000])
@@ -55,6 +77,32 @@ def run_to_b202_from_b3(entry, dptr=None):
     except B202Reached:
         return cpu
     raise AssertionError(f"B3:{entry:04X} did not reach B4:B202")
+
+
+def run_through_b202_from_b3(entry, return_pc, dptr=None):
+    dump = load_full_dump()
+    code = bytearray(dump[:0x10000])
+    banks = {
+        bank: bytearray(dump[bank * 0x10000:(bank + 1) * 0x10000])
+        for bank in range(9)
+    }
+    cpu = StopAfterB202CPU(
+        code, 0, dict(initial_xdata(mode=1, width=2560, height=1440)),
+        return_pc=return_pc,
+    )
+    cpu.set_code_banks(banks, fixed_ranges=((0x0000, 0x26E1),))
+    cpu.sp = 0x53
+    cpu.iram[0x4C] = 3
+    cpu.wr(0xD0, 0)
+    if dptr is not None:
+        cpu.dptr = dptr
+    try:
+        cpu.run(entry, max_steps=200000)
+    except B202Reached:
+        if not cpu.b202_seen:
+            raise AssertionError(f"B3:{entry:04X} returned before B4:B202")
+        return cpu
+    raise AssertionError(f"B3:{entry:04X} did not return from B4:B202")
 
 
 def run_native_e030(xdata):
@@ -135,6 +183,60 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                 self.assertEqual(regs[7], 0)
                 self.assertEqual(regs[4], 0)
                 self.assertEqual(cpu.iram[0x4C] & 0x0F, 4)
+
+    def test_b3_7ca3_8139_writer_branch_descriptor_outputs(self):
+        # Unlike the E030 A8CA cases, these four B3 callers enter B202 with
+        # R6=0,R7=0 and therefore take the B262/B273 descriptor-writer path.
+        cases = (
+            ("7CEE", 0x7CE3, 0x7CF1, None, 0x1000),
+            ("7DDE", 0x7DDB, 0x7DE1, None, 0x2000),
+            ("8183", 0x8180, 0x8186, 0xDA35, 0x2000),
+            ("82A5", 0x82A2, 0x82A8, 0xDA2B, 0x2000),
+        )
+        for label, entry, return_pc, dptr, expected_r5_r6 in cases:
+            with self.subTest(callsite=label):
+                cpu = run_through_b202_from_b3(entry, return_pc, dptr=dptr)
+                regs = cpu.b202_entry_regs
+                self.assertIsNotNone(regs)
+                self.assertEqual((regs[5] << 8) | regs[6], expected_r5_r6)
+                self.assertEqual((regs[6], regs[7]), (0, 0))
+
+                body_trace = cpu.executed_pc_trace
+                self.assertTrue(
+                    any(bank == 4 and pc == 0xB262 for bank, pc, _op in body_trace),
+                    f"B3:{label} did not enter B202 descriptor writer",
+                )
+                writes = cpu.xdata_write_trace[cpu.b202_write_start:]
+                descriptor_writes = [
+                    (pc, address, value)
+                    for pc, address, value in writes
+                    if 0xD8CF <= address <= 0xD8D2
+                ]
+                marker_writes = [
+                    item for item in writes if item[1] in (0xDDE0, 0xDDE1)
+                ]
+                final_descriptor = tuple(cpu.x.get(a, 0) for a in range(0xD8CF, 0xD8D3))
+                final_base = (final_descriptor[1] << 8) | final_descriptor[2]
+
+                print(
+                    f"B3:{label} B202_entry_R4_R7={regs[4:8]!r} "
+                    f"descriptor_writes={descriptor_writes!r} "
+                    f"final_descriptor={final_descriptor!r} "
+                    f"final_base={final_base:04X} marker_writes={marker_writes!r}"
+                )
+
+                self.assertTrue(
+                    descriptor_writes,
+                    f"B3:{label} writer branch produced no D8CF..D8D2 writes",
+                )
+                self.assertEqual(
+                    [address for _pc, address, _value in descriptor_writes[-4:]],
+                    [0xD8CF, 0xD8D0, 0xD8D1, 0xD8D2],
+                )
+                self.assertNotIn(final_base, (0xDDE0, 0xDDE1))
+                self.assertEqual(marker_writes, [])
+                self.assertEqual(cpu.iram[0x4C] & 0x0F, 3)
+                self.assertEqual(cpu.sp, 0x53)
 
     def test_e030_a8ca_scenarios_capture_b202_descriptor_without_marker_clobber(self):
         scenarios = (
