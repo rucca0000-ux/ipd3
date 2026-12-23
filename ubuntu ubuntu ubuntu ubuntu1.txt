@@ -1,0 +1,531 @@
+ubuntu@ubuntu:~$ 
+ubuntu@ubuntu:~$ cd "$HOME/D_CDD9_marker_audit_20261222" || exit 1
+
+LOG="$HOME/DDE0_DDE1_marker_audit_20261223_update131.log"
+LAUNCH="$HOME/DDE0_DDE1_marker_audit_20261223_update131_launcher.log"
+
+set +e
+DDE0_AUDIT_LOG="$LOG" \
+  /bin/bash tools/run_DDE0_DDE1_marker_audit_tests.sh \
+  > "$LAUNCH" 2>&1
+RC=$?
+
+echo "===== RESULT: RC=$RC ====="
+
+echo
+echo "===== CDD9 TESTS ====="
+grep -A 70 -B 2 \
+  'test_DDE0_DDE1_CDD9_writer_bounds_20261222.py' "$LOG" || true
+
+echo
+echo "===== B202 TESTS ====="
+grep -A 80 -B 2 \
+  'test_DDE0_DDE1_B202_runtime_descriptor_20261222.py' "$LOG" || true
+
+echo
+echo "===== B1 TESTS ====="
+grep -A 65 -B 2 \
+  'test_DDE0_DDE1_B1_584f_812e_runtime_20261223.py' "$LOG" || true
+
+echo
+echo "===== TEST SUMMARY ====="
+tail -n 45 "$LOG"
+===== RESULT: RC=1 =====
+
+===== CDD9 TESTS =====
+HEAD=d9dfff55458d77937311dd2109b04d7be07f85c6
+
+===== RUN tests/test_DDE0_DDE1_CDD9_writer_bounds_20261222.py =====
+......FFFF.FFFFFF
+======================================================================
+FAIL: test_d0f7_caller_path_reaches_e28a_and_uses_inherited_base (__main__.TestDDE0DDE1CDD9WriterBounds.test_d0f7_caller_path_reaches_e28a_and_uses_inherited_base)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ubuntu/D_CDD9_marker_audit_20261222/tests/test_DDE0_DDE1_CDD9_writer_bounds_20261222.py", line 487, in test_d0f7_caller_path_reaches_e28a_and_uses_inherited_base
+    self.assertEqual(writes, [(0x0000, 0x5A)])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [(56480, 90)] != [(0, 90)]
+
+First differing element 0:
+(56480, 90)
+(0, 90)
+
+- [(56480, 90)]
+?   ----
+
++ [(0, 90)]
+
+======================================================================
+FAIL: test_d0f7_e28a_inherited_descriptor_marker_controls (__main__.TestDDE0DDE1CDD9WriterBounds.test_d0f7_e28a_inherited_descriptor_marker_controls) (base='DDE0')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ubuntu/D_CDD9_marker_audit_20261222/tests/test_DDE0_DDE1_CDD9_writer_bounds_20261222.py", line 511, in test_d0f7_e28a_inherited_descriptor_marker_controls
+    self.assertEqual(descriptor_base, base)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 56480 != 56800
+
+======================================================================
+FAIL: test_d0f7_e28a_inherited_descriptor_marker_controls (__main__.TestDDE0DDE1CDD9WriterBounds.test_d0f7_e28a_inherited_descriptor_marker_controls) (base='DDE1')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ubuntu/D_CDD9_marker_audit_20261222/tests/test_DDE0_DDE1_CDD9_writer_bounds_20261222.py", line 511, in test_d0f7_e28a_inherited_descriptor_marker_controls
+    self.assertEqual(descriptor_base, base)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 56480 != 56801
+
+======================================================================
+FAIL: test_d976_and_e28a_use_fixed_one_byte_cdd9_bound (__main__.TestDDE0DDE1CDD9WriterBounds.test_d976_and_e28a_use_fixed_one_byte_cdd9_bound)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ubuntu/D_CDD9_marker_audit_20261222/tests/test_DDE0_DDE1_CDD9_writer_bounds_20261222.py", line 236, in test_d976_and_e28a_use_fixed_one_byte_cdd9_bound
+    self.assertEqual(
+    ~~~~~~~~~~~~~~~~^
+        self.dump[0x3E28A:0x3E2B1],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        ),
+        ^^
+    )
+    ^
+AssertionError: b'\xe[57 chars]\x12m\x1ct\xdc\xf0\xa3t\xa0\xf0\xd2\x0b}\xc2\x12l$\x12' != b'\xe[57 chars]\x12m\x1ct\xdc\xf0\xa3t\xa0\xf0\xd2\x0b}\xc2\x12l$\x12\x07\xda'
+
+======================================================================
+FAIL: test_d976_inherited_descriptor_base_negative_controls (__main__.TestDDE0DDE1CDD9WriterBounds.test_d976_inherited_descriptor_base_negative_controls) (base='DDE0')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ubuntu/D_CDD9_marker_audit_20261222/tests/test_DDE0_DDE1_CDD9_writer_bounds_20261222.py", line 392, in test_d976_inherited_descriptor_base_negative_controls
+    self.assertEqual(descriptor_base, base)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 55496 != 56800
+
+======================================================================
+FAIL: test_d976_inherited_descriptor_base_negative_controls (__main__.TestDDE0DDE1CDD9WriterBounds.test_d976_inherited_descriptor_base_negative_controls) (base='DDE1')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ubuntu/D_CDD9_marker_audit_20261222/tests/test_DDE0_DDE1_CDD9_writer_bounds_20261222.py", line 392, in test_d976_inherited_descriptor_base_negative_controls
+    self.assertEqual(descriptor_base, base)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 55496 != 56801
+
+======================================================================
+FAIL: test_e28a_inherited_descriptor_base_negative_controls (__main__.TestDDE0DDE1CDD9WriterBounds.test_e28a_inherited_descriptor_base_negative_controls) (base='DDE0')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ubuntu/D_CDD9_marker_audit_20261222/tests/test_DDE0_DDE1_CDD9_writer_bounds_20261222.py", line 448, in test_e28a_inherited_descriptor_base_negative_controls
+    self.assertEqual(descriptor_base, base)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 56480 != 56800
+
+======================================================================
+FAIL: test_e28a_inherited_descriptor_base_negative_controls (__main__.TestDDE0DDE1CDD9WriterBounds.test_e28a_inherited_descriptor_base_negative_controls) (base='DDE1')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ubuntu/D_CDD9_marker_audit_20261222/tests/test_DDE0_DDE1_CDD9_writer_bounds_20261222.py", line 448, in test_e28a_inherited_descriptor_base_negative_controls
+    self.assertEqual(descriptor_base, base)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 56480 != 56801
+
+======================================================================
+FAIL: test_full_d976_executes_both_one_byte_cdd9_calls (__main__.TestDDE0DDE1CDD9WriterBounds.test_full_d976_executes_both_one_byte_cdd9_calls)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ubuntu/D_CDD9_marker_audit_20261222/tests/test_DDE0_DDE1_CDD9_writer_bounds_20261222.py", line 368, in test_full_d976_executes_both_one_byte_cdd9_calls
+    self.assertEqual(writes, [(0x0000, 0x5A), (0x0000, 0x5A)])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [(55496, 90), (55497, 90)] != [(0, 90), (0, 90)]
+
+First differing element 0:
+(55496, 90)
+(0, 90)
+
+- [(55496, 90), (55497, 90)]
++ [(0, 90), (0, 90)]
+
+======================================================================
+FAIL: test_full_e28a_executes_one_byte_cdd9_call_with_real_far_dispatch (__main__.TestDDE0DDE1CDD9WriterBounds.test_full_e28a_executes_one_byte_cdd9_call_with_real_far_dispatch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ubuntu/D_CDD9_marker_audit_20261222/tests/test_DDE0_DDE1_CDD9_writer_bounds_20261222.py", line 426, in test_full_e28a_executes_one_byte_cdd9_call_with_real_far_dispatch
+    self.assertEqual(writes, [(0x0000, 0x5A)])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [(56480, 90)] != [(0, 90)]
+
+First differing element 0:
+(56480, 90)
+(0, 90)
+
+- [(56480, 90)]
+?   ----
+
++ [(0, 90)]
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.215s
+
+FAILED (failures=10)
+FAIL tests/test_DDE0_DDE1_CDD9_writer_bounds_20261222.py
+===== RUN tests/test_DDE0_DDE1_B202_runtime_descriptor_20261222.py =====
+..FFFFF...
+======================================================================
+FAIL: test_b3_7ca3_8139_writer_branch_descriptor_outputs (__main__.TestDDE0DDE1B202RuntimeDescriptor.test_b3_7ca3_8139_writer_branch_descriptor_outputs) (callsite='7CEE')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ubuntu/D_CDD9_marker_audit_20261222/tests/test_DDE0_DDE1_B202_runtime_descriptor_20261222.py", line 447, in test_b3_7ca3_8139_writer_branch_descriptor_outputs
+    self.assertEqual(cpu.b202_entry_sp, cpu.b202_exit_sp)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 89 != 85
+
+======================================================================
+FAIL: test_b3_7ca3_8139_writer_branch_descriptor_outputs (__main__.TestDDE0DDE1B202RuntimeDescriptor.test_b3_7ca3_8139_writer_branch_descriptor_outputs) (callsite='7DDE')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ubuntu/D_CDD9_marker_audit_20261222/tests/test_DDE0_DDE1_B202_runtime_descriptor_20261222.py", line 447, in test_b3_7ca3_8139_writer_branch_descriptor_outputs
+    self.assertEqual(cpu.b202_entry_sp, cpu.b202_exit_sp)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 89 != 85
+
+======================================================================
+FAIL: test_b3_7ca3_8139_writer_branch_descriptor_outputs (__main__.TestDDE0DDE1B202RuntimeDescriptor.test_b3_7ca3_8139_writer_branch_descriptor_outputs) (callsite='8183')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ubuntu/D_CDD9_marker_audit_20261222/tests/test_DDE0_DDE1_B202_runtime_descriptor_20261222.py", line 447, in test_b3_7ca3_8139_writer_branch_descriptor_outputs
+    self.assertEqual(cpu.b202_entry_sp, cpu.b202_exit_sp)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 89 != 85
+
+======================================================================
+FAIL: test_b3_7ca3_8139_writer_branch_descriptor_outputs (__main__.TestDDE0DDE1B202RuntimeDescriptor.test_b3_7ca3_8139_writer_branch_descriptor_outputs) (callsite='82A5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ubuntu/D_CDD9_marker_audit_20261222/tests/test_DDE0_DDE1_B202_runtime_descriptor_20261222.py", line 447, in test_b3_7ca3_8139_writer_branch_descriptor_outputs
+    self.assertEqual(cpu.b202_entry_sp, cpu.b202_exit_sp)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 89 != 85
+
+======================================================================
+FAIL: test_b3_7ca3_8139_writer_branch_descriptor_outputs (__main__.TestDDE0DDE1B202RuntimeDescriptor.test_b3_7ca3_8139_writer_branch_descriptor_outputs)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ubuntu/D_CDD9_marker_audit_20261222/tests/test_DDE0_DDE1_B202_runtime_descriptor_20261222.py", line 449, in test_b3_7ca3_8139_writer_branch_descriptor_outputs
+    self.assertGreater(writer_count, 0, "none of the four B3 callers entered B202 writer branch")
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 not greater than 0 : none of the four B3 callers entered B202 writer branch
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.176s
+
+FAILED (failures=5)
+B3:7CEE B202_entry_R4_R7=(0, 16, 0, 0) gate_state={'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112} writer_branch=False descriptor_writes=[] final_descriptor=(0, 0, 0, 0) final_base=0000 marker_writes=[]
+B3:7DDE B202_entry_R4_R7=(0, 32, 0, 0) gate_state={'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112} writer_branch=False descriptor_writes=[] final_descriptor=(0, 0, 0, 0) final_base=0000 marker_writes=[]
+B3:8183 B202_entry_R4_R7=(0, 32, 0, 0) gate_state={'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112} writer_branch=False descriptor_writes=[] final_descriptor=(0, 0, 0, 0) final_base=0000 marker_writes=[]
+B3:82A5 B202_entry_R4_R7=(0, 32, 0, 0) gate_state={'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112} writer_branch=False descriptor_writes=[] final_descriptor=(0, 0, 0, 0) final_base=0000 marker_writes=[]
+wqhd-c: B202_state_entries=[{'stack_top_word': '1F30', 'stack_tail': (70, 224, 251, 168, 186, 218, 48, 31), 'caller_return_pc_candidate': 'DABA', 'caller_bank_candidate': 3, 'regs': (31, 0, 0, 0, 0, 0, 0, 0), 'D8C3_D8C8': (0, 0, 0, 0, 0, 0), 'D8C9_D8CE': (0, 0, 0, 0, 0, 0), 'markers': (165, 0)}, {'stack_top_word': '1F30', 'stack_tail': (255, 255, 70, 224, 85, 169, 48, 31), 'caller_return_pc_candidate': 'A955', 'caller_bank_candidate': 3, 'regs': (31, 0, 0, 0, 0, 0, 55, 238), 'D8C3_D8C8': (0, 0, 0, 0, 0, 0), 'D8C9_D8CE': (0, 0, 0, 255, 255, 255), 'markers': (165, 0)}, {'stack_top_word': '1F30', 'stack_tail': (255, 255, 70, 224, 152, 169, 48, 31), 'caller_return_pc_candidate': 'A998', 'caller_bank_candidate': 3, 'regs': (31, 0, 0, 5, 0, 255, 255, 255), 'D8C3_D8C8': (0, 0, 55, 238, 0, 0), 'D8C9_D8CE': (0, 0, 0, 0, 0, 0), 'markers': (165, 0)}, {'stack_top_word': '1F30', 'stack_tail': (255, 255, 70, 224, 234, 169, 48, 31), 'caller_return_pc_candidate': 'A9EA', 'caller_bank_candidate': 3, 'regs': (31, 0, 0, 0, 0, 0, 55, 238), 'D8C3_D8C8': (0, 255, 255, 255, 0, 1), 'D8C9_D8CE': (134, 160, 0, 255, 255, 255), 'markers': (165, 0)}] 170C_compare_states=[{'return_pc': 'B20F', 'regs': (0, 0, 0, 0, 0, 0, 0, 0), 'A': 0, 'PSW': 0, 'CY': 0}, {'return_pc': 'B20F', 'regs': (0, 0, 55, 238, 0, 0, 0, 0), 'A': 238, 'PSW': 0, 'CY': 0}, {'return_pc': 'B21B', 'regs': (0, 0, 0, 0, 0, 0, 0, 0), 'A': 0, 'PSW': 0, 'CY': 0}, {'return_pc': 'B20F', 'regs': (0, 255, 255, 255, 0, 0, 0, 0), 'A': 255, 'PSW': 0, 'CY': 0}, {'return_pc': 'B21B', 'regs': (0, 0, 0, 0, 0, 0, 0, 0), 'A': 0, 'PSW': 0, 'CY': 0}, {'return_pc': 'B20F', 'regs': (0, 0, 55, 238, 0, 0, 0, 0), 'A': 238, 'PSW': 4, 'CY': 0}, {'return_pc': 'B21B', 'regs': (0, 1, 134, 160, 0, 0, 0, 0), 'A': 160, 'PSW': 4, 'CY': 0}, {'return_pc': 'B238', 'regs': (0, 0, 55, 238, 0, 0, 167, 197), 'A': 238, 'PSW': 4, 'CY': 0}] B202_branch_states=[('B20F', '60', 0, 0), ('B248', '70', 0, 0), ('B20F', '60', 255, 0), ('B21B', '60', 0, 0), ('B248', '70', 0, 0), ('B20F', '60', 255, 0), ('B21B', '60', 0, 0), ('B248', '70', 0, 0), ('B20F', '60', 255, 0), ('B21B', '60', 167, 0), ('B238', '50', 255, 1), ('B248', '70', 0, 1)] B202_B248_gate_states=[{'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}] caller_candidates=['DABA', 'A955', 'A998', 'A9EA']
+wqhd-c: B202_entries=4 descriptor_groups=[] final_D8CF_D8D2=(0, 0, 0, 0) final_CDD9_destination=0000 all_marker_writes=[] CDD9_marker_writes=[]
+wqhd-l: B202_state_entries=[{'stack_top_word': '1F30', 'stack_tail': (70, 224, 251, 168, 186, 218, 48, 31), 'caller_return_pc_candidate': 'DABA', 'caller_bank_candidate': 3, 'regs': (31, 0, 0, 0, 0, 0, 0, 0), 'D8C3_D8C8': (0, 0, 0, 0, 0, 0), 'D8C9_D8CE': (0, 0, 0, 0, 0, 0), 'markers': (165, 2)}, {'stack_top_word': '1F30', 'stack_tail': (255, 255, 70, 224, 85, 169, 48, 31), 'caller_return_pc_candidate': 'A955', 'caller_bank_candidate': 3, 'regs': (31, 0, 0, 0, 0, 0, 55, 238), 'D8C3_D8C8': (0, 0, 0, 0, 0, 0), 'D8C9_D8CE': (0, 0, 0, 255, 255, 255), 'markers': (165, 2)}, {'stack_top_word': '1F30', 'stack_tail': (255, 255, 70, 224, 152, 169, 48, 31), 'caller_return_pc_candidate': 'A998', 'caller_bank_candidate': 3, 'regs': (31, 0, 0, 5, 0, 255, 255, 255), 'D8C3_D8C8': (0, 0, 55, 238, 0, 0), 'D8C9_D8CE': (0, 0, 0, 0, 0, 0), 'markers': (165, 2)}, {'stack_top_word': '1F30', 'stack_tail': (255, 255, 70, 224, 234, 169, 48, 31), 'caller_return_pc_candidate': 'A9EA', 'caller_bank_candidate': 3, 'regs': (31, 0, 0, 0, 0, 0, 55, 238), 'D8C3_D8C8': (0, 255, 255, 255, 0, 1), 'D8C9_D8CE': (134, 160, 0, 255, 255, 255), 'markers': (165, 2)}] 170C_compare_states=[{'return_pc': 'B20F', 'regs': (0, 0, 0, 0, 0, 0, 0, 0), 'A': 0, 'PSW': 0, 'CY': 0}, {'return_pc': 'B20F', 'regs': (0, 0, 55, 238, 0, 0, 0, 0), 'A': 238, 'PSW': 0, 'CY': 0}, {'return_pc': 'B21B', 'regs': (0, 0, 0, 0, 0, 0, 0, 0), 'A': 0, 'PSW': 0, 'CY': 0}, {'return_pc': 'B20F', 'regs': (0, 255, 255, 255, 0, 0, 0, 0), 'A': 255, 'PSW': 0, 'CY': 0}, {'return_pc': 'B21B', 'regs': (0, 0, 0, 0, 0, 0, 0, 0), 'A': 0, 'PSW': 0, 'CY': 0}, {'return_pc': 'B20F', 'regs': (0, 0, 55, 238, 0, 0, 0, 0), 'A': 238, 'PSW': 4, 'CY': 0}, {'return_pc': 'B21B', 'regs': (0, 1, 134, 160, 0, 0, 0, 0), 'A': 160, 'PSW': 4, 'CY': 0}, {'return_pc': 'B238', 'regs': (0, 0, 55, 238, 0, 0, 167, 197), 'A': 238, 'PSW': 4, 'CY': 0}] B202_branch_states=[('B20F', '60', 0, 0), ('B248', '70', 0, 0), ('B20F', '60', 255, 0), ('B21B', '60', 0, 0), ('B248', '70', 0, 0), ('B20F', '60', 255, 0), ('B21B', '60', 0, 0), ('B248', '70', 0, 0), ('B20F', '60', 255, 0), ('B21B', '60', 167, 0), ('B238', '50', 255, 1), ('B248', '70', 0, 1)] B202_B248_gate_states=[{'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}] caller_candidates=['DABA', 'A955', 'A998', 'A9EA']
+wqhd-l: B202_entries=4 descriptor_groups=[] final_D8CF_D8D2=(0, 0, 0, 0) final_CDD9_destination=0000 all_marker_writes=[] CDD9_marker_writes=[]
+five-four: B202_state_entries=[{'stack_top_word': '1F30', 'stack_tail': (70, 224, 251, 168, 186, 218, 48, 31), 'caller_return_pc_candidate': 'DABA', 'caller_bank_candidate': 3, 'regs': (31, 0, 0, 0, 0, 0, 0, 0), 'D8C3_D8C8': (0, 0, 0, 0, 0, 0), 'D8C9_D8CE': (0, 0, 0, 0, 0, 0), 'markers': (165, 10)}, {'stack_top_word': '1F30', 'stack_tail': (255, 255, 70, 224, 85, 169, 48, 31), 'caller_return_pc_candidate': 'A955', 'caller_bank_candidate': 3, 'regs': (31, 0, 0, 0, 0, 0, 55, 238), 'D8C3_D8C8': (0, 0, 0, 0, 0, 0), 'D8C9_D8CE': (0, 0, 0, 255, 255, 255), 'markers': (165, 10)}, {'stack_top_word': '1F30', 'stack_tail': (255, 255, 70, 224, 152, 169, 48, 31), 'caller_return_pc_candidate': 'A998', 'caller_bank_candidate': 3, 'regs': (31, 0, 0, 5, 0, 255, 255, 255), 'D8C3_D8C8': (0, 0, 55, 238, 0, 0), 'D8C9_D8CE': (0, 0, 0, 0, 0, 0), 'markers': (165, 10)}, {'stack_top_word': '1F30', 'stack_tail': (255, 255, 70, 224, 234, 169, 48, 31), 'caller_return_pc_candidate': 'A9EA', 'caller_bank_candidate': 3, 'regs': (31, 0, 0, 0, 0, 0, 55, 238), 'D8C3_D8C8': (0, 255, 255, 255, 0, 1), 'D8C9_D8CE': (134, 160, 0, 255, 255, 255), 'markers': (165, 10)}] 170C_compare_states=[{'return_pc': 'B20F', 'regs': (0, 0, 0, 0, 0, 0, 0, 0), 'A': 0, 'PSW': 0, 'CY': 0}, {'return_pc': 'B20F', 'regs': (0, 0, 55, 238, 0, 0, 0, 0), 'A': 238, 'PSW': 0, 'CY': 0}, {'return_pc': 'B21B', 'regs': (0, 0, 0, 0, 0, 0, 0, 0), 'A': 0, 'PSW': 0, 'CY': 0}, {'return_pc': 'B20F', 'regs': (0, 255, 255, 255, 0, 0, 0, 0), 'A': 255, 'PSW': 0, 'CY': 0}, {'return_pc': 'B21B', 'regs': (0, 0, 0, 0, 0, 0, 0, 0), 'A': 0, 'PSW': 0, 'CY': 0}, {'return_pc': 'B20F', 'regs': (0, 0, 55, 238, 0, 0, 0, 0), 'A': 238, 'PSW': 4, 'CY': 0}, {'return_pc': 'B21B', 'regs': (0, 1, 134, 160, 0, 0, 0, 0), 'A': 160, 'PSW': 4, 'CY': 0}, {'return_pc': 'B238', 'regs': (0, 0, 55, 238, 0, 0, 167, 197), 'A': 238, 'PSW': 4, 'CY': 0}] B202_branch_states=[('B20F', '60', 0, 0), ('B248', '70', 0, 0), ('B20F', '60', 255, 0), ('B21B', '60', 0, 0), ('B248', '70', 0, 0), ('B20F', '60', 255, 0), ('B21B', '60', 0, 0), ('B248', '70', 0, 0), ('B20F', '60', 255, 0), ('B21B', '60', 167, 0), ('B238', '50', 255, 1), ('B248', '70', 0, 1)] B202_B248_gate_states=[{'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}] caller_candidates=['DABA', 'A955', 'A998', 'A9EA']
+five-four: B202_entries=4 descriptor_groups=[] final_D8CF_D8D2=(0, 0, 0, 0) final_CDD9_destination=0000 all_marker_writes=[] CDD9_marker_writes=[]
+F15F tracked B202 calls: [{'source': (3, 55991), 'entry_R4_R7': (0, 0, 0, 0), 'descriptor_entry': (0, 0, 0, 0), 'writer_branch': False, 'gate_state': {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, 'descriptor_writes': [], 'descriptor_exit': (0, 0, 0, 0), 'marker_writes': []}, {'source': (3, 43346), 'entry_R4_R7': (0, 0, 55, 238), 'descriptor_entry': (0, 0, 0, 0), 'writer_branch': False, 'gate_state': {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, 'descriptor_writes': [], 'descriptor_exit': (0, 0, 0, 0), 'marker_writes': []}, {'source': (3, 43413), 'entry_R4_R7': (0, 255, 255, 255), 'descriptor_entry': (0, 0, 0, 0), 'writer_branch': False, 'gate_state': {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, 'descriptor_writes': [], 'descriptor_exit': (0, 0, 0, 0), 'marker_writes': []}, {'source': (3, 43495), 'entry_R4_R7': (0, 0, 55, 238), 'descriptor_entry': (0, 0, 0, 0), 'writer_branch': False, 'gate_state': {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, 'descriptor_writes': [], 'descriptor_exit': (0, 0, 0, 0), 'marker_writes': []}, {'source': (3, 37890), 'entry_R4_R7': (0, 0, 0, 0), 'descriptor_entry': (0, 0, 0, 0), 'writer_branch': False, 'gate_state': {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, 'descriptor_writes': [], 'descriptor_exit': (0, 0, 0, 0), 'marker_writes': []}]
+FAIL tests/test_DDE0_DDE1_B202_runtime_descriptor_20261222.py
+===== RUN tests/test_DDE0_DDE1_B1_584f_812e_runtime_20261223.py =====
+F
+======================================================================
+FAIL: test_b1_fed6_584f_812e_second_b202_entry (__main__.TestDDE0DDE1B1B202Caller.test_b1_fed6_584f_812e_second_b202_entry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ubuntu/D_CDD9_marker_audit_20261222/tests/test_DDE0_DDE1_B1_584f_812e_runtime_20261223.py", line 179, in test_b1_fed6_584f_812e_second_b202_entry
+
+===== B202 TESTS =====
+FAILED (failures=10)
+FAIL tests/test_DDE0_DDE1_CDD9_writer_bounds_20261222.py
+===== RUN tests/test_DDE0_DDE1_B202_runtime_descriptor_20261222.py =====
+..FFFFF...
+======================================================================
+FAIL: test_b3_7ca3_8139_writer_branch_descriptor_outputs (__main__.TestDDE0DDE1B202RuntimeDescriptor.test_b3_7ca3_8139_writer_branch_descriptor_outputs) (callsite='7CEE')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ubuntu/D_CDD9_marker_audit_20261222/tests/test_DDE0_DDE1_B202_runtime_descriptor_20261222.py", line 447, in test_b3_7ca3_8139_writer_branch_descriptor_outputs
+    self.assertEqual(cpu.b202_entry_sp, cpu.b202_exit_sp)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 89 != 85
+
+======================================================================
+FAIL: test_b3_7ca3_8139_writer_branch_descriptor_outputs (__main__.TestDDE0DDE1B202RuntimeDescriptor.test_b3_7ca3_8139_writer_branch_descriptor_outputs) (callsite='7DDE')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ubuntu/D_CDD9_marker_audit_20261222/tests/test_DDE0_DDE1_B202_runtime_descriptor_20261222.py", line 447, in test_b3_7ca3_8139_writer_branch_descriptor_outputs
+    self.assertEqual(cpu.b202_entry_sp, cpu.b202_exit_sp)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 89 != 85
+
+======================================================================
+FAIL: test_b3_7ca3_8139_writer_branch_descriptor_outputs (__main__.TestDDE0DDE1B202RuntimeDescriptor.test_b3_7ca3_8139_writer_branch_descriptor_outputs) (callsite='8183')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ubuntu/D_CDD9_marker_audit_20261222/tests/test_DDE0_DDE1_B202_runtime_descriptor_20261222.py", line 447, in test_b3_7ca3_8139_writer_branch_descriptor_outputs
+    self.assertEqual(cpu.b202_entry_sp, cpu.b202_exit_sp)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 89 != 85
+
+======================================================================
+FAIL: test_b3_7ca3_8139_writer_branch_descriptor_outputs (__main__.TestDDE0DDE1B202RuntimeDescriptor.test_b3_7ca3_8139_writer_branch_descriptor_outputs) (callsite='82A5')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ubuntu/D_CDD9_marker_audit_20261222/tests/test_DDE0_DDE1_B202_runtime_descriptor_20261222.py", line 447, in test_b3_7ca3_8139_writer_branch_descriptor_outputs
+    self.assertEqual(cpu.b202_entry_sp, cpu.b202_exit_sp)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 89 != 85
+
+======================================================================
+FAIL: test_b3_7ca3_8139_writer_branch_descriptor_outputs (__main__.TestDDE0DDE1B202RuntimeDescriptor.test_b3_7ca3_8139_writer_branch_descriptor_outputs)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ubuntu/D_CDD9_marker_audit_20261222/tests/test_DDE0_DDE1_B202_runtime_descriptor_20261222.py", line 449, in test_b3_7ca3_8139_writer_branch_descriptor_outputs
+    self.assertGreater(writer_count, 0, "none of the four B3 callers entered B202 writer branch")
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 not greater than 0 : none of the four B3 callers entered B202 writer branch
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.176s
+
+FAILED (failures=5)
+B3:7CEE B202_entry_R4_R7=(0, 16, 0, 0) gate_state={'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112} writer_branch=False descriptor_writes=[] final_descriptor=(0, 0, 0, 0) final_base=0000 marker_writes=[]
+B3:7DDE B202_entry_R4_R7=(0, 32, 0, 0) gate_state={'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112} writer_branch=False descriptor_writes=[] final_descriptor=(0, 0, 0, 0) final_base=0000 marker_writes=[]
+B3:8183 B202_entry_R4_R7=(0, 32, 0, 0) gate_state={'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112} writer_branch=False descriptor_writes=[] final_descriptor=(0, 0, 0, 0) final_base=0000 marker_writes=[]
+B3:82A5 B202_entry_R4_R7=(0, 32, 0, 0) gate_state={'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112} writer_branch=False descriptor_writes=[] final_descriptor=(0, 0, 0, 0) final_base=0000 marker_writes=[]
+wqhd-c: B202_state_entries=[{'stack_top_word': '1F30', 'stack_tail': (70, 224, 251, 168, 186, 218, 48, 31), 'caller_return_pc_candidate': 'DABA', 'caller_bank_candidate': 3, 'regs': (31, 0, 0, 0, 0, 0, 0, 0), 'D8C3_D8C8': (0, 0, 0, 0, 0, 0), 'D8C9_D8CE': (0, 0, 0, 0, 0, 0), 'markers': (165, 0)}, {'stack_top_word': '1F30', 'stack_tail': (255, 255, 70, 224, 85, 169, 48, 31), 'caller_return_pc_candidate': 'A955', 'caller_bank_candidate': 3, 'regs': (31, 0, 0, 0, 0, 0, 55, 238), 'D8C3_D8C8': (0, 0, 0, 0, 0, 0), 'D8C9_D8CE': (0, 0, 0, 255, 255, 255), 'markers': (165, 0)}, {'stack_top_word': '1F30', 'stack_tail': (255, 255, 70, 224, 152, 169, 48, 31), 'caller_return_pc_candidate': 'A998', 'caller_bank_candidate': 3, 'regs': (31, 0, 0, 5, 0, 255, 255, 255), 'D8C3_D8C8': (0, 0, 55, 238, 0, 0), 'D8C9_D8CE': (0, 0, 0, 0, 0, 0), 'markers': (165, 0)}, {'stack_top_word': '1F30', 'stack_tail': (255, 255, 70, 224, 234, 169, 48, 31), 'caller_return_pc_candidate': 'A9EA', 'caller_bank_candidate': 3, 'regs': (31, 0, 0, 0, 0, 0, 55, 238), 'D8C3_D8C8': (0, 255, 255, 255, 0, 1), 'D8C9_D8CE': (134, 160, 0, 255, 255, 255), 'markers': (165, 0)}] 170C_compare_states=[{'return_pc': 'B20F', 'regs': (0, 0, 0, 0, 0, 0, 0, 0), 'A': 0, 'PSW': 0, 'CY': 0}, {'return_pc': 'B20F', 'regs': (0, 0, 55, 238, 0, 0, 0, 0), 'A': 238, 'PSW': 0, 'CY': 0}, {'return_pc': 'B21B', 'regs': (0, 0, 0, 0, 0, 0, 0, 0), 'A': 0, 'PSW': 0, 'CY': 0}, {'return_pc': 'B20F', 'regs': (0, 255, 255, 255, 0, 0, 0, 0), 'A': 255, 'PSW': 0, 'CY': 0}, {'return_pc': 'B21B', 'regs': (0, 0, 0, 0, 0, 0, 0, 0), 'A': 0, 'PSW': 0, 'CY': 0}, {'return_pc': 'B20F', 'regs': (0, 0, 55, 238, 0, 0, 0, 0), 'A': 238, 'PSW': 4, 'CY': 0}, {'return_pc': 'B21B', 'regs': (0, 1, 134, 160, 0, 0, 0, 0), 'A': 160, 'PSW': 4, 'CY': 0}, {'return_pc': 'B238', 'regs': (0, 0, 55, 238, 0, 0, 167, 197), 'A': 238, 'PSW': 4, 'CY': 0}] B202_branch_states=[('B20F', '60', 0, 0), ('B248', '70', 0, 0), ('B20F', '60', 255, 0), ('B21B', '60', 0, 0), ('B248', '70', 0, 0), ('B20F', '60', 255, 0), ('B21B', '60', 0, 0), ('B248', '70', 0, 0), ('B20F', '60', 255, 0), ('B21B', '60', 167, 0), ('B238', '50', 255, 1), ('B248', '70', 0, 1)] B202_B248_gate_states=[{'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}] caller_candidates=['DABA', 'A955', 'A998', 'A9EA']
+wqhd-c: B202_entries=4 descriptor_groups=[] final_D8CF_D8D2=(0, 0, 0, 0) final_CDD9_destination=0000 all_marker_writes=[] CDD9_marker_writes=[]
+wqhd-l: B202_state_entries=[{'stack_top_word': '1F30', 'stack_tail': (70, 224, 251, 168, 186, 218, 48, 31), 'caller_return_pc_candidate': 'DABA', 'caller_bank_candidate': 3, 'regs': (31, 0, 0, 0, 0, 0, 0, 0), 'D8C3_D8C8': (0, 0, 0, 0, 0, 0), 'D8C9_D8CE': (0, 0, 0, 0, 0, 0), 'markers': (165, 2)}, {'stack_top_word': '1F30', 'stack_tail': (255, 255, 70, 224, 85, 169, 48, 31), 'caller_return_pc_candidate': 'A955', 'caller_bank_candidate': 3, 'regs': (31, 0, 0, 0, 0, 0, 55, 238), 'D8C3_D8C8': (0, 0, 0, 0, 0, 0), 'D8C9_D8CE': (0, 0, 0, 255, 255, 255), 'markers': (165, 2)}, {'stack_top_word': '1F30', 'stack_tail': (255, 255, 70, 224, 152, 169, 48, 31), 'caller_return_pc_candidate': 'A998', 'caller_bank_candidate': 3, 'regs': (31, 0, 0, 5, 0, 255, 255, 255), 'D8C3_D8C8': (0, 0, 55, 238, 0, 0), 'D8C9_D8CE': (0, 0, 0, 0, 0, 0), 'markers': (165, 2)}, {'stack_top_word': '1F30', 'stack_tail': (255, 255, 70, 224, 234, 169, 48, 31), 'caller_return_pc_candidate': 'A9EA', 'caller_bank_candidate': 3, 'regs': (31, 0, 0, 0, 0, 0, 55, 238), 'D8C3_D8C8': (0, 255, 255, 255, 0, 1), 'D8C9_D8CE': (134, 160, 0, 255, 255, 255), 'markers': (165, 2)}] 170C_compare_states=[{'return_pc': 'B20F', 'regs': (0, 0, 0, 0, 0, 0, 0, 0), 'A': 0, 'PSW': 0, 'CY': 0}, {'return_pc': 'B20F', 'regs': (0, 0, 55, 238, 0, 0, 0, 0), 'A': 238, 'PSW': 0, 'CY': 0}, {'return_pc': 'B21B', 'regs': (0, 0, 0, 0, 0, 0, 0, 0), 'A': 0, 'PSW': 0, 'CY': 0}, {'return_pc': 'B20F', 'regs': (0, 255, 255, 255, 0, 0, 0, 0), 'A': 255, 'PSW': 0, 'CY': 0}, {'return_pc': 'B21B', 'regs': (0, 0, 0, 0, 0, 0, 0, 0), 'A': 0, 'PSW': 0, 'CY': 0}, {'return_pc': 'B20F', 'regs': (0, 0, 55, 238, 0, 0, 0, 0), 'A': 238, 'PSW': 4, 'CY': 0}, {'return_pc': 'B21B', 'regs': (0, 1, 134, 160, 0, 0, 0, 0), 'A': 160, 'PSW': 4, 'CY': 0}, {'return_pc': 'B238', 'regs': (0, 0, 55, 238, 0, 0, 167, 197), 'A': 238, 'PSW': 4, 'CY': 0}] B202_branch_states=[('B20F', '60', 0, 0), ('B248', '70', 0, 0), ('B20F', '60', 255, 0), ('B21B', '60', 0, 0), ('B248', '70', 0, 0), ('B20F', '60', 255, 0), ('B21B', '60', 0, 0), ('B248', '70', 0, 0), ('B20F', '60', 255, 0), ('B21B', '60', 167, 0), ('B238', '50', 255, 1), ('B248', '70', 0, 1)] B202_B248_gate_states=[{'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}] caller_candidates=['DABA', 'A955', 'A998', 'A9EA']
+wqhd-l: B202_entries=4 descriptor_groups=[] final_D8CF_D8D2=(0, 0, 0, 0) final_CDD9_destination=0000 all_marker_writes=[] CDD9_marker_writes=[]
+five-four: B202_state_entries=[{'stack_top_word': '1F30', 'stack_tail': (70, 224, 251, 168, 186, 218, 48, 31), 'caller_return_pc_candidate': 'DABA', 'caller_bank_candidate': 3, 'regs': (31, 0, 0, 0, 0, 0, 0, 0), 'D8C3_D8C8': (0, 0, 0, 0, 0, 0), 'D8C9_D8CE': (0, 0, 0, 0, 0, 0), 'markers': (165, 10)}, {'stack_top_word': '1F30', 'stack_tail': (255, 255, 70, 224, 85, 169, 48, 31), 'caller_return_pc_candidate': 'A955', 'caller_bank_candidate': 3, 'regs': (31, 0, 0, 0, 0, 0, 55, 238), 'D8C3_D8C8': (0, 0, 0, 0, 0, 0), 'D8C9_D8CE': (0, 0, 0, 255, 255, 255), 'markers': (165, 10)}, {'stack_top_word': '1F30', 'stack_tail': (255, 255, 70, 224, 152, 169, 48, 31), 'caller_return_pc_candidate': 'A998', 'caller_bank_candidate': 3, 'regs': (31, 0, 0, 5, 0, 255, 255, 255), 'D8C3_D8C8': (0, 0, 55, 238, 0, 0), 'D8C9_D8CE': (0, 0, 0, 0, 0, 0), 'markers': (165, 10)}, {'stack_top_word': '1F30', 'stack_tail': (255, 255, 70, 224, 234, 169, 48, 31), 'caller_return_pc_candidate': 'A9EA', 'caller_bank_candidate': 3, 'regs': (31, 0, 0, 0, 0, 0, 55, 238), 'D8C3_D8C8': (0, 255, 255, 255, 0, 1), 'D8C9_D8CE': (134, 160, 0, 255, 255, 255), 'markers': (165, 10)}] 170C_compare_states=[{'return_pc': 'B20F', 'regs': (0, 0, 0, 0, 0, 0, 0, 0), 'A': 0, 'PSW': 0, 'CY': 0}, {'return_pc': 'B20F', 'regs': (0, 0, 55, 238, 0, 0, 0, 0), 'A': 238, 'PSW': 0, 'CY': 0}, {'return_pc': 'B21B', 'regs': (0, 0, 0, 0, 0, 0, 0, 0), 'A': 0, 'PSW': 0, 'CY': 0}, {'return_pc': 'B20F', 'regs': (0, 255, 255, 255, 0, 0, 0, 0), 'A': 255, 'PSW': 0, 'CY': 0}, {'return_pc': 'B21B', 'regs': (0, 0, 0, 0, 0, 0, 0, 0), 'A': 0, 'PSW': 0, 'CY': 0}, {'return_pc': 'B20F', 'regs': (0, 0, 55, 238, 0, 0, 0, 0), 'A': 238, 'PSW': 4, 'CY': 0}, {'return_pc': 'B21B', 'regs': (0, 1, 134, 160, 0, 0, 0, 0), 'A': 160, 'PSW': 4, 'CY': 0}, {'return_pc': 'B238', 'regs': (0, 0, 55, 238, 0, 0, 167, 197), 'A': 238, 'PSW': 4, 'CY': 0}] B202_branch_states=[('B20F', '60', 0, 0), ('B248', '70', 0, 0), ('B20F', '60', 255, 0), ('B21B', '60', 0, 0), ('B248', '70', 0, 0), ('B20F', '60', 255, 0), ('B21B', '60', 0, 0), ('B248', '70', 0, 0), ('B20F', '60', 255, 0), ('B21B', '60', 167, 0), ('B238', '50', 255, 1), ('B248', '70', 0, 1)] B202_B248_gate_states=[{'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}] caller_candidates=['DABA', 'A955', 'A998', 'A9EA']
+five-four: B202_entries=4 descriptor_groups=[] final_D8CF_D8D2=(0, 0, 0, 0) final_CDD9_destination=0000 all_marker_writes=[] CDD9_marker_writes=[]
+F15F tracked B202 calls: [{'source': (3, 55991), 'entry_R4_R7': (0, 0, 0, 0), 'descriptor_entry': (0, 0, 0, 0), 'writer_branch': False, 'gate_state': {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, 'descriptor_writes': [], 'descriptor_exit': (0, 0, 0, 0), 'marker_writes': []}, {'source': (3, 43346), 'entry_R4_R7': (0, 0, 55, 238), 'descriptor_entry': (0, 0, 0, 0), 'writer_branch': False, 'gate_state': {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, 'descriptor_writes': [], 'descriptor_exit': (0, 0, 0, 0), 'marker_writes': []}, {'source': (3, 43413), 'entry_R4_R7': (0, 255, 255, 255), 'descriptor_entry': (0, 0, 0, 0), 'writer_branch': False, 'gate_state': {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, 'descriptor_writes': [], 'descriptor_exit': (0, 0, 0, 0), 'marker_writes': []}, {'source': (3, 43495), 'entry_R4_R7': (0, 0, 55, 238), 'descriptor_entry': (0, 0, 0, 0), 'writer_branch': False, 'gate_state': {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, 'descriptor_writes': [], 'descriptor_exit': (0, 0, 0, 0), 'marker_writes': []}, {'source': (3, 37890), 'entry_R4_R7': (0, 0, 0, 0), 'descriptor_entry': (0, 0, 0, 0), 'writer_branch': False, 'gate_state': {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, 'descriptor_writes': [], 'descriptor_exit': (0, 0, 0, 0), 'marker_writes': []}]
+FAIL tests/test_DDE0_DDE1_B202_runtime_descriptor_20261222.py
+===== RUN tests/test_DDE0_DDE1_B1_584f_812e_runtime_20261223.py =====
+F
+======================================================================
+FAIL: test_b1_fed6_584f_812e_second_b202_entry (__main__.TestDDE0DDE1B1B202Caller.test_b1_fed6_584f_812e_second_b202_entry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ubuntu/D_CDD9_marker_audit_20261222/tests/test_DDE0_DDE1_B1_584f_812e_runtime_20261223.py", line 179, in test_b1_fed6_584f_812e_second_b202_entry
+    self.assertEqual(
+    ~~~~~~~~~~~~~~~~^
+        len(cdd9_descriptor_writes) % 4, 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        f"incomplete D8CF..D8D2 descriptor writes: {cdd9_descriptor_writes!r}",
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+AssertionError: 2 != 0 : incomplete D8CF..D8D2 descriptor writes: [(24434, 55503, 1), (24438, 55504, 216), (24442, 55505, 170), (52717, 55506, 0), (52749, 55506, 0), (24434, 55503, 1), (24438, 55504, 216), (24442, 55505, 170), (52717, 55506, 0), (52749, 55506, 48)]
+
+----------------------------------------------------------------------
+Ran 1 test in 1.912s
+
+FAILED (failures=1)
+B1 B202 entries: [{'bank': 4, 'pc': 45570, 'regs': (31, 49, 0, 0, 0, 0, 0, 0), 'sp': 89, 'stack_tail': (0, 0, 255, 255, 203, 88, 16, 31), 'd8c3_d8ce': (0, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 10), 'd8cb_d8ce': (0, 0, 0, 10), 'd8cf_d8d2': (1, 216, 170, 48), 'markers': (165, 90)}, {'bank': 4, 'pc': 45570, 'regs': (31, 0, 0, 0, 0, 0, 2, 64), 'sp': 91, 'stack_tail': (255, 255, 6, 92, 245, 129, 16, 31), 'd8c3_d8ce': (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 'd8cb_d8ce': (0, 0, 0, 0), 'd8cf_d8d2': (1, 216, 170, 48), 'markers': (165, 90)}]
+B1 path D8CB..D8CE writes: [(52704, 55499, 42), (52709, 55501, 0), (52712, 55502, 2), (52704, 55499, 42), (52709, 55501, 0), (52712, 55502, 2), (6221, 55499, 0), (6221, 55500, 0), (6221, 55501, 0), (6221, 55502, 10), (6174, 55499, 0), (6177, 55500, 0), (6180, 55501, 0), (6183, 55502, 0)]
+B1 path D8CF..D8D2 CDD9 descriptor writes: [(24434, 55503, 1), (24438, 55504, 216), (24442, 55505, 170), (52717, 55506, 0), (52749, 55506, 0), (24434, 55503, 1), (24438, 55504, 216), (24442, 55505, 170), (52717, 55506, 0), (52749, 55506, 48)]
+B1 first B202 body: {'steps': 21, 'unique_pcs': [45570, 45573, 45576, 45579, 45580, 45583, 45626, 45628, 45630, 45636, 45637, 45639, 45640, 45642, 45645, 45648, 45651, 45654, 45657, 45660, 45663], 'reached_B248': True, 'reached_B262': False, 'reached_B273': False}
+B1 path D8C3..D8EC writes: [(24434, 55503, 1), (24438, 55504, 216), (24442, 55505, 170), (52701, 55498, 0), (52704, 55499, 42), (52709, 55501, 0), (52712, 55502, 2), (52717, 55506, 0), (52719, 55507, 0), (52721, 55508, 0), (52749, 55506, 0), (52752, 55507, 0), (52754, 55508, 0), (52840, 55508, 1), (52840, 55508, 2), (24434, 55503, 1), (24438, 55504, 216), (24442, 55505, 170), (52701, 55498, 0), (52704, 55499, 42), (52709, 55501, 0), (52712, 55502, 2), (52717, 55506, 0), (52719, 55507, 0), (52721, 55508, 0), (52749, 55506, 48), (52752, 55507, 0), (52754, 55508, 0), (52840, 55508, 1), (52840, 55508, 2), (6174, 55495, 0), (6177, 55496, 0), (6180, 55497, 128), (6183, 55498, 0), (6221, 55499, 0), (6221, 55500, 0), (6221, 55501, 0), (6221, 55502, 10), (6174, 55491, 0), (6177, 55492, 0), (6180, 55493, 0), (6183, 55494, 0), (6174, 55495, 0), (6177, 55496, 0), (6180, 55497, 0), (6183, 55498, 0), (6174, 55499, 0), (6177, 55500, 0), (6180, 55501, 0), (6183, 55502, 0)]
+B1 CDD9 destination descriptors: [((1, 216, 170, 48), 55466), ((1, 216, 170, 48), 55466)]
+B1 path marker writes: []
+B1 path D8CB..D8CE final: (0, 0, 0, 0)
+FAIL tests/test_DDE0_DDE1_B1_584f_812e_runtime_20261223.py
+===== RUN tests/test_D_E030_internal_marker_safety_20261220.py =====
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.161s
+
+OK
+PASS tests/test_D_E030_internal_marker_safety_20261220.py
+===== RUN tests/test_DDF8_003B_misaligned_entry_20261220.py =====
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+OK
+PASS tests/test_DDF8_003B_misaligned_entry_20261220.py
+===== RUN tests/test_DDF8_13B4_local_jump_table_20261220.py =====
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+OK
+PASS tests/test_DDF8_13B4_local_jump_table_20261220.py
+===== RUN tests/test_DDF8_1420_1432_dynamic_pointer_bounds_20261219.py =====
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.178s
+
+OK
+PASS tests/test_DDF8_1420_1432_dynamic_pointer_bounds_20261219.py
+===== RUN tests/test_DDF8_1420_runtime_pointer_descriptor_20261219.py =====
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.002s
+
+OK
+PASS tests/test_DDF8_1420_runtime_pointer_descriptor_20261219.py
+===== RUN tests/test_DDF8_14f1_1507_pointer_bounds_20261219.py =====
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK
+PASS tests/test_DDF8_14f1_1507_pointer_bounds_20261219.py
+===== RUN tests/test_DDF8_159f_offset_bounds_20261219.py =====
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+PASS tests/test_DDF8_159f_offset_bounds_20261219.py
+===== RUN tests/test_DDF8_181d_dptr_provenance_20261219.py =====
+
+===== B1 TESTS =====
+F15F tracked B202 calls: [{'source': (3, 55991), 'entry_R4_R7': (0, 0, 0, 0), 'descriptor_entry': (0, 0, 0, 0), 'writer_branch': False, 'gate_state': {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, 'descriptor_writes': [], 'descriptor_exit': (0, 0, 0, 0), 'marker_writes': []}, {'source': (3, 43346), 'entry_R4_R7': (0, 0, 55, 238), 'descriptor_entry': (0, 0, 0, 0), 'writer_branch': False, 'gate_state': {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, 'descriptor_writes': [], 'descriptor_exit': (0, 0, 0, 0), 'marker_writes': []}, {'source': (3, 43413), 'entry_R4_R7': (0, 255, 255, 255), 'descriptor_entry': (0, 0, 0, 0), 'writer_branch': False, 'gate_state': {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, 'descriptor_writes': [], 'descriptor_exit': (0, 0, 0, 0), 'marker_writes': []}, {'source': (3, 43495), 'entry_R4_R7': (0, 0, 55, 238), 'descriptor_entry': (0, 0, 0, 0), 'writer_branch': False, 'gate_state': {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, 'descriptor_writes': [], 'descriptor_exit': (0, 0, 0, 0), 'marker_writes': []}, {'source': (3, 37890), 'entry_R4_R7': (0, 0, 0, 0), 'descriptor_entry': (0, 0, 0, 0), 'writer_branch': False, 'gate_state': {'A': 0, 'R6': 0, 'R7': 1, 'opcode': 112}, 'descriptor_writes': [], 'descriptor_exit': (0, 0, 0, 0), 'marker_writes': []}]
+FAIL tests/test_DDE0_DDE1_B202_runtime_descriptor_20261222.py
+===== RUN tests/test_DDE0_DDE1_B1_584f_812e_runtime_20261223.py =====
+F
+======================================================================
+FAIL: test_b1_fed6_584f_812e_second_b202_entry (__main__.TestDDE0DDE1B1B202Caller.test_b1_fed6_584f_812e_second_b202_entry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ubuntu/D_CDD9_marker_audit_20261222/tests/test_DDE0_DDE1_B1_584f_812e_runtime_20261223.py", line 179, in test_b1_fed6_584f_812e_second_b202_entry
+    self.assertEqual(
+    ~~~~~~~~~~~~~~~~^
+        len(cdd9_descriptor_writes) % 4, 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        f"incomplete D8CF..D8D2 descriptor writes: {cdd9_descriptor_writes!r}",
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+AssertionError: 2 != 0 : incomplete D8CF..D8D2 descriptor writes: [(24434, 55503, 1), (24438, 55504, 216), (24442, 55505, 170), (52717, 55506, 0), (52749, 55506, 0), (24434, 55503, 1), (24438, 55504, 216), (24442, 55505, 170), (52717, 55506, 0), (52749, 55506, 48)]
+
+----------------------------------------------------------------------
+Ran 1 test in 1.912s
+
+FAILED (failures=1)
+B1 B202 entries: [{'bank': 4, 'pc': 45570, 'regs': (31, 49, 0, 0, 0, 0, 0, 0), 'sp': 89, 'stack_tail': (0, 0, 255, 255, 203, 88, 16, 31), 'd8c3_d8ce': (0, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 10), 'd8cb_d8ce': (0, 0, 0, 10), 'd8cf_d8d2': (1, 216, 170, 48), 'markers': (165, 90)}, {'bank': 4, 'pc': 45570, 'regs': (31, 0, 0, 0, 0, 0, 2, 64), 'sp': 91, 'stack_tail': (255, 255, 6, 92, 245, 129, 16, 31), 'd8c3_d8ce': (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 'd8cb_d8ce': (0, 0, 0, 0), 'd8cf_d8d2': (1, 216, 170, 48), 'markers': (165, 90)}]
+B1 path D8CB..D8CE writes: [(52704, 55499, 42), (52709, 55501, 0), (52712, 55502, 2), (52704, 55499, 42), (52709, 55501, 0), (52712, 55502, 2), (6221, 55499, 0), (6221, 55500, 0), (6221, 55501, 0), (6221, 55502, 10), (6174, 55499, 0), (6177, 55500, 0), (6180, 55501, 0), (6183, 55502, 0)]
+B1 path D8CF..D8D2 CDD9 descriptor writes: [(24434, 55503, 1), (24438, 55504, 216), (24442, 55505, 170), (52717, 55506, 0), (52749, 55506, 0), (24434, 55503, 1), (24438, 55504, 216), (24442, 55505, 170), (52717, 55506, 0), (52749, 55506, 48)]
+B1 first B202 body: {'steps': 21, 'unique_pcs': [45570, 45573, 45576, 45579, 45580, 45583, 45626, 45628, 45630, 45636, 45637, 45639, 45640, 45642, 45645, 45648, 45651, 45654, 45657, 45660, 45663], 'reached_B248': True, 'reached_B262': False, 'reached_B273': False}
+B1 path D8C3..D8EC writes: [(24434, 55503, 1), (24438, 55504, 216), (24442, 55505, 170), (52701, 55498, 0), (52704, 55499, 42), (52709, 55501, 0), (52712, 55502, 2), (52717, 55506, 0), (52719, 55507, 0), (52721, 55508, 0), (52749, 55506, 0), (52752, 55507, 0), (52754, 55508, 0), (52840, 55508, 1), (52840, 55508, 2), (24434, 55503, 1), (24438, 55504, 216), (24442, 55505, 170), (52701, 55498, 0), (52704, 55499, 42), (52709, 55501, 0), (52712, 55502, 2), (52717, 55506, 0), (52719, 55507, 0), (52721, 55508, 0), (52749, 55506, 48), (52752, 55507, 0), (52754, 55508, 0), (52840, 55508, 1), (52840, 55508, 2), (6174, 55495, 0), (6177, 55496, 0), (6180, 55497, 128), (6183, 55498, 0), (6221, 55499, 0), (6221, 55500, 0), (6221, 55501, 0), (6221, 55502, 10), (6174, 55491, 0), (6177, 55492, 0), (6180, 55493, 0), (6183, 55494, 0), (6174, 55495, 0), (6177, 55496, 0), (6180, 55497, 0), (6183, 55498, 0), (6174, 55499, 0), (6177, 55500, 0), (6180, 55501, 0), (6183, 55502, 0)]
+B1 CDD9 destination descriptors: [((1, 216, 170, 48), 55466), ((1, 216, 170, 48), 55466)]
+B1 path marker writes: []
+B1 path D8CB..D8CE final: (0, 0, 0, 0)
+FAIL tests/test_DDE0_DDE1_B1_584f_812e_runtime_20261223.py
+===== RUN tests/test_D_E030_internal_marker_safety_20261220.py =====
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.161s
+
+OK
+PASS tests/test_D_E030_internal_marker_safety_20261220.py
+===== RUN tests/test_DDF8_003B_misaligned_entry_20261220.py =====
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+OK
+PASS tests/test_DDF8_003B_misaligned_entry_20261220.py
+===== RUN tests/test_DDF8_13B4_local_jump_table_20261220.py =====
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+OK
+PASS tests/test_DDF8_13B4_local_jump_table_20261220.py
+===== RUN tests/test_DDF8_1420_1432_dynamic_pointer_bounds_20261219.py =====
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.178s
+
+OK
+PASS tests/test_DDF8_1420_1432_dynamic_pointer_bounds_20261219.py
+===== RUN tests/test_DDF8_1420_runtime_pointer_descriptor_20261219.py =====
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.002s
+
+OK
+PASS tests/test_DDF8_1420_runtime_pointer_descriptor_20261219.py
+===== RUN tests/test_DDF8_14f1_1507_pointer_bounds_20261219.py =====
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK
+PASS tests/test_DDF8_14f1_1507_pointer_bounds_20261219.py
+===== RUN tests/test_DDF8_159f_offset_bounds_20261219.py =====
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+PASS tests/test_DDF8_159f_offset_bounds_20261219.py
+===== RUN tests/test_DDF8_181d_dptr_provenance_20261219.py =====
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.174s
+
+OK
+PASS tests/test_DDF8_181d_dptr_provenance_20261219.py
+===== RUN tests/test_DDF8_1B0E_global_callsite_inventory_20261219.py =====
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.338s
+
+OK
+PASS tests/test_DDF8_1B0E_global_callsite_inventory_20261219.py
+===== RUN tests/test_DDF8_1B0E_implicit_pointer_provenance_20261219.py =====
+.....
+
+===== TEST SUMMARY =====
+Ran 1 test in 0.081s
+
+OK
+PASS tests/test_DDF8_no_direct_dptr_literal_20261219.py
+===== RUN tests/test_DDF8_path_181D_reachability_20261219.py =====
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.028s
+
+OK
+PASS tests/test_DDF8_path_181D_reachability_20261219.py
+===== RUN tests/test_DDF8_startup_init_table_DCCF_descriptor_20261220.py =====
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+OK
+PASS tests/test_DDF8_startup_init_table_DCCF_descriptor_20261220.py
+===== RUN tests/test_DDF8_startup_xdata_clear_20261220.py =====
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.123s
+
+OK
+PASS tests/test_DDF8_startup_xdata_clear_20261220.py
+===== RUN tests/test_D_E030_13b4_dynamic_xdata_audit.py =====
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.003s
+
+OK
+PASS tests/test_D_E030_13b4_dynamic_xdata_audit.py
+===== RUN tests/test_emu8051_register_banks.py =====
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.001s
+
+OK
+PASS tests/test_emu8051_register_banks.py
+
+===== SUMMARY =====
+HEAD=d9dfff55458d77937311dd2109b04d7be07f85c6
+PASSED=23
+FAILED=3
+2026-12-24T02:56:59+09:00
+ubuntu@ubuntu:~/D_CDD9_marker_audit_20261222$ 
+
