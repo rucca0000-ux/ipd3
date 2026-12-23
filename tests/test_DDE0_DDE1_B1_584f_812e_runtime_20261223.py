@@ -179,7 +179,7 @@ class TestDDE0DDE1B1B202Caller(unittest.TestCase):
                 [address for _pc, address, _value in group],
                 [0xD8CF, 0xD8D0, 0xD8D1, 0xD8D2],
             )
-            cdd9_destination = (group[2][2] << 8) | group[3][2]
+            cdd9_destination = (group[1][2] << 8) | group[2][2]
             self.assertNotIn(
                 cdd9_destination, (0xDDE0, 0xDDE1),
                 f"B202 wrote CDD9 destination marker: {cdd9_destination:04X}",
