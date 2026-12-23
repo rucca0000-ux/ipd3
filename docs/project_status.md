@@ -1,3 +1,21 @@
+# CURRENT STATE OVERRIDE — update131 (2026-12-23)
+
+- Active branch: `d-e030-lr-geometry-only-clean-20261222`; latest branch HEAD before this status update: `c4e009b376d968c91f79b4187ef06431de4024c8`.
+- Latest integration record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update131_2026-12-23.md`; detailed analysis: `docs/analysis/D_DDE0_DDE1_marker_audit_update131_2026-12-23.md`.
+- Upstream reference repo checked: `patapovich/pcb800869-rtd2556vd`, main HEAD `d1dc85356851e07c7c5c03dc6ac03f8764c131af` (2026-12-04). Upstream helper semantics and current-D raw bytes were cross-checked.
+- B202 control-flow correction: entry R6:R7 does not determine writer-branch reachability. B202 performs B0:170C four-byte comparisons before B4:B248 final gate. The gate is `MOV A,R7; XRL A,#01; ORL A,R6; JNZ B262`; tests now capture actual post-comparison A/R6/R7 at B248 and actual B262/B273 body PCs.
+- B202 arithmetic: B0:171D shifts the four-byte R4:R7 value right by the requested count; B0:1937 performs carry-adjusted high-order arithmetic for two 16-bit operands. B202 output D8CF..D8D2 is calculated geometry/fixed-point state, not entry R5:R6 copied as a pointer.
+- B3:93C4 provenance: it zeroes D88E..D891 via B0:1829 and inline zeros; B3:7A7E loads DA1D:DA1E into R6:R7 and clears R4:R5. DA1D/E is a runtime timing/geometry input; fixture default 0x0465 is not yet proven as the production value.
+- D976 harness correction: the earlier D976 negative-control mismatch came from a non-equivalent stub replacing the real B3:024C/1Fxx far-call trampoline. The stub bypassed the firmware's saved-bank/DPTR stack protocol and its D8A8/D8A9 output is not production evidence. Tests now leave B3:024C and 1F30/1F70 real, execute real B0:1B0E, and start at E68B with R7=4 (the actual parent path to D976). State is captured at each B0:1432 entry to compare R1:R2 with live D8D1:D8D0.
+- D976's 1B0E call fills D8C8/D8C9 only. D9CD remains a peripheral-side-effect stub; its local body writes 02A4 and its B0:071A far target B5:DC13 writes D8CA..D8CF, not D8D0/D8D1.
+- E28A tests now cover direct E28A entry and the actual D0F7→E28A caller path (D10D call, D110 return), with DAEA=0x10 to enter the mode-1 branch. Both D976 and E28A have synthetic DDE0/DDE1 descriptor-base controls. These controls establish descriptor consumption at the 1432 boundary, not the production base before their callers.
+- Separate B3:72F5→E28A event path remains unexecuted; its pre-E28A last descriptor producer is still OPEN.
+- The consolidated runner includes CDD9, B202, B1 and DDF8 tests. All newly changed tests remain unexecuted. GitHub Actions previously failed before runner allocation (`runner_id=0`, no steps/logs), so it is not a test result. After assistant-side analysis is complete, request exactly one local runner execution; no individual tests or intermediate user actions.
+- update128 records were initially created on main and mirrored to the active branch; main-side changes are documentation-only. No firmware/source/test code was changed on main.
+- DDE0/DDE1 global marker safety remains **OPEN**. No flash read/write, no patch/flashable image generation, no physical write. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID sector 0x25000, and vertical geometry.
+
+---
+
 # CURRENT STATE OVERRIDE — update128 (2026-12-23)
 
 - Active branch: `d-e030-lr-geometry-only-clean-20261222`; latest branch HEAD before this status update: `24ba750882b258b0ebe024a49b7bc1f50e69cd78`.
