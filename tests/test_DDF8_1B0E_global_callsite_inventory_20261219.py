@@ -95,5 +95,68 @@ class TestDDF81B0EGlobalCallsiteInventory(unittest.TestCase):
         self.assert_bytes(0x2E87B, "7E 01 7F 00 7D 00 7B 01 02 1B 0E")
 
 
+    def test_all_mode1_fill_spans_exclude_dde0_and_dde1(self):
+        # R3==1 selects a 16-bit XDATA destination from R2:R1.
+        # R7==0 means 256 bytes in the common 1B0E DJNZ loop; all other
+        # widths below are the immediate R7 values pinned by the callsite
+        # inventory tests above and the implicit/indirect provenance tests.
+        spans = {
+            "B0:22DD common 32-byte fill": (0xD88E, 0x20),
+            "B0:24FA common 6-byte fill": (0xD88E, 0x06),
+            "B2:E87B from F529/E0": (0xE080, 0x100),
+            "B2:E87B from F529/E1": (0xE180, 0x100),
+            "B3:AFE9": (0xD87E, 0x0F),
+            "B3:B96A": (0xD884, 0x08),
+            "B3:CCEA": (0xD87C, 0x08),
+            "B3:D976": (0xD8C8, 0x02),
+            "B4:789F": (0xD8A0, 0x10),
+            "B4:A67C/A1CC": (0xD8EF, 0x03),
+            "B4:A699": (0xD8F2, 0x08),
+            "B4:BE66": (0xDAAD, 0x31),
+            "B4:F99D": (0xDC7C, 0x0A),
+            "B4:FC7D": (0xDAAA, 0x03),
+            "B5:8F3E": (0xD8AF, 0x03),
+            "B5:B1E5": (0xD880, 0x05),
+            "B5:DC75/EF13": (0xD87D, 0x40),
+            "B5:EA16": (0xD87F, 0x01),
+            "B6:FAEA": (0xDCC8, 0x07),
+            "B7:E7A9": (0xDC2E, 0x06),
+            "B7:FCdd": (0xDD07, 0x01),
+            "B7:FCEC": (0xDC17, 0x10),
+            "B8:2BEB": (0xD883, 0x10),
+            "B8:42D1 maximum inherited width": (0xD892, 0x100),
+            "B8:5F48": (0xD8AA, 0x02),
+        }
+        self.assertEqual(len(spans), 25)
+        for name, (start, length) in spans.items():
+            end = start + length
+            with self.subTest(name=name, start=f"{start:04X}", end=f"{end:04X}"):
+                for marker in (0xDDE0, 0xDDE1):
+                    self.assertFalse(
+                        start <= marker < end,
+                        f"{name} writes {start:04X}..{end - 1:04X}, overlapping {marker:04X}",
+                    )
+
+    def test_mode0_fill_spans_cannot_reach_dde0_or_dde1_low_bytes(self):
+        # R3==0 selects MOVX @R1. These callsites use R1=0x2B and the
+        # largest width is 0x58; P2 may select a page, but the low-byte
+        # sequence cannot reach E0/E1.
+        low_page_spans = {
+            "B2:879C": (0x2B, 0x10),
+            "B3:6DA3": (0x2B, 0x10),
+            "B7:C74E": (0x2B, 0x10),
+            "B7:87F4": (0x2B, 0x10),
+            "B7:FE4A": (0x2B, 0x58),
+        }
+        for name, (start, length) in low_page_spans.items():
+            end = start + length
+            with self.subTest(name=name):
+                for marker_low in (0xE0, 0xE1):
+                    self.assertFalse(
+                        start <= marker_low < end,
+                        f"{name} low-byte range {start:02X}..{end - 1:02X} overlaps {marker_low:02X}",
+                    )
+
+
 if __name__ == "__main__":
     unittest.main()
