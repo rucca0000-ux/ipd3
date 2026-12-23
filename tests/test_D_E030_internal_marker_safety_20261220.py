@@ -16,7 +16,7 @@ def circular_range_contains(base: int, length: int, address: int) -> bool:
 
 
 class TestDE030InternalRamMarker(unittest.TestCase):
-    def test_d976_cdd9_bound_is_one_byte_for_candidate_base_d87c(self):
+    def test_d976_cdd9_bases_are_d8c8_and_d8c9_with_one_byte_bounds(self):
         dump = load_full_dump()
         # A6FB's D87C setup is conditional on bit 06 being set asynchronously
         # between CLR bit 06 and JB bit 06; it is not assumed to be live here.
@@ -44,10 +44,15 @@ class TestDE030InternalRamMarker(unittest.TestCase):
             ),
         )
 
-        # This is only a range check for candidate base D87C; the runtime
-        # D8D0/D8D1 last-writer at the D976 call boundary remains unresolved.
-        for marker in (0xDDE0, 0xDDE1, 0xDDF8):
-            self.assertFalse(circular_range_contains(0xD87C, 1, marker))
+        # 6D1C sets mode=1 and leaves DPTR=D8D0. The two immediate stores
+        # above therefore establish D8D0:D8D1=D8:C8, then D8:C9.
+        self.assertEqual(
+            dump[0x36D1C:0x36D24],
+            bytes.fromhex("90 D8 CF 74 01 F0 A3 22"),
+        )
+        for base in (0xD8C8, 0xD8C9):
+            for marker in (0xDDE0, 0xDDE1, 0xDDF8):
+                self.assertFalse(circular_range_contains(base, 1, marker))
 
     def test_d866_is_also_not_a_safe_marker(self):
         dump = load_full_dump()
