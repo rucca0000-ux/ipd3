@@ -23,14 +23,14 @@ User executed consolidated runner:
 
 Current-D raw bytes at B1:584F sequence:
 ```asm
-58B0  90 D8 C7       MOV DPTR,#D8C7
-58B3  12 18 1D       LCALL 181D
-58B6  90 D8 CB       MOV DPTR,#D8CB
-58B9  12 18 29       LCALL 1829
-58BC  00 00 00 0A    ; four inline data bytes, return continues at 58C0/58C2 per instruction stream
-58C0  90 DA 01       MOV DPTR,#DA01
-58C3  12 5F E4       LCALL 5FE4
-58C6  12 06 DE       LCALL 06DE -> B4:B202
+58B8  90 D8 C7       MOV DPTR,#D8C7
+58BB  12 18 1D       LCALL 181D
+58BE  90 D8 CB       MOV DPTR,#D8CB
+58C1  12 18 29       LCALL 1829
+58C4  00 00 00 0A    ; four inline data bytes
+58C8  90 DA 01       MOV DPTR,#DA01
+58CB  12 5F E4       LCALL 5FE4
+58CE  12 06 DE       LCALL 06DE -> B4:B202
 ```
 [Correction of exact offsets: the LCALL 1829 starts at 58B9; its return address is 58BC. The four embedded bytes are 58BC..58BF; following instruction starts at 58C0.]
 
