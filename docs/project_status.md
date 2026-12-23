@@ -1,3 +1,15 @@
+# CURRENT STATE OVERRIDE — update124 (2026-12-23)
+
+- Latest integration record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update124_2026-12-23.md`; detailed analysis: `docs/analysis/D_DDE0_DDE1_B1_DJNZ_loop_init_update124_2026-12-23.md`.
+- update122 user-run showed 1,856,892 IRAM[40] writes and runaway at B1:`59E1`. Current D full dump raw bytes establish B1:`59DE` = `MOV 40h,3Eh`, B1:`59E1` = `DJNZ 40h,-3`; surrounding code advances D89B:D89C against D89D:D89E. B1:584F decomp shows a ten-pass outer loop and nested count loop. Thus this is not evidence of a stuck DJNZ opcode.
+- Test fixture starts at B1:FED6 and skipped the D main-loop initialization. Current-D decomp confirms B0:6F90 -> 6E58 -> 65DD -> FDA4(0), and FDA4(0) sets IRAM[3E]=2 and IRAM[3B]=2. The test had left IRAM[3E]=0, causing a 256-count inner DJNZ loop. update124 seeds IRAM[3E]=2 and IRAM[3B]=2 before running B1:FED6; commit `13cff24933406dd7d01703cb964438e8f1f9b67f`.
+- update123 added source-aware IRAM watchpoints (direct/register/accumulator/stack/F6-F7 indirect/DEC @Ri) grouped by PC/opcode/bank/source, plus unit coverage. Those changes and update124 fixture have NOT yet been user-run. Do not treat as validated.
+- Raw bytes were checked against pinned current D full readback SHA256 `99923f8fe7ba8c2e76d82afc90f25e2b0af20c9a2f085463f6b111c95d31a2f1`. Historical `docs/analysis/banks/dev_b1.bin` is not the current D baseline and was excluded.
+- Next: run consolidated marker audit on latest branch. If B1 reaches both B202 entries, inspect both bases and marker writes; otherwise use source-aware IRAM[40] writer summary.
+- DDE0/DDE1 global marker safety remains OPEN. No flash read/write, no patch/flashable image generation, no physical write. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID sector 0x25000, and vertical geometry.
+
+---
+
 # CURRENT STATE OVERRIDE — update123 (2026-12-23)
 
 - Latest integration record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update123_2026-12-23.md`; detailed analysis: `docs/analysis/D_DDE0_DDE1_B1_DJNZ_write_source_update123_2026-12-23.md`.
