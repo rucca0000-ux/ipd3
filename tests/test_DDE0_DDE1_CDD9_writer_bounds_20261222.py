@@ -185,6 +185,14 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
             self.dump[0x024C:0x025E],
             bytes.fromhex("E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 70"),
         )
+        self.assertEqual(
+            self.dump[0x1F30:0x1F3B],
+            bytes.fromhex("F8 74 03 90 FF FF F5 4C F0 E8 22"),
+        )
+        self.assertEqual(
+            self.dump[0x1F70:0x1F7B],
+            bytes.fromhex("F8 74 07 90 FF FF F5 4C F0 E8 22"),
+        )
         # D976's second call independently reloads R2:R3=0001,
         # R5=C0, R7=C3 and R6=02 before entering the same thunk.
         self.assertEqual(
