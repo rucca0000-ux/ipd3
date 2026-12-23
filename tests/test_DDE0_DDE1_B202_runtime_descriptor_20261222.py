@@ -170,6 +170,7 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                     item for item in all_marker_writes if item[0] == 0x1440
                 ]
                 final_descriptor = tuple(cpu.x.get(a, 0) for a in range(0xD8CF, 0xD8D3))
+                final_cdd9_destination = (final_descriptor[1] << 8) | final_descriptor[2]
                 
                 state = cpu.state_trace
                 entry_states = [row for row in state if row[1] == 0xB202 and row[0] == 4]
@@ -265,6 +266,7 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                     f"{label}: B202_entries={len(b202_entries)} "
                     f"descriptor_groups={groups!r} "
                     f"final_D8CF_D8D2={final_descriptor!r} "
+                    f"final_CDD9_destination={final_cdd9_destination:04X} "
                     f"all_marker_writes={all_marker_writes} "
                     f"CDD9_marker_writes={marker_writes_from_cdd9}"
                 )
@@ -293,6 +295,18 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                 self.assertEqual(cpu.sp, 0x53, "stack imbalance after E030")
                 self.assertEqual(all_marker_writes, [], "native E030 path wrote DDE0/DDE1")
                 self.assertEqual(marker_writes_from_cdd9, [], "CDD9 writer hit DDE0/DDE1")
+                # D8D0:D8D1 are not a B202 write pointer. They are the
+                # downstream CDD9 destination descriptor consumed by 1432.
+                for values in groups:
+                    destination = (values[1] << 8) | values[2]
+                    self.assertNotIn(
+                        destination, (0xDDE0, 0xDDE1),
+                        f"B202 output would direct CDD9 to marker {destination:04X}",
+                    )
+                self.assertNotIn(
+                    final_cdd9_destination, (0xDDE0, 0xDDE1),
+                    f"final CDD9 destination descriptor points at marker: {final_cdd9_destination:04X}",
+                )
 
 
 if __name__ == "__main__":
