@@ -76,6 +76,11 @@ def run_b1_fed6_to_second_b202():
     cpu.sp = 0x53
     cpu.iram[0x4C] = 1
     cpu.wr(0xD0, 0)
+    # Match the D main-loop initialization:
+    # B0:6F90 -> 6E58 -> 65DD -> FDA4(0) sets IRAM[3E]=2, IRAM[3B]=2.
+    # This test starts at B1:FED6 and must seed the already-initialized state.
+    cpu.iram[0x3E] = 0x02
+    cpu.iram[0x3B] = 0x02
     # B1:FED6 copies _0_7 into _1_0; force the full 584F path.
     cpu.write_bit(0x07, 1)
     cpu.watch_iram_writes((0x40,))
