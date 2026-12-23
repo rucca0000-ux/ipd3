@@ -189,6 +189,12 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
             self.dump[0x307DA:0x307E0],
             bytes.fromhex("90 CD D9 02 02 4C"),
         )
+        # The real common far-call trampoline at B0:024C pushes the
+        # caller-bank return trampoline and DPTR target before switching.
+        self.assertEqual(
+            self.dump[0x024C:0x025E],
+            bytes.fromhex("E5 4C 54 0F C4 C0 E0 74 1F C0 E0 C0 82 C0 83 02 1F 70"),
+        )
         # D976's second call independently reloads R2:R3=0001,
         # R5=C0, R7=C3 and R6=02 before entering the same thunk.
         self.assertEqual(
@@ -237,13 +243,11 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
 
 
     def test_full_d976_executes_both_one_byte_cdd9_calls(self):
-        # Execute D976 and both real 07DA->CDD9 calls. 1B0E remains stubbed,
-        # so the trace stub's seeded D8D0/D8D1 is not treated as the
-        # production last-writer. This test asserts call count, one-byte
-        # bound, bank restoration, stack balance, and absence of marker hits
-        # for the default zero-base harness only.
+        # Execute D976 with the real 024C/1Fxx far-call trampoline and real
+        # 1B0E helper. At each 1432 entry, verify that R1:R2 matches the live
+        # D8D1:D8D0 descriptor and that the one-byte offset is zero.
         cpu = make_d976_cpu()
-        cpu.run(0xD976, max_steps=100000)
+        cpu.run(0xD976, max_steps=200000)
 
         cdd9_entries = [
             (bank, pc) for bank, pc, _op in cpu.executed_pc_trace
@@ -251,17 +255,56 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
         ]
         self.assertEqual(cdd9_entries, [(7, 0xCDD9), (7, 0xCDD9)])
 
+        call_rows = [row for row in cpu.state_trace if row[1] == 0x1432]
+        self.assertEqual(len(call_rows), 2)
+        for row in call_rows:
+            regs = row[10]
+            xdata = dict(row[11])
+            descriptor_base = (xdata.get(0xD8D0, 0) << 8) | xdata.get(0xD8D1, 0)
+            register_base = (regs[2] << 8) | regs[1]
+            self.assertEqual(regs[3], 1)
+            self.assertEqual(register_base, descriptor_base)
+            self.assertEqual((xdata.get(0xD8D3, 0), xdata.get(0xD8D4, 0)), (0, 0))
+
         writes = [
             (addr, value) for pc, addr, value in cpu.xdata_write_trace
             if pc == 0x1440
         ]
         self.assertEqual(len(writes), 2)
-        # The isolated 1432 stub's calculated addresses are not treated as
-        # production destination provenance for this caller harness.
+        self.assertEqual(writes, [(0x0000, 0x5A), (0x0000, 0x5A)])
+        self.assertFalse(
+            any(addr in (0xD8D0, 0xD8D1) for _pc, addr, _value in cpu.xdata_write_trace)
+        )
         self.assertEqual(cpu.x.get(0xD8CD), 0x00)
         self.assertEqual(cpu.x.get(0xD8CE), 0x01)
         self.assertEqual(cpu.iram[0x4C], 3)
         self.assertEqual(cpu.sp, 0x53)
+
+    def test_d976_inherited_descriptor_base_negative_controls(self):
+        # The real far-call path must consume the descriptor already present
+        # at D8D0:D8D1. This is a synthetic sensitivity control, not a claim
+        # about the production base before E68B calls D976.
+        for base in (0xDDE0, 0xDDE1):
+            with self.subTest(base=f"{base:04X}"):
+                cpu = make_d976_cpu(base)
+                cpu.run(0xD976, max_steps=200000)
+                call_rows = [row for row in cpu.state_trace if row[1] == 0x1432]
+                self.assertEqual(len(call_rows), 2)
+                for row in call_rows:
+                    regs = row[10]
+                    xdata = dict(row[11])
+                    descriptor_base = (xdata.get(0xD8D0, 0) << 8) | xdata.get(0xD8D1, 0)
+                    register_base = (regs[2] << 8) | regs[1]
+                    self.assertEqual(descriptor_base, base)
+                    self.assertEqual(register_base, base)
+                    self.assertEqual(regs[3], 1)
+                writes = [
+                    addr for pc, addr, _value in cpu.xdata_write_trace
+                    if pc == 0x1440
+                ]
+                self.assertEqual(writes, [base, base])
+                self.assertEqual(cpu.iram[0x4C], 3)
+                self.assertEqual(cpu.sp, 0x53)
 
     def test_cdd9_offset_span_can_overlap_markers_even_if_base_does_not(self):
         # Emulator-only range-overlap control: base DDD0 is not itself a
