@@ -140,7 +140,7 @@ class Test8051RegisterBanks(unittest.TestCase):
     def test_djnz_direct_decrements_internal_ram_until_zero(self):
         # DJNZ 40h,-3 ; RET. The branch targets the DJNZ itself.
         code = bytes.fromhex("D5 40 FD 22")
-        cpu = CPU(bytearray(code).ljust(0x10000, b"\\0"), 0, {})
+        cpu = CPU(bytearray(code).ljust(0x10000, b"\0"), 0, {})
         cpu.iram[0x40] = 3
         cpu.run(0)
         self.assertEqual(cpu.iram[0x40], 0)
