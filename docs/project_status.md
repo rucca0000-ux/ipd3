@@ -1,3 +1,17 @@
+# CURRENT STATE OVERRIDE — update127 (2026-12-23)
+
+- Latest integration record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update127_2026-12-23.md`; detailed analysis: `docs/analysis/D_DDE0_DDE1_marker_audit_update127_2026-12-23.md`.
+- Current branch: `d-e030-lr-geometry-only-clean-20261222`; latest content commits: analysis `0214811f4bc34989b3d119985aec1b03602dd3b2`, development log `5dd72de454a1e210fda3c6c2a425022cc120e92c`. The current branch HEAD should be refreshed after this status update.
+- User-uploaded update126 log was reviewed from repository-root `ubuntu ubuntu D CDD9 marker.txt` on main. It returned RC=1: CDD9 7/9 (two invalid D976 synthetic-base negative-control failures), B202 3/3, B1 0/1 (wrong assumption that first four D8CB..D8CE writes were the inline literal). B202 E030 scenarios all exited at gate R6=0,R7=1; no B202 descriptor writer branch was exercised. B1's actual inline literal writes are the four PC=0x184D events; its CDD9 destination was D8AA and marker writes were empty.
+- D976 and E28A CDD9 bounds are now statically confirmed as exactly one byte. B3:6C24 raw bytes `7B 01 7A 00 7F C3 7E 02 22` set R3=1,R2=0. Both D976 calls and E28A invoke 6C24 before CDD9. This corrects update126's erroneous statement that E28A's bound was inherited.
+- D976/E28A still do not initialize D8D0/D8D1 locally; both use inherited mode-1 base. Their one-byte span means only exact base equality with DDE0/DDE1 is relevant for these calls.
+- Removed the invalid D976 negative control that seeded the base at function entry; its D8A8/D8A9 trace did not establish production descriptor provenance. D976 harness now tests call/bound behavior only. B1 test filters inline literal writes by PC=0x184D. Raw one-byte-bound regression test added.
+- Relevant test commits: `922c8f59b50487e4f4e5fbd8cd46f2a158a0f2fb` (B1 inline literal filter), `58a9b942b36c107e0d73935cf91449108b6f744c` (remove invalid D976 negative control), `27e96d98f4169e236cc3b3f7ef67924cb8643fab` (D976/E28A raw bound proof). Corrected suite has not yet been rerun; user-uploaded log predates these changes.
+- Remaining critical path: B202 can write output descriptor D8CF..D8D2 via 181D at its B273 writer branch; output D8D0:D8D1 feeds CDD9. Current E030/B1 tests did not reach that writer branch. Trace B5:A1FA/A8E6 and B3:93C4/D5A6/CCEA contexts, then the reachable pre-CCEA producers of D88F/D890 and D889. Do not treat B202 entry R5:R6 snapshots as pointers; distinguish them from computed R4:R7 values written by the descriptor writer.
+- DDE0/DDE1 global marker safety remains **OPEN**. No flash read/write, no patch/flashable image generation, no physical write. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID sector 0x25000, and vertical geometry.
+
+---
+
 # CURRENT STATE OVERRIDE — update126 (2026-12-23)
 
 - Latest integration record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update126_2026-12-23.md`; detailed analysis: `docs/analysis/D_DDE0_DDE1_CDD9_all_callers_update126_2026-12-23.md`.
