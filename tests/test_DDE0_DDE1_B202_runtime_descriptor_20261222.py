@@ -34,6 +34,60 @@ class StopAtB202CPU(CPUCarryPSW):
         return super().fetch_code(pc)
 
 
+class TrackF15FB202CPU(CPUCarryPSW):
+    """Track the B5:A1FA and B3:9402 B202 calls inside the F15F path."""
+
+    TARGETS = {
+        (5, 0xA1FA): (5, 0xA1FD),
+        (3, 0x9402): (3, 0x9405),
+    }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.pending_target = None
+        self.active_target = None
+        self.target_results = []
+
+    def fetch_code(self, pc):
+        bank = self.iram[0x4C] & 0x0F
+        pc &= 0xFFFF
+        target = self.TARGETS.get((bank, pc))
+        if target is not None:
+            self.pending_target = ((bank, pc), target)
+        if self.pending_target is not None and bank == 4 and pc == 0xB202:
+            source, (return_bank, return_pc) = self.pending_target
+            self.active_target = {
+                "source": source,
+                "return_bank": return_bank,
+                "return_pc": return_pc,
+                "entry_regs": tuple(self.R(i) for i in range(8)),
+                "write_start": len(self.xdata_write_trace),
+                "descriptor_entry": tuple(self.x.get(a, 0) for a in range(0xD8CF, 0xD8D3)),
+            }
+            self.pending_target = None
+        if (
+            self.active_target is not None
+            and bank == self.active_target["return_bank"]
+            and pc == self.active_target["return_pc"]
+        ):
+            item = dict(self.active_target)
+            body_writes = self.xdata_write_trace[item["write_start"]:]
+            item["descriptor_writes"] = [
+                (write_pc, address, value)
+                for write_pc, address, value in body_writes
+                if 0xD8CF <= address <= 0xD8D2
+            ]
+            item["marker_writes"] = [
+                write for write in body_writes if write[1] in (0xDDE0, 0xDDE1)
+            ]
+            item["descriptor_exit"] = tuple(self.x.get(a, 0) for a in range(0xD8CF, 0xD8D3))
+            self.target_results.append(item)
+            self.active_target = None
+            if bank == 3 and pc == 0x9405:
+                raise B202Reached
+        return super().fetch_code(pc)
+
+
 class StopAfterB202CPU(CPUCarryPSW):
     """Capture one B202 body and stop at its caller's return PC."""
 
@@ -183,6 +237,53 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                 self.assertEqual(regs[7], 0)
                 self.assertEqual(regs[4], 0)
                 self.assertEqual(cpu.iram[0x4C] & 0x0F, 4)
+
+    def test_f15f_path_b202_descriptor_writer_callers(self):
+        dump = load_full_dump()
+        code = bytearray(dump[:0x10000])
+        banks = {
+            bank: bytearray(dump[bank * 0x10000:(bank + 1) * 0x10000])
+            for bank in range(9)
+        }
+        x = initial_xdata(mode=1, width=2560, height=1440)
+        x[0xDDE0] = 0xA5
+        x[0xDDE1] = 0x5A
+        cpu = TrackF15FB202CPU(code, 0, dict(x))
+        cpu.set_code_banks(banks, fixed_ranges=((0x0000, 0x26E1),))
+        cpu.state_trace_ranges = ((0xB202, 0xB402),)
+        cpu.state_trace_xdata_addresses = tuple(range(0xD8C3, 0xD8E9)) + (0xDDE0, 0xDDE1)
+        cpu.state_trace_stack_depth = 8
+        cpu.sp = 0x53
+        cpu.iram[0x4C] = 3
+        cpu.wr(0xD0, 0)
+
+        try:
+            cpu.run(0xF15F, max_steps=2000000)
+        except B202Reached:
+            pass
+
+        self.assertTrue(
+            any(item["source"] == (3, 0x9402) for item in cpu.target_results),
+            "F15F did not reach the CCEA->D5A6->93C4 B202 callsite",
+        )
+        print(f"F15F tracked B202 calls: {cpu.target_results!r}")
+
+        # Any B5:A1FA call reached on this path is captured too. The required
+        # B3:9402 call is the later CCEA/D5A6/93C4 descriptor producer.
+        for item in cpu.target_results:
+            branch_pcs = {
+                pc for bank, pc, _op in cpu.executed_pc_trace
+                if bank == 4 and item["write_start"] <= len(cpu.xdata_write_trace)
+            }
+            base = (item["descriptor_exit"][1] << 8) | item["descriptor_exit"][2]
+            if item["descriptor_writes"]:
+                self.assertNotIn(base, (0xDDE0, 0xDDE1))
+            self.assertEqual(item["marker_writes"], [])
+
+        all_marker_writes = [
+            write for write in cpu.xdata_write_trace if write[1] in (0xDDE0, 0xDDE1)
+        ]
+        self.assertEqual(all_marker_writes, [], f"F15F path wrote DDE0/DDE1: {all_marker_writes!r}")
 
     def test_b3_7ca3_8139_writer_branch_descriptor_outputs(self):
         # Unlike the E030 A8CA cases, these four B3 callers enter B202 with
