@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Pin raw pointer provenance for formerly implicit B4/B7/B2 1B0E calls.
 
-These checks deliberately inspect the current full D image. They do not
-claim global DDF8 non-use; B5:DC75 remains a separate unresolved context.
+These checks inspect the current full D image. The separate
+B5:DC75 inherited-register runtime test resolves that context and proves
+its fill is fixed to D87D..D8BC.
 """
 from __future__ import annotations
 
