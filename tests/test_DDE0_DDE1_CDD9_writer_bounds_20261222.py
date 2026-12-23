@@ -70,7 +70,7 @@ def make_cdd9_cpu(base: int, r2: int = 0x00, r3: int = 0x01) -> CPU:
     return cpu
 
 
-def make_d976_cpu() -> CPU:
+def make_d976_cpu(base: int = 0x0000) -> CPU:
     """Run the real D976 caller and both real CDD9 calls with narrow stubs.
 
     The source providers, 1B0E setup helper, D9CD side-effect helper and
@@ -107,10 +107,14 @@ def make_d976_cpu() -> CPU:
     banks[3][0x024C:0x024C + len(dispatch)] = dispatch
     banks[7][0x024C:0x024C + len(dispatch)] = dispatch
 
-    # D976's CDD9 calls do not consume the synthetic D8D0/D8D1 input here.
-    # The 1B0E stub also means this harness must not be used to infer the
-    # production destination pointer; it is only a call/bound regression.
-    xdata = {0xD8CF: 0x01}
+    # D976 sets mode=1 but does not initialize D8D0/D8D1 itself; CDD9
+    # consumes this inherited destination base. The 1B0E stub means this
+    # harness cannot identify the production last-writer/value.
+    xdata = {
+        0xD8CF: 0x01,
+        0xD8D0: (base >> 8) & 0xFF,
+        0xD8D1: base & 0xFF,
+    }
     cpu = CPU(bytes(common), 0, xdata)
     cpu.set_code_banks(banks, fixed_ranges=((0x1000, 0x2000),))
     cpu.sp = 0x53
@@ -215,10 +219,10 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
 
     def test_full_d976_executes_both_one_byte_cdd9_calls(self):
         # Execute D976 and both real 07DA->CDD9 calls. 1B0E remains stubbed,
-        # so the trace stub's destination register state is not treated as a
-        # production D8D0/D8D1 result. This test asserts call count, one-byte
+        # so the trace stub's seeded D8D0/D8D1 is not treated as the
+        # production last-writer. This test asserts call count, one-byte
         # bound, bank restoration, stack balance, and absence of marker hits
-        # in this harness only.
+        # for the default zero-base harness only.
         cpu = make_d976_cpu()
         cpu.run(0xD976, max_steps=100000)
 
@@ -267,6 +271,19 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
                     if pc == 0x1440
                 ]
                 self.assertEqual(writes, [(base, 0x5A)])
+
+    def test_full_d976_negative_controls_consume_seeded_marker_base(self):
+        # D976 explicitly selects mode=1 and leaves D8D0/D8D1 inherited.
+        # If that inherited base is a marker, both real CDD9 calls hit it.
+        for base in (0xDDE0, 0xDDE1):
+            with self.subTest(base=hex(base)):
+                cpu = make_d976_cpu(base)
+                cpu.run(0xD976, max_steps=100000)
+                writes = [
+                    (addr, value) for pc, addr, value in cpu.xdata_write_trace
+                    if pc == 0x1440
+                ]
+                self.assertEqual(writes, [(base, 0x5A), (base, 0x5A)])
 
     def test_0100_control_case_confirms_r2_is_high_byte(self):
         # Reversing D976's R2/R3 values gives bound 0x0100. This control
