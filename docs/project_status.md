@@ -1,5 +1,6 @@
 # CURRENT STATE OVERRIDE — update122 (2026-12-23)
 
+- Latest integration record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update122_2026-12-23.md`; detailed analysis: `docs/analysis/D_DDE0_DDE1_B1_DJNZ_direct40_trace_update122_2026-12-23.md`.
 - Latest commits: B1 direct-RAM diagnostic trace `66f831225bcbf5abd257805829857e0fc192614d`; isolated DJNZ direct-address regression test `67122cdcabb549f2b6e3e1df10763f14a4b8cb32`.
 - User's update121 rerun: 25 PASS / 1 FAIL. F6/F7 register-bank tests passed; B1 runtime test stopped at B1:59E1 bytes `D5 40 FD` with runaway. The trace snapshots did NOT include IRAM[0x40], so the earlier inference that direct[40] stayed unchanged was unsupported and is withdrawn. The final direct[40]=BE alone does not establish whether DJNZ decremented, wrapped, or was reinitialized.
 - Added instrumentation to the B1 diagnostic to log every direct write to IRAM[0x40] and show first/last values if runaway recurs. Added isolated emulator regression for `DJNZ 40h,-3` terminating at zero.
