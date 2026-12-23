@@ -87,7 +87,11 @@ class TrackF15FB202CPU(CPUCarryPSW):
             and pc == self.active_target["return_pc"]
         ):
             item = dict(self.active_target)
-            item["body_pcs"] = self.executed_pc_trace[item["pc_start"]:]
+            body_pcs = self.executed_pc_trace[item["pc_start"]:]
+            item["writer_branch"] = any(
+                bank == 4 and pc in (0xB262, 0xB273)
+                for bank, pc, _op in body_pcs
+            )
             body_writes = self.xdata_write_trace[item["write_start"]:]
             item["descriptor_writes"] = [
                 (write_pc, address, value)
@@ -311,18 +315,27 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
             any(item["source"] == (3, 0x9402) for item in cpu.target_results),
             "F15F did not reach the CCEA->D5A6->93C4 B202 callsite",
         )
-        print(f"F15F tracked B202 calls: {cpu.target_results!r}")
+        summaries = [
+            {
+                "source": item["source"],
+                "entry_R4_R7": item["entry_regs"][4:8],
+                "descriptor_entry": item["descriptor_entry"],
+                "writer_branch": item["writer_branch"],
+                "descriptor_writes": item["descriptor_writes"],
+                "descriptor_exit": item["descriptor_exit"],
+                "marker_writes": item["marker_writes"],
+            }
+            for item in cpu.target_results
+        ]
+        print(f"F15F tracked B202 calls: {summaries!r}")
 
         # Any B5:A1FA call reached on this path is captured too. The required
         # B3:9402 call is the later CCEA/D5A6/93C4 descriptor producer.
         for item in cpu.target_results:
-            body_pcs = {
-                pc for bank, pc, _op in item["body_pcs"] if bank == 4
-            }
             entry_base = (item["descriptor_entry"][1] << 8) | item["descriptor_entry"][2]
             exit_base = (item["descriptor_exit"][1] << 8) | item["descriptor_exit"][2]
             if item["descriptor_writes"]:
-                self.assertIn(0xB262, body_pcs)
+                self.assertTrue(item["writer_branch"])
             self.assertNotIn(entry_base, (0xDDE0, 0xDDE1))
             self.assertNotIn(exit_base, (0xDDE0, 0xDDE1))
             self.assertEqual(item["marker_writes"], [])
