@@ -46,6 +46,7 @@ TESTS=(
   tests/test_DDF8_14f1_1507_pointer_bounds_20261219.py
   tests/test_DDF8_159f_offset_bounds_20261219.py
   tests/test_DDF8_181d_dptr_provenance_20261219.py
+  tests/test_DDF8_1829_inline_literal_writer_bounds_20261224.py
   tests/test_DDF8_1B0E_global_callsite_inventory_20261219.py
   tests/test_DDF8_1B0E_implicit_pointer_provenance_20261219.py
   tests/test_DDF8_1B0E_indirect_pointer_provenance_20261219.py
