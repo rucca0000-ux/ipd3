@@ -138,3 +138,66 @@ Test correction commits:
 - `2ee972255acbccdd21f7ac09343b2deff7811384`: tidy diagnostic output.
 
 The 0x1000/0x2000 register snapshots remain useful for characterizing the four B3 callsites, but they are not safety bounds for XDATA writes. The D8CF..D8D2 values remain descriptor output only. Marker safety evidence comes from actual XDATA write destinations and static writer DPTR provenance, not numerical coincidence with these fields.
+
+## 8. 全bankの直接LCALL 06DE inventoryと5つのraw caller audit
+
+Current D full dumpを全9 bank走査し、`12 06 DE`の全出現を抽出した。結果は計16件で、追加の直接LCALL 06DEは見つからなかった。
+
+| Bank | 直接callsite |
+|---|---|
+| B1 | 58C8, 81F2 |
+| B2 | 6DBB |
+| B3 | 7CEE, 7DDE, 8183, 82A5, 9402, A237, A952, A995, A9E7, B76C, DAB7, E38D |
+| B5 | A1FA |
+
+B0/B4/B6/B7/B8に直接`12 06 DE`はない。B3の既知A8CA/DA52/7CA3/8139/93C4経路およびB1:584F/812E経路に加え、以前unclassifiedとしていた5件をローカルraw sequenceで追跡した。
+
+### 8.1 B2:6DBB
+
+- 6D96: DPTR=D8C7; LCALL 181D → D8C7..D8CA write.
+- 6DAD: DPTR=D8CB; LCALL 181D → D8CB..D8CE write.
+- 6DB3..6DB9: R7..R4をstackからrestore.
+- 6DBB: LCALL 06DE → B4:B202.
+両方のgeneric 4-byte writesは固定DPTR D8C7/D8CB。marker address pointerではない。
+
+### 8.2 B3:A237
+
+- A22B: DPTR=D8CB; A22E: LCALL B3:7B07.
+- B3:7B07 raw computes register differences, tail-jumps to B0:181D with caller DPTR unchanged (D8CB), then explicitly sets DPTR=D88E and performs a second 4-byte write; finally reads from DA35.
+- A231: DPTR=D8B8; A234: LCALL B3:7A64 (XDATA read helper).
+- A237: LCALL 06DE → B4:B202.
+Therefore the 7B07 writes target D8CB..D8CE and D88E..D891; no computed pointer reaches DD page.
+
+### 8.3 B3:B76C
+
+- B76C: LCALL 06DE → B4:B202.
+- After return, B76F sets DPTR=D8C1 and writes R6/R7 to D8C1..D8C2, then returns.
+- The wrapper's post-call writes are fixed D8C1/D8C2. The upstream raw caller at B3:B733 invokes B76C; its exact Ghidra function boundary remains unclassified, but it does not alter the fixed B202 writer envelope.
+
+### 8.4 B3:E38D
+
+Immediately before B202, the local sequence writes/reads fixed D8 structure addresses:
+- D8B4 via B0:181D
+- D8BC via B3:A290 read helper
+- D8C7 via B0:181D on one branch
+- D8B8 via B3:A290 read helper
+- D8CB via B0:181D
+- additional D8B4/D8CB fixed writes and D8B8 read
+- E38D: LCALL 06DE → B4:B202.
+No dynamic DPTR destination is used in this local sequence.
+
+### 8.5 B5:A1FA (B5:A8E6 decomp caller)
+
+- A1D8: DPTR=D8C7; LCALL 181D → D8C7..D8CA.
+- A1E8: DPTR=D8CB; LCALL 181D → D8CB..D8CE.
+- A1F2..A1F9 restores R7..R4 from stack.
+- A1FA: LCALL 06DE → B4:B202.
+The C decomp of B5:A8E6 contains this B202 path; the raw callsite A1FA lies outside its linear function extent. The code sequence matches the decomp operations, but the Ghidra extent/xref boundary discrepancy remains documented.
+
+### 8.6 Inventory regression test
+
+Added `test_all_direct_06de_callsite_inventory` to `tests/test_DDE0_DDE1_B202_runtime_descriptor_20261222.py` (commit `43ba7ca5aaed26cc141b2245dc711e66e37a681c`; byte literal correction `d120b531af6fcd1eb1f7d393706c5d65aac75803`). It scans all 9 banks and asserts the exact 16 callsite list above. Not yet user-run.
+
+### 8.7 Scope
+
+All 16 direct B202 thunk callsites are now inventoried. Their B202 internal writer destinations remain fixed within D8C3..D8EF as described in §6. Some raw caller function boundaries remain unclassified, but this does not create a dynamic B202 writer target because the B202 body/helper writer DPTR provenance is fixed. Other independent XDATA writers outside B202 remain under audit; global DDE0/DDE1 marker safety remains OPEN.
