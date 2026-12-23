@@ -298,10 +298,12 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
             body_pcs = {
                 pc for bank, pc, _op in item["body_pcs"] if bank == 4
             }
-            base = (item["descriptor_exit"][1] << 8) | item["descriptor_exit"][2]
+            entry_base = (item["descriptor_entry"][1] << 8) | item["descriptor_entry"][2]
+            exit_base = (item["descriptor_exit"][1] << 8) | item["descriptor_exit"][2]
             if item["descriptor_writes"]:
                 self.assertIn(0xB262, body_pcs)
-                self.assertNotIn(base, (0xDDE0, 0xDDE1))
+            self.assertNotIn(entry_base, (0xDDE0, 0xDDE1))
+            self.assertNotIn(exit_base, (0xDDE0, 0xDDE1))
             self.assertEqual(item["marker_writes"], [])
 
         all_marker_writes = [
