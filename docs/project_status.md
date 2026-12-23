@@ -1,3 +1,20 @@
+# CURRENT STATE OVERRIDE — update126 (2026-12-23)
+
+- Latest integration record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update126_2026-12-23.md`; detailed analysis: `docs/analysis/D_DDE0_DDE1_CDD9_all_callers_update126_2026-12-23.md`.
+- Latest branch HEAD before this status update: `11992cb69c0511f88c1a3889575a3fd0ac61f40c`.
+- CDD9 semantics confirmed: B7:CDD9 passes D8D1/D8D0/D8CF and D8D3:D8D4 offset to B0:1432. Mode=1 writes to 16-bit base D8D0:D8D1 plus offset; mode=0/FE uses low-byte destination form. CDD9 loop bound is R2:R3 stored in D8CD:D8CE. A base-only check is insufficient for multi-byte ranges.
+- Full-dump scan found exactly 27 direct `LCALL 07DA` sites: B3:8EB5/B451/D99B/D9BA/E2B0/E88A/F187; B5:87FE/8B2E/8B4A/8B50/8B6A/8B76/8B89/8F97/91CB/A11D/CD5F/DD4E/DD69/DE7F/DE9F/EA4F/EC55; B8:4B4B/5F83/6221. Regression test added to assert the complete 9-bank inventory.
+- Most callers are mode0 low-page destinations or explicit mode1 bases/ranges below DDE0. Two B3 paths remain OPEN:
+  - B3:D976 makes two mode1 CDD9 calls with R2:R3=0001, but does not initialize D8D0/D8D1; it consumes inherited destination state.
+  - B3:E28A sets mode1 but does not initialize D8D0/D8D1 or R2:R3 at the callsite; base and bound are inherited.
+- D976's existing runtime harness stubs 1B0E and cannot identify production last-writer. New negative controls seed DDE0/DDE1 as inherited bases and confirm both real D976 CDD9 calls write the marker. Another isolated control proves base DDD0 + bound 0x20 writes DDD0..DDEF, including DDE0/DDE1.
+- B202 distinction remains: R5:R6 entry snapshots are not pointers. B202 writes fixed structure addresses D8C3..D8EF, but its output D8D0:D8D1 is consumed by CDD9 as destination base. B1 test captures D8CF..D8D2 at both B202 entries and checks this downstream destination field. Corrected tests remain unrun.
+- New tests/records commits: CDD9 inventory/span `64662fe4fa332cecf20835409797fbaeb0ea056a`, literal fix `89a08bf9434dfb1aad93bea094daced0418f82d8`, D976 negative control `1125dd27915ff322636e2faf50437261f578f053`, test setup fix `fd932467b0ebe6c944c33eabff97f6313d4f963e`; analysis `f2f8685d3b1c0ab8cd26fb5f69a39c911e97e993`, development log `11992cb69c0511f88c1a3889575a3fd0ac61f40c`.
+- Runner includes CDD9, B202, B1 tests and the existing DDF8 audits. Next: run consolidated runner on latest branch, then trace D8D0/D8D1 production last-writers at D976/E28A and establish E28A's R2:R3 bound; check full destination intervals for all mode1 calls.
+- DDE0/DDE1 global marker safety remains OPEN. No flash read/write, no patch/flashable image generation, no physical write. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID sector 0x25000, and vertical geometry.
+
+---
+
 # CURRENT STATE OVERRIDE — update125 (2026-12-23)
 
 - Latest integration record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update125_2026-12-23.md`; detailed analysis: `docs/analysis/D_DDE0_DDE1_B1_B202_inline_descriptor_update125_2026-12-23.md`.
