@@ -85,7 +85,7 @@ def make_e28a_cpu(base: int | None = None) -> CPU:
     banks[7][0xF77E:0xF781] = F77E_BYTE_STUB
     common[0x1432:0x1432 + len(COMMON_1432_TRACE_STUB)] = COMMON_1432_TRACE_STUB
 
-    xdata = {0xD8CF: 0x01, 0xDAEA: 0x10}
+    xdata = {0xD8CF: 0x01, 0xDAEA: 0x10, 0xDDE0: 0xA5, 0xDDE1: 0x5A}
     if base is not None:
         xdata[0xD8D0] = (base >> 8) & 0xFF
         xdata[0xD8D1] = base & 0xFF
@@ -138,7 +138,10 @@ def make_d0f7_cpu(base: int | None = None) -> CPU:
     banks[7][0xF77E:0xF781] = F77E_BYTE_STUB
     common[0x1432:0x1432 + len(COMMON_1432_TRACE_STUB)] = COMMON_1432_TRACE_STUB
 
-    xdata = {0xD8CF: 0x01, 0xDAEA: 0x10, 0xDBB8: 0x00}
+    xdata = {
+        0xD8CF: 0x01, 0xDAEA: 0x10, 0xDBB8: 0x00,
+        0xDDE0: 0xA5, 0xDDE1: 0x5A,
+    }
     if base is not None:
         xdata[0xD8D0] = (base >> 8) & 0xFF
         xdata[0xD8D1] = base & 0xFF
@@ -178,7 +181,7 @@ def make_d976_cpu(base: int | None = None) -> CPU:
     banks[3][0xD9CD:0xD9CE] = bytes.fromhex("22")  # peripheral side effect only
     common[0x1432:0x1432 + len(COMMON_1432_TRACE_STUB)] = COMMON_1432_TRACE_STUB
 
-    xdata = {0xD8CF: 0x01}
+    xdata = {0xD8CF: 0x01, 0xDDE0: 0xA5, 0xDDE1: 0x5A}
     if base is not None:
         xdata[0xD8D0] = (base >> 8) & 0xFF
         xdata[0xD8D1] = base & 0xFF
@@ -247,8 +250,12 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
                 "A3 74 A0 F0 D2 0B 7D C2 12 6C 24 12 07 DA"
             ),
         )
-        # D976's first call is likewise preceded by 6C24; its second call
-        # explicitly reloads R2:R3=0001 and invokes the same helper.
+        # D976 sets D8D0:D8D1 to D8C8 for the first CDD9 call and D8C9
+        # for the second. 6D1C is the mode+DPTR setup used by both.
+        self.assertEqual(
+            self.dump[0x3D98A:0x3D994],
+            bytes.fromhex("12 6D 1C 74 D8 F0 A3 74 C8 F0"),
+        )
         self.assertEqual(
             self.dump[0x3D9A4:0x3D9BD],
             bytes.fromhex(
@@ -357,13 +364,14 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
 
         call_rows = [row for row in cpu.state_trace if row[1] == 0x1432]
         self.assertEqual(len(call_rows), 2)
-        for row in call_rows:
+        for index, row in enumerate(call_rows):
             regs = row[10]
             xdata = dict(row[11])
             descriptor_base = (xdata.get(0xD8D0, 0) << 8) | xdata.get(0xD8D1, 0)
             register_base = (regs[2] << 8) | regs[1]
             self.assertEqual(regs[3], 1)
             self.assertEqual(register_base, descriptor_base)
+            self.assertEqual(descriptor_base, (0xD8C8, 0xD8C9)[index])
             self.assertEqual((xdata.get(0xD8D3, 0), xdata.get(0xD8D4, 0)), (0, 0))
 
         writes = [
@@ -381,6 +389,8 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
         )
         self.assertEqual(cpu.x.get(0xD8CD), 0x00)
         self.assertEqual(cpu.x.get(0xD8CE), 0x01)
+        self.assertEqual((cpu.x.get(0xDDE0), cpu.x.get(0xDDE1)), (0xA5, 0x5A))
+        self.assertFalse(any(addr in (0xDDE0, 0xDDE1) for _pc, addr, _v in cpu.xdata_write_trace))
         self.assertEqual(cpu.iram[0x4C], 3)
         self.assertEqual(cpu.sp, 0x53)
 
@@ -393,14 +403,12 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
                 cpu.run(0xE68B, max_steps=200000)
                 call_rows = [row for row in cpu.state_trace if row[1] == 0x1432]
                 self.assertEqual(len(call_rows), 2)
-                for row in call_rows:
+                for index, row in enumerate(call_rows):
                     regs = row[10]
                     xdata = dict(row[11])
                     descriptor_base = (xdata.get(0xD8D0, 0) << 8) | xdata.get(0xD8D1, 0)
                     register_base = (regs[2] << 8) | regs[1]
-                    expected_base = (0xD8C8, 0xD8C9)[len([
-                        r for r in call_rows[:call_rows.index(row)]
-                    ])]
+                    expected_base = (0xD8C8, 0xD8C9)[index]
                     self.assertEqual(descriptor_base, expected_base)
                     self.assertEqual(register_base, expected_base)
                     self.assertEqual(regs[3], 1)
@@ -409,6 +417,8 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
                     if pc == 0x1440
                 ]
                 self.assertEqual(writes, [0xD8C8, 0xD8C9])
+                self.assertEqual((cpu.x.get(0xDDE0), cpu.x.get(0xDDE1)), (0xA5, 0x5A))
+                self.assertFalse(any(addr in (0xDDE0, 0xDDE1) for _pc, addr, _v in cpu.xdata_write_trace))
                 self.assertEqual(cpu.iram[0x4C], 3)
                 self.assertEqual(cpu.sp, 0x53)
 
@@ -441,6 +451,8 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
              if addr in (0xD8D0, 0xD8D1)],
             [(0xD8D0, 0xDC), (0xD8D1, 0xA0)],
         )
+        self.assertEqual((cpu.x.get(0xDDE0), cpu.x.get(0xDDE1)), (0xA5, 0x5A))
+        self.assertFalse(any(addr in (0xDDE0, 0xDDE1) for _pc, addr, _v in cpu.xdata_write_trace))
         self.assertEqual(cpu.iram[0x4C], 3)
         self.assertEqual(cpu.sp, 0x53)
 
@@ -465,10 +477,12 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
                     if pc == 0x1440
                 ]
                 self.assertEqual(writes, [(0xDCA0, 0x5A)])
+                self.assertEqual((cpu.x.get(0xDDE0), cpu.x.get(0xDDE1)), (0xA5, 0x5A))
+                self.assertFalse(any(addr in (0xDDE0, 0xDDE1) for _pc, addr, _v in cpu.xdata_write_trace))
                 self.assertEqual(cpu.iram[0x4C], 3)
                 self.assertEqual(cpu.sp, 0x53)
 
-    def test_d0f7_caller_path_reaches_e28a_and_uses_inherited_base(self):
+    def test_d0f7_caller_path_reaches_e28a_and_uses_assigned_base(self):
         cpu = make_d0f7_cpu()
         try:
             cpu.run(0xD0F7, max_steps=200000)
@@ -497,6 +511,8 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
             if pc == 0x1440
         ]
         self.assertEqual(writes, [(0xDCA0, 0x5A)])
+        self.assertEqual((cpu.x.get(0xDDE0), cpu.x.get(0xDDE1)), (0xA5, 0x5A))
+        self.assertFalse(any(addr in (0xDDE0, 0xDDE1) for _pc, addr, _v in cpu.xdata_write_trace))
         self.assertEqual(cpu.iram[0x4C], 3)
         self.assertEqual(cpu.sp, 0x53)
 
@@ -525,6 +541,8 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
                     if pc == 0x1440
                 ]
                 self.assertEqual(writes, [(0xDCA0, 0x5A)])
+                self.assertEqual((cpu.x.get(0xDDE0), cpu.x.get(0xDDE1)), (0xA5, 0x5A))
+                self.assertFalse(any(addr in (0xDDE0, 0xDDE1) for _pc, addr, _v in cpu.xdata_write_trace))
                 self.assertEqual(cpu.iram[0x4C], 3)
                 self.assertEqual(cpu.sp, 0x53)
 
