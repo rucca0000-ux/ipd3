@@ -124,6 +124,34 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
     def setUpClass(cls):
         cls.dump = load_full_dump()
 
+    def test_all_direct_07da_callsite_inventory(self):
+        expected = {
+            0: (),
+            1: (),
+            2: (),
+            3: (0x8EB5, 0xB451, 0xD99B, 0xD9BA, 0xE2B0, 0xE88A, 0xF187),
+            4: (),
+            5: (
+                0x87FE, 0x8B2E, 0x8B4A, 0x8B50, 0x8B6A, 0x8B76,
+                0x8B89, 0x8F97, 0x91CB, 0xA11D, 0xCD5F, 0xDD4E,
+                0xDD69, 0xDE7F, 0xDE9F, 0xEA4F, 0xEC55,
+            ),
+            6: (),
+            7: (),
+            8: (0x4B4B, 0x5F83, 0x6221),
+        }
+        actual = {}
+        for bank in range(9):
+            image = self.dump[bank * 0x10000:(bank + 1) * 0x10000]
+            actual[bank] = tuple(
+                offset for offset in range(0x10000 - 2)
+                if image[offset:offset + 3] == b"\\x12\\x07\\xda"
+            )
+        self.assertEqual(actual, expected, "raw LCALL 07DA caller inventory changed")
+
+    def setUpClass(cls):
+        cls.dump = load_full_dump()
+
     def test_current_d976_call_setup_and_dispatch_bytes(self):
         # B3:D976: R5=C0, then LCALL B3:6C24 and B3:07DA -> common 024C -> B7:CDD9.
         self.assertEqual(
@@ -210,6 +238,21 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
         self.assertEqual(cpu.x.get(0xD8CE), 0x01)
         self.assertEqual(cpu.iram[0x4C], 3)
         self.assertEqual(cpu.sp, 0x53)
+
+    def test_cdd9_offset_span_can_overlap_markers_even_if_base_does_not(self):
+        # Emulator-only range-overlap control: base DDD0 is not itself a
+        # marker, but a 0x0020-byte CDD9 span crosses DDE0 and DDE1.
+        cpu = make_cdd9_cpu(0xDDD0, r2=0x00, r3=0x20)
+        cpu.run(0xCDD9, max_steps=100000)
+        destinations = [
+            addr for pc, addr, _value in cpu.xdata_write_trace
+            if pc == 0x1440
+        ]
+        self.assertEqual(len(destinations), 0x20)
+        self.assertEqual(destinations[0], 0xDDD0)
+        self.assertEqual(destinations[-1], 0xDDEF)
+        self.assertIn(0xDDE0, destinations)
+        self.assertIn(0xDDE1, destinations)
 
     def test_cdd9_marker_base_negative_controls_really_hit_dde0_and_dde1(self):
         # Emulator-only sensitivity control for the isolated CDD9 writer.
