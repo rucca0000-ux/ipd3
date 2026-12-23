@@ -30,13 +30,6 @@ class CaptureB1B202CPU(CPUCarryPSW):
         super().__init__(*args, **kwargs)
         self.stop_on_hit = stop_on_hit
         self.b202_states = []
-        self.direct40_write_trace = []
-
-    def wr(self, address, value):
-        if address == 0x40:
-            self.direct40_write_trace.append(value & 0xFF)
-        super().wr(address, value)
-
     def fetch_code(self, pc):
         if (self.iram[0x4C] & 0x0F) == 4 and (pc & 0xFFFF) == 0xB202:
             regs = tuple(self.R(i) for i in range(8))
@@ -85,15 +78,14 @@ def run_b1_fed6_to_second_b202():
     cpu.wr(0xD0, 0)
     # B1:FED6 copies _0_7 into _1_0; force the full 584F path.
     cpu.write_bit(0x07, 1)
+    cpu.watch_iram_writes((0x40,))
     try:
         cpu.run(0xFED6, max_steps=2000000)
     except B202Reached:
         pass
     except RuntimeError:
-        print("B1 diagnostic direct[40] write count:", len(cpu.direct40_write_trace))
-        print("B1 diagnostic direct[40] first 48 writes:", cpu.direct40_write_trace[:48])
-        print("B1 diagnostic direct[40] last 48 writes:", cpu.direct40_write_trace[-48:])
-        print("B1 diagnostic direct[40] final value:", cpu.rd(0x40))
+        print("B1 diagnostic IRAM[40] write sources:", cpu.iram_write_watch_stats)
+        print("B1 diagnostic IRAM[40] final value:", cpu.rd(0x40))
         print("B1 diagnostic executed PC tail:", cpu.executed_pc_trace[-40:])
         raise
     else:
