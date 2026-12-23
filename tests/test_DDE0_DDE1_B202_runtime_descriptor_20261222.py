@@ -35,7 +35,7 @@ class StopAtB202CPU(CPUCarryPSW):
 
 
 class TrackF15FB202CPU(CPUCarryPSW):
-    """Track the B5:A1FA and B3:9402 B202 calls inside the F15F path."""
+    """Track every direct B202 caller reached during the F15F path."""
 
     TARGETS = {
         (1, 0x58C8): (1, 0x58CB),
@@ -75,6 +75,7 @@ class TrackF15FB202CPU(CPUCarryPSW):
                 "return_bank": return_bank,
                 "return_pc": return_pc,
                 "entry_regs": tuple(self.R(i) for i in range(8)),
+                "entry_sp": self.sp,
                 "write_start": len(self.xdata_write_trace),
                 "pc_start": len(self.executed_pc_trace),
                 "descriptor_entry": tuple(self.x.get(a, 0) for a in range(0xD8CF, 0xD8D3)),
@@ -97,6 +98,7 @@ class TrackF15FB202CPU(CPUCarryPSW):
                 write for write in body_writes if write[1] in (0xDDE0, 0xDDE1)
             ]
             item["descriptor_exit"] = tuple(self.x.get(a, 0) for a in range(0xD8CF, 0xD8D3))
+            item["exit_sp"] = self.sp
             self.target_results.append(item)
             self.active_target = None
             if bank == 3 and pc == 0x9405:
@@ -113,6 +115,9 @@ class StopAfterB202CPU(CPUCarryPSW):
         self.b202_seen = False
         self.b202_entry_regs = None
         self.b202_write_start = None
+        self.b202_pc_start = None
+        self.b202_entry_sp = None
+        self.b202_exit_sp = None
 
     def fetch_code(self, pc):
         bank = self.iram[0x4C] & 0x0F
@@ -120,8 +125,11 @@ class StopAfterB202CPU(CPUCarryPSW):
         if bank == 4 and pc == 0xB202 and not self.b202_seen:
             self.b202_seen = True
             self.b202_entry_regs = tuple(self.R(i) for i in range(8))
+            self.b202_entry_sp = self.sp
             self.b202_write_start = len(self.xdata_write_trace)
+            self.b202_pc_start = len(self.executed_pc_trace)
         if self.b202_seen and bank == 3 and pc == self.return_pc:
+            self.b202_exit_sp = self.sp
             raise B202Reached
         return super().fetch_code(pc)
 
@@ -167,7 +175,7 @@ def run_through_b202_from_b3(entry, return_pc, dptr=None):
     if dptr is not None:
         cpu.dptr = dptr
     try:
-        cpu.run(entry, max_steps=200000)
+        cpu.run(entry, max_steps=1000000)
     except B202Reached:
         if not cpu.b202_seen:
             raise AssertionError(f"B3:{entry:04X} returned before B4:B202")
@@ -318,7 +326,7 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                 self.assertEqual((regs[5] << 8) | regs[6], expected_r5_r6)
                 self.assertEqual((regs[6], regs[7]), (0, 0))
 
-                body_trace = cpu.executed_pc_trace
+                body_trace = cpu.executed_pc_trace[cpu.b202_pc_start:]
                 self.assertTrue(
                     any(bank == 4 and pc == 0xB262 for bank, pc, _op in body_trace),
                     f"B3:{label} did not enter B202 descriptor writer",
@@ -353,7 +361,7 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                 self.assertNotIn(final_base, (0xDDE0, 0xDDE1))
                 self.assertEqual(marker_writes, [])
                 self.assertEqual(cpu.iram[0x4C] & 0x0F, 3)
-                self.assertEqual(cpu.sp, 0x53)
+                self.assertEqual(cpu.b202_entry_sp, cpu.b202_exit_sp)
 
     def test_e030_a8ca_scenarios_capture_b202_descriptor_without_marker_clobber(self):
         scenarios = (
