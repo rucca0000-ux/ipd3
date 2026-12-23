@@ -29,7 +29,8 @@ class Test003BInstructionBoundary(unittest.TestCase):
         # 90 DB D3 = MOV DPTR,#0xDBD3; EF F0 = MOVX @DPTR,A; 22 = RET.
         # Address 0x003B is the high-byte operand 0xDB, not an opcode.
         self.assertEqual(dump[0x003B], 0xDB)
-        self.assertNotEqual(0xDBD3, 0xDDF8)
+        for marker in (0xDDE0, 0xDDE1, 0xDDF8):
+            self.assertNotEqual(0xDBD3, marker)
 
 
 if __name__ == "__main__":
