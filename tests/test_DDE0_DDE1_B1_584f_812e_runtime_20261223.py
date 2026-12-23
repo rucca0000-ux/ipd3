@@ -152,8 +152,15 @@ class TestDDE0DDE1B1B202Caller(unittest.TestCase):
             states[0]["d8cb_d8ce"], (0x00, 0x00, 0x00, 0x0A),
             "B1:584F inline literal at 58C4..58C7 was not copied to D8CB..D8CE",
         )
+        # The same region is written earlier by the B3:CE20 setup path.
+        # Isolate the inline-literal helper's MOVX events at B0:184D.
+        inline_literal_writes = [
+            (address, value)
+            for pc, address, value in descriptor_seed_writes
+            if pc == 0x184D
+        ]
         self.assertEqual(
-            [(address, value) for _pc, address, value in descriptor_seed_writes[:4]],
+            inline_literal_writes,
             [(0xD8CB, 0x00), (0xD8CC, 0x00), (0xD8CD, 0x00), (0xD8CE, 0x0A)],
             f"unexpected B1:584F inline descriptor writes: {descriptor_seed_writes!r}",
         )
