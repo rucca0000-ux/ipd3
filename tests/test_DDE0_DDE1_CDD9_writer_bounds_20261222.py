@@ -2,9 +2,9 @@
 """Banked emulator tests for isolated CDD9 and the real D976 two-call path.
 
 The isolated cases pin CDD9's loop bound and 1432 destination calculation.
-The full-caller case executes D976 and both real 07DA->CDD9 calls with narrow
-stubs for unrelated providers/helpers. Neither test identifies the runtime
-last-writer for D8D0/D8D1.
+The full-caller cases execute the real D976 and E28A paths, including their
+6D1C destination setup, and verify the live D8D0:D8D1 values at 1432.
+Only unrelated external byte providers and the 1432 write leaf are stubbed.
 """
 from __future__ import annotations
 
@@ -161,7 +161,9 @@ def make_d0f7_cpu(base: int | None = None) -> CPU:
 def make_d976_cpu(base: int | None = None) -> CPU:
     """Prepare the real E68B(R7=4)->D976 path with far-call and 1B0E intact.
 
-    Only the external source-byte providers, D9CD peripheral side effect, and
+    D976 uses 6D1C to set mode=1 and position DPTR at D8D0, then writes
+    D8D0:D8D1 explicitly before each of its two CDD9 calls. Only the external
+    source-byte providers, D9CD peripheral side effect, and
     common 1432 write leaf are stubbed. The 024C/1Fxx bank-call/return
     trampoline is left as the pinned firmware code.
     """
@@ -241,7 +243,11 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
             self.dump[0x36D1C:0x36D24],
             bytes.fromhex("90 D8 CF 74 01 F0 A3 22"),
         )
-        # E28A sets mode=1, writes D8D0:D8D1= DCA0, then enters CDD9.
+        # E28A's post-6D1C immediate stores set D8D0:D8D1=DC:A0.
+        self.assertEqual(
+            self.dump[0x3E29F:0x3E2A9],
+            bytes.fromhex("12 6D 1C 74 DC F0 A3 74 A0 F0"),
+        )
         self.assertEqual(
             self.dump[0x3E28A:0x3E2B3],
             bytes.fromhex(
