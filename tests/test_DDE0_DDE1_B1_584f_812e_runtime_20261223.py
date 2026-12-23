@@ -41,9 +41,11 @@ class CaptureB1B202CPU(CPUCarryPSW):
                 "bank": self.iram[0x4C] & 0x0F,
                 "pc": pc & 0xFFFF,
                 "regs": regs,
-                "base": (regs[5] << 8) | regs[6],
+                # R5:R6 are ordinary live registers here, not a B202 XDATA base.
                 "sp": self.sp,
                 "stack_tail": tail,
+                "d8c3_d8ce": tuple(self.x.get(a, 0) for a in range(0xD8C3, 0xD8CF)),
+                "d8cb_d8ce": tuple(self.x.get(a, 0) for a in range(0xD8CB, 0xD8CF)),
                 "markers": (self.x.get(0xDDE0, 0), self.x.get(0xDDE1, 0)),
             })
             if len(self.b202_states) >= self.stop_on_hit:
@@ -60,12 +62,9 @@ def run_b1_fed6_to_second_b202():
         for bank in range(9)
     }
     x = initial_xdata(mode=1, width=2560, height=1440)
-    # First B1:584F call loads this four-byte descriptor into R4..R7.
-    # Deliberately make R5:R6 equal the candidate marker address DDE0.
-    x[0xD8CB] = 0x00
-    x[0xD8CC] = 0xDD
-    x[0xD8CD] = 0xE0
-    x[0xD8CE] = 0x00
+    # B1:584F's LCALL 1829 at 58BB is followed by four inline bytes
+    # 00 00 00 0A. The shared 1829 helper consumes those bytes as a
+    # four-byte XDATA literal for D8CB..D8CE; do not pre-seed this region.
     x[0xDDE0] = 0xA5
     x[0xDDE1] = 0x5A
 
@@ -109,14 +108,31 @@ class TestDDE0DDE1B1B202Caller(unittest.TestCase):
             item for item in cpu.xdata_write_trace
             if item[1] in (0xDDE0, 0xDDE1)
         ]
+        descriptor_seed_writes = [
+            item for item in cpu.xdata_write_trace
+            if 0xD8CB <= item[1] <= 0xD8CE
+        ]
+        print(f"B1 path D8CB..D8CE writes: {descriptor_seed_writes!r}")
         print(f"B1 path marker writes: {marker_writes!r}")
         print(
             "B1 path D8CB..D8CE final:",
             tuple(cpu.x.get(a, 0) for a in range(0xD8CB, 0xD8CF)),
         )
         self.assertEqual(len(states), 2)
-        self.assertEqual(states[0]["base"], 0xDDE0)
-        self.assertEqual(states[0]["markers"], (0xA5, 0x5A))
+        self.assertEqual(
+            states[0]["d8cb_d8ce"], (0x00, 0x00, 0x00, 0x0A),
+            "B1:584F inline literal at 58BE..58C1 was not copied to D8CB..D8CE",
+        )
+        self.assertEqual(
+            [(address, value) for _pc, address, value in descriptor_seed_writes[:4]],
+            [(0xD8CB, 0x00), (0xD8CC, 0x00), (0xD8CD, 0x00), (0xD8CE, 0x0A)],
+            f"unexpected B1:584F inline descriptor writes: {descriptor_seed_writes!r}",
+        )
+        self.assertEqual(
+            [state["markers"] for state in states],
+            [(0xA5, 0x5A), (0xA5, 0x5A)],
+            "DDE0/DDE1 sentinels changed at B202 entry",
+        )
         self.assertEqual(marker_writes, [], f"B1 path wrote marker addresses: {marker_writes!r}")
 
 
