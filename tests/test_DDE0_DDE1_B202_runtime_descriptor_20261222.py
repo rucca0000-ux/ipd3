@@ -237,6 +237,27 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
             )
         self.assertEqual(actual, expected, "raw LCALL 06DE caller inventory changed")
 
+    def test_b3_93c4_zeros_d88e_d891_and_loads_da1d_da1e_for_b202(self):
+        dump = load_full_dump()
+        # 93C4 stores param_1 at D88D, then calls the inline-literal helper
+        # with four zero bytes for D88E..D891. D88F/D890 are not inherited
+        # inputs on this B202 path.
+        self.assertEqual(
+            dump[0x393C4:0x393D4],
+            bytes.fromhex(
+                "90 D8 8D EF F0 FB C2 07 A3 12 18 29 00 00 00 00"
+            ),
+        )
+        # 7A7E reads the two-byte DA1D:DA1E input into R6:R7 and clears R4:R5.
+        self.assertEqual(
+            dump[0x37A7E:0x37A87],
+            bytes.fromhex("E0 FE A3 E0 FF E4 FC FD 22"),
+        )
+        self.assertEqual(
+            dump[0x393D9:0x393E1],
+            bytes.fromhex("90 DA 1D 12 7A 7E C0 04"),
+        )
+
     def test_b3_7ca3_8139_callers_supply_expected_r5_r6_register_state(self):
         # Stop at B4:B202 after executing the actual B3 helper/callsite bytes.
         # B2A4's initial DAxx reads populate D8CB..D8CE, but its shared tail
