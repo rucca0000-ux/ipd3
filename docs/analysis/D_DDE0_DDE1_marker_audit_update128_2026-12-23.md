@@ -61,3 +61,12 @@ The B202 output writer is a plausible source of that inherited base. The new tes
 ## 5. Safety state
 
 DDE0/DDE1 global marker safety remains **OPEN**. No flash read/write, no patch or flashable image generation, and no physical write. D remains at the user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID sector 0x25000, and vertical geometry.
+
+
+## 6. Arithmetic helper semantics cross-checked against upstream reference
+
+The archived upstream C export `analysis/archive_inspect/pcb800869-rtd2556vd/analysis/c/dev_b0.c` contains the same common helpers:
+- B0:171D shifts the four-byte R4:R7 working value right by the requested bit count and returns the top byte.
+- B0:1937 performs carry-adjusted high-order arithmetic for two 16-bit operands (the decompilation expands the multiply/carry terms).
+
+B202 uses these helpers while constructing D8CF..D8D2. This confirms that the descriptor output is calculated geometry/fixed-point arithmetic; it is not simply a copy of B202 entry R5:R6. It does not, by itself, establish an upper/lower bound for D8D0:D8D1. The output values from the new runtime writer-path tests remain necessary to characterize the actual scenarios.
