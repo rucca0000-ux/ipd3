@@ -1,3 +1,13 @@
+# CURRENT STATE OVERRIDE — update121 (2026-12-23)
+
+- Latest integration record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update121_2026-12-23.md`; detailed correction: `docs/analysis/D_DDE0_DDE1_B1_runtime_emulator_fix_update121_2026-12-23.md`.
+- User reran update120 runner at HEAD `e1bb37e90774f00acba660761565b9059430f57a`: 25 PASS / 1 ERROR. The new B1 diagnostic stopped because emulator opcode F6 at PC 0x1449 was unsupported; this is an emulator limitation, not evidence of a firmware marker write. No B1 B202 capture or marker-write verdict was obtained.
+- Added 8051 F6/F7 MOV @R0,A / MOV @R1,A support and two regression tests. Commits: emulator `e0feaa0bdc0243736b3b055faeca42a0d703cab5`; tests `2e7ac64fa9ebc335a5d8609e920204921eea306d`; corrected test fixture literal `723c356e817a57309e88de69ed695c26c30f9745`.
+- **Post-fix tests have not yet run.** Next: rerun consolidated marker audit runner on latest branch, confirm F6/F7 unit tests and B1 runtime test execution, then analyze both B202 entries and marker write trace.
+- **DDE0/DDE1 global marker safety remains OPEN.** No flash read/write, no patch/flashable image generation, no physical write. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID sector 0x25000, and vertical geometry.
+
+---
+
 # CURRENT STATE OVERRIDE — update120 (2026-12-23)
 
 - Latest integration record: `docs/development_log/PCB800869_RTD2556VD_継続記録_update120_2026-12-23.md`; detailed B1 caller analysis: `docs/analysis/D_DDE0_DDE1_B1_584F_812E_provenance_update120_2026-12-23.md`.
