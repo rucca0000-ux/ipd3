@@ -357,6 +357,12 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
             exit_base = (item["descriptor_exit"][1] << 8) | item["descriptor_exit"][2]
             if item["descriptor_writes"]:
                 self.assertTrue(item["writer_branch"])
+            if item["gate_state"] is not None:
+                gate = item["gate_state"]
+                self.assertEqual(
+                    item["writer_branch"],
+                    not (gate["A"] == 0 and gate["R6"] == 0 and gate["R7"] == 1),
+                )
             self.assertNotIn(exit_base, (0xDDE0, 0xDDE1))
             self.assertEqual(item["marker_writes"], [])
 
