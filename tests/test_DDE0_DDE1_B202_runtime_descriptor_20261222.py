@@ -62,6 +62,7 @@ class TrackF15FB202CPU(CPUCarryPSW):
                 "return_pc": return_pc,
                 "entry_regs": tuple(self.R(i) for i in range(8)),
                 "write_start": len(self.xdata_write_trace),
+                "pc_start": len(self.executed_pc_trace),
                 "descriptor_entry": tuple(self.x.get(a, 0) for a in range(0xD8CF, 0xD8D3)),
             }
             self.pending_target = None
@@ -71,6 +72,7 @@ class TrackF15FB202CPU(CPUCarryPSW):
             and pc == self.active_target["return_pc"]
         ):
             item = dict(self.active_target)
+            item["body_pcs"] = self.executed_pc_trace[item["pc_start"]:]
             body_writes = self.xdata_write_trace[item["write_start"]:]
             item["descriptor_writes"] = [
                 (write_pc, address, value)
@@ -271,12 +273,12 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
         # Any B5:A1FA call reached on this path is captured too. The required
         # B3:9402 call is the later CCEA/D5A6/93C4 descriptor producer.
         for item in cpu.target_results:
-            branch_pcs = {
-                pc for bank, pc, _op in cpu.executed_pc_trace
-                if bank == 4 and item["write_start"] <= len(cpu.xdata_write_trace)
+            body_pcs = {
+                pc for bank, pc, _op in item["body_pcs"] if bank == 4
             }
             base = (item["descriptor_exit"][1] << 8) | item["descriptor_exit"][2]
             if item["descriptor_writes"]:
+                self.assertIn(0xB262, body_pcs)
                 self.assertNotIn(base, (0xDDE0, 0xDDE1))
             self.assertEqual(item["marker_writes"], [])
 
