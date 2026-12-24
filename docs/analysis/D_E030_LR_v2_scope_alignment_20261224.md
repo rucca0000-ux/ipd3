@@ -159,3 +159,6 @@ A follow-up review found that the first automated assertion replacement had also
 GitHub Actions run 2424 (commit `f3a75ba4e916a3600c9f52b5ad03958ae83edf2c`) and run 2426 (commit `a1da51034ca0771be44b75311d067fc9b828a712`) both report failure. The GitHub job-log endpoint returns `BlobNotFound`, so the failing test names and tracebacks cannot be inspected. These full-suite statuses are not evidence that the focused L/R runner itself failed, and their cause remains unknown.
 
 The current branch has not yet produced a confirmed passing local result for the corrected focused runner. The next local run must use the latest branch HEAD and retain the full log. No production assembly or flashable image was changed by these test-harness corrections.
+
+
+A final comment-only clarification in the test file was committed as `b397d1a13990baa3269c6a75355782eda80d15d9`; it makes explicit that DA33/DA34 are the preserved VStart sentinels while DA35/DA36 remain the fixed 1536-line VHeight descriptor. The full-suite Actions run 2428 for this commit also failed within seconds, and its job log again returns `BlobNotFound`. No actionable traceback is available from GitHub Actions. The focused local runner is therefore still the required next diagnostic.
