@@ -148,3 +148,14 @@ At branch HEAD `f3a75ba4e916a3600c9f52b5ad03958ae83edf2c`, only the L/R v2 test 
 No production assembly, builder output, flashable binary, or hardware state was changed. No flash read/write or hardware test occurred.
 
 **Validation remains pending.** The corrected focused runner must be executed from the new branch HEAD. Do not treat these test-fixture corrections as proof that the firmware implementation passes; inspect the next complete test output, including the remaining three modules, before proceeding.
+
+
+## Addendum — final fixture expectation correction and CI log limitation (2026-12-24)
+
+A follow-up review found that the first automated assertion replacement had also changed the direct output-leaf test's vertical sentinel expectation. That direct test intentionally uses arbitrary DA35/DA36 sentinels because it does not enter the native B8:7400 dispatch. The post-menu transition fixture, by contrast, must use the DBF3 live value 0x0600. Commit `a1da51034ca0771be44b75311d067fc9b828a712` corrects this distinction:
+- direct output-leaf test: expects all four vertical sentinels unchanged (DA33..DA36 = 12 34 56 78);
+- post-menu transition test: keeps DA35/DA36 = 06 00 and checks DA33/DA34 sentinels 12 34.
+
+GitHub Actions run 2424 (commit `f3a75ba4e916a3600c9f52b5ad03958ae83edf2c`) and run 2426 (commit `a1da51034ca0771be44b75311d067fc9b828a712`) both report failure. The GitHub job-log endpoint returns `BlobNotFound`, so the failing test names and tracebacks cannot be inspected. These full-suite statuses are not evidence that the focused L/R runner itself failed, and their cause remains unknown.
+
+The current branch has not yet produced a confirmed passing local result for the corrected focused runner. The next local run must use the latest branch HEAD and retain the full log. No production assembly or flashable image was changed by these test-harness corrections.
