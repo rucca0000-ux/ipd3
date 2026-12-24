@@ -67,6 +67,8 @@ def size(op: str, arg: str) -> int:
         return 1
     if op in ("CLR", "RET") or (op == "DEC" and u == "A"):
         return 1
+    if op == "SETB" and u == "C":
+        return 1
     if op == "MOVC" and u == "A,@A+DPTR":
         return 1
     if op == "XCH" and u == "A,B":
@@ -168,6 +170,8 @@ def assemble(source: str, base: int) -> tuple[bytes, dict[str, int]]:
             code.extend((0xC5, 0xF0))
         elif op == "CLR" and u == "A":
             code.append(0xE4)
+        elif op == "SETB" and u == "C":
+            code.append(0xD3)
         elif op == "SWAP" and u == "A":
             code.append(0xC4)
         elif op == "AJMP":
