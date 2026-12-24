@@ -1,0 +1,277 @@
+#!/usr/bin/env python3
+"""Regression tests for D E030 L/R post-menu and post-DBF3 hooks v2."""
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tests"))
+
+from asm8051_subset import assemble
+from patches.emu8051 import CPU
+from test_D_E030_LR_full_banked_f15f_v1 import (
+    build_banked_lr_f15f_cpu,
+    get16,
+)
+import test_D_E030_native_crop_v1 as native
+
+V1_SRC = ROOT / "patchset_D_E030_LR_geometry_only_v1" / "source"
+V2_SRC = ROOT / "patchset_D_E030_LR_geometry_only_v2" / "source"
+
+
+def asm_v1(name, base):
+    return assemble((V1_SRC / name).read_text(encoding="utf-8"), base)
+
+
+def asm_v2(name, base):
+    return assemble((V2_SRC / name).read_text(encoding="utf-8"), base)
+
+
+def put16(x, address, value):
+    x[address] = (value >> 8) & 0xFF
+    x[address + 1] = value & 0xFF
+
+
+def output_window_for(mode, marker):
+    if mode == 2 and marker in (3, 7):
+        return (1364, 684)
+    if mode == 4:
+        return (64, 1920)
+    return (0, 2048)
+
+
+def expected_crop(input_width, mode, port):
+    if mode == 1:
+        return input_width * 3 // 4, (1 if port == 3 else 2) + (4 if input_width == 1920 else 0)
+    if mode == 2 and port == 4:
+        return input_width // 4, 3 if input_width == 2560 else 7
+    if mode == 3 and port == 4:
+        return input_width * 3 // 4, 4 if input_width == 2560 else 8
+    return input_width, 0
+
+
+def build_v2_osd_cpu(input_width, height, new_mode, old_marker, old_width, port):
+    cpu, _baseline, _output_width = build_banked_lr_f15f_cpu(
+        input_width, height, mode=new_mode
+    )
+    banks = cpu.code_banks
+
+    output, output_labels = asm_v2(
+        "aspect_output_hooks_v2_horizontal_only.asm", 0x7700
+    )
+    post_menu, post_labels = asm_v2(
+        "post_menu_lr_reapply_v2.asm", 0x8200
+    )
+    banks[8][0x7700:0x7700 + len(output)] = output
+    banks[8][0x741A:0x741D] = bytes.fromhex("02 77 00")
+    banks[8][0x75C3:0x75C6] = bytes.fromhex("02 77 0D")
+    banks[8][0x8200:0x8200 + len(post_menu)] = post_menu
+
+    # B2:FEA4 calls B2:0DF8, then tail-jumps through B2:0DFE.
+    # Patch the bank-2 copy only; the bank-0 copy is not this caller's entry.
+    banks[2][0x0DFE:0x0E04] = bytes.fromhex("90 82 00 02 02 5E")
+
+    native_baseline = native.a8e6_hstart_baseline(height)
+    if port == 4:
+        native_baseline += input_width // 8
+    new_width, new_marker = expected_crop(input_width, new_mode, port)
+    a8e6 = native.capture_and_run_a8e6_stub(
+        baseline=native_baseline,
+        width=new_width,
+    )
+    banks[5][0xA8E6:0xA8E6 + len(a8e6)] = a8e6
+
+    cpu.x[0xD9D4] = new_mode
+    cpu.x[0xDDE0] = 0xA5 if old_marker else 0
+    cpu.x[0xDDE1] = old_marker
+    put16(cpu.x, 0xDA15, old_width)
+    put16(cpu.x, 0xDA21, height)
+    cpu.x[0xDAF2] = 3
+    cpu.x[0xDAF3] = 4
+    cpu.x[0xDB0F] = port
+    cpu.x[0xFFFF] = 2
+    cpu.iram[0x4C] = 2
+    cpu.sp = 0x53
+    cpu.setR(7, 3)
+
+    # Sentinels prove the new helpers do not write output vertical geometry.
+    for address, value in (
+        (0xDA33, 0x12), (0xDA34, 0x34),
+        (0xDA35, 0x56), (0xDA36, 0x78),
+    ):
+        cpu.x[address] = value
+    return cpu, output, post_menu, output_labels, post_labels, new_width, new_marker, native_baseline
+
+
+class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
+    def test_assembled_entries_and_horizontal_only_contract(self):
+        output, labels = asm_v2(
+            "aspect_output_hooks_v2_horizontal_only.asm", 0x7700
+        )
+        post_menu, post_labels = asm_v2(
+            "post_menu_lr_reapply_v2.asm", 0x8200
+        )
+        self.assertEqual(labels["ENTRY_741A"], 0x7700)
+        self.assertEqual(labels["ENTRY_75C3"], 0x770D)
+        self.assertEqual(labels["APPLY_WINDOW"], 0x7713)
+        self.assertEqual(post_labels["POST_MENU_LR_REAPPLY"], 0x8200)
+        self.assertLessEqual(len(output), 0x100)
+        self.assertLessEqual(len(post_menu), 0x200)
+        self.assertIn(bytes.fromhex("12 80 00"), post_menu)  # Stage A
+        self.assertIn(bytes.fromhex("12 02 04"), post_menu)  # DA52 dispatcher
+        self.assertIn(bytes.fromhex("12 02 28"), post_menu)  # Stage B dispatcher
+        self.assertIn(bytes.fromhex("12 77 13"), post_menu)  # horizontal output leaf
+
+        executable = "\n".join(
+            line.split(";", 1)[0]
+            for path in (
+                V2_SRC / "aspect_output_hooks_v2_horizontal_only.asm",
+                V2_SRC / "post_menu_lr_reapply_v2.asm",
+            )
+            for line in path.read_text(encoding="utf-8").splitlines()
+        ).upper()
+        self.assertNotIn("0XDA33", executable)
+        self.assertNotIn("0XDA35", executable)
+        self.assertNotIn("0XDA34", executable)
+        self.assertNotIn("0XDA36", executable)
+
+    def test_output_leaf_changes_horizontal_window_only(self):
+        common, _dump = native.common_d_code()
+        output, labels = asm_v2(
+            "aspect_output_hooks_v2_horizontal_only.asm", 0x7700
+        )
+        code = bytearray(common)
+        code[0x7700:0x7700 + len(output)] = output
+        code[0x1100:0x1104] = bytes.fromhex("12 77 13 22")
+
+        cases = (
+            (2, 0xA5, 3, (1364, 684)),
+            (2, 0xA5, 7, (1364, 684)),
+            (2, 0xA5, 2, (0, 2048)),
+            (1, 0xA5, 2, (0, 2048)),
+            (3, 0xA5, 4, (0, 2048)),
+            (4, 0x00, 0, (64, 1920)),
+            (0, 0x00, 0, (0, 2048)),
+        )
+        for mode, marker, code_value, expected in cases:
+            with self.subTest(mode=mode, marker=marker, code=code_value):
+                cpu = CPU(code, 0, {})
+                cpu.x[0xD9D4] = mode
+                cpu.x[0xDDE0] = marker
+                cpu.x[0xDDE1] = code_value
+                for address, value in (
+                    (0xDA33, 0x12), (0xDA34, 0x34),
+                    (0xDA35, 0x56), (0xDA36, 0x78),
+                ):
+                    cpu.x[address] = value
+                cpu.run(0x1100)
+                self.assertEqual(
+                    (get16(cpu.x, 0xDA29), get16(cpu.x, 0xDA2B)),
+                    expected,
+                )
+                self.assertEqual(
+                    tuple(cpu.x[a] for a in (0xDA33, 0xDA34, 0xDA35, 0xDA36)),
+                    (0x12, 0x34, 0x56, 0x78),
+                )
+                self.assertEqual(cpu.sp, 0x60)
+
+    CASES = (
+        # input width, height, port, old marker, old width, new mode,
+        # expected width, expected marker, correction from native baseline.
+        (2560, 1440, 4, 2, 1920, 2, 640, 3, -320),
+        (2560, 1440, 4, 3, 640, 3, 1920, 4, 320),
+        (2560, 1440, 4, 4, 1920, 1, 1920, 2, 0),
+        (2560, 1440, 4, 3, 640, 0, 2560, 0, 0),
+        (2560, 1440, 4, 0, 2560, 3, 1920, 4, 320),
+        (2560, 1440, 4, 2, 1920, 4, 2560, 0, 0),
+        (1920, 1080, 4, 6, 1440, 2, 480, 7, -240),
+        (2560, 1440, 3, 1, 1920, 2, 2560, 0, 0),
+    )
+
+    def test_b2_fea4_post_menu_reapplies_crop_for_mode_transitions(self):
+        for (
+            input_width, height, port, old_marker, old_width, new_mode,
+            expected_width, expected_marker, correction,
+        ) in self.CASES:
+            with self.subTest(
+                input_width=input_width, port=port, old_marker=old_marker,
+                new_mode=new_mode,
+            ):
+                cpu, output, post_menu, _ol, _pl, new_width, new_marker, baseline = (
+                    build_v2_osd_cpu(
+                        input_width, height, new_mode, old_marker, old_width, port
+                    )
+                )
+                self.assertEqual(new_width, expected_width)
+                self.assertEqual(new_marker, expected_marker)
+
+                cpu.max_sp = cpu.sp
+                original_push = cpu.push
+
+                def tracked_push(value):
+                    original_push(value)
+                    cpu.max_sp = max(cpu.max_sp, cpu.sp)
+
+                cpu.push = tracked_push
+                cpu.run(0xFEA4, max_steps=1_000_000)
+                cpu.push = original_push
+
+                visited = {(bank, pc) for bank, pc, _op in cpu.executed_pc_trace}
+                self.assertIn((2, 0xFEA4), visited)
+                self.assertIn((2, 0x0DF8), visited)
+                self.assertIn((2, 0x0DFE), visited)
+                self.assertIn((5, 0xC1AB), visited)
+                self.assertIn((8, 0x7400), visited)
+                self.assertIn((8, 0x8200), visited)
+                self.assertIn((8, 0x8000), visited)
+                self.assertIn((5, 0xFEF4), visited)
+                self.assertTrue(
+                    (8, 0x7700) in visited or (8, 0x770D) in visited
+                )
+
+                self.assertEqual(get16(cpu.x, 0xDA15), expected_width)
+                self.assertEqual(cpu.x[0xDDE0], 0xA5 if expected_marker else 0)
+                self.assertEqual(cpu.x[0xDDE1], expected_marker)
+                self.assertEqual(
+                    get16(cpu.x, 0xDA29),
+                    output_window_for(new_mode, expected_marker)[0],
+                )
+                self.assertEqual(
+                    get16(cpu.x, 0xDA2B),
+                    output_window_for(new_mode, expected_marker)[1],
+                )
+                self.assertEqual(
+                    get16(cpu.x, 0xD88A),
+                    (baseline + correction) & 0xFFFF,
+                )
+                self.assertEqual(get16(cpu.x, 0xDA21), height)
+                self.assertEqual(
+                    tuple(cpu.x[a] for a in (0xDA33, 0xDA34, 0xDA35, 0xDA36)),
+                    (0x12, 0x34, 0x56, 0x78),
+                )
+                self.assertEqual(cpu.sp, 0x53)
+                self.assertEqual(cpu.iram[0x4C], 2)
+                self.assertEqual(cpu.x[0xFFFF], 2)
+                self.assertLess(cpu.max_sp, 0x80)
+
+    def test_post_menu_hook_is_patched_in_bank2_only(self):
+        cpu, *_ = build_v2_osd_cpu(2560, 1440, 2, 2, 1920, 4)
+        banks = cpu.code_banks
+        self.assertEqual(
+            banks[2][0x0DFE:0x0E04],
+            bytes.fromhex("90 82 00 02 02 5E"),
+        )
+        self.assertEqual(
+            banks[0][0x0DFE:0x0E04],
+            bytes.fromhex("90 FE FB 02 02 4C"),
+        )
+        for bank in (1, 3, 4, 5, 6, 7, 8):
+            self.assertEqual(
+                banks[bank][0x0DFE:0x0E04],
+                bytes.fromhex("90 FE FB 02 02 4C"),
+            )
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
