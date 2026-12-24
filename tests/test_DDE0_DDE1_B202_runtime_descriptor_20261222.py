@@ -236,6 +236,7 @@ def run_b5_b304_param3_caller():
     }
     x = initial_xdata(mode=1, width=2560, height=1440)
     x[0xDD17] = 0x23  # low bits select B304 mode 3; bit 5 sets FDD3 carry.
+    x[0x06C0] = 0x30  # F6CA's first D943 state selects mode 3 instead of mode 2.
     x[0xDDE0] = 0xA5
     x[0xDDE1] = 0x5A
     cpu = StopAfterA1FAB202CPU(code, 0, dict(x))
