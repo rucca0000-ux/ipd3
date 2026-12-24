@@ -948,3 +948,13 @@ The temporary XDATA snapshot path previously returned the high byte of the reque
 - D0F7 CDD9 tests now start from actual caller B3:9CB8, which sets DC9B and R7=4 before D0F7; stop SP expectation is 0x57. Pending consolidated rerun.
 - Four planned sectors remain 0x20000, 0x5F000, 0x87000, 0x88000; sector 0x00000 is excluded. EDID, OSD and vertical geometry remain excluded.
 - DDE0/DDE1 global writer audit remains OPEN, especially B202 computed descriptor production paths. No flashable artifact generated, no flash write or authorization. GitHub Actions has not provided a usable runner; source-level assembly checks only so far.
+
+
+## update137 — L/R v2 transition coverage and vertical-preservation guard (2026-12-24)
+
+- Active branch: `d-e030-lr-postmenu-output-v2-20261224`; test-source commit `554c472d9b7606e102f725062e68fb465d3a6ee2`; analysis `docs/analysis/D_E030_LR_postmenu_transition_vertical_audit_update137_2026-12-24.md`.
+- Added bidirectional WQHD/1080p HDMI L/R transitions, 1080p L/R-to-C and Full-to-R cases, plus a complete post-menu DA33..DA36 sentinel assertion covering C1AB, Stage A, DA52, Stage B and output leaf.
+- GitHub Actions run `51562942216` for the test commit failed before any job steps (`steps=null`); this is runner allocation failure, not a test result.
+- Latest consolidated local runner has not been executed. User's update134 log is stale (old HEAD e90c8f5) and is not validation of current v2.
+- DDE0/DDE1 global writer audit remains OPEN, especially B202 computed descriptor paths. v2 post-menu helper relies on DDE0/DDE1 to restore the original input width; do not flash until this gate is resolved.
+- Builder not run; no candidate/flashable sector pairs generated. No flash read/write, no physical write, no authorization. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookups/reader, EDID 0x25000 and vertical geometry.
