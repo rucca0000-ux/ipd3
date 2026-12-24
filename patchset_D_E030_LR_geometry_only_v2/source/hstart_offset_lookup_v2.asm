@@ -1,5 +1,5 @@
 ; D board HStart offset lookup, B8:8300.
-; Called from B5:FEF4 through common banked-call dispatcher 0228.
+; Called from B5:FEF4 through the bank-8 selector 025E.
 ; Input: IRAM[0x45] Stage-A marker.
 ; Output: signed 16-bit HStart correction in R6:R7.
 ; Only ACC is used as scratch; R0-R5/B and all XDATA are untouched.
