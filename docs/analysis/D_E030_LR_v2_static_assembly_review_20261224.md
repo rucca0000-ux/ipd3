@@ -1,0 +1,82 @@
+# D E030 L/R v2 — static assembly and release-gate review
+
+Date: 2026-12-24  
+Target: D board only  
+Branch: `d-e030-lr-postmenu-output-v2-20261224`  
+Reviewed source base: `7af2a6ea259ef0956286005aefe08c67ce7599f1`  
+Runner addition: `e89ba158e8d8be44df657100b45c4bd657922c96`
+
+## 1. Scope rechecked against governing guideline v1.1
+
+The only active implementation objective remains D-board menu value 2 (16:9 L) and value 3 (16:9 R). Existing 4:3 and Auto/C behavior are baseline behavior. USB-C remains C-only; HDMI supports C/L/R. No EDID, OSD text/lookup/reader, vertical geometry, or unrelated feature work is included.
+
+## 2. Actual assembly layout calculation
+
+The four active assembly sources were read from the branch and independently size-checked using the instruction-size rules in the checked-in `tools/asm8051_subset.py`. Every instruction mnemonic/operand form in these four sources was recognized by the same supported subset; every relative branch target resolved and remained in the signed 8-bit range.
+
+| Helper | Base | Calculated length | Reserved limit | Remaining |
+|---|---:|---:|---:|---:|
+| Stage A / `pre_a8ca_lr_helper_v2.asm` | B8:8000 | 235 bytes | 0x200 (512) | 277 bytes |
+| Stage B / `post_a8e6_lr_helper_v2.asm` | B5:FEF4 | 225 bytes | 0xF8 (248) | 23 bytes |
+| Output / `aspect_output_hooks_v2_horizontal_only.asm` | B8:7700 | 148 bytes | 0x100 (256) | 108 bytes |
+| Post-menu / `post_menu_lr_reapply_v2.asm` | B8:8200 | 151 bytes | 0x200 (512) | 361 bytes |
+
+Additional layout checks:
+- `APPLY_WINDOW` resolves to B8:7713, matching the post-menu helper call and builder expectation.
+- All relative branches in the four sources are in range. Largest forward displacement: Stage A +69, Stage B +56, Output +72, Post-menu +41.
+- Output helper ends at B8:7794, within the B8:7700 0x100-byte cave.
+- Stage B ends at B5:FFD5, within the reserved B5:FEF4..FFEB span.
+- No executable assembly statement references DA33, DA34, DA35, or DA36. The builder independently enforces this source gate.
+- The B8:741A clear-carry continuation remains B8:741E, not the operand byte at 741D.
+
+This is an independent static instruction-layout calculation, not execution of the Python builder or an assembler test. The builder's own assembly, cave, original-byte, and byte-allowlist checks remain to be executed by the full validation suite.
+
+## 3. Source-level behavior review
+
+- Stage A clears the transient IRAM[0x45] marker and persistent DDE0/DDE1 state before classifying the current port, mode, and timing.
+- USB-C port 3 creates only C markers 1 (2560x1440) and 5 (1920x1080). Modes 2/3 do not create an L/R marker on USB-C.
+- HDMI port 4 creates C/L/R markers 2/3/4 at 2560x1440 and 6/7/8 at 1920x1080.
+- Stage B applies the existing inline HStart correction table for markers 1..8 and clears the transient IRAM marker.
+- The output helper writes only DA29/DA2B for HDMI L/R markers: L markers 3/7 select (1364,684), R markers 4/8 select (0,2048). It does not write DA33..DA36. For D9D4 values 2/3 it takes the native early exit to bypass the stock vertical-aspect path; with no USB-C L/R marker, no custom output-window write occurs.
+- The post-menu helper restores the prior full input width from DDE1 timing markers before rerunning Stage A, DA52, Stage B, and the output helper. This prevents repeated menu changes from applying a new crop to an already-cropped width.
+
+The above is source inspection and emulator-test intent, not hardware validation.
+
+## 4. DDE0/DDE1 safety remains a separate mandatory gate
+
+The existing marker audit records establish that:
+- reset clears DDE0/DDE1 as part of the broad XDATA startup clear;
+- the B202 fixed-structure writer addresses D8C3..D8EF, but the descriptor values later consumed by CDD9 still require the associated runtime and pointer-bound checks;
+- D976/E28A CDD9 paths have corrected explicit destination-base provenance;
+- generic pointer writers, inline-literal writers, and other indirect writer paths have dedicated static/runtime tests.
+
+The six-module L/R runner is not the complete global writer audit. The existing global audit runner contains 29 modules, including the 1829 inline-literal writer bounds test and the generic 181D/1420/1B0E/14F1/159F/C2ED/22D6 pointer-path checks. The global audit is still OPEN until the complete suite has an actual successful execution and its output is reviewed.
+
+## 5. Non-destructive consolidated validation runner
+
+Added `tools/run_D_E030_LR_full_validation_20261224.sh`.
+
+Properties:
+- Runs the 29 modules in the current DDE0/DDE1 global audit suite, including the D L/R runtime test and builder regression.
+- Includes `test_DDF8_1829_inline_literal_writer_bounds_20261224.py`.
+- Requires the intended D L/R branch.
+- Does not fetch, checkout, detach, reset, clean, or otherwise move HEAD.
+- Writes a complete log to `$HOME/D_E030_LR_full_validation_20261224.log` by default (override with `D_LR_FULL_VALIDATION_LOG`).
+- Continues through all test modules and reports pass/fail/missing counts.
+
+This script has been added but has not yet been executed.
+
+## 6. CI and hardware state
+
+GitHub Actions run 2477 for branch HEAD `7af2a6ea259ef0956286005aefe08c67ce7599f1` failed with a job record whose `steps` field is null and no logs URL. This is not a test-suite result. Earlier runs 2471/2472/2475 likewise failed before job steps were allocated.
+
+- No local execution of the full validation suite is recorded.
+- No builder execution or candidate generation is recorded.
+- No flashable candidate is claimed.
+- No flash read/write or physical hardware test occurred.
+- No flash authorization exists.
+- DDE0/DDE1 global writer audit remains OPEN.
+
+## 7. Next step
+
+After assistant-side static review and documentation are complete, one consolidated local execution of `tools/run_D_E030_LR_full_validation_20261224.sh` is required. The user need only run the command and provide the resulting log; interpreting or debugging the output remains the assistant's responsibility. No flash operation is requested or authorized.
