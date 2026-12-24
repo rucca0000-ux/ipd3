@@ -41,7 +41,17 @@ class TestD_E030_LRGeometryOnlyBuilderV2(unittest.TestCase):
             )
             self.assertEqual(manifest["scope"]["B8_741A_clear_carry_continuation"], "B8:741E")
             self.assertTrue(manifest["scope"]["output_window_applied_after_DBF3"])
-            self.assertEqual(manifest["scope"]["native_aspect_vertical_path_bypassed_for_modes"], [2, 3, 4])
+            self.assertEqual(manifest["scope"]["native_aspect_vertical_path_bypassed_for_modes"], [2, 3])
+            self.assertEqual(
+                manifest["scope"]["mode_mapping"],
+                {
+                    "0": "Full (native)",
+                    "1": "Auto (existing center clipping)",
+                    "2": "16:9 L",
+                    "3": "16:9 R",
+                    "4": "native/out of scope",
+                },
+            )
             self.assertEqual(
                 manifest["marker_safety"]["DDE0_DDE1_global_writer_audit"],
                 "OPEN",
