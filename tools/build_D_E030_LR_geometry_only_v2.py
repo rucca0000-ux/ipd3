@@ -202,6 +202,7 @@ def build(output_dir: Path) -> dict:
             "output_window_hook_sites_modified":True,
             "output_window_helper_modified":True,
             "output_window_applied_after_DBF3":True,
+            "native_aspect_vertical_path_bypassed_for_modes":[2,3,4],
             "input_refresh_required_after_mode_change":False,
             "stock_menu_strings_preserved_byte_for_byte":True,
         },
