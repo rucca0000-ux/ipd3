@@ -194,14 +194,15 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
         code[0x1100:0x1104] = bytes.fromhex("12 77 13 22")
 
         untouched_window = (0x1234, 0x5678)
+        native_window = (0x0030, 0x0800)
         cases = (
             (2, 0xA5, 3, (1364, 684), 0, 1),
             (2, 0xA5, 7, (1364, 684), 0, 1),
-            (2, 0x00, 0, untouched_window, 0, 1),
-            (2, 0x00, 0, untouched_window, 1, 1),
-            (3, 0x00, 0, untouched_window, 0, 1),
-            (3, 0x00, 0, untouched_window, 1, 1),
-            (2, 0xA5, 2, untouched_window, 0, 1),
+            (2, 0x00, 0, native_window, 0, 1),
+            (2, 0x00, 0, native_window, 1, 1),
+            (3, 0x00, 0, native_window, 0, 1),
+            (3, 0x00, 0, native_window, 1, 1),
+            (2, 0xA5, 2, native_window, 0, 1),
             (1, 0xA5, 2, untouched_window, 0, 0),
             (1, 0xA5, 2, untouched_window, 1, 1),
             (3, 0xA5, 4, (0, 2048), 0, 1),
@@ -238,10 +239,9 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
                     address for _pc, address, _value in cpu.xdata_write_trace
                     if address in {0xDA29, 0xDA2A, 0xDA2B, 0xDA2C}
                 ]
-                should_write = (
-                    (mode == 2 and code_value in (3, 7))
-                    or (mode == 3 and code_value in (4, 8))
-                )
+                # Modes L/R always establish a safe horizontal window:
+                # a valid HDMI marker selects L/R, otherwise restore native.
+                should_write = mode in (2, 3)
                 if should_write:
                     self.assertTrue(output_writes)
                 else:
