@@ -37,7 +37,7 @@ APPLY_WINDOW:
     ANL A,#0x07
     CJNE A,#0x02,NOT_L
 
-    ; L only when Stage A has identified L on either port (markers 3, 7, 9, 13).
+    ; L only when HDMI Stage A has identified L (markers 3 or 7).
     MOV DPTR,#0xDDE0
     MOVX A,@DPTR
     CJNE A,#0xA5,FULL_WIDTH
@@ -46,13 +46,8 @@ APPLY_WINDOW:
     CJNE A,#0x03,CHECK_1080_L
     SJMP SET_L_WINDOW
 CHECK_1080_L:
-    CJNE A,#0x07,CHECK_USB_C_WQHD_L
+    CJNE A,#0x07,RESTORE_STATE
     SJMP SET_L_WINDOW
-CHECK_USB_C_WQHD_L:
-    CJNE A,#0x09,CHECK_USB_C_1080_L
-    SJMP SET_L_WINDOW
-CHECK_USB_C_1080_L:
-    CJNE A,#0x0D,FULL_WIDTH
 
 SET_L_WINDOW:
     ; HStart=1364 (0x0554), HWidth=684 (0x02AC).
@@ -71,9 +66,19 @@ SET_L_WINDOW:
     SJMP RESTORE_STATE
 
 NOT_L:
-    ; Value 3 is R: HStart=0, HWidth=2048. Other values (0/1/4) must
-    ; retain their native output geometry without any writes from this hook.
+    ; Value 3 is R only for HDMI markers 4/8. USB-C has no L/R marker:
+    ; retain its native horizontal window while still bypassing vertical
+    ; stock aspect writes for the unsupported L/R menu selection.
     CJNE A,#0x03,RESTORE_KEEP_CARRY
+    MOV DPTR,#0xDDE0
+    MOVX A,@DPTR
+    CJNE A,#0xA5,RESTORE_STATE
+    INC DPTR
+    MOVX A,@DPTR
+    CJNE A,#0x04,CHECK_HDMI_R_1080
+    SJMP FULL_WIDTH
+CHECK_HDMI_R_1080:
+    CJNE A,#0x08,RESTORE_STATE
     SJMP FULL_WIDTH
 
 FULL_WIDTH:
