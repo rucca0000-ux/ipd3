@@ -39,6 +39,7 @@ class TestD_E030_LRGeometryOnlyBuilderV2(unittest.TestCase):
                 manifest["scope"]["post_menu_reapply_hook_site"],
                 "B2:0DFE -> B8:8200",
             )
+            self.assertEqual(manifest["scope"]["B8_741A_clear_carry_continuation"], "B8:741E")
             self.assertTrue(manifest["scope"]["output_window_applied_after_DBF3"])
             self.assertEqual(manifest["scope"]["native_aspect_vertical_path_bypassed_for_modes"], [2, 3, 4])
             self.assertEqual(
