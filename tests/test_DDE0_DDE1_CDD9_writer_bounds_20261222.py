@@ -124,7 +124,7 @@ class StopAfterD0F7E28ACPU(CPU):
 
 
 def make_d0f7_cpu(base: int | None = None) -> CPU:
-    """Run the real D0F7->E28A caller path with DAEA branch enabled."""
+    """Run the real B3:9CB8 -> D0F7 -> E28A caller path with its caller state."""
     dump = load_full_dump()
     if len(dump) != 0x100000:
         raise AssertionError("pinned D full dump must be 1 MiB")
@@ -522,7 +522,7 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
     def test_d0f7_caller_path_reaches_e28a_and_uses_assigned_base(self):
         cpu = make_d0f7_cpu()
         try:
-            cpu.run(0xD0F7, max_steps=200000)
+            cpu.run(0x9CB8, max_steps=200000)
         except E28AReturned:
             pass
         else:
@@ -558,7 +558,7 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
             with self.subTest(base=f"{base:04X}"):
                 cpu = make_d0f7_cpu(base)
                 try:
-                    cpu.run(0xD0F7, max_steps=200000)
+                    cpu.run(0x9CB8, max_steps=200000)
                 except E28AReturned:
                     pass
                 else:
