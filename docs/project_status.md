@@ -927,3 +927,13 @@ The temporary XDATA snapshot path previously returned the high byte of the reque
 - Current D B2:FEA4 calls 0DF8 then 0DFE. B0:0DFE -> 024C -> 1F70 selects bank7 -> B7:FEFB (RET stub). Correction: this is not B5:FEFB; no direct collision with B5:FEF4.
 - Next: connect post-menu geometry reapply via 0DFE and post-DBF3 horizontal output hooks at B8:741A/B8:75C3; extend emulator through full F15F and B2:FEA4 paths. Preserve vertical geometry, OSD strings, lookup, reader and EDID.
 - DDE0/DDE1 audit remains OPEN but is not the immediate implementation blocker. No flashable image, flash write or authorization.
+
+
+## update135 — B2:0DFE bank mapping correction and L/R v2 source candidate (2026-12-24)
+
+- Correction to update134: the post-menu caller is B2:FEA4, bytes `12 0D F8 02 0D FE`. It executes the B2 copy of 0DFE at flash offset 0x20DFE (sector 0x20000), not B0:0DFE in sector 0x00000. B2:0DFE -> 024C -> 1F70 selects bank7 -> B7:FEFB RET. Candidate hook changes B2:0DFE to dispatch to B8:8200 through 025E/1F80. The older unflashed v4 B0 hook must not be reused as-is.
+- D0F7 CDD9 test fix: start from actual caller B3:9CB8, which sets DC9B and R7=4 before D0F7. Stop after E28A return leaves the 9CB8->D0F7 call frame, so expected SP=0x57. Pending rerun.
+- L/R v2 sources added: B8:7700 horizontal-only post-DBF3 output hooks (741A/75C3; APPLY_WINDOW at 7713) and B8:8200 post-menu reapply helper (restore width from DDE1, rerun Stage A, DA52, Stage B, then horizontal output leaf).
+- v2 builder plans four sectors only: 0x20000, 0x5F000, 0x87000, 0x88000. No 0x00000, EDID, OSD text, lookup, reader or vertical geometry changes.
+- Consolidated runner now checks out `d-e030-lr-postmenu-output-v2-20261224` and runs marker audit plus new L/R v2 tests.
+- L/R v2 remains unverified; DDE0/DDE1 global writer audit remains OPEN. No flashable artifacts generated, no flash write or authorization.
