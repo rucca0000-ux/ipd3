@@ -79,8 +79,10 @@ def build(output_dir: Path) -> dict:
         raise SystemExit("FAIL: B2:025E -> B2:1F80 bank-8 selector changed")
     if sha(originals[0x87000]) != ORIG_87000:
         raise SystemExit("FAIL: archived D 0x87000 baseline hash mismatch")
-    if originals[0x87000][0x41A:0x41D] != B8_HOOK_741A_ORIG:
-        raise SystemExit("FAIL: unexpected original B8:741A bytes")
+    if originals[0x87000][0x41A:0x41E] != bytes.fromhex("40 1A D0 F0"):
+        raise SystemExit("FAIL: B8:741A branch/POP B bytes changed")
+    if originals[0x87000][0x41E:0x420] != bytes.fromhex("D0 E0"):
+        raise SystemExit("FAIL: B8:741E original register-restore continuation changed")
     if originals[0x87000][0x5C3:0x5C6] != B8_HOOK_75C3_ORIG:
         raise SystemExit("FAIL: unexpected original B8:75C3 bytes")
 
