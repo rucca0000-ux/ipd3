@@ -309,7 +309,7 @@ def run_b5_b304_param3_caller():
     return cpu
 
 
-def run_b5_fef4_dispatch_probe(xdata_overrides=None, capture_a8e6_state=False):
+def run_b5_fef4_dispatch_probe(xdata_overrides=None, capture_a8e6_state=False, width=2560, height=1440):
     """Enter the D shared 04AA -> 0228 dispatch with B5 selected.
 
     The pinned B0:04AA bytes load DPTR=FEF4 and jump through the native
@@ -322,7 +322,7 @@ def run_b5_fef4_dispatch_probe(xdata_overrides=None, capture_a8e6_state=False):
         bank: bytearray(dump[bank * 0x10000:(bank + 1) * 0x10000])
         for bank in range(9)
     }
-    x = initial_xdata(mode=1, width=2560, height=1440)
+    x = initial_xdata(mode=1, width=width, height=height)
     # Seed the A8E6 comparison inputs. DB9A() copies DA17:DA18 into R4:R5;
     # it does not return a scalar value. The second pair DA7E:DA7F is read
     # separately by A8E6. These values are diagnostic, not a normal-state claim.
@@ -597,28 +597,17 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
         # physical timings; the purpose is to identify the branch condition
         # that can reach the interior B5:A1FA -> B4:B202 callsite.
         scenarios = (
-            # A95B normalizes DA17:DA18 values below 0x000A to 0x000B.
-            # F9F2 sets CY before SUBB, so its raw conversion subtracts
-            # 0x03D8 (not 0x03D7). Values below 0x03D8 clamp to 0x000A.
-            ("normalized-zero-delta", {
-                0xDA17: 0x00, 0xDA18: 0x00, 0xDA7E: 0x03, 0xDA7F: 0xE3,
-            }),
-            ("zero-delta-0A", {
-                0xDA17: 0x00, 0xDA18: 0x0A, 0xDA7E: 0x03, 0xDA7F: 0xE2,
-            }),
-            ("zero-delta-0C", {
-                0xDA17: 0x00, 0xDA18: 0x0C, 0xDA7E: 0x03, 0xDA7F: 0xE4,
-            }),
-            ("one-step-low", {
-                0xDA17: 0x00, 0xDA18: 0x0B, 0xDA7E: 0x03, 0xDA7F: 0xE2,
-            }),
-            ("one-step-high", {
-                0xDA17: 0x00, 0xDA18: 0x0B, 0xDA7E: 0x03, 0xDA7F: 0xE4,
-            }),
+            ("wqhd-2560x1440", {}, 2560, 1440),
+            ("hd-1920x1080", {}, 1920, 1080),
+            ("hd-1920x1080-matched-counter", {
+                0xDA17: 0x00, 0xDA18: 0x0B, 0xDA7E: 0x03, 0xDA7F: 0xE3,
+            }, 1920, 1080),
         )
-        for label, overrides in scenarios:
-            with self.subTest(da17_da18=label):
-                cpu = run_b5_fef4_dispatch_probe(overrides, capture_a8e6_state=True)
+        for label, overrides, width, height in scenarios:
+            with self.subTest(timing=label):
+                cpu = run_b5_fef4_dispatch_probe(
+                    overrides, capture_a8e6_state=True, width=width, height=height
+                )
                 calls = [
                     item for item in cpu.target_results
                     if item["source"] == (5, 0xA1FA)
