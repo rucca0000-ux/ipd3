@@ -264,6 +264,11 @@ class CPU:
             elif op == 0x24 or 0x28 <= op <= 0x2F:
                 v = b1 if op == 0x24 else self.R(op - 0x28)
                 s = self.A + v; self.cy = s >> 8; self.A = s; pc += 2 if op == 0x24 else 1
+            elif op == 0x95:  # SUBB A,direct
+                s = self.A - self.rd(b1) - self.cy
+                self.cy = 1 if s < 0 else 0
+                self.A = s & 0xFF
+                pc += 2
             elif op == 0x35:  # ADDC A,direct
                 s = self.A + self.rd(b1) + self.cy
                 self.cy = 1 if s > 0xFF else 0
