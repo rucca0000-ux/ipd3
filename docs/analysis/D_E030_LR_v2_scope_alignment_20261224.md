@@ -162,3 +162,19 @@ The current branch has not yet produced a confirmed passing local result for the
 
 
 A final comment-only clarification in the test file was committed as `b397d1a13990baa3269c6a75355782eda80d15d9`; it makes explicit that DA33/DA34 are the preserved VStart sentinels while DA35/DA36 remain the fixed 1536-line VHeight descriptor. The full-suite Actions run 2428 for this commit also failed within seconds, and its job log again returns `BlobNotFound`. No actionable traceback is available from GitHub Actions. The focused local runner is therefore still the required next diagnostic.
+
+
+## Addendum — HDMI/USB-C parity correction (2026-12-24)
+
+The prior Stage-A source and this document described L/R as HDMI-only. That restriction conflicts with the user's earlier explicit requirement that HDMI and USB-C must not have different image-processing behavior and should use the same settings. The HDMI-only restriction was an implementation limitation mistakenly treated as scope; it is withdrawn.
+
+The v2 source set now extends L/R to both input ports for the two supported timing classes:
+- USB-C port 3: WQHD L/R markers 9/10; 1080p L/R markers 13/14.
+- HDMI port 4: existing L/R markers 3/4; 1080p markers 7/8.
+- Auto markers 1/2 and 5/6 remain unchanged.
+
+Stage A uses identical input crop widths on both ports. Stage B now calls a small B8:8300 lookup helper to normalize the port-dependent native A8E6 HStart baseline. The modeled final HStart values are identical across ports: WQHD Auto/L/R = 785/465/1105; 1080p Auto/L/R = 345/105/585. These are source/model-derived values, not physical calibration; 1080p remains uncalibrated.
+
+The output helper recognizes USB-C L markers 9/13 in addition to HDMI L markers 3/7. The post-menu restore helper recognizes the extended timing markers. Value 4 remains out of scope; no OSD strings, lookup tables, vertical geometry, or EDID sector 0x25000 changes are included.
+
+This is a source/test/builder correction only. No candidate sectors were generated or flashed. DDE0/DDE1 global writer audit remains OPEN, and the v2 branch must not be flashed until the full regression suite passes and the safety gate is closed.
