@@ -230,6 +230,7 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
                 self.assertEqual(cpu.sp, 0x60)
                 self.assertEqual(get16(cpu.x, 0xDA29), 0)
                 self.assertEqual(get16(cpu.x, 0xDA2B), 2048)
+                self.assertTrue(all(addr in {0xDA29, 0xDA2A, 0xDA2B, 0xDA2C} for _pc, addr, _value in cpu.xdata_write_trace))
 
         # Custom L/R/5:4 modes force the early branch even when incoming C=0.
         local = bytearray(code)
@@ -247,6 +248,7 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
         self.assertEqual(cpu.sp, 0x60)
         self.assertEqual(get16(cpu.x, 0xDA29), 1364)
         self.assertEqual(get16(cpu.x, 0xDA2B), 684)
+        self.assertTrue(all(addr in {0xDA29, 0xDA2A, 0xDA2B, 0xDA2C} for _pc, addr, _value in cpu.xdata_write_trace))
 
         # B8:75C3 path: apply the same window then preserve LJMP 712C.
         local = bytearray(code)
@@ -260,6 +262,7 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
         self.assertEqual(cpu.sp, 0x60)
         self.assertEqual(get16(cpu.x, 0xDA29), 1364)
         self.assertEqual(get16(cpu.x, 0xDA2B), 684)
+        self.assertTrue(all(addr in {0xDA29, 0xDA2A, 0xDA2B, 0xDA2C} for _pc, addr, _value in cpu.xdata_write_trace))
 
     CASES = (
         # input width, height, port, old marker, old width, new mode,
