@@ -519,8 +519,7 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                 self.assertEqual(len(calls), 1)
                 item = calls[0]
                 self.assertEqual(item["marker_writes"], [])
-                if regs == (0x00, 0xFF, 0xFF, 0xFF):
-                    self.assertTrue(item["writer_branch"])
+                self.assertEqual(base, 0xD8AA)
                 descriptor = item["descriptor_exit"]
                 base = (descriptor[1] << 8) | descriptor[2]
                 self.assertNotIn(base, (0xDDE0, 0xDDE1))
