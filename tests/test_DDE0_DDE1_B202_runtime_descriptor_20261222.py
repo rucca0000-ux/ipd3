@@ -985,9 +985,9 @@ class TestB5A000NativeEntryProbe(unittest.TestCase):
         }
         scenarios = (
             ("reset-like", {}),
-            ("31C0_bit0", {0x31C0: 0x01}),
-            ("D8BD_01_31C0_bit0", {0xD8BD: 0x01, 0x31C0: 0x01}),
-            ("D8BD_02_31C0_bit0", {0xD8BD: 0x02, 0x31C0: 0x01}),
+            ("31C0_bit7", {0x31C0: 0x80}),
+            ("D8BD_01_31C0_bit7", {0xD8BD: 0x01, 0x31C0: 0x80}),
+            ("D8BD_02_31C0_bit7", {0xD8BD: 0x02, 0x31C0: 0x80}),
         )
 
         for label, overrides in scenarios:
