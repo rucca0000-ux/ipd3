@@ -123,3 +123,34 @@ These are emulator-only changes; the firmware assembly and flash image are uncha
 The F15F path now advances past the previous DC38 stop and captures B202's descriptor-writer branch at B3:E38D. In that captured branch, the four descriptor bytes written to D8CF..D8D2 are `00 69 04 92`; no DDE0/DDE1 marker write was observed in the captured B202 body.
 
 Important limitation: this F15F execution still does **not** reach the separately identified B5:A1FA callsite. The test's pass status does not establish B5:A1FA reachability or its production caller state. The global DDE0/DDE1 writer audit therefore remains **OPEN**. Continue with the B5:A1FA dispatch/caller provenance and a runtime scenario based on its real entry context; do not infer completion from the 29-module pass count.
+
+
+## 10. B5:A1FA callsite-body audit and remaining outer-path limitation (2026-12-25)
+
+### Raw callsite and isolated execution
+
+The B5:A1FA bytes are an interior callsite in the B5:A8E6 routine, not an independent function entry. The immediately preceding block at B5:A1D0 performs two real `LCALL B5:181D` descriptor stores:
+
+- D8C7..D8CA receives `00 00 DA1D DA1E`.
+- D8CB..D8CE receives `00 00 DA31 DA32`.
+- The saved R4..R7 frame is restored, then B5:A1FA executes `LCALL 06DE` to the B4:B202 descriptor routine.
+
+A dedicated isolated harness now reproduces the saved-register frame at SP=0x56 and executes the actual D-dump bytes from B5:A1D0 through the B5:A1FA -> B4:B202 call and back to A1FD. Under the pinned descriptor input, the captured B202 descriptor exit is `00 D8 AA 00`, so the 16-bit base is `0xD8AA`; no DDE0/DDE1 writes occur. The B202 writer branch is not taken in this A1FA callsite state. Separately, the F15F runtime path exercises B202's writer branch and produces `00 69 04 92`, also with no DDE0/DDE1 writes.
+
+This is evidence for the A1FA callsite body and B202 descriptor behavior, but it is **not** proof that the outer production path reaches A1FA under normal runtime conditions.
+
+### Outer dispatch probes
+
+- The B5:B304 mode-3 probe reaches the B5:B3FD callsite in the pinned code. With the current seeded state, the runtime state machine changes DD17 to `0x22` and returns without an observed B5:A1FA call. This probe does not establish production reachability.
+- A separate bank-5 dispatch probe executes B0:04AA -> B5:FEF4 -> B5:A8E6. It ends with D87D=`0x01`, so A8E6's conditional A1FA block is not taken.
+- The B5:A1FA production caller state and the conditions that select its outer A8E6 branch remain unresolved.
+
+### Direct-address scan limitation
+
+A raw full-D-dump scan found no literal `MOV DPTR,#0xDDE0` or `MOV DPTR,#0xDDE1` sequences. This excludes those direct immediate forms only; it does not exclude indirect pointer-based writes, so it is not a global marker-writer proof.
+
+### Validation
+
+At branch HEAD `b699d77b7ac314aa28bc20235766b03776e9f214`, GitHub Actions run `51623555379` and artifact `17783572728` report 29 passed, 0 failed, 0 missing. The new A1FA callsite-body test is included in the B202 runtime module.
+
+The global DDE0/DDE1 writer audit remains **OPEN**. Do not generate or flash a firmware candidate until the remaining outer-path and downstream-writer bounds are resolved.
