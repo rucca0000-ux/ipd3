@@ -251,7 +251,20 @@ def run_b5_a1fa_callsite_body(entry_regs=(0, 0xFF, 0xFF, 0xFF)):
         0xD8CF: 0x00, 0xD8D0: 0xD8, 0xD8D1: 0xAA, 0xD8D2: 0x00,
         0xDDE0: 0xA5, 0xDDE1: 0x5A,
     })
-    cpu = StopAfterA1FAB202CPU(code, 0, dict(x))
+    cpu_class = StopAfterA1FAB202CPU
+    if force_d87d_zero_at_aa17:
+        class ForceD87DZeroCPU(StopAfterA1FAB202CPU):
+            def fetch_code(self, pc):
+                bank = self.iram[0x4C] & 0x0F
+                pc &= 0xFFFF
+                if bank == 5 and pc in (0xAA17, 0xA12B, 0xA1D0, 0xA1FA, 0xA1FD):
+                    self.bank_path_trace.append((bank, pc))
+                if bank == 5 and pc == 0xAA17:
+                    self.forced_d87d_zero = (self.x.get(0xD87D, 0), pc)
+                    self.x[0xD87D] = 0
+                return super().fetch_code(pc)
+        cpu_class = ForceD87DZeroCPU
+    cpu = cpu_class(code, 0, dict(x))
     cpu.set_code_banks(banks, fixed_ranges=((0x0000, 0x26E1),))
     cpu.state_trace_ranges = ((0xB202, 0xB402),)
     cpu.state_trace_xdata_addresses = tuple(range(0xD8C3, 0xD8E9)) + (0xDDE0, 0xDDE1)
@@ -309,7 +322,7 @@ def run_b5_b304_param3_caller():
     return cpu
 
 
-def run_b5_fef4_dispatch_probe(xdata_overrides=None, capture_a8e6_state=False, width=2560, height=1440):
+def run_b5_fef4_dispatch_probe(xdata_overrides=None, capture_a8e6_state=False, width=2560, height=1440, force_d87d_zero_at_aa17=False):
     """Enter the D shared 04AA -> 0228 dispatch with B5 selected.
 
     The pinned B0:04AA bytes load DPTR=FEF4 and jump through the native
@@ -648,6 +661,32 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                 if calls:
                     self.assertEqual(len(calls), 1)
                     self.assertEqual(calls[0]["marker_writes"], [])
+
+    def test_b5_fef4_forced_d87d_zero_executes_real_a1fa_body(self):
+        # 1080p takes the A9FB -> AA17 path. Force only the D87D comparison
+        # result at AA17 so the subsequent native A12B path can be inspected
+        # with the actual A8E6-produced registers and descriptor state.
+        cpu = run_b5_fef4_dispatch_probe(
+            {}, capture_a8e6_state=True, width=1920, height=1080,
+            force_d87d_zero_at_aa17=True,
+        )
+        calls = [
+            item for item in cpu.target_results
+            if item["source"] == (5, 0xA1FA)
+        ]
+        marker_writes = [
+            write for write in cpu.xdata_write_trace
+            if write[1] in (0xDDE0, 0xDDE1)
+        ]
+        print(
+            "B5:FEF4 1080p forced-D87D-zero probe: "
+            f"path={cpu.bank_path_trace!r}; "
+            f"forced={getattr(cpu, 'forced_d87d_zero', None)!r}; "
+            f"A1FA_calls={calls!r}; marker_writes={marker_writes!r}"
+        )
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0]["marker_writes"], [])
+        self.assertEqual(marker_writes, [])
 
     def test_f15f_path_b202_descriptor_writer_callers(self):
         dump = load_full_dump()
