@@ -336,12 +336,12 @@ def run_b5_fef4_dispatch_probe(xdata_overrides=None, capture_a8e6_state=False, w
     cpu = StopAfterA1FAB202CPU(code, 0, dict(x))
     cpu.set_code_banks(banks, fixed_ranges=((0x0000, 0x26E1),))
     cpu.state_trace_ranges = (
-        ((0xA8E6, 0xAA00), (0xAA41, 0xAB00), (0xB202, 0xB402))
+        ((0xA8E6, 0xAA00), (0xAA17, 0xAA41), (0xAA41, 0xAB00), (0xB202, 0xB402))
         if capture_a8e6_state else ((0xB202, 0xB402),)
     )
     cpu.state_trace_xdata_addresses = (
         (0xDA17, 0xDA18, 0xDA1D, 0xDA1E, 0xDA21, 0xDA22,
-         0xDA23, 0xDA24, 0xDA7E, 0xDA7F,
+         0xDA23, 0xDA24, 0xDA7E, 0xDA7F, 0xDCF1, 0xDCF2,
          0xD87C, 0xD87D, 0xD87E, 0xD87F, 0xDDE0, 0xDDE1)
         if capture_a8e6_state
         else tuple(range(0xD8C3, 0xD8E9)) + (0xDDE0, 0xDDE1)
@@ -630,7 +630,8 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                      tuple((address, value) for address, value in row[11]
                            if address in (0xDA17, 0xDA18, 0xDA1D, 0xDA1E,
                                           0xDA21, 0xDA22, 0xDA23, 0xDA24,
-                                          0xDA7E, 0xDA7F, 0xD87C, 0xD87D)))
+                                          0xDA7E, 0xDA7F, 0xDCF1, 0xDCF2,
+                                          0xD87C, 0xD87D)))
                     for row in cpu.state_trace
                     if row[2] in branch_opcodes
                 ]
