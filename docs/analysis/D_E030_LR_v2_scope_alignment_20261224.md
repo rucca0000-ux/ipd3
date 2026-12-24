@@ -97,3 +97,24 @@ The Stage-A/post-menu implementation still uses XDATA DDE0/DDE1 to retain crop/t
 2. Diagnose the existing full-suite CI failure if logs become available; do not infer its cause from the summary.
 3. Continue the narrow DDE0/DDE1 runtime-writer safety check only as it affects Stage-A/post-menu marker persistence.
 4. Recheck the four-sector builder and byte allowlist after tests pass. No hardware operation until all safety gates are satisfied.
+
+
+## Addendum — B1:FED6 marker-persistence path (2026-12-24)
+
+A narrower review of the unresolved DDE0/DDE1 dependency found one additional relevant runtime path outside the E030 input-refresh path:
+
+- B2:D1C7 sets internal bit `_0_7=1`.
+- B2:D1C7 calls common B0:0D4A, which dispatches to B1:FED6.
+- B1:FED6 copies `_0_7` into `_1_0` and calls B1:584F.
+- When `_1_0=1`, B1:584F reaches its B1:58C8 B202 call and may subsequently call B1:812E, whose B1:81F2 path also calls B202.
+- The B1:584F path is not entered from B1:E190 in the same way: E190 explicitly sets `_1_0=0`, which takes the early return before the B202 work.
+
+This path can occur during a non-menu display/status transition and is relevant to whether persistent crop markers survive. A focused emulator regression was added to `tests/test_DDE0_DDE1_B202_runtime_descriptor_20261222.py`: `test_b2_d1c7_fed6_b1_584f_b202_path_does_not_clobber_markers`. It starts at the real B2:D1C7 caller, tracks the B1:58C8/B1:81F2 B202 calls, records DDE0/DDE1 writes and descriptor destinations, and requires stack/bank restoration.
+
+The focused runner now executes four modules:
+1. D L/R post-menu/output v2 tests;
+2. D L/R builder tests;
+3. DDE0/DDE1 B202 runtime descriptor tests (including the new B1:FED6 path);
+4. DDE0/DDE1 CDD9 writer-bound tests.
+
+This new test is source-only and has not yet been run. It is a direct extension of the marker-safety gate, not a return to unrelated global pointer analysis. The DDE0/DDE1 global audit remains OPEN until the relevant tests and remaining bounds checks are executed and reviewed.
