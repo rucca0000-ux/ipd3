@@ -275,6 +275,7 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
         (2560, 1440, 4, 2, 1920, 4, 2560, 0, 0),
         (1920, 1080, 4, 6, 1440, 2, 480, 7, -240),
         (2560, 1440, 3, 1, 1920, 2, 2560, 0, 0),
+        (2560, 1440, 3, 0, 2560, 1, 1920, 1, 320),
     )
 
     def test_b2_fea4_post_menu_reapplies_crop_for_mode_transitions(self):
