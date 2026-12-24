@@ -70,8 +70,9 @@ class TestD_E030_LRGeometryOnlyBuilderV2(unittest.TestCase):
 
             old_b8 = (out / "flashable" / "sector_87000_orig.bin").read_bytes()
             new_b8 = (out / "flashable" / "sector_87000_new.bin").read_bytes()
-            self.assertEqual(old_b8[0x41A:0x41D], bytes.fromhex("40 1A D0"))
+            self.assertEqual(old_b8[0x41A:0x41E], bytes.fromhex("40 1A D0 F0"))
             self.assertEqual(new_b8[0x41A:0x41D], bytes.fromhex("02 77 00"))
+            self.assertEqual(new_b8[0x41D], 0xF0)  # original POP B operand remains in place
             self.assertEqual(old_b8[0x5C3:0x5C6], bytes.fromhex("02 71 2C"))
             self.assertEqual(new_b8[0x5C3:0x5C6], bytes.fromhex("02 77 0D"))
 
