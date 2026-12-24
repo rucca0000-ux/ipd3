@@ -257,7 +257,9 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
             exit_base = (item["descriptor_exit"][1] << 8) | item["descriptor_exit"][2]
             self.assertNotIn(exit_base, (0xDDE0, 0xDDE1))
         self.assertEqual(cpu.iram[0x4C] & 0x0F, 2)
-        self.assertEqual(cpu.sp, 0x53)
+        # The harness stops at B2:1103 before its RET consumes CPU.run's
+        # two-byte 0xFFFF sentinel frame, so SP remains at 0x55 here.
+        self.assertEqual(cpu.sp, 0x55)
 
     def test_all_direct_06de_callsite_inventory(self):
         dump = load_full_dump()
