@@ -226,6 +226,34 @@ def run_through_b202_from_b3(entry, return_pc, dptr=None):
     raise AssertionError(f"B3:{entry:04X} did not return from B4:B202")
 
 
+def run_b5_b304_param3_caller():
+    """Run the actual B5:B304 caller that conditionally dispatches to B5:FEF4."""
+    dump = load_full_dump()
+    code = bytearray(dump[:0x10000])
+    banks = {
+        bank: bytearray(dump[bank * 0x10000:(bank + 1) * 0x10000])
+        for bank in range(9)
+    }
+    x = initial_xdata(mode=1, width=2560, height=1440)
+    x[0xDDE0] = 0xA5
+    x[0xDDE1] = 0x5A
+    cpu = StopAfterA1FAB202CPU(code, 0, dict(x))
+    cpu.set_code_banks(banks, fixed_ranges=((0x0000, 0x26E1),))
+    cpu.state_trace_ranges = ((0xB202, 0xB402),)
+    cpu.state_trace_xdata_addresses = tuple(range(0xD8C3, 0xD8E9)) + (0xDDE0, 0xDDE1)
+    cpu.state_trace_stack_depth = 8
+    cpu.bank_path_trace = []
+    cpu.sp = 0x53
+    cpu.iram[0x4C] = 5
+    cpu.wr(0xD0, 0)
+    cpu.setR(7, 3)  # B5:B304 param_1 == 3 selects the 031E -> FEF4 route.
+    try:
+        cpu.run(0xB304, max_steps=2_000_000)
+    except B202Reached:
+        return cpu
+    return cpu
+
+
 def run_b5_fef4_dispatch_probe():
     """Enter the D shared 04AA -> 0228 dispatch with B5 selected.
 
@@ -421,6 +449,28 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
         cpu.wr(0x30, 0xF3)
         cpu.run(0x0000)
         self.assertEqual(cpu.rd(0x30), 0x30)
+
+    def test_b5_b304_real_caller_path_to_a1fa(self):
+        cpu = run_b5_b304_param3_caller()
+        calls = [item for item in cpu.target_results if item["source"] == (5, 0xA1FA)]
+        print(
+            "B5:B304 param=3 path: "
+            f"trace={cpu.bank_path_trace!r}; "
+            f"last_pc={cpu.current_pc!r}; "
+            f"D87C:D87F={tuple(cpu.x.get(a, 0) for a in range(0xD87C,0xD880))!r}; "
+            f"DA17:DA18={(cpu.x.get(0xDA17,0),cpu.x.get(0xDA18,0))!r}; "
+            f"A1FA_calls={calls!r}"
+        )
+        if calls:
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(calls[0]["marker_writes"], [])
+            marker_writes = [
+                w for w in cpu.xdata_write_trace if w[1] in (0xDDE0, 0xDDE1)
+            ]
+            self.assertEqual(marker_writes, [])
+        else:
+            self.assertIn((5, 0xB304), cpu.bank_path_trace)
+            self.assertNotIn((5, 0xA1FA), cpu.bank_path_trace)
 
     def test_b5_fef4_dispatch_reaches_a8e6_under_probe_state(self):
         cpu = run_b5_fef4_dispatch_probe()
