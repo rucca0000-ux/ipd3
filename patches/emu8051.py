@@ -281,6 +281,9 @@ class CPU:
             elif op == 0x13: n = self.A | self.cy << 8; self.cy = n & 1; self.A = n >> 1; pc += 1
             elif 0x68 <= op <= 0x6F: self.A = self.A ^ self.R(op - 0x68); pc += 1
             elif 0x48 <= op <= 0x4F: self.A = self.A | self.R(op - 0x48); pc += 1
+            elif 0x58 <= op <= 0x5F:  # ANL direct,Rn
+                self.wr(b1, self.rd(b1) & self.R(op - 0x58))
+                pc += 2
             elif op == 0x42:  # ORL direct,A
                 self.wr(b1, self.rd(b1) | self.A)
                 pc += 2
