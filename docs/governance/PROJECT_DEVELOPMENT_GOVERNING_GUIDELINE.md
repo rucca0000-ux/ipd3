@@ -54,7 +54,7 @@ The D-board port behavior baseline is:
 
 For this immediate task, implement the missing L/R behavior only where the confirmed D-board input scope requires it. Do not add USB-C L/R. The historical state of individual input-resolution combinations must be tracked separately from this mode-level requirement; do not infer that a mode has been tested at every timing merely because it exists in the mode list.
 
-The geometry method is horizontal input-side cropping. Preserve the panel's 1536-line vertical output: no vertical crop or vertical scaling. This approach follows the user's conclusion from the prior experiments that horizontal cropping is the only viable way found to display ordinary 16:9/1080p content on this 4:3 panel without aspect distortion.
+The L/R geometry is a two-panel pseudo-24:9 composition, not ordinary left-edge/right-edge alignment of one equal-width crop. The user's earlier explicit definition is 24:9 as two 12:9 panels: L displays input segment 9–12 while segments 1–8 are black; R displays segments 13–24. The corresponding D implementation selects a quarter-width region for L and a three-quarter-width region for R, then places each selected region in its specified panel output window. For 2560×1440 this corresponds to input widths 640 (L) and 1920 (R); for 1920×1080 the proportional widths are 480 and 1440. The current D v2 source uses L output window (HStart=1364, HWidth=684) and R output window (HStart=0, HWidth=2048). These implementation values must still pass source/builder tests and physical validation; they are not independent proof of hardware correctness. The geometry is horizontal-only. Preserve the panel's 1536-line vertical output: no vertical crop or vertical scaling. This approach follows the user's conclusion from prior experiments that horizontal input selection is the viable method for the intended composition.
 
 Do not alter OSD strings, labels, lookup tables, readers, or menu presentation as part of the geometry-only L/R task.
 
@@ -164,6 +164,12 @@ Before reporting completion:
 If an older document says something inconsistent with this guideline, retain it as history and append a correction/supersession note when useful. Do not follow the inconsistent historical instruction.
 
 ## 9. Change history
+
+### v1.2 — 2026-12-24 — Clarify the L/R composition geometry
+- Clarified that L/R are not simple left-edge/right-edge alignment modes: the user's earlier explicit target is a pseudo-24:9 two-panel composition (two 12:9 panels), with L showing segment 9–12 while 1–8 are black, and R showing segments 13–24.
+- Recorded the current source-level geometry mapping as an implementation model: L selects one quarter of the input width and occupies output window (1364,684); R selects three quarters and occupies (0,2048). At 2560×1440 the widths are 640/1920; at 1920×1080 they are 480/1440.
+- Explicitly labels those numerical source mappings as implementation facts requiring tests and physical validation, not as a declaration of hardware success.
+- Replaced the overly broad phrase 'horizontal input-side cropping' with horizontal region selection plus output-window composition; fixed vertical output remains 1536 lines with no vertical crop or scale.
 
 ### v1.1 — 2026-12-24 — User-confirmed scope clarification
 - Narrowed the immediate D-board objective to menu value 2 (16:9 L) and menu value 3 (16:9 R) only; existing 4:3 and 16:9 C are baseline behavior.
