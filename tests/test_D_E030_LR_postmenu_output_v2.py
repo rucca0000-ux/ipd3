@@ -200,6 +200,7 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
             (1, 0xA5, 2, untouched_window, 0, 0),
             (1, 0xA5, 2, untouched_window, 1, 1),
             (3, 0xA5, 4, (0, 2048), 0, 1),
+            (3, 0xA5, 8, (0, 2048), 0, 1),
             (4, 0x00, 0, untouched_window, 0, 0),
             (0, 0x00, 0, untouched_window, 0, 0),
         )
@@ -547,7 +548,7 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
         ]
         self.assertEqual(helper_writes, [])
 
-    def test_full_f15f_input_refresh_has_same_lr_geometry_on_both_ports(self):
+    def test_full_f15f_input_refresh_keeps_usb_c_c_only_and_hdmi_lr(self):
         for input_width, height in ((2560, 1440), (1920, 1080)):
             for port in (3, 4):
                 for mode in (2, 3):
@@ -589,6 +590,9 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
                         self.assertIn((8, 0x8000), visited)
                         self.assertIn((5, 0xFEF4), visited)
                         self.assertEqual(get16(cpu.x, 0xDA15), new_width)
+                        if port == 3 and mode in (2, 3):
+                            self.assertEqual(marker, 0, "USB-C must not emit an L/R crop marker")
+                            self.assertEqual(new_width, input_width)
                         self.assertEqual(cpu.x[0xDDE0], 0xA5 if marker else 0)
                         self.assertEqual(cpu.x[0xDDE1], marker)
                         self.assertEqual(get16(cpu.x, 0xD88A), (native_baseline + correction) & 0xFFFF)
