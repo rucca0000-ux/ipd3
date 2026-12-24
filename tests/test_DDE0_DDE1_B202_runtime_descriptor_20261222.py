@@ -968,5 +968,76 @@ def run_b2_d1c7_fed6_path():
     raise AssertionError("B2:D1C7 -> B1:FED6 path did not return to harness")
 
 
+
+    def test_b5_a000_native_entry_probe_for_a1fa_outer_path(self):
+        """Probe the full A000 -> A0DF native entry with ordinary seeded D state.
+
+        Unlike run_b5_a1fa_callsite_body(), this does not jump directly into
+        the interior A1D0 block or synthesize its saved-register frame. It
+        starts at the actual B5:A000 entry and records whether the real code
+        reaches the A1FA -> B202 callsite. The emulator may still stop at an
+        unsupported hardware-facing instruction; such a stop is reported as
+        an OPEN path result rather than treated as proof of non-reachability.
+        """
+        dump = load_full_dump()
+        code = bytearray(dump[:0x10000])
+        banks = {
+            bank: bytearray(dump[bank * 0x10000:(bank + 1) * 0x10000])
+            for bank in range(9)
+        }
+        x = initial_xdata(mode=1, width=2560, height=1440)
+        x[0xDDE0] = 0xA5
+        x[0xDDE1] = 0x5A
+
+        class ProbeCPU(StopAfterA1FAB202CPU):
+            def fetch_code(self, pc):
+                bank = self.iram[0x4C] & 0x0F
+                pc &= 0xFFFF
+                if bank == 5 and pc in (0xA000, 0xA0DF, 0xFAEA, 0xA1D0):
+                    self.bank_path_trace.append((bank, pc))
+                return super().fetch_code(pc)
+
+        cpu = ProbeCPU(code, 0, dict(x))
+        cpu.set_code_banks(banks, fixed_ranges=((0x0000, 0x26E1),))
+        cpu.state_trace_ranges = ((0xB202, 0xB402),)
+        cpu.state_trace_xdata_addresses = tuple(range(0xD8C3, 0xD8E9)) + (0xDDE0, 0xDDE1)
+        cpu.state_trace_stack_depth = 8
+        cpu.bank_path_trace = []
+        cpu.sp = 0x53
+        cpu.iram[0x4C] = 5
+        cpu.wr(0xD0, 0)
+
+        stop_reason = "returned without reaching A1FA"
+        try:
+            cpu.run(0xA000, max_steps=2_000_000)
+        except B202Reached:
+            stop_reason = "reached A1FA and returned from B202"
+        except RuntimeError as exc:
+            stop_reason = f"emulator/runtime stop: {exc}"
+
+        calls = [
+            item for item in cpu.target_results
+            if item["source"] == (5, 0xA1FA)
+        ]
+        marker_writes = [
+            write for write in cpu.xdata_write_trace
+            if write[1] in (0xDDE0, 0xDDE1)
+        ]
+        print(
+            "B5:A000 native-entry probe: "
+            f"stop={stop_reason}; path={cpu.bank_path_trace!r}; "
+            f"last_pc={cpu.current_pc!r}; A1FA_calls={calls!r}; "
+            f"D87D={cpu.x.get(0xD87D, 0)!r}; "
+            f"markers={(cpu.x.get(0xDDE0, 0), cpu.x.get(0xDDE1, 0))!r}; "
+            f"marker_writes={marker_writes!r}"
+        )
+        self.assertEqual(marker_writes, [])
+        if calls:
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(calls[0]["marker_writes"], [])
+            descriptor = calls[0]["descriptor_exit"]
+            base = (descriptor[1] << 8) | descriptor[2]
+            self.assertNotIn(base, (0xDDE0, 0xDDE1))
+
 if __name__ == "__main__":
     unittest.main()
