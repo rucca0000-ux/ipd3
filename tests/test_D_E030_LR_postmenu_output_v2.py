@@ -255,6 +255,80 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
                 self.assertEqual(cpu.x[0xFFFF], 2)
                 self.assertLess(cpu.max_sp, 0x80)
 
+    def test_full_f15f_reaches_post_dbf3_output_hook(self):
+        cpu, baseline, _output_width = build_banked_lr_f15f_cpu(
+            2560, 1440, mode=2
+        )
+        banks = cpu.code_banks
+        output, _labels = asm_v2(
+            "aspect_output_hooks_v2_horizontal_only.asm", 0x7700
+        )
+        post_menu, _post_labels = asm_v2(
+            "post_menu_lr_reapply_v2.asm", 0x8200
+        )
+        banks[8][0x7700:0x7700 + len(output)] = output
+        banks[8][0x741A:0x741D] = bytes.fromhex("02 77 00")
+        banks[8][0x75C3:0x75C6] = bytes.fromhex("02 77 0D")
+        banks[8][0x8200:0x8200 + len(post_menu)] = post_menu
+        banks[2][0x0DFE:0x0E04] = bytes.fromhex("90 82 00 02 02 5E")
+
+        # The production F15F harness normally stops at F167. Restore its
+        # real LCALL F8C0 and place the test stop immediately after it returns.
+        _common, full_dump = native.common_d_code()
+        self.assertEqual(
+            full_dump[0x3F167:0x3F16A],
+            bytes.fromhex("12 F8 C0"),
+        )
+        banks[3][0xF167:0xF16A] = bytes.fromhex("12 F8 C0")
+        banks[3][0xF16A] = 0xA5
+
+        cpu.max_sp = cpu.sp
+        original_push = cpu.push
+
+        def tracked_push(value):
+            original_push(value)
+            cpu.max_sp = max(cpu.max_sp, cpu.sp)
+
+        cpu.push = tracked_push
+        try:
+            cpu.run(0x1100, max_steps=1_000_000)
+        except RuntimeError as exc:
+            self.assertTrue(
+                str(exc).startswith("opcode A5 at F16A"),
+                f"unexpected stop while continuing F15F through F8C0: {exc}",
+            )
+        else:
+            self.fail("full F15F path did not reach the post-F8C0 stop sentinel")
+        finally:
+            cpu.push = original_push
+
+        visited = {(bank, pc) for bank, pc, _op in cpu.executed_pc_trace}
+        self.assertIn((3, 0xF167), visited)
+        self.assertIn((3, 0xF8C0), visited)
+        self.assertIn((8, 0x7400), visited)
+        self.assertTrue((8, 0x741A) in visited or (8, 0x75C3) in visited)
+        self.assertTrue((8, 0x7700) in visited or (8, 0x770D) in visited)
+
+        self.assertEqual(get16(cpu.x, 0xDA15), 640)
+        self.assertEqual(cpu.x[0xDDE0], 0xA5)
+        self.assertEqual(cpu.x[0xDDE1], 3)
+        self.assertEqual(get16(cpu.x, 0xDA29), 1364)
+        self.assertEqual(get16(cpu.x, 0xDA2B), 684)
+        self.assertEqual(get16(cpu.x, 0xD88A), baseline - 320)
+        self.assertEqual(cpu.iram[0x4C], 3)
+        self.assertLess(cpu.max_sp, 0x80)
+
+        # No vertical output-register writes may originate in the new
+        # horizontal output helper itself.
+        vertical = {0xDA33, 0xDA34, 0xDA35, 0xDA36}
+        helper_writes = [
+            (pc, address, value)
+            for pc, address, value in cpu.xdata_write_trace
+            if 0x7713 <= pc < 0x7700 + len(output)
+            and address in vertical
+        ]
+        self.assertEqual(helper_writes, [])
+
     def test_post_menu_hook_is_patched_in_bank2_only(self):
         cpu, *_ = build_v2_osd_cpu(2560, 1440, 2, 2, 1920, 4)
         banks = cpu.code_banks
