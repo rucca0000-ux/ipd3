@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-BRANCH="d-e030-lr-geometry-only-clean-20261222"
+BRANCH="d-e030-lr-postmenu-output-v2-20261224"
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
   echo "ERROR: run this script from inside the ipd3 Git worktree."
   exit 2
@@ -12,7 +12,7 @@ cd "$ROOT"
 # when each test is launched by absolute path from the tests/ directory.
 export PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}"
 
-LOG="${DDE0_AUDIT_LOG:-$HOME/DDE0_DDE1_marker_audit_20261222_full.log}"
+LOG="${DDE0_AUDIT_LOG:-$HOME/DDE0_DDE1_LR_v2_audit_20261224.log}"
 
 if [[ -n "$(git status --porcelain --untracked-files=all)" ]]; then
   echo "ERROR: worktree is not clean; refusing to change HEAD."
@@ -62,6 +62,8 @@ TESTS=(
   tests/test_DDF8_startup_xdata_clear_20261220.py
   tests/test_D_E030_13b4_dynamic_xdata_audit.py
   tests/test_emu8051_register_banks.py
+  tests/test_D_E030_LR_postmenu_output_v2.py
+  tests/test_D_E030_LR_geometry_only_builder_v2.py
 )
 
 failed=0
