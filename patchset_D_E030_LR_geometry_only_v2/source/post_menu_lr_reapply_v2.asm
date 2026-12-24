@@ -95,7 +95,7 @@ NO_WIDTH_RESTORE:
 
     ; Menu handler has already returned through B8:7400; this is the final
     ; horizontal output-window write for the newly selected mode.
-    LCALL 0x7712
+    LCALL 0x7713
 
     ; Restore caller context in the original register bank.
     POP PSW
