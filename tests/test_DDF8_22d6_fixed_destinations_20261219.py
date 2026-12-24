@@ -34,6 +34,18 @@ class TestDDF822D6FixedDestinations(unittest.TestCase):
         self.assert_bytes(0x01FFB, "E4 90 D8 89 F0 A3 F0 C2 06 12 22 D6")
         self.assert_bytes(0x020F1, "E4 90 D8 89 F0 A3 F0 C2 06 12 22 D6")
 
+    def test_all_22d6_fixed_three_byte_ranges_exclude_dde0_dde1(self):
+        # 22D6 pre-increments DPTR before each of its three writes.
+        actual_ranges = (
+            (0xD885, 3),  # seed D884 -> D885..D887
+            (0xD88B, 3),  # seed D889 -> D88B..D88D
+            (0xD8AE, 4),  # four-byte prefix
+            (0xD8B2, 3),  # subsequent 22D6 writes
+        )
+        for start, length in actual_ranges:
+            for marker in (0xDDE0, 0xDDE1):
+                self.assertFalse(start <= marker < start + length)
+
     def test_d8ae_four_byte_prefix_leaves_d8b2_for_22d6(self):
         self.assert_bytes(
             0x023D4,

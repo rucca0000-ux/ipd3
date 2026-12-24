@@ -4,6 +4,10 @@ on:
   pull_request:
     branches:
       - d-e030-lr-extension-design-20261222
+    paths:
+      - "patchset_D_E030_LR_extension_v1/**"
+      - "tools/build_D_E030_LR_extension_v1.py"
+      - "tests/test_D_E030_LR_extension_v1.py"
   push:
     branches:
       - d-e030-lr-extension-candidate-20261222

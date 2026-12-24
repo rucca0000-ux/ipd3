@@ -30,7 +30,7 @@ def run_current_e030_13b4():
     bank3[0x0100:0x0100 + len(caller)] = caller
     bank3[0xD000:0xE000] = read_sector(0x3D000)
 
-    cpu = CPUCarryPSW(code, 0, {0xDDF8: 0xA5})
+    cpu = CPUCarryPSW(code, 0, {0xDDE0: 0xA5, 0xDDE1: 0x5A, 0xDDF8: 0xC3})
     cpu.set_code_banks({3: bank3}, fixed_ranges=((0x1000, 0x2000),))
     cpu.iram[0x4C] = 3
     cpu.wr(0xD0, 0)  # register bank 0, carry clear
@@ -43,13 +43,17 @@ class TestE03013B4DynamicXdataAudit(unittest.TestCase):
     def test_actual_13b4_dispatch_does_not_write_during_marker_address(self):
         cpu = run_current_e030_13b4()
         writes_to_marker = [
-            item for item in cpu.xdata_write_trace if item[1] == 0xDDF8
+            item for item in cpu.xdata_write_trace
+            if item[1] in (0xDDE0, 0xDDE1, 0xDDF8)
         ]
         self.assertEqual(
             writes_to_marker, [],
-            f"actual B0:13B4 dispatch wrote DDF8: {writes_to_marker}",
+            f"actual B0:13B4 dispatch wrote marker candidates: {writes_to_marker}",
         )
-        self.assertEqual(cpu.x[0xDDF8], 0xA5)
+        self.assertEqual(
+            (cpu.x[0xDDE0], cpu.x[0xDDE1], cpu.x[0xDDF8]),
+            (0xA5, 0x5A, 0xC3),
+        )
 
         actual_addresses = [
             address for _pc, address, _value in cpu.xdata_write_trace

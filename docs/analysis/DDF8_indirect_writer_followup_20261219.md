@@ -1,3 +1,63 @@
+# Third superseding correction — D976 CDD9 loop bound and destination setup (2026-12-22)
+
+The preceding 0x02C0 loop-bound derivation is also withdrawn. It treated R6:R7 immediately after FEE9 as the persistent loop bound, but the actual loop reloads R6/R7 from D8CD/D8CE on every iteration.
+
+Raw B7:CDD9 control flow:
+- At B7:CE13, `MOV DPTR,#D8CD; MOVX A,@DPTR; MOV R6,A; INC DPTR; MOVX A,@DPTR; MOV R7,A`.
+- It compares the current 16-bit offset D8D3:D8D4 against R6:R7.
+- At B7:CE69, `70 A8` branches back to B7:CE13, reloading D8CD/D8CE for the next iteration.
+- B3:D976 sets R2=0 and R3=1 through B3:6C24. CDD9 stores these at D8CD=0 and D8CE=1. Under the observed high-byte/low-byte comparison, the loop bound for this D976 call is therefore 0x0001 (one byte), not 0x02C0 and not 0xD801.
+
+The user's earlier 0x0100 observation is not reproduced by this specific D976->CDD9 register path; it may refer to a separate counter/path and must not be conflated.
+
+Destination base:
+- B7:CDD9 passes D8D1:D8D0 as the base to B0:1432, with D8D3:D8D4 as the offset.
+- Current B2:A6F0 raw bytes set D8CF=1, D8D0=D8, then call B2:E886 with A=0x7C. Current Ghidra C for B2:E886 is `*(param_2 + 1) = param_1`, which is consistent with setting D8D1=0x7C and base D87C.
+- This is a candidate last-writer path, but its temporal relation to the B2:DAEB -> B0:0C5A -> B3:E68B -> D3:D976 event has not yet been proven. Keep the exact runtime base as unresolved until the event/caller ordering is established.
+
+The first B0:1B0E call in D976 remains a separate two-byte XDATA fill at D8C8/D8C9. The D976 CDD9 loop, if the D87C descriptor is current, writes one byte at D87C and does not reach DDE0/DDE1. This remains conditional on proving the descriptor's last writer.
+
+Global DDE0/DDE1 safety remains OPEN because other 07DA -> CDD9 callsites and their R2/R3 loop bounds and D8D0/D8D1 bases have not yet been exhaustively executed. The historical 0xD801 claim and the intervening 0x02C0 derivation are both superseded.
+
+---
+
+# Second superseding correction — D976 indirect CDD9 call (2026-12-22)
+
+The immediately preceding correction was incomplete: B3:D976 does indirectly invoke B7:CDD9. Its raw sequence contains `LCALL B0:07DA`, and current B0:07DA bytes are `90 CD D9 02 02 4C`, i.e. load target CDD9 and dispatch through common 024C. Therefore the sentence above claiming that D976 does not invoke CDD9 is withdrawn.
+
+Current full-D raw bytes establish this call setup:
+- B3:D976 sets R5=0xC0, then calls B3:6C24.
+- B3:6C24 bytes are `7B 01 7A 00 7F C3 7E 02 22`, setting R3=1, R2=0, R7=0xC3, R6=2.
+- D976 then calls B0:07DA -> B7:CDD9.
+- B7:CDD9 saves incoming R6/R7, then calls B7:FEE9. Current B7:FEE9 bytes are `AF 05 22` (MOV R7,R5; RET), so R7 becomes 0xC0 while R6 remains 0x02.
+- B7:CDD9's raw loop compares its 16-bit offset D8D3:D8D4 against R6:R7 and calls B0:1432 to write at base D8D1:D8D0 plus that offset. Thus the D976 invocation's loop bound is 0x02C0, not 0xD801. This raw-byte derivation differs from the earlier user-side 0x0100 interpretation and requires an instruction-level emulator test before final acceptance.
+
+Important remaining unknown: D976 does not set D8D0/D8D1 itself; it sets D8CF=1 through B3:6D1C and then dispatches CDD9. The last-writer provenance and actual D8D0:D8D1 base at this call are not yet established. The static Ghidra C exports show direct assignments of this descriptor to low-page bases (002B/002E/003A) and D8xx bases (D87F/D885/D8A0/D8AA/D8AF), but a path-specific last-writer proof is still required. If the D8xx base is at most D8AF, a 0x02C0-byte range ends no later than DB6E and does not reach DDE0/DDE1; do not turn that conditional into a global safety claim until the base is proven at the D976 call.
+
+The first B0:1B0E operation at D976 remains separate: it writes two bytes at D8C8/D8C9. The old 0xD801 range statement and the immediately preceding "no CDD9" statement are both superseded. DDE0/DDE1 safety remains OPEN.
+
+---
+
+# Superseding correction — B3:D976 raw current-D bytes (2026-12-22)
+
+The historical first paragraph below incorrectly states that the B2:A6FB -> B2:E886 -> B3:D976 path invokes CDD9 with count 0xD801. That claim is contradicted by the pinned current D full dump and must not be used for marker-safety decisions.
+
+Current source-of-truth references:
+- `readback_D_full_20261219/current_D_full_20261219.bin`, pinned SHA256 in `tools/current_d_full_readback.py`: `99923f8fe7ba8c2e76d82afc90f25e2b0af20c9a2f085463f6b111c95d31a2f1`.
+- Physical sector 0x3D000 is pinned by `tools/current_d_full_readback.py` as SHA256 `cb42497126a41fc80823c79f24a864db217a4761738b16e8ffb10a33ad5c8f59`.
+- Raw bytes at B3:D976:
+  `90 D8 C7 EF F0 7E 00 7F 02 7D 00 7B 01 7A D8 79 C8 12 1B 0E 12 6D 1C 74 D8 F0 A3 74 C8 F0 D2 0B 7D C0 12 6C 24 ...`
+
+Instruction interpretation:
+- `MOV DPTR,#D8C7; MOVX @DPTR,A` stores the incoming parameter at D8C7.
+- `R6=00, R7=02, R5=00, R3=01, R2=D8, R1=C8` immediately precede `LCALL B0:1B0E`.
+- The pinned `docs/analysis/c/D_b0.c` implementation of B0:1B0E shows that with XDATA mode param_3=1 and param_6=2, param_5=0, it writes exactly two zero bytes beginning at XDATA D8C8: D8C8 and D8C9. It does not fill D87C..FFFF and does not touch DDE0/DDE1.
+- D976 then writes D8C7/D8C8 and calls B3:6C24; the current full dump bytes at B3:6C24 are `7B 01 7A 00 7F C3 7E 02 22`, a small register-setup/return sequence. The shown D976 sequence contains no `LCALL CDD9`.
+
+This correction closes only the specific alleged D976->CDD9 0xD801 write path. It does not establish global safety of DDE0/DDE1. Continue auditing all dynamic writers and indirect dispatch against the current full D dump. Preserve the historical text below as a record of the earlier, superseded claim.
+
+---
+
 # Superseding marker-storage correction — 2026-12-20
 
 This file remains a historical audit of the former XDATA marker DDF8; its

@@ -12,6 +12,16 @@ class CPU:
         self.xdata_write_trace = []
         self.xdata_read_trace = []
         self.code_read_trace = []
+        # Optional instruction-state snapshots for narrowly scoped firmware audits.
+        # Empty ranges keep the normal emulator path and memory use unchanged.
+        self.state_trace_ranges = ()
+        self.state_trace_xdata_addresses = ()
+        self.state_trace_stack_depth = 0
+        self.state_trace = []
+        self.current_pc = None
+        self.current_opcode = None
+        self.iram_write_watch = set()
+        self.iram_write_watch_stats = {}
 
     def set_code_banks(self, banks, fixed_ranges=((0x1000, 0x2000),)):
         """Enable bank-aware code fetch with explicit fixed/common ranges.
@@ -39,6 +49,28 @@ class CPU:
                 return image[address]
         return self.code[address - self.org]
 
+    def watch_iram_writes(self, addresses):
+        """Aggregate writes to selected internal-RAM addresses by instruction."""
+        self.iram_write_watch = {int(a) & 0xFF for a in addresses}
+        self.iram_write_watch_stats = {}
+
+    def _write_iram(self, address, value, source):
+        address &= 0xFF
+        value &= 0xFF
+        if address in self.iram_write_watch:
+            bank = self.iram[0x4C] & 0x0F
+            key = (address, self.current_pc, self.current_opcode, bank, source)
+            record = self.iram_write_watch_stats.setdefault(
+                key, {"count": 0, "first": [], "last": []}
+            )
+            record["count"] += 1
+            if len(record["first"]) < 32:
+                record["first"].append(value)
+            record["last"].append(value)
+            if len(record["last"]) > 32:
+                del record["last"][0]
+        self.iram[address] = value
+
     # SFR/IRAM direct access
     def rd(self, a):
         if a == 0xE0: return self.iram[0xE0]
@@ -52,12 +84,12 @@ class CPU:
         if a == 0x81: self.sp = v
         elif a == 0x82: self.dptr = (self.dptr & 0xFF00) | v
         elif a == 0x83: self.dptr = (self.dptr & 0xFF) | v << 8
-        else: self.iram[a] = v
+        else: self._write_iram(a, v, "direct")
 
     @property
     def A(self): return self.iram[0xE0]
     @A.setter
-    def A(self, v): self.iram[0xE0] = v & 0xFF
+    def A(self, v): self._write_iram(0xE0, v, "accumulator")
 
     def register_bank_base(self):
         """Return the IRAM base address selected by PSW.RS1:RS0."""
@@ -68,7 +100,7 @@ class CPU:
         return self.iram[self.register_bank_base() + (n & 0x07)]
 
     def setR(self, n, v):
-        self.iram[self.register_bank_base() + (n & 0x07)] = v & 0xFF
+        self._write_iram(self.register_bank_base() + (n & 0x07), v, "register")
 
     def bit_location(self, bit):
         bit &= 0xFF
@@ -84,7 +116,7 @@ class CPU:
         current = self.rd(addr)
         self.wr(addr, (current | mask) if value else (current & ~mask))
 
-    def push(self, v): self.sp += 1; self.iram[self.sp] = v & 0xFF
+    def push(self, v): self.sp += 1; self._write_iram(self.sp, v, "stack")
     def pop(self): v = self.iram[self.sp]; self.sp -= 1; return v
 
     def run(self, entry, max_steps=200000):
@@ -93,7 +125,43 @@ class CPU:
         trace = []
         while pc != 0xFFFF:
             self.steps += 1
+            self.current_pc = pc & 0xFFFF
             op = self.fetch_code(pc)
+            self.current_opcode = op
+            if self.state_trace_ranges and any(
+                start <= (pc & 0xFFFF) < end
+                for start, end in self.state_trace_ranges
+            ):
+                bank = self.iram[0x4C] & 0x0F
+                self.state_trace.append((
+                    -1 if any(
+                        start <= (pc & 0xFFFF) < end
+                        for start, end in self.fixed_code_ranges
+                    ) else bank,
+                    pc & 0xFFFF,
+                    op,
+                    self.A,
+                    self.rd(0xD0),
+                    self.cy,
+                    self.dptr,
+                    self.sp,
+                    (
+                        ((self.iram[self.sp] << 8) | self.iram[self.sp - 1])
+                        if self.sp >= 2 else None
+                    ),
+                    tuple(
+                        self.iram[a]
+                        for a in range(
+                            max(0, self.sp - max(0, self.state_trace_stack_depth) + 1),
+                            self.sp + 1,
+                        )
+                    ) if self.state_trace_stack_depth else (),
+                    tuple(self.R(i) for i in range(8)),
+                    tuple(
+                        (address, self.x.get(address, 0))
+                        for address in self.state_trace_xdata_addresses
+                    ),
+                ))
             if self.code_banks is not None:
                 is_fixed = any(
                     start <= (pc & 0xFFFF) < end
@@ -117,6 +185,9 @@ class CPU:
             rel = lambda b: b - 256 if b > 127 else b
             if op == 0x00: pc += 1
             elif op == 0x90: self.dptr = b1 << 8 | b2; pc += 3
+            elif op == 0x85:  # MOV direct,direct (source byte, destination byte)
+                self.wr(b2, self.rd(b1))
+                pc += 3
             elif 0x88 <= op <= 0x8F: self.wr(b1, self.R(op - 0x88)); pc += 2
             elif op == 0xE5: self.A = self.rd(b1); pc += 2
             elif op == 0x93:  # MOVC A,@A+DPTR
@@ -138,6 +209,10 @@ class CPU:
                 address = self.R(op - 0xE6)
                 self.A = self.iram[address]
                 pc += 1
+            elif op in (0xF6, 0xF7):  # MOV @R0 / @R1,A
+                address = self.R(op - 0xF6)
+                self._write_iram(address, self.A, "indirect-register")
+                pc += 1
             elif op == 0xF0:
                 self.xdata_write_trace.append((pc, self.dptr, self.A))
                 self.x[self.dptr] = self.A
@@ -150,6 +225,20 @@ class CPU:
                 self.A = product & 0xFF
                 self.wr(0xF0, (product >> 8) & 0xFF)
                 self.wr(0xD0, (self.rd(0xD0) & ~0x84) | (0x04 if product > 0xFF else 0))
+                self.cy = 0
+                pc += 1
+            elif op == 0x84:  # DIV AB
+                divisor = self.rd(0xF0)
+                if divisor == 0:
+                    # 8051: A and B are unchanged; OV=1, CY=0.
+                    self.wr(0xD0, (self.rd(0xD0) & ~0x80) | 0x04)
+                else:
+                    dividend = self.A
+                    quotient, remainder = divmod(dividend, divisor)
+                    self.A = quotient
+                    self.wr(0xF0, remainder)
+                    # DIV always clears CY and clears OV on a valid divisor.
+                    self.wr(0xD0, self.rd(0xD0) & ~0x84)
                 self.cy = 0
                 pc += 1
             elif op == 0x54: self.A &= b1; pc += 2
@@ -169,12 +258,17 @@ class CPU:
             elif op == 0xC4: self.A = ((self.A & 0x0F) << 4) | (self.A >> 4); pc += 1
             elif op == 0x14: self.A = (self.A - 1) & 0xFF; pc += 1
             elif op in (0x16, 0x17):  # DEC @R0 / DEC @R1
-                address = self.R(op - 0x16); self.iram[address] = (self.iram[address] - 1) & 0xFF; pc += 1
+                address = self.R(op - 0x16); self._write_iram(address, self.iram[address] - 1, "dec-indirect"); pc += 1
             elif op == 0x25:  # ADD A,direct
                 s = self.A + self.rd(b1); self.cy = s >> 8; self.A = s; pc += 2
             elif op == 0x24 or 0x28 <= op <= 0x2F:
                 v = b1 if op == 0x24 else self.R(op - 0x28)
                 s = self.A + v; self.cy = s >> 8; self.A = s; pc += 2 if op == 0x24 else 1
+            elif op == 0x35:  # ADDC A,direct
+                s = self.A + self.rd(b1) + self.cy
+                self.cy = 1 if s > 0xFF else 0
+                self.A = s & 0xFF
+                pc += 2
             elif op == 0x34 or 0x38 <= op <= 0x3F:
                 v = b1 if op == 0x34 else self.R(op - 0x38)
                 s = self.A + v + self.cy; self.cy = s >> 8; self.A = s; pc += 2 if op == 0x34 else 1
@@ -187,6 +281,9 @@ class CPU:
             elif op == 0x13: n = self.A | self.cy << 8; self.cy = n & 1; self.A = n >> 1; pc += 1
             elif 0x68 <= op <= 0x6F: self.A = self.A ^ self.R(op - 0x68); pc += 1
             elif 0x48 <= op <= 0x4F: self.A = self.A | self.R(op - 0x48); pc += 1
+            elif op == 0x42:  # ORL direct,A
+                self.wr(b1, self.rd(b1) | self.A)
+                pc += 2
             elif op in (0x45, 0x55, 0x65):
                 v = self.rd(b1); self.A = (self.A | v) if op == 0x45 else (self.A & v) if op == 0x55 else (self.A ^ v); pc += 2
             elif op == 0x73: pc = (self.dptr + self.A) & 0xFFFF

@@ -2,10 +2,12 @@
 """Regression gate for the E030 one-shot marker storage decision."""
 from __future__ import annotations
 
+import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 from tools.current_d_full_readback import load_full_dump  # noqa: E402
 
 
@@ -14,15 +16,17 @@ def circular_range_contains(base: int, length: int, address: int) -> bool:
 
 
 class TestDE030InternalRamMarker(unittest.TestCase):
-    def test_dDF8_is_overwritten_by_reachable_cdd9_initialization_path(self):
+    def test_d976_cdd9_bases_are_d8c8_and_d8c9_with_one_byte_bounds(self):
         dump = load_full_dump()
-        # B2:A6FB sets D8CF=1 and D8D0=D8; B2:E886 stores A=7C at D8D1.
+        # A6FB's D87C setup is conditional on bit 06 being set asynchronously
+        # between CLR bit 06 and JB bit 06; it is not assumed to be live here.
         self.assertEqual(
             dump[0x2A6FB:0x2A70A],
             bytes.fromhex("90 D8 CF 74 01 F0 A3 74 D8 F0 74 7C 12 E8 86"),
         )
         self.assertEqual(dump[0x2E886:0x2E888], bytes.fromhex("A3 F0"))
-        # B3:D976 sets R3:R2=01:D8 (CDD9 count D801), then calls CDD9.
+
+        # D976's first CDD9 call has R2:R3=0001, not 0xD801.
         self.assertEqual(
             dump[0x3D97B:0x3D99E],
             bytes.fromhex(
@@ -31,7 +35,24 @@ class TestDE030InternalRamMarker(unittest.TestCase):
                 "12 6C 24 12 07 DA"
             ),
         )
-        self.assertTrue(circular_range_contains(0xD87C, 0xD801, 0xDDF8))
+        # The second CDD9 call independently reloads the one-byte bound.
+        self.assertEqual(
+            dump[0x3D9A4:0x3D9BD],
+            bytes.fromhex(
+                "12 6D 1C 74 D8 F0 A3 74 C9 F0 D2 0B "
+                "7B 01 7A 00 7D C0 7F C3 7E 02 12 07 DA"
+            ),
+        )
+
+        # 6D1C sets mode=1 and leaves DPTR=D8D0. The two immediate stores
+        # above therefore establish D8D0:D8D1=D8:C8, then D8:C9.
+        self.assertEqual(
+            dump[0x36D1C:0x36D24],
+            bytes.fromhex("90 D8 CF 74 01 F0 A3 22"),
+        )
+        for base in (0xD8C8, 0xD8C9):
+            for marker in (0xDDE0, 0xDDE1, 0xDDF8):
+                self.assertFalse(circular_range_contains(base, 1, marker))
 
     def test_d866_is_also_not_a_safe_marker(self):
         dump = load_full_dump()

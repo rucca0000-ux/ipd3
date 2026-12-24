@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prove current 1420/1432 helper paths cannot address XDATA DDF8."""
+"""Prove audited 1420/1432 helper paths cannot address DDE0/DDE1 or DDF8."""
 from __future__ import annotations
 
 import sys
@@ -54,12 +54,13 @@ class TestDDF81420And1432PointerBounds(unittest.TestCase):
         )
         # For every possible byte returned from XDATA P2:52:
         # DPL = base + 0x17; DPH = 0xDC + carry.
-        # DDF8 would require base=E1, which produces DCF8 with no carry.
+        # Maximum result is DD16; DDE0/DDE1 and DDF8 are beyond this bounded path.
         for base in range(256):
             low_sum = base + 0x17
             high = 0xDC + (low_sum >> 8)
             address = (high << 8) | (low_sum & 0xFF)
-            self.assertNotEqual(address, 0xDDF8, f"base={base:02X}")
+            for marker in (0xDDE0, 0xDDE1, 0xDDF8):
+                self.assertNotEqual(address, marker, f"base={base:02X} marker={marker:04X}")
 
     def test_1420_caller_fixes_low_pointer_byte_to_one(self):
         self.assert_bytes(

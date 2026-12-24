@@ -46,8 +46,9 @@ class TestDDF8159FOffsetBounds(unittest.TestCase):
 
     def test_b7_c2ed_indexed_writes_are_bounded_to_one_byte_offset(self):
         # C2ED has no direct caller in the current function table. This
-        # bounds only its 159F path if an indirect entry reaches it; the
-        # separate first 1420 mode-1 write remains an open DDF8 candidate.
+        # bounds only its 159F path if an indirect entry reaches it. The
+        # separate first 1420 mode-1 write fixes R1=0x01, so it cannot target
+        # DDE0/DDE1 (though its DDF8 audit remains separately tracked).
         # Its EF5A path passes high byte 1 and a low byte capped at 200.
         self.assert_bytes(
             0x7C31E,
@@ -56,7 +57,17 @@ class TestDDF8159FOffsetBounds(unittest.TestCase):
         self.assert_bytes(0x7C39D, "F0 12 15 9F")
         self.assert_bytes(0x7EF52, "90 00 04 E4 02 15 9F E4 12 15 9F")
         for low in range(256):
-            self.assertLess((0x01 << 8) | low, 0xDDF8)
+            destination = (0x01 << 8) | low
+            self.assertLess(destination, 0xDDF8)
+            for marker in (0xDDE0, 0xDDE1):
+                self.assertFalse(destination <= marker < destination + 2)
+        # The B3 callers' 16-bit offsets are confined to high bytes 02/04/06
+        # and low bytes no greater than 0E.
+        for high in (0x02, 0x04, 0x06):
+            for low in range(0x04, 0x0F):
+                destination = (high << 8) | low
+                for marker in (0xDDE0, 0xDDE1):
+                    self.assertFalse(destination <= marker < destination + 2)
 
     def test_b8_40bb_uses_a_three_step_counter_for_159f(self):
         # D8B4 is initialized to zero, multiplied by two for the DPTR
@@ -81,6 +92,8 @@ class TestDDF8159FOffsetBounds(unittest.TestCase):
         for index in range(3):
             max_destination = 2 * index + max_offset + 1
             self.assertLess(max_destination, 0xDDF8)
+            for marker in (0xDDE0, 0xDDE1):
+                self.assertFalse(max_destination <= marker < max_destination + 2)
 
 
 if __name__ == "__main__":

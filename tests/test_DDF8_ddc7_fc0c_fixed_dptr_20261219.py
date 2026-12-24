@@ -67,6 +67,17 @@ class TestDDF8DDC7FC0CFixedDPTR(unittest.TestCase):
         # DDC7 loads DPTR=DC2F immediately before calling F472.
         self.assert_bytes(0x7DE2B, "90 DC 2F 12 F4 72")
 
+    def test_all_fixed_dc_and_d882_writes_exclude_dde0_dde1(self):
+        # These writers touch only the fixed byte ranges pinned above.
+        ranges = (
+            (0xDC27, 1), (0xDC28, 1), (0xDC28, 3),
+            (0xDC2A, 1), (0xDC2B, 2), (0xDC2D, 2),
+            (0xDC2F, 1), (0xD882, 3),
+        )
+        for start, length in ranges:
+            for marker in (0xDDE0, 0xDDE1):
+                self.assertFalse(start <= marker < start + length)
+
     def test_ddc7_final_0c00_dispatch_uses_d882_descriptor_not_ddf8(self):
         # F472 leaves R3:R2:R1=01:DC:27. 0C00 far-dispatches to B0:6B6E,
         # whose prologue copies R3:R2:R1 to D882:D884.

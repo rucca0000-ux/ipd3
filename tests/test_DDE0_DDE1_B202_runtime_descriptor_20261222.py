@@ -1,0 +1,618 @@
+#!/usr/bin/env python3
+"""Execute the pinned E030 caller path and capture B4:B202 descriptor writes.
+
+This scenario test is not a proof for every runtime input state. It executes
+E030's real 13B4 setup and the banked A8CA/DA52/B202 path, including the real
+common 1937 helper used both by B202 and the subsequent E030 continuation.
+"""
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "patches"))
+sys.path.insert(0, str(ROOT / "tests"))
+
+from current_d_full_readback import load_full_dump  # noqa: E402
+from test_D_aspect_input_helper_v4 import (  # noqa: E402
+    CPUCarryPSW,
+    initial_xdata,
+)
+
+
+class B202Reached(Exception):
+    """Stop a focused caller micro-execution at the B4:B202 entry."""
+
+
+class StopAtB202CPU(CPUCarryPSW):
+    def fetch_code(self, pc):
+        if (self.iram[0x4C] & 0x0F) == 4 and (pc & 0xFFFF) == 0xB202:
+            raise B202Reached
+        return super().fetch_code(pc)
+
+
+class TrackF15FB202CPU(CPUCarryPSW):
+    """Track every direct B202 caller reached during the F15F path."""
+
+    TARGETS = {
+        (1, 0x58C8): (1, 0x58CB),
+        (1, 0x81F2): (1, 0x81F5),
+        (2, 0x6DBB): (2, 0x6DBE),
+        (3, 0x7CEE): (3, 0x7CF1),
+        (3, 0x7DDE): (3, 0x7DE1),
+        (3, 0x8183): (3, 0x8186),
+        (3, 0x82A5): (3, 0x82A8),
+        (3, 0x9402): (3, 0x9405),
+        (3, 0xA237): (3, 0xA23A),
+        (3, 0xA952): (3, 0xA955),
+        (3, 0xA995): (3, 0xA998),
+        (3, 0xA9E7): (3, 0xA9EA),
+        (3, 0xB76C): (3, 0xB76F),
+        (3, 0xDAB7): (3, 0xDABA),
+        (3, 0xE38D): (3, 0xE390),
+        (5, 0xA1FA): (5, 0xA1FD),
+    }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.pending_target = None
+        self.active_target = None
+        self.target_results = []
+
+    def fetch_code(self, pc):
+        bank = self.iram[0x4C] & 0x0F
+        pc &= 0xFFFF
+        target = self.TARGETS.get((bank, pc))
+        if target is not None:
+            self.pending_target = ((bank, pc), target)
+        if self.pending_target is not None and bank == 4 and pc == 0xB202:
+            source, (return_bank, return_pc) = self.pending_target
+            self.active_target = {
+                "source": source,
+                "return_bank": return_bank,
+                "return_pc": return_pc,
+                "entry_regs": tuple(self.R(i) for i in range(8)),
+                "entry_sp": self.sp,
+                "write_start": len(self.xdata_write_trace),
+                "pc_start": len(self.executed_pc_trace),
+                "state_start": len(self.state_trace),
+                "descriptor_entry": tuple(self.x.get(a, 0) for a in range(0xD8CF, 0xD8D3)),
+            }
+            self.pending_target = None
+        if (
+            self.active_target is not None
+            and bank == self.active_target["return_bank"]
+            and pc == self.active_target["return_pc"]
+        ):
+            item = dict(self.active_target)
+            body_pcs = self.executed_pc_trace[item["pc_start"]:]
+            body_states = self.state_trace[item["state_start"]:]
+            item["writer_branch"] = any(
+                bank == 4 and pc in (0xB262, 0xB273)
+                for bank, pc, _op in body_pcs
+            )
+            gate_rows = [
+                row for row in body_states if row[0] == 4 and row[1] == 0xB248
+            ]
+            item["gate_state"] = (
+                {
+                    "A": gate_rows[0][3],
+                    "R6": gate_rows[0][10][6],
+                    "R7": gate_rows[0][10][7],
+                    "opcode": gate_rows[0][2],
+                }
+                if gate_rows else None
+            )
+            body_writes = self.xdata_write_trace[item["write_start"]:]
+            item["descriptor_writes"] = [
+                (write_pc, address, value)
+                for write_pc, address, value in body_writes
+                if 0xD8CF <= address <= 0xD8D2
+            ]
+            item["marker_writes"] = [
+                write for write in body_writes if write[1] in (0xDDE0, 0xDDE1)
+            ]
+            item["descriptor_exit"] = tuple(self.x.get(a, 0) for a in range(0xD8CF, 0xD8D3))
+            item["exit_sp"] = self.sp
+            self.target_results.append(item)
+            self.active_target = None
+            if bank == 3 and pc == 0x9405:
+                raise B202Reached
+        return super().fetch_code(pc)
+
+
+class StopAfterB202CPU(CPUCarryPSW):
+    """Capture one B202 body and stop at its caller's return PC."""
+
+    def __init__(self, *args, return_pc, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.return_pc = return_pc
+        self.b202_seen = False
+        self.b202_entry_regs = None
+        self.b202_write_start = None
+        self.b202_pc_start = None
+        self.b202_state_start = None
+        self.b202_state_rows = []
+        self.b202_entry_sp = None
+        self.b202_exit_sp = None
+
+    def fetch_code(self, pc):
+        bank = self.iram[0x4C] & 0x0F
+        pc &= 0xFFFF
+        if bank == 4 and pc == 0xB202 and not self.b202_seen:
+            self.b202_seen = True
+            self.b202_entry_regs = tuple(self.R(i) for i in range(8))
+            self.b202_entry_sp = self.sp
+            self.b202_write_start = len(self.xdata_write_trace)
+            self.b202_pc_start = len(self.executed_pc_trace)
+            self.b202_state_start = len(self.state_trace)
+        if self.b202_seen and bank == 3 and pc == self.return_pc:
+            self.b202_exit_sp = self.sp
+            self.b202_state_rows = self.state_trace[self.b202_state_start:]
+            raise B202Reached
+        return super().fetch_code(pc)
+
+
+def run_to_b202_from_b3(entry, dptr=None):
+    dump = load_full_dump()
+    code = bytearray(dump[:0x10000])
+    banks = {
+        bank: bytearray(dump[bank * 0x10000:(bank + 1) * 0x10000])
+        for bank in range(9)
+    }
+    cpu = StopAtB202CPU(
+        code, 0, dict(initial_xdata(mode=1, width=2560, height=1440))
+    )
+    cpu.set_code_banks(banks, fixed_ranges=((0x0000, 0x26E1),))
+    cpu.sp = 0x53
+    cpu.iram[0x4C] = 3
+    cpu.wr(0xD0, 0)
+    if dptr is not None:
+        cpu.dptr = dptr
+    try:
+        cpu.run(entry, max_steps=100000)
+    except B202Reached:
+        return cpu
+    raise AssertionError(f"B3:{entry:04X} did not reach B4:B202")
+
+
+def run_through_b202_from_b3(entry, return_pc, dptr=None):
+    dump = load_full_dump()
+    code = bytearray(dump[:0x10000])
+    banks = {
+        bank: bytearray(dump[bank * 0x10000:(bank + 1) * 0x10000])
+        for bank in range(9)
+    }
+    cpu = StopAfterB202CPU(
+        code, 0, dict(initial_xdata(mode=1, width=2560, height=1440)),
+        return_pc=return_pc,
+    )
+    cpu.set_code_banks(banks, fixed_ranges=((0x0000, 0x26E1),))
+    cpu.state_trace_ranges = ((0xB202, 0xB402),)
+    cpu.state_trace_xdata_addresses = tuple(range(0xD8C3, 0xD8E9)) + (0xDDE0, 0xDDE1)
+    cpu.state_trace_stack_depth = 8
+    cpu.sp = 0x53
+    cpu.iram[0x4C] = 3
+    cpu.wr(0xD0, 0)
+    if dptr is not None:
+        cpu.dptr = dptr
+    try:
+        cpu.run(entry, max_steps=1000000)
+    except B202Reached:
+        if not cpu.b202_seen:
+            raise AssertionError(f"B3:{entry:04X} returned before B4:B202")
+        return cpu
+    raise AssertionError(f"B3:{entry:04X} did not return from B4:B202")
+
+
+def run_native_e030(xdata):
+    dump = load_full_dump()
+    code = bytearray(dump[:0x10000])
+    banks = {
+        bank: bytearray(dump[bank * 0x10000:(bank + 1) * 0x10000])
+        for bank in range(9)
+    }
+    # The D dump's shared-code boundary is 0x26E1: every address below it
+    # must fetch from bank 0, not from the currently selected function bank.
+    # E030 is the real caller of A8CA. Starting at A8CA would skip the
+    # preceding 13B4 setup that establishes the R4-R7 values consumed by
+    # B4:B202. Keep the shared 1937 helper unmodified: B202 itself calls it
+    # to calculate descriptor fields, so stubbing it would invalidate results.
+    cpu = CPUCarryPSW(code, 0, dict(xdata))
+    cpu.set_code_banks(banks, fixed_ranges=((0x0000, 0x26E1),))
+    # Capture only B4:B202 and its shared 170C comparator. This is diagnostic
+    # instrumentation: it does not alter opcode semantics or firmware state.
+    cpu.state_trace_ranges = ((0xB202, 0xB402), (0x170C, 0x171D))
+    cpu.state_trace_xdata_addresses = tuple(range(0xD8C3, 0xD8E9)) + (0xDDE0, 0xDDE1)
+    cpu.state_trace_stack_depth = 8
+    cpu.sp = 0x53  # reset-time firmware stack baseline
+    cpu.iram[0x4C] = 3
+    cpu.wr(0xD0, 0)
+    cpu.run(0xE030, max_steps=1000000)
+    return cpu
+
+
+class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
+    def test_all_direct_06de_callsite_inventory(self):
+        dump = load_full_dump()
+        expected = {
+            0: (),
+            1: (0x58C8, 0x81F2),
+            2: (0x6DBB,),
+            3: (
+                0x7CEE, 0x7DDE, 0x8183, 0x82A5, 0x9402,
+                0xA237, 0xA952, 0xA995, 0xA9E7, 0xB76C,
+                0xDAB7, 0xE38D,
+            ),
+            4: (),
+            5: (0xA1FA,),
+            6: (),
+            7: (),
+            8: (),
+        }
+        actual = {}
+        for bank in range(9):
+            image = dump[bank * 0x10000:(bank + 1) * 0x10000]
+            actual[bank] = tuple(
+                offset for offset in range(0x10000 - 2)
+                if image[offset:offset + 3] == b"\x12\x06\xde"
+            )
+        self.assertEqual(actual, expected, "raw LCALL 06DE caller inventory changed")
+
+    def test_b3_93c4_zeros_d88e_d891_and_loads_da1d_da1e_for_b202(self):
+        dump = load_full_dump()
+        # 93C4 stores param_1 at D88D, then calls the inline-literal helper
+        # with four zero bytes for D88E..D891. D88F/D890 are not inherited
+        # inputs on this B202 path.
+        self.assertEqual(
+            dump[0x393C4:0x393D4],
+            bytes.fromhex(
+                "90 D8 8D EF F0 FB C2 07 A3 12 18 29 00 00 00 00"
+            ),
+        )
+        # 7A7E reads the two-byte DA1D:DA1E input into R6:R7 and clears R4:R5.
+        self.assertEqual(
+            dump[0x37A7E:0x37A87],
+            bytes.fromhex("E0 FE A3 E0 FF E4 FC FD 22"),
+        )
+        self.assertEqual(
+            dump[0x393DC:0x393E4],
+            bytes.fromhex("90 DA 1D 12 7A 7E C0 04"),
+        )
+
+    def test_b3_7ca3_8139_callers_supply_expected_r5_r6_register_state(self):
+        # Stop at B4:B202 after executing the actual B3 helper/callsite bytes.
+        # B2A4's initial DAxx reads populate D8CB..D8CE, but its shared tail
+        # then normalizes the live R5:R6 register pair before the far call.
+        # This is register-state characterization only: B202 does not use
+        # R5:R6 as an XDATA pointer/base.
+        cases = (
+            ("7CEE", 0x7CE3, None, 0x1000),
+            ("7DDE", 0x7DDB, None, 0x2000),
+            ("8183", 0x8180, 0xDA35, 0x2000),
+            ("82A5", 0x82A2, 0xDA2B, 0x2000),
+        )
+        for label, entry, dptr, expected_r5_r6 in cases:
+            with self.subTest(callsite=label):
+                cpu = run_to_b202_from_b3(entry, dptr=dptr)
+                regs = tuple(cpu.R(i) for i in range(8))
+                actual_r5_r6 = (regs[5] << 8) | regs[6]
+                self.assertEqual(
+                    actual_r5_r6, expected_r5_r6,
+                    f"B3:{label} supplied unexpected R5:R6 register state; R4-R7={regs[4:8]!r}",
+                )
+                self.assertEqual(regs[7], 0)
+                self.assertEqual(regs[4], 0)
+                self.assertEqual(cpu.iram[0x4C] & 0x0F, 4)
+
+    def test_f15f_path_b202_descriptor_writer_callers(self):
+        dump = load_full_dump()
+        code = bytearray(dump[:0x10000])
+        banks = {
+            bank: bytearray(dump[bank * 0x10000:(bank + 1) * 0x10000])
+            for bank in range(9)
+        }
+        x = initial_xdata(mode=1, width=2560, height=1440)
+        x[0xDDE0] = 0xA5
+        x[0xDDE1] = 0x5A
+        cpu = TrackF15FB202CPU(code, 0, dict(x))
+        cpu.set_code_banks(banks, fixed_ranges=((0x0000, 0x26E1),))
+        cpu.state_trace_ranges = ((0xB202, 0xB402),)
+        cpu.state_trace_xdata_addresses = tuple(range(0xD8C3, 0xD8E9)) + (0xDDE0, 0xDDE1)
+        cpu.state_trace_stack_depth = 8
+        cpu.sp = 0x53
+        cpu.iram[0x4C] = 3
+        cpu.wr(0xD0, 0)
+
+        try:
+            cpu.run(0xF15F, max_steps=2000000)
+        except B202Reached:
+            pass
+
+        self.assertTrue(
+            any(item["source"] == (3, 0x9402) for item in cpu.target_results),
+            "F15F did not reach the CCEA->D5A6->93C4 B202 callsite",
+        )
+        summaries = [
+            {
+                "source": item["source"],
+                "entry_R4_R7": item["entry_regs"][4:8],
+                "descriptor_entry": item["descriptor_entry"],
+                "writer_branch": item["writer_branch"],
+                "gate_state": item["gate_state"],
+                "descriptor_writes": item["descriptor_writes"],
+                "descriptor_exit": item["descriptor_exit"],
+                "marker_writes": item["marker_writes"],
+            }
+            for item in cpu.target_results
+        ]
+        print(f"F15F tracked B202 calls: {summaries!r}")
+
+        # Any B5:A1FA call reached on this path is captured too. The required
+        # B3:9402 call is the later CCEA/D5A6/93C4 descriptor producer.
+        for item in cpu.target_results:
+            exit_base = (item["descriptor_exit"][1] << 8) | item["descriptor_exit"][2]
+            if item["descriptor_writes"]:
+                self.assertTrue(item["writer_branch"])
+            if item["gate_state"] is not None:
+                gate = item["gate_state"]
+                self.assertEqual(
+                    item["writer_branch"],
+                    not (gate["A"] == 0 and gate["R6"] == 0 and gate["R7"] == 1),
+                )
+            self.assertNotIn(exit_base, (0xDDE0, 0xDDE1))
+            self.assertEqual(item["marker_writes"], [])
+
+        all_marker_writes = [
+            write for write in cpu.xdata_write_trace if write[1] in (0xDDE0, 0xDDE1)
+        ]
+        self.assertEqual(all_marker_writes, [], f"F15F path wrote DDE0/DDE1: {all_marker_writes!r}")
+
+    def test_b3_7ca3_8139_gate_states_skip_writer_branch(self):
+        # These four B3 callers arrive with R6=0,R7=0 at B202 entry.
+        # Their real comparisons normalize the B248 gate state to
+        # A=0,R6=0,R7=1, so the writer branch is intentionally skipped.
+        cases = (
+            ("7CEE", 0x7CE3, 0x7CF1, None, 0x1000),
+            ("7DDE", 0x7DDB, 0x7DE1, None, 0x2000),
+            ("8183", 0x8180, 0x8186, 0xDA35, 0x2000),
+            ("82A5", 0x82A2, 0x82A8, 0xDA2B, 0x2000),
+        )
+        for label, entry, return_pc, dptr, expected_r5_r6 in cases:
+            with self.subTest(callsite=label):
+                cpu = run_through_b202_from_b3(entry, return_pc, dptr=dptr)
+                regs = cpu.b202_entry_regs
+                self.assertIsNotNone(regs)
+                self.assertEqual((regs[5] << 8) | regs[6], expected_r5_r6)
+                self.assertEqual((regs[6], regs[7]), (0, 0))
+
+                body_trace = cpu.executed_pc_trace[cpu.b202_pc_start:]
+                writer_branch = any(
+                    bank == 4 and pc in (0xB262, 0xB273)
+                    for bank, pc, _op in body_trace
+                )
+                gate_rows = [
+                    row for row in cpu.b202_state_rows
+                    if row[0] == 4 and row[1] == 0xB248
+                ]
+                gate_state = None
+                if gate_rows:
+                    gate_state = {
+                        "A": gate_rows[0][3],
+                        "R6": gate_rows[0][10][6],
+                        "R7": gate_rows[0][10][7],
+                        "opcode": gate_rows[0][2],
+                    }
+                writes = cpu.xdata_write_trace[cpu.b202_write_start:]
+                descriptor_writes = [
+                    (pc, address, value)
+                    for pc, address, value in writes
+                    if 0xD8CF <= address <= 0xD8D2
+                ]
+                marker_writes = [
+                    item for item in writes if item[1] in (0xDDE0, 0xDDE1)
+                ]
+                final_descriptor = tuple(cpu.x.get(a, 0) for a in range(0xD8CF, 0xD8D3))
+                final_base = (final_descriptor[1] << 8) | final_descriptor[2]
+
+                print(
+                    f"B3:{label} B202_entry_R4_R7={regs[4:8]!r} "
+                    f"gate_state={gate_state!r} writer_branch={writer_branch} "
+                    f"descriptor_writes={descriptor_writes!r} "
+                    f"final_descriptor={final_descriptor!r} "
+                    f"final_base={final_base:04X} marker_writes={marker_writes!r}"
+                )
+
+                self.assertIsNotNone(gate_state)
+                self.assertEqual(
+                    gate_state,
+                    {"A": 0, "R6": 0, "R7": 1, "opcode": 0x70},
+                )
+                self.assertFalse(writer_branch)
+                self.assertEqual(descriptor_writes, [])
+                self.assertNotIn(final_base, (0xDDE0, 0xDDE1))
+                self.assertEqual(marker_writes, [])
+                self.assertEqual(cpu.iram[0x4C] & 0x0F, 3)
+                # B202 entry is reached through the 4-byte banked-call
+                # trampoline frame. It is unwound before the caller return PC.
+                self.assertEqual(cpu.b202_exit_sp, (cpu.b202_entry_sp - 4) & 0xFF)
+
+
+    def test_e030_a8ca_scenarios_capture_b202_descriptor_without_marker_clobber(self):
+        scenarios = (
+            ("wqhd-c", 1, 2560, 1440, 0x00),
+            ("wqhd-l", 2, 2560, 1440, 0x02),
+            ("five-four", 4, 2560, 1440, 0x0A),
+        )
+        for label, mode, width, height, marker1 in scenarios:
+            with self.subTest(label=label):
+                # Start from the native input-timing state and execute E030
+                # itself, including its 13B4 register setup before A8CA/DA52.
+                x = initial_xdata(mode=mode, width=width, height=height)
+                # Preserve recognizable marker sentinels across the native call.
+                x[0xDDE0] = 0xA5
+                x[0xDDE1] = marker1
+                cpu = run_native_e030(x)
+
+                b202_entries = [
+                    (bank, pc)
+                    for bank, pc, _op in cpu.executed_pc_trace
+                    if bank == 4 and pc == 0xB202
+                ]
+                descriptor_writes = [
+                    (pc, address, value)
+                    for pc, address, value in cpu.xdata_write_trace
+                    if 0xD8CF <= address <= 0xD8D2
+                ]
+                all_marker_writes = [
+                    item for item in cpu.xdata_write_trace
+                    if item[1] in (0xDDE0, 0xDDE1)
+                ]
+                marker_writes_from_cdd9 = [
+                    item for item in all_marker_writes if item[0] == 0x1440
+                ]
+                final_descriptor = tuple(cpu.x.get(a, 0) for a in range(0xD8CF, 0xD8D3))
+                final_cdd9_destination = (final_descriptor[1] << 8) | final_descriptor[2]
+                
+                state = cpu.state_trace
+                entry_states = [row for row in state if row[1] == 0xB202 and row[0] == 4]
+                compare_states = [
+                    row for row in state
+                    if row[1] == 0x170C and row[8] is not None
+                    and 0xB202 <= row[8] < 0xB402
+                ]
+                branch_ops = {0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70,
+                              0xB4, 0xB5, 0xB6, 0xB7, 0xB8, 0xB9, 0xBA,
+                              0xBB, 0xBC, 0xBD, 0xBE, 0xBF, 0xD5}
+                branch_states = [
+                    row for row in state
+                    if row[0] == 4 and 0xB202 <= row[1] < 0xB402 and row[2] in branch_ops
+                ]
+
+                def xdata_value(row, address):
+                    return dict(row[11]).get(address, 0)
+
+                entry_summary = [
+                    {
+                        "stack_top_word": f"{row[8]:04X}" if row[8] is not None else None,
+                        "stack_tail": row[9],
+                        "caller_return_pc_candidate": (
+                            f"{((row[9][-3] << 8) | row[9][-4]):04X}"
+                            if len(row[9]) >= 4 else None
+                        ),
+                        "caller_bank_candidate": (
+                            row[9][-2] >> 4 if len(row[9]) >= 2 else None
+                        ),
+                        "regs": row[10],
+                        "D8C3_D8C8": tuple(xdata_value(row, a) for a in range(0xD8C3, 0xD8C9)),
+                        "D8C9_D8CE": tuple(xdata_value(row, a) for a in range(0xD8C9, 0xD8CF)),
+                        "markers": (xdata_value(row, 0xDDE0), xdata_value(row, 0xDDE1)),
+                    }
+                    for row in entry_states
+                ]
+                compare_summary = [
+                    {"return_pc": f"{row[8]:04X}", "regs": row[10], "A": row[3], "PSW": row[4], "CY": row[5]}
+                    for row in compare_states
+                ]
+                branch_summary = [
+                    (f"{row[1]:04X}", f"{row[2]:02X}", row[3], row[5])
+                    for row in branch_states
+                ]
+                # B202's descriptor writer at B273 is gated by JNZ at B248.
+                # B244..B247 computes (R7 XOR 1) OR R6; A=0 means R6=0,
+                # R7=1, so JNZ is not taken and B202 exits via B25F.
+                gate_states = [
+                    {
+                        "A": row[3],
+                        "R6": row[10][6],
+                        "R7": row[10][7],
+                        "opcode": row[2],
+                    }
+                    for row in branch_states
+                    if row[1] == 0xB248
+                ]
+                caller_candidates = [
+                    item["caller_return_pc_candidate"] for item in entry_summary
+                ]
+                caller_banks = [
+                    item["caller_bank_candidate"] for item in entry_summary
+                ]
+                b25f_count = sum(
+                    1 for bank, pc, _op in cpu.executed_pc_trace
+                    if bank == 4 and pc == 0xB25F
+                )
+                b262_or_b273_executed = any(
+                    bank == 4 and pc in (0xB262, 0xB273)
+                    for bank, pc, _op in cpu.executed_pc_trace
+                )
+
+                groups = []
+                if descriptor_writes:
+                    self.assertEqual(len(descriptor_writes) % 4, 0, descriptor_writes)
+                    for index in range(0, len(descriptor_writes), 4):
+                        group = descriptor_writes[index:index + 4]
+                        self.assertEqual(
+                            [address for _pc, address, _value in group],
+                            [0xD8CF, 0xD8D0, 0xD8D1, 0xD8D2],
+                        )
+                        groups.append(tuple(value for _pc, _address, value in group))
+
+                print(
+                    f"{label}: B202_state_entries={entry_summary!r} "
+                    f"170C_compare_states={compare_summary!r} "
+                    f"B202_branch_states={branch_summary!r} "
+                    f"B202_B248_gate_states={gate_states!r} "
+                    f"caller_candidates={caller_candidates!r}"
+                )
+                print(
+                    f"{label}: B202_entries={len(b202_entries)} "
+                    f"descriptor_groups={groups!r} "
+                    f"final_D8CF_D8D2={final_descriptor!r} "
+                    f"final_CDD9_destination={final_cdd9_destination:04X} "
+                    f"all_marker_writes={all_marker_writes} "
+                    f"CDD9_marker_writes={marker_writes_from_cdd9}"
+                )
+
+                self.assertEqual(len(b202_entries), 4, "unexpected number of E030 B202 entries")
+                # Runtime stack-frame provenance plus raw bytes confirms the four
+                # LCALL 06DE return addresses in B3: A952/A995/A9E7/DAB7.
+                self.assertEqual(
+                    caller_candidates, ["DABA", "A955", "A998", "A9EA"],
+                    "unexpected B202 caller return-PC sequence",
+                )
+                self.assertEqual(caller_banks, [3, 3, 3, 3])
+                self.assertEqual(len(gate_states), 4, "missing B248 descriptor gate snapshots")
+                self.assertTrue(
+                    all(s["opcode"] == 0x70 and s["A"] == 0 and
+                        s["R6"] == 0 and s["R7"] == 1 for s in gate_states),
+                    f"B202 B248 gate did not select the early-exit state: {gate_states!r}",
+                )
+                self.assertEqual(b25f_count, 4, "B202 did not take the expected B25F exit")
+                self.assertFalse(b262_or_b273_executed, "B202 unexpectedly entered descriptor writer")
+                self.assertEqual(
+                    descriptor_writes, [],
+                    f"E030 scenarios unexpectedly wrote D8CF..D8D2: {descriptor_writes!r}",
+                )
+                self.assertEqual(cpu.iram[0x4C], 3, "far-call did not restore bank 3")
+                self.assertEqual(cpu.sp, 0x53, "stack imbalance after E030")
+                self.assertEqual(all_marker_writes, [], "native E030 path wrote DDE0/DDE1")
+                self.assertEqual(marker_writes_from_cdd9, [], "CDD9 writer hit DDE0/DDE1")
+                # D8D0:D8D1 are not a B202 write pointer. They are the
+                # downstream CDD9 destination descriptor consumed by 1432.
+                for values in groups:
+                    destination = (values[1] << 8) | values[2]
+                    self.assertNotIn(
+                        destination, (0xDDE0, 0xDDE1),
+                        f"B202 output would direct CDD9 to marker {destination:04X}",
+                    )
+                self.assertNotIn(
+                    final_cdd9_destination, (0xDDE0, 0xDDE1),
+                    f"final CDD9 destination descriptor points at marker: {final_cdd9_destination:04X}",
+                )
+
+
+if __name__ == "__main__":
+    unittest.main()

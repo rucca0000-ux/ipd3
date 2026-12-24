@@ -82,6 +82,16 @@ class TestStartupDCCFDescriptor(unittest.TestCase):
             [(0xDCCF, 0x01), (0xDCD0, 0xDC), (0xDCD1, 0xD2)],
         )
 
+        # The same reset table does not seed the CDD9 destination descriptor
+        # or write either DDE0/DDE1 marker byte.
+        forbidden = {0xD8D0, 0xD8D1, 0xDDE0, 0xDDE1}
+        forbidden_writes = [
+            (address, value)
+            for _offset, address, value in writes
+            if address in forbidden
+        ]
+        self.assertEqual(forbidden_writes, [])
+
         # The descriptor is mode=1, high=0xDC, low=0xD2:
         # subsequent 13DA/1420 operations through it target XDATA 0xDCD2.
         self.assertEqual(

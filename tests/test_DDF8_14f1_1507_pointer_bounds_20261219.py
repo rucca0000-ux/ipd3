@@ -40,12 +40,22 @@ class TestDDF814F1And1507PointerBounds(unittest.TestCase):
         self.assert_bytes(0x287E5, "90 D8 A0 E4 75 F0 01 12 14 F1")
         self.assert_bytes(0x36DEF, "90 D8 99 E4 75 F0 01 12 14 F1")
         # This site computes DPTR=D9E5+A from an 8-bit XDATA value A.
-        # Its maximum is DAE4, strictly below DDF8.
+        # Its maximum start is DAE4 (two-byte write ends at DAE5),
+        # strictly below DDE0/DDE1 as well as DDF8.
         self.assert_bytes(
             0x47BF4,
             "E0 24 E5 F5 82 E4 34 D9 F5 83 E4 75 F0 01 12 14 F1",
         )
         self.assert_bytes(0x79FE5, "90 D8 F3 12 14 F1")
+        fixed_bases = (
+            0xD969, 0xD88F, 0xD8A6, 0xD87F, 0xD888,
+            0xDB71, 0xD8A0, 0xD899, 0xD8F3,
+        )
+        for base in fixed_bases:
+            for marker in (0xDDE0, 0xDDE1):
+                self.assertFalse(base <= marker < base + 2)
+        for marker in (0xDDE0, 0xDDE1):
+            self.assertFalse(0xD9E5 <= marker < 0xDAE6)
 
     def test_14f1_loop_generated_base_is_limited_to_d880_d886_d88c(self):
         # B8:3A54 initializes both loop counters to zero and increments each
@@ -59,7 +69,8 @@ class TestDDF814F1And1507PointerBounds(unittest.TestCase):
         )
         for counter in range(3):
             destination = 0xD880 + 6 * counter
-            self.assertNotEqual(destination, 0xDDF8)
+            for marker in (0xDDE0, 0xDDE1, 0xDDF8):
+                self.assertFalse(destination <= marker < destination + 2)
 
     def test_1507_is_confined_to_the_documented_d8xx_helper_pointers(self):
         self.assert_bytes(

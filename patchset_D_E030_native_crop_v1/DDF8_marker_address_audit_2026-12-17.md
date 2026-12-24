@@ -1,3 +1,7 @@
+> **2026-12-22 superseding correction:** The historical claim below that B3:D976 uses a CDD9 count of `0xD801` and therefore reaches DDF8 is withdrawn. The pinned current D full dump shows **two separate D976 CDD9 calls, each with R2:R3 = 0x0001**. For the candidate base `D87C`, the one-byte range does not reach DDF8, DDE0, or DDE1. This correction does not prove global marker safety: the runtime D8D0/D8D1 last-writer and remaining indirect XDATA writers are still under audit. DDE0/DDE1 are the separate Stage-A output-window marker bytes; do not conflate them with the historical DDF8 input-side marker analysis. See `docs/development_log/PCB800869_RTD2556VD_継続記録_update100_2026-12-22.md` and the current DDE0/DDE1 audit record.
+
+---
+
 # Superseding marker-storage correction — 2026-12-20
 
 This file remains a historical audit of the former XDATA marker DDF8; its

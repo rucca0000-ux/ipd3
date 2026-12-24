@@ -1,0 +1,27 @@
+name: D E030 HDMI L/R geometry-only candidate
+on:
+  push:
+    branches:
+      - d-e030-lr-geometry-only-clean-20261222
+  pull_request:
+    branches:
+      - d-e030-lr-extension-design-20261222
+  workflow_dispatch:
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Run complete repository tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Build geometry-only three-sector candidate
+        run: python3 tools/build_D_E030_LR_geometry_only_v1.py --output-dir /tmp/D_E030_LR_geometry_only_v1
+      - name: Upload review-only patch-set
+        uses: actions/upload-artifact@v4
+        with:
+          name: D-E030-HDMI-LR-GEOMETRY-ONLY-NOT-FLASHED
+          path: /tmp/D_E030_LR_geometry_only_v1/
+          if-no-files-found: error
