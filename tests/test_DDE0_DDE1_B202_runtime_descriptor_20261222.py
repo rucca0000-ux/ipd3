@@ -354,8 +354,13 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
         except B202Reached:
             pass
 
-        self.assertTrue(
-            any(item["source"] == (3, 0x9402) for item in cpu.target_results),
+        reached_sources = [item["source"] for item in cpu.target_results]
+        self.assertIn(
+            (5, 0xA1FA), reached_sources,
+            "F15F did not reach the A8E6 B202 descriptor callsite B5:A1FA",
+        )
+        self.assertIn(
+            (3, 0x9402), reached_sources,
             "F15F did not reach the CCEA->D5A6->93C4 B202 callsite",
         )
         summaries = [
