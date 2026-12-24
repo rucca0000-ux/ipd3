@@ -132,7 +132,7 @@ class StopAfterA1FAB202CPU(TrackF15FB202CPU):
         bank = self.iram[0x4C] & 0x0F
         pc &= 0xFFFF
         if pc in (0x04AA, 0x0228, 0x024C, 0x031E, 0x1F20, 0x1F40, 0x1F70,
-                  0xB304, 0xFEF4, 0xA8E6, 0xA1FA, 0xA1FD):
+                  0xB304, 0xB3AC, 0xB3FD, 0xFDD3, 0xFE56, 0xFEF4, 0xA8E6, 0xA1FA, 0xA1FD):
             self.bank_path_trace.append((bank, pc))
         data = super().fetch_code(pc)
         if bank == 5 and pc == 0xA1FD and any(
@@ -459,6 +459,7 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
             f"last_pc={cpu.current_pc!r}; "
             f"D87C:D87F={tuple(cpu.x.get(a, 0) for a in range(0xD87C,0xD880))!r}; "
             f"DA17:DA18={(cpu.x.get(0xDA17,0),cpu.x.get(0xDA18,0))!r}; "
+            f"DD17={cpu.x.get(0xDD17,0):02X}; PSW={cpu.rd(0xD0):02X}; "
             f"A1FA_calls={calls!r}"
         )
         if calls:
