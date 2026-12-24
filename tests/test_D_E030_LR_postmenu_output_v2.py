@@ -9,7 +9,6 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tests"))
 
 from asm8051_subset import assemble
-from patches.emu8051 import CPU
 from test_D_E030_LR_full_banked_f15f_v1 import (
     build_banked_lr_f15f_cpu,
     get16,
@@ -178,7 +177,7 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
         )
         for mode, marker, code_value, expected, initial_carry, expected_carry in cases:
             with self.subTest(mode=mode, marker=marker, code=code_value, carry=initial_carry):
-                cpu = CPU(code, 0, {})
+                cpu = native.CPUCarryPSW(code, 0, {})
                 cpu.cy = initial_carry
                 cpu.iram[0xD0] = 0x80 if initial_carry else 0x00
                 cpu.x[0xD9D4] = mode
@@ -218,7 +217,7 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
                 local = bytearray(code)
                 if carry:
                     local[0x7436:0x7439] = bytes.fromhex("D0 F0 22")  # POP B; RET
-                cpu = CPU(local, 0, {})
+                cpu = native.CPUCarryPSW(local, 0, {})
                 cpu.iram[0xD0] = 0x80 if carry else 0x00
                 cpu.cy = carry
                 cpu.iram[0xF0] = 0x55
