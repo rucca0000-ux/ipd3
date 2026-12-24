@@ -1,0 +1,52 @@
+name: D board L-R full validation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  d-lr-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the active D L/R development branch
+        uses: actions/checkout@v4
+        with:
+          ref: d-e030-lr-postmenu-output-v2-20261224
+          fetch-depth: 1
+
+      - name: Create the expected local branch name
+        run: git switch -c d-e030-lr-postmenu-output-v2-20261224
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Run D L/R and DDE0/DDE1 full validation
+        id: validation
+        env:
+          D_LR_FULL_VALIDATION_LOG: ${{ runner.temp }}/D_E030_LR_full_validation_20261224.log
+        run: /bin/bash tools/run_D_E030_LR_full_validation_20261224.sh
+
+      - name: Publish validation log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: D_E030_LR_full_validation_20261224
+          path: ${{ runner.temp }}/D_E030_LR_full_validation_20261224.log
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Add result summary
+        if: always()
+        env:
+          D_LR_FULL_VALIDATION_LOG: ${{ runner.temp }}/D_E030_LR_full_validation_20261224.log
+        run: |
+          if [[ -f "$D_LR_FULL_VALIDATION_LOG" ]]; then
+            tail -n 45 "$D_LR_FULL_VALIDATION_LOG" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Validation runner did not produce a log." >> "$GITHUB_STEP_SUMMARY"
+          fi
