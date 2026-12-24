@@ -519,9 +519,9 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                 self.assertEqual(len(calls), 1)
                 item = calls[0]
                 self.assertEqual(item["marker_writes"], [])
-                self.assertEqual(base, 0xD8AA)
                 descriptor = item["descriptor_exit"]
                 base = (descriptor[1] << 8) | descriptor[2]
+                self.assertEqual(base, 0xD8AA)
                 self.assertNotIn(base, (0xDDE0, 0xDDE1))
                 marker_writes = [
                     w for w in cpu.xdata_write_trace if w[1] in (0xDDE0, 0xDDE1)
