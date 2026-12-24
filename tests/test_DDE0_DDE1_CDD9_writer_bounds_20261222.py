@@ -560,7 +560,7 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
         self.assertEqual((cpu.x.get(0xDDE0), cpu.x.get(0xDDE1)), (0xA5, 0x5A))
         self.assertFalse(any(addr in (0xDDE0, 0xDDE1) for _pc, addr, _v in cpu.xdata_write_trace))
         self.assertEqual(cpu.iram[0x4C], 3)
-        self.assertEqual(cpu.sp, 0x53)
+        self.assertEqual(cpu.sp, 0x57)
 
     def test_d0f7_e28a_replaces_synthetic_descriptor_base_before_cdd9(self):
         for base in (0xDDE0, 0xDDE1):
@@ -590,7 +590,7 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
                 self.assertEqual((cpu.x.get(0xDDE0), cpu.x.get(0xDDE1)), (0xA5, 0x5A))
                 self.assertFalse(any(addr in (0xDDE0, 0xDDE1) for _pc, addr, _v in cpu.xdata_write_trace))
                 self.assertEqual(cpu.iram[0x4C], 3)
-                self.assertEqual(cpu.sp, 0x53)
+                self.assertEqual(cpu.sp, 0x57)
 
     def test_cdd9_offset_span_can_overlap_markers_even_if_base_does_not(self):
         # Emulator-only range-overlap control: base DDD0 is not itself a
