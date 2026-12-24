@@ -33,30 +33,25 @@ def install_v2_helpers(banks):
     stage_b, labels_b = asm_v2("post_a8e6_lr_helper_v2.asm", 0xFEF4)
     output, labels_output = asm_v2("aspect_output_hooks_v2_horizontal_only.asm", 0x7700)
     post_menu, labels_post = asm_v2("post_menu_lr_reapply_v2.asm", 0x8200)
-    offset_lookup, labels_offset = asm_v2("hstart_offset_lookup_v2.asm", 0x8300)
     banks[8][0x8000:0x8000 + len(stage_a)] = stage_a
     banks[5][0xFEF4:0xFEF4 + len(stage_b)] = stage_b
     banks[8][0x7700:0x7700 + len(output)] = output
     banks[8][0x8200:0x8200 + len(post_menu)] = post_menu
-    banks[8][0x8300:0x8300 + len(offset_lookup)] = offset_lookup
     return {
         "stage_a": stage_a, "stage_b": stage_b, "output": output,
-        "post_menu": post_menu, "offset_lookup": offset_lookup,
+        "post_menu": post_menu,
         "labels_a": labels_a, "labels_b": labels_b,
         "labels_output": labels_output, "labels_post": labels_post,
-        "labels_offset": labels_offset,
     }
 
 
 def assert_no_vertical_writes_from_helpers(cpu, output, post_menu):
     stage_a, _ = asm_v2("pre_a8ca_lr_helper_v2.asm", 0x8000)
     stage_b, _ = asm_v2("post_a8e6_lr_helper_v2.asm", 0xFEF4)
-    offset_lookup, _ = asm_v2("hstart_offset_lookup_v2.asm", 0x8300)
     helper_ranges = (
         (0x7700, 0x7700 + len(output)),
         (0x8000, 0x8000 + len(stage_a)),
         (0x8200, 0x8200 + len(post_menu)),
-        (0x8300, 0x8300 + len(offset_lookup)),
         (0xFEF4, 0xFEF4 + len(stage_b)),
     )
     vertical = {0xDA33, 0xDA34, 0xDA35, 0xDA36}
@@ -71,7 +66,7 @@ def assert_no_vertical_writes_from_helpers(cpu, output, post_menu):
 
 
 def output_window_for(mode, marker):
-    if mode == 2 and marker in (3, 7, 9, 13):
+    if mode == 2 and marker in (3, 7):
         return (1364, 684)
     return (0, 2048)
 
@@ -80,13 +75,11 @@ def expected_crop(input_width, mode, port):
     is_1080 = input_width == 1920
     if mode == 1:
         return input_width * 3 // 4, (1 if port == 3 else 2) + (4 if is_1080 else 0)
-    if mode == 2:
+    if mode in (2, 3):
         if port == 3:
-            return input_width // 4, 13 if is_1080 else 9
-        return input_width // 4, 7 if is_1080 else 3
-    if mode == 3:
-        if port == 3:
-            return input_width * 3 // 4, 14 if is_1080 else 10
+            return input_width, 0
+        if mode == 2:
+            return input_width // 4, 7 if is_1080 else 3
         return input_width * 3 // 4, 8 if is_1080 else 4
     return input_width, 0
 
@@ -156,22 +149,18 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
         post_menu, post_labels = asm_v2(
             "post_menu_lr_reapply_v2.asm", 0x8200
         )
-        offset_lookup, labels_offset = asm_v2("hstart_offset_lookup_v2.asm", 0x8300)
         self.assertEqual(labels["ENTRY_741A"], 0x7700)
         self.assertEqual(labels["ENTRY_75C3"], 0x770D)
         self.assertEqual(labels["APPLY_WINDOW"], 0x7713)
         self.assertEqual(post_labels["POST_MENU_LR_REAPPLY"], 0x8200)
-        self.assertEqual(labels_offset["HSTART_OFFSET_LOOKUP"], 0x8300)
         self.assertLessEqual(len(stage_a), 0x200)
         self.assertLessEqual(len(stage_b), 0xF8)
         self.assertLessEqual(len(output), 0x100)
         self.assertLessEqual(len(post_menu), 0x200)
-        self.assertLessEqual(len(offset_lookup), 0x100)
         self.assertIn(bytes.fromhex("12 80 00"), post_menu)  # Stage A
         self.assertIn(bytes.fromhex("12 02 04"), post_menu)  # DA52 dispatcher
         self.assertIn(bytes.fromhex("12 02 28"), post_menu)  # Stage B dispatcher
         self.assertIn(bytes.fromhex("12 77 13"), post_menu)  # horizontal output leaf
-        self.assertIn(bytes.fromhex("90 83 00 12 02 5E"), stage_b)  # bank-8 HStart lookup
         self.assertIn(bytes.fromhex("D3"), output)  # SETB C: bypass stock vertical aspect path
         self.assertIn(bytes.fromhex("02 74 1E"), output)  # carry-clear continuation is B8:741E
 
@@ -182,7 +171,6 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
                 V2_SRC / "post_a8e6_lr_helper_v2.asm",
                 V2_SRC / "aspect_output_hooks_v2_horizontal_only.asm",
                 V2_SRC / "post_menu_lr_reapply_v2.asm",
-                V2_SRC / "hstart_offset_lookup_v2.asm",
             )
             for line in path.read_text(encoding="utf-8").splitlines()
         ).upper()
@@ -204,11 +192,11 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
         cases = (
             (2, 0xA5, 3, (1364, 684), 0, 1),
             (2, 0xA5, 7, (1364, 684), 0, 1),
-            (2, 0xA5, 9, (1364, 684), 0, 1),
-            (2, 0xA5, 13, (1364, 684), 0, 1),
-            (2, 0xA5, 10, (0, 2048), 0, 1),
-            (2, 0xA5, 14, (0, 2048), 0, 1),
-            (2, 0xA5, 2, (0, 2048), 0, 1),
+            (2, 0x00, 0, untouched_window, 0, 1),
+            (2, 0x00, 0, untouched_window, 1, 1),
+            (3, 0x00, 0, untouched_window, 0, 1),
+            (3, 0x00, 0, untouched_window, 1, 1),
+            (2, 0xA5, 2, untouched_window, 0, 1),
             (1, 0xA5, 2, untouched_window, 0, 0),
             (1, 0xA5, 2, untouched_window, 1, 1),
             (3, 0xA5, 4, (0, 2048), 0, 1),
@@ -244,10 +232,14 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
                     address for _pc, address, _value in cpu.xdata_write_trace
                     if address in {0xDA29, 0xDA2A, 0xDA2B, 0xDA2C}
                 ]
-                if mode in (0, 1, 4):
-                    self.assertEqual(output_writes, [])
-                else:
+                should_write = (
+                    (mode == 2 and code_value in (3, 7))
+                    or (mode == 3 and code_value in (4, 8))
+                )
+                if should_write:
                     self.assertTrue(output_writes)
+                else:
+                    self.assertEqual(output_writes, [])
                 self.assertEqual(cpu.sp, 0x60)
 
     def test_both_output_hook_entry_wrappers_preserve_original_control_flow(self):
@@ -349,19 +341,15 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
         (1920, 1080, 4, 8, 1440, 2, 480, 7, -240),
         (1920, 1080, 4, 8, 1440, 1, 1440, 6, 0),
         (1920, 1080, 4, 0, 1920, 3, 1440, 8, 240),
-        # USB-C WQHD transitions: final HStart must match HDMI exactly.
-        (2560, 1440, 3, 1, 1920, 2, 640, 9, 0),
-        (2560, 1440, 3, 9, 640, 3, 1920, 10, 640),
-        (2560, 1440, 3, 10, 1920, 1, 1920, 1, 320),
-        (2560, 1440, 3, 10, 1920, 2, 640, 9, 0),
-        (2560, 1440, 3, 0, 2560, 3, 1920, 10, 640),
+        # USB-C WQHD: C-only; L/R selections do not create crop markers.
+        (2560, 1440, 3, 1, 1920, 2, 2560, 0, 0),
+        (2560, 1440, 3, 1, 1920, 3, 2560, 0, 0),
+        (2560, 1440, 3, 1, 1920, 1, 1920, 1, 320),
         (2560, 1440, 3, 1, 1920, 0, 2560, 0, 0),
-        # USB-C 1080p transitions.
-        (1920, 1080, 3, 5, 1440, 2, 480, 13, 0),
-        (1920, 1080, 3, 13, 480, 3, 1440, 14, 480),
-        (1920, 1080, 3, 14, 1440, 1, 1440, 5, 240),
-        (1920, 1080, 3, 14, 1440, 2, 480, 13, 0),
-        (1920, 1080, 3, 0, 1920, 3, 1440, 14, 480),
+        # USB-C 1080p: C-only; L/R selections do not create crop markers.
+        (1920, 1080, 3, 5, 1440, 2, 1920, 0, 0),
+        (1920, 1080, 3, 5, 1440, 3, 1920, 0, 0),
+        (1920, 1080, 3, 5, 1440, 1, 1440, 5, 240),
         (1920, 1080, 3, 5, 1440, 0, 1920, 0, 0),
     )
 
@@ -406,7 +394,6 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
                 self.assertIn((8, 0x8200), visited)
                 self.assertIn((8, 0x8000), visited)
                 self.assertIn((5, 0xFEF4), visited)
-                self.assertIn((8, 0x8300), visited)
                 self.assertTrue(
                     (8, 0x7700) in visited or (8, 0x770D) in visited
                 )
@@ -517,7 +504,6 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
         self.assertIn((8, 0x8200), visited)
         self.assertIn((8, 0x8000), visited)
         self.assertIn((5, 0xFEF4), visited)
-        self.assertIn((8, 0x8300), visited)
         self.assertIn((3, 0xDA52), visited)
         self.assertIn((3, 0xDC56), visited)
         trace_order = [(bank, pc) for bank, pc, _op in cpu.executed_pc_trace]
@@ -580,18 +566,12 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
                         native_baseline = native.a8e6_hstart_baseline(height)
                         if port == 4:
                             native_baseline += input_width // 8
-                        if height == 1440:
-                            correction = (
-                                0 if mode == 2 else 640
-                            ) if port == 3 else (
-                                -320 if mode == 2 else 320
-                            )
+                        if port == 3:
+                            correction = 0
+                        elif height == 1440:
+                            correction = -320 if mode == 2 else 320
                         else:
-                            correction = (
-                                0 if mode == 2 else 480
-                            ) if port == 3 else (
-                                -240 if mode == 2 else 240
-                            )
+                            correction = -240 if mode == 2 else 240
                         a8e6 = native.capture_and_run_a8e6_stub(
                             baseline=native_baseline, width=new_width
                         )
@@ -608,9 +588,8 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
                         visited = {(bank, pc) for bank, pc, _op in cpu.executed_pc_trace}
                         self.assertIn((8, 0x8000), visited)
                         self.assertIn((5, 0xFEF4), visited)
-                        self.assertIn((8, 0x8300), visited)
                         self.assertEqual(get16(cpu.x, 0xDA15), new_width)
-                        self.assertEqual(cpu.x[0xDDE0], 0xA5)
+                        self.assertEqual(cpu.x[0xDDE0], 0xA5 if marker else 0)
                         self.assertEqual(cpu.x[0xDDE1], marker)
                         self.assertEqual(get16(cpu.x, 0xD88A), (native_baseline + correction) & 0xFFFF)
                         self.assertEqual(get16(cpu.x, 0xDA21), height)
