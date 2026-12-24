@@ -4,14 +4,15 @@
 ;   B8:75C3 -> ENTRY_75C3 (B8:770D)
 ; APPLY_WINDOW is at B8:7713 and is also called by the post-menu reapply helper.
 ;
-; D9D4 modes 2 (L), 3 (R), and 4 (5:4) are custom horizontal-only modes.
-; APPLY_WINDOW returns C=1 for those modes. ENTRY_741A then takes the original
+; Only D9D4 modes 2 (L) and 3 (R) are custom horizontal-only modes.
+; APPLY_WINDOW returns C=1 for modes 2/3. ENTRY_741A then takes the original
 ; early exit (7436 -> 712C), bypassing stock 7036/75C0 aspect code, which can
-; otherwise rewrite vertical output geometry for stock 16:9/5:4/1:1 modes.
-; Modes 0/1 preserve the original carry and stock path.
+; otherwise rewrite vertical output geometry.
+; Modes 0 (Full), 1 (Auto / existing center clipping), and 4 (out of scope)
+; receive no output-window writes and preserve the original carry/stock path.
 ;
-; Only DA29/DA2B are written. DA33/DA34/DA35/DA36 are never written.
-; ACC/DPTR/PSW are saved. R0-R7 and B are not modified.
+; Only DA29/DA2B are written for modes 2/3. DA33/DA34/DA35/DA36 are never
+; written. ACC/DPTR/PSW are saved. R0-R7 and B are not modified.
 
 ENTRY_741A:
     LCALL APPLY_WINDOW
@@ -64,24 +65,13 @@ SET_L_WINDOW:
     SJMP RESTORE_STATE
 
 NOT_L:
-    CJNE A,#0x04,FULL_WIDTH
-    ; 5:4: HStart=64 (0x0040), HWidth=1920 (0x0780).
-    MOV DPTR,#0xDA29
-    CLR A
-    MOVX @DPTR,A
-    INC DPTR
-    MOV A,#0x40
-    MOVX @DPTR,A
-    MOV DPTR,#0xDA2B
-    MOV A,#0x07
-    MOVX @DPTR,A
-    INC DPTR
-    MOV A,#0x80
-    MOVX @DPTR,A
-    SJMP RESTORE_STATE
+    ; Value 3 is R: HStart=0, HWidth=2048. Other values (0/1/4) must
+    ; retain their native output geometry without any writes from this hook.
+    CJNE A,#0x03,RESTORE_KEEP_CARRY
+    SJMP FULL_WIDTH
 
 FULL_WIDTH:
-    ; Full/C/R/unsupported L: HStart=0, HWidth=2048 (0x0800).
+    ; R, or unsupported L input: HStart=0, HWidth=2048 (0x0800).
     MOV DPTR,#0xDA29
     CLR A
     MOVX @DPTR,A
@@ -95,18 +85,15 @@ FULL_WIDTH:
     MOVX @DPTR,A
 
 RESTORE_STATE:
-    ; Preserve the incoming carry for Full/C. Force the native early-exit
-    ; carry for L/R/5:4 so stock aspect code cannot alter vertical geometry.
+    ; Preserve incoming carry for Full/Auto/value 4. Force native early-exit
+    ; carry only for L/R so stock vertical aspect code cannot alter geometry.
     MOV DPTR,#0xD9D4
     MOVX A,@DPTR
     ANL A,#0x07
     CJNE A,#0x02,CHECK_R_BYPASS
     SJMP FORCE_BYPASS
 CHECK_R_BYPASS:
-    CJNE A,#0x03,CHECK_54_BYPASS
-    SJMP FORCE_BYPASS
-CHECK_54_BYPASS:
-    CJNE A,#0x04,RESTORE_KEEP_CARRY
+    CJNE A,#0x03,RESTORE_KEEP_CARRY
 FORCE_BYPASS:
     POP PSW
     POP DPH
