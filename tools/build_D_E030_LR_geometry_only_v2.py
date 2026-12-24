@@ -97,6 +97,10 @@ def build(output_dir: Path) -> dict:
         raise SystemExit("FAIL: output ENTRY_75C3 address mismatch")
     if labels_out.get("APPLY_WINDOW") != 0x7713:
         raise SystemExit(f"FAIL: APPLY_WINDOW must be B8:7713, got {labels_out.get('APPLY_WINDOW')}")
+    if bytes.fromhex("02 74 1E") not in output:
+        raise SystemExit("FAIL: B8:741A clear-carry continuation must be B8:741E")
+    if bytes.fromhex("D3") not in output:
+        raise SystemExit("FAIL: custom L/R/5:4 native vertical bypass SETB C missing")
     if labels_post.get("POST_MENU_LR_REAPPLY") != 0x8200:
         raise SystemExit("FAIL: post-menu helper entry address mismatch")
     if len(stage_a) > 0x200:
