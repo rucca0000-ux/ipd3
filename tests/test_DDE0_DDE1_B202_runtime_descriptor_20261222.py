@@ -125,6 +125,20 @@ class TrackF15FB202CPU(CPUCarryPSW):
         return super().fetch_code(pc)
 
 
+class StopAfterA1FAB202CPU(TrackF15FB202CPU):
+    """Stop immediately after the real B5:A1FA -> B4:B202 body returns."""
+
+    def fetch_code(self, pc):
+        bank = self.iram[0x4C] & 0x0F
+        pc &= 0xFFFF
+        data = super().fetch_code(pc)
+        if bank == 5 and pc == 0xA1FD and any(
+            item["source"] == (5, 0xA1FA) for item in self.target_results
+        ):
+            raise B202Reached
+        return data
+
+
 class StopAfterB202CPU(CPUCarryPSW):
     """Capture one B202 body and stop at its caller's return PC."""
 
@@ -207,6 +221,42 @@ def run_through_b202_from_b3(entry, return_pc, dptr=None):
             raise AssertionError(f"B3:{entry:04X} returned before B4:B202")
         return cpu
     raise AssertionError(f"B3:{entry:04X} did not return from B4:B202")
+
+
+def run_b5_a1fa_from_real_shared_dispatch():
+    """Enter the D shared 04AA -> 0228 dispatch with B5 selected.
+
+    The pinned B0:04AA bytes load DPTR=FEF4 and jump through the native
+    bank dispatcher. This executes the real B5:FEF4 -> A8E6 path rather
+    than calling the B5:A1FA callsite directly.
+    """
+    dump = load_full_dump()
+    code = bytearray(dump[:0x10000])
+    banks = {
+        bank: bytearray(dump[bank * 0x10000:(bank + 1) * 0x10000])
+        for bank in range(9)
+    }
+    x = initial_xdata(mode=1, width=2560, height=1440)
+    x[0xDDE0] = 0xA5
+    x[0xDDE1] = 0x5A
+    cpu = StopAfterA1FAB202CPU(code, 0, dict(x))
+    cpu.set_code_banks(banks, fixed_ranges=((0x0000, 0x26E1),))
+    cpu.state_trace_ranges = ((0xB202, 0xB402),)
+    cpu.state_trace_xdata_addresses = tuple(range(0xD8C3, 0xD8E9)) + (0xDDE0, 0xDDE1)
+    cpu.state_trace_stack_depth = 8
+    cpu.sp = 0x53
+    cpu.iram[0x4C] = 5
+    cpu.wr(0xD0, 0)
+    try:
+        cpu.run(0x04AA, max_steps=2_000_000)
+    except B202Reached:
+        return cpu
+    except RuntimeError as exc:
+        raise RuntimeError(
+            f"{exc}; bank={cpu.iram[0x4C] & 0x0F}; "
+            f"markers={(cpu.x.get(0xDDE0, 0), cpu.x.get(0xDDE1, 0))!r}"
+        ) from exc
+    raise AssertionError("B0:04AA -> B5:FEF4 path did not reach B5:A1FA -> B4:B202")
 
 
 def run_native_e030(xdata):
@@ -362,6 +412,21 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
         cpu.wr(0x30, 0xF3)
         cpu.run(0x0000)
         self.assertEqual(cpu.rd(0x30), 0x30)
+
+    def test_b5_a1fa_via_native_04aa_bank_dispatch(self):
+        cpu = run_b5_a1fa_from_real_shared_dispatch()
+        calls = [item for item in cpu.target_results if item["source"] == (5, 0xA1FA)]
+        self.assertEqual(len(calls), 1, f"B5:A1FA call capture mismatch: {calls!r}")
+        item = calls[0]
+        self.assertEqual(item["marker_writes"], [])
+        self.assertNotIn(0xDDE0, [address for _pc, address, _value in item["descriptor_writes"]])
+        self.assertNotIn(0xDDE1, [address for _pc, address, _value in item["descriptor_writes"]])
+        print(f"B5:A1FA native-dispatch capture: {item!r}")
+        print(f"B5:A1FA full-path marker writes: {[w for w in cpu.xdata_write_trace if w[1] in (0xDDE0, 0xDDE1)]!r}")
+        self.assertEqual(
+            [w for w in cpu.xdata_write_trace if w[1] in (0xDDE0, 0xDDE1)],
+            [],
+        )
 
     def test_f15f_path_b202_descriptor_writer_callers(self):
         dump = load_full_dump()
