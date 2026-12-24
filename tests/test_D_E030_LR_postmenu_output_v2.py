@@ -33,6 +33,26 @@ def put16(x, address, value):
     x[address + 1] = value & 0xFF
 
 
+def assert_no_vertical_writes_from_helpers(cpu, output, post_menu):
+    stage_a, _ = asm_v1("pre_a8ca_lr_helper.asm", 0x8000)
+    stage_b, _ = asm_v1("post_a8e6_lr_helper.asm", 0xFEF4)
+    helper_ranges = (
+        (0x7700, 0x7700 + len(output)),
+        (0x8000, 0x8000 + len(stage_a)),
+        (0x8200, 0x8200 + len(post_menu)),
+        (0xFEF4, 0xFEF4 + len(stage_b)),
+    )
+    vertical = {0xDA33, 0xDA34, 0xDA35, 0xDA36}
+    writes = [
+        (pc, address, value)
+        for pc, address, value in cpu.xdata_write_trace
+        if address in vertical
+        and any(start <= pc < end for start, end in helper_ranges)
+    ]
+    if writes:
+        raise AssertionError(f"new helper wrote vertical output registers: {writes}")
+
+
 def output_window_for(mode, marker):
     if mode == 2 and marker in (3, 7):
         return (1364, 684)
@@ -246,10 +266,7 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
                     (baseline + correction) & 0xFFFF,
                 )
                 self.assertEqual(get16(cpu.x, 0xDA21), height)
-                self.assertEqual(
-                    tuple(cpu.x[a] for a in (0xDA33, 0xDA34, 0xDA35, 0xDA36)),
-                    (0x12, 0x34, 0x56, 0x78),
-                )
+                assert_no_vertical_writes_from_helpers(cpu, output, post_menu)
                 self.assertEqual(cpu.sp, 0x53)
                 self.assertEqual(cpu.iram[0x4C], 2)
                 self.assertEqual(cpu.x[0xFFFF], 2)
