@@ -1,0 +1,99 @@
+# D E030 L/R v2 scope alignment and validation status
+
+Date: 2026-12-24  
+Target: D board only  
+Branch: `d-e030-lr-postmenu-output-v2-20261224`  
+Reviewed code base before this correction: `e1c63484991768a25f40f37250f53be8be08d7c2`  
+Latest source/test correction before this record: `920d8e1abab41d48e8e3c3056be462db7b6da7ef`
+
+## 1. User-confirmed enum contract
+
+This record applies the user's explicit scope, not the visible OSD text:
+
+- D9D4 value 0: preserve existing Full behavior.
+- D9D4 value 1: preserve existing Auto behavior, including its existing center clipping.
+- D9D4 value 2: 16:9 L.
+- D9D4 value 3: 16:9 R.
+- D9D4 value 4: outside this task. No custom 5:4 behavior is implemented here.
+
+OSD strings, text lookup, pointers, rendering, reader and labels remain untouched. The text/function mismatch is a separate deferred task.
+
+## 2. Narrow source correction
+
+### Output hook B8:7700 / APPLY_WINDOW
+
+The previous v2 source also wrote a custom 5:4 window for value 4 and forced the native early-exit carry for value 4. That was outside the user's request.
+
+The helper now:
+- applies the L output window only for value 2 when Stage A has supplied the HDMI L marker (3 or 7): HStart=1364, HWidth=684;
+- applies the R output window only for value 3: HStart=0, HWidth=2048;
+- for values 0, 1 and 4, performs no DA29..DA2C output-window writes and preserves the incoming carry;
+- forces the native early-exit carry only for values 2 and 3, preventing the stock vertical aspect path from changing the 1536-line geometry;
+- never writes DA33..DA36.
+
+This leaves the native Full/Auto paths alone and removes value 4 from custom handling. The carry-clear return at B8:741A remains B8:741E, not B8:741D.
+
+### Existing Stage A / Stage B behavior
+
+No crop arithmetic was redesigned. Comments now identify value 1 as the existing Auto/center-clipping mode rather than calling it a new C menu feature.
+
+The existing Stage-A/Stage-B L/R behavior remains:
+- WQHD 2560x1440: L input width 640; R input width 1920 with +320 correction relative to the modeled HDMI native baseline.
+- 1080p 1920x1080: L input width 480; R input width 1440 with +240 correction relative to the modeled HDMI native baseline.
+- The HDMI native baseline model and 1080p offset are still not hardware-calibrated.
+- Auto/value 1 continues through the existing center-clipping path.
+
+### Builder manifest
+
+The manifest now describes:
+- 0 = Full (native)
+- 1 = Auto (existing center clipping)
+- 2 = 16:9 L
+- 3 = 16:9 R
+- 4 = native/out of scope
+
+Only values 2 and 3 are listed as bypassing native vertical aspect handling.
+
+## 3. Regression tests and runner
+
+Updated:
+- `tests/test_D_E030_LR_postmenu_output_v2.py`
+  - direct output-hook tests require values 0/1/4 to preserve output-window sentinels and carry;
+  - values 2/3 write the required L/R horizontal windows and force the custom early exit;
+  - the B8:741A wrapper retains the B8:741E continuation;
+  - value 4 is not included in the L/R post-menu geometry transition matrix.
+- `tests/test_D_E030_LR_geometry_only_builder_v2.py`
+  - expects only modes 2/3 in the custom vertical bypass list and checks the manifest enum mapping.
+- `tools/run_D_E030_LR_postmenu_output_v2_tests.sh`
+  - added a focused local runner for the two L/R v2 test modules, separate from the larger marker audit suite.
+
+The tests have been edited but have not yet been executed in a local checkout in this session.
+
+## 4. Validation status and unresolved marker dependency
+
+GitHub Actions full-suite runs:
+- Run 2394 on pre-correction commit `69ce6308c382136f77e1d042ff42f741d86484b1`: failure.
+- Run 2414 on correction commit `4f0834833b9faad91c6bdede4da937e99dce87f5`: failure.
+- Run 2418 was queued for the later value-4 scope-test correction at the time this record was written.
+
+The connector could retrieve run/job summaries but the workflow log download returned BlobNotFound; the failing test names and traceback therefore remain unknown. Since run 2394 predates these source edits, the full-suite failure cannot be attributed to the current L/R correction. The targeted L/R runner is provided to isolate the relevant tests.
+
+The Stage-A/post-menu implementation still uses XDATA DDE0/DDE1 to retain crop/timing state across menu transitions. Existing runtime scenarios inspect the E030/B202 path and show no DDE0/DDE1 writes in those tested scenarios, but the repository's broader DDE0/DDE1 writer audit remains explicitly OPEN. Do not describe this as globally proven safe. Continue only the narrow audit needed to close this dependency; do not restart unrelated global pointer investigations.
+
+## 5. Safety / hardware state
+
+- Four-sector builder plan remains 0x20000, 0x5F000, 0x87000, 0x88000.
+- Sector 0x00000 is not a write target.
+- EDID sector 0x25000 is excluded.
+- OSD text/lookups/reader and vertical geometry are excluded.
+- No flashable candidate was generated in this session.
+- No flash read/write or hardware test was performed.
+- No flash authorization exists.
+- Do not request a flash operation until the DDE0/DDE1 safety gate, reproducible test results, current sector preflight, rollback package and explicit user authorization are complete.
+
+## 6. Next work
+
+1. Obtain a focused result from `tools/run_D_E030_LR_postmenu_output_v2_tests.sh`.
+2. Diagnose the existing full-suite CI failure if logs become available; do not infer its cause from the summary.
+3. Continue the narrow DDE0/DDE1 runtime-writer safety check only as it affects Stage-A/post-menu marker persistence.
+4. Recheck the four-sector builder and byte allowlist after tests pass. No hardware operation until all safety gates are satisfied.
