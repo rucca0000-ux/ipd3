@@ -214,6 +214,7 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
                     local[0x7436:0x7439] = bytes.fromhex("D0 F0 22")  # POP B; RET
                 cpu = CPU(local, 0, {})
                 cpu.iram[0xD0] = 0x80 if carry else 0x00
+                cpu.cy = carry
                 cpu.iram[0xF0] = 0x55
                 cpu.x[0xD9D4] = 2
                 cpu.x[0xDDE0] = 0xA5
