@@ -404,6 +404,10 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
         self.assertIn((8, 0x8000), visited)
         self.assertIn((5, 0xFEF4), visited)
         self.assertIn((3, 0xDA52), visited)
+        self.assertIn((3, 0xDC56), visited)
+        trace_order = [(bank, pc) for bank, pc, _op in cpu.executed_pc_trace]
+        self.assertLess(trace_order.index((8, 0x741A)), trace_order.index((8, 0x8200)))
+        self.assertLess(trace_order.index((8, 0x8200)), trace_order.index((3, 0xDC56)))
         self.assertNotIn((8, 0x7036), visited)
         self.assertNotIn((8, 0x75C0), visited)
         self.assertNotIn((8, 0x75C7), visited)
