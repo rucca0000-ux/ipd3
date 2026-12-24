@@ -309,7 +309,7 @@ def run_b5_b304_param3_caller():
     return cpu
 
 
-def run_b5_fef4_dispatch_probe(xdata_overrides=None, capture_a8e6_state=False, width=2560, height=1440, force_a12b_branch_at_aa26=False):
+def run_b5_fef4_dispatch_probe(xdata_overrides=None, capture_a8e6_state=False, width=2560, height=1440, force_a1fa_path_guards=False):
     """Enter the D shared 04AA -> 0228 dispatch with B5 selected.
 
     The pinned B0:04AA bytes load DPTR=FEF4 and jump through the native
@@ -334,16 +334,19 @@ def run_b5_fef4_dispatch_probe(xdata_overrides=None, capture_a8e6_state=False, w
     if xdata_overrides:
         x.update(xdata_overrides)
     cpu_class = StopAfterA1FAB202CPU
-    if force_a12b_branch_at_aa26:
+    if force_a1fa_path_guards:
         class ForceD87DZeroCPU(StopAfterA1FAB202CPU):
             def fetch_code(self, pc):
                 bank = self.iram[0x4C] & 0x0F
                 pc &= 0xFFFF
-                if bank == 5 and pc in (0xAA17, 0xAA26, 0xA12B, 0xA1D0, 0xA1FA, 0xA1FD):
+                if bank == 5 and pc in (0xAA17, 0xAA26, 0xA12B, 0xA1A0, 0xA1D0, 0xA1FA, 0xA1FD):
                     self.bank_path_trace.append((bank, pc))
                 if bank == 5 and pc == 0xAA26:
                     self.forced_r7_zero = (self.R(7), pc)
                     self.setR(7, 0)
+                if bank == 5 and pc == 0xA1A0:
+                    self.forced_a1a0_cy_zero = (self.cy, pc)
+                    self.cy = 0
                 return super().fetch_code(pc)
         cpu_class = ForceD87DZeroCPU
     cpu = cpu_class(code, 0, dict(x))
@@ -668,7 +671,7 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
         # with the actual A8E6-produced registers and descriptor state.
         cpu = run_b5_fef4_dispatch_probe(
             {}, capture_a8e6_state=True, width=1920, height=1080,
-            force_a12b_branch_at_aa26=True,
+            force_a1fa_path_guards=True,
         )
         calls = [
             item for item in cpu.target_results
@@ -681,7 +684,7 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
         print(
             "B5:FEF4 1080p forced-AA26-R7-zero probe: "
             f"path={cpu.bank_path_trace!r}; "
-            f"forced={getattr(cpu, 'forced_r7_zero', None)!r}; "
+            f"forced_r7={getattr(cpu, 'forced_r7_zero', None)!r}; forced_cy={getattr(cpu, 'forced_a1a0_cy_zero', None)!r}; "
             f"A1FA_calls={calls!r}; marker_writes={marker_writes!r}"
         )
         self.assertEqual(len(calls), 1)
