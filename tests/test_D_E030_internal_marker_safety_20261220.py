@@ -223,6 +223,98 @@ class TestDE030InternalRamMarker(unittest.TestCase):
                     f"B{bank}:{pc:04X} 181D write overlaps DDE1 (base {base:04X})",
                 )
 
+    def test_all_1432_writer_calls_are_fixed_bounded_or_unreachable(self):
+        dump = load_full_dump()
+        calls = []
+        by_bank = {}
+        for bank in range(9):
+            image = dump[bank * 0x10000:(bank + 1) * 0x10000]
+            offsets = [
+                pc for pc in range(0x10000 - 2)
+                if image[pc:pc + 3] == bytes.fromhex("12 14 32")
+            ]
+            by_bank[bank] = offsets
+            calls.extend((bank, pc) for pc in offsets)
+
+        self.assertEqual(len(calls), 19)
+        self.assertEqual(
+            {bank: len(offsets) for bank, offsets in by_bank.items()},
+            {0: 0, 1: 0, 2: 0, 3: 0, 4: 3, 5: 7, 6: 0, 7: 7, 8: 2},
+        )
+
+        fixed_bases = {
+            (4, 0xA13C): 0x0001,
+            (4, 0xA146): 0x0002,
+            (4, 0xA161): 0x0001,
+            (5, 0xD51E): 0x0001,
+            (5, 0xD528): 0x0002,
+            (5, 0xD532): 0x0003,
+            (5, 0xD53C): 0x0004,
+            (5, 0xD546): 0x0005,
+            (5, 0xD550): 0x0006,
+            (5, 0xD55A): 0x0007,
+            (7, 0x8967): 0x000F,
+            (7, 0x8993): 0x000F,
+            (7, 0x9ED1): 0xD942,
+            (7, 0xEF40): 0x0001,
+            (7, 0xF468): 0x0002,
+        }
+        dynamic_or_unreachable = {
+            (7, 0xCE60),  # CDD9's bounded descriptor writer; covered by CDD9 tests.
+            (7, 0xEC14),  # EF39/1420 runtime-pointer path; covered by 1420 tests.
+            (8, 0x57B9),  # 5738 -> 5D8F has no callers in the Ghidra call graph.
+            (8, 0x5BD5),  # 5B76 -> 54F3 has no callers in the Ghidra call graph.
+        }
+        self.assertEqual(set(calls), set(fixed_bases) | dynamic_or_unreachable)
+
+        for (bank, pc), expected_base in fixed_bases.items():
+            image = dump[bank * 0x10000:(bank + 1) * 0x10000]
+            candidates = [
+                j for j in range(max(0, pc - 8), pc - 2)
+                if image[j] == 0x90
+            ]
+            self.assertTrue(candidates, f"missing DPTR immediate at B{bank}:{pc:04X}")
+            dptr_pc = candidates[-1]
+            actual_base = (image[dptr_pc + 1] << 8) | image[dptr_pc + 2]
+            self.assertEqual(actual_base, expected_base, f"B{bank}:{pc:04X}")
+            self.assertFalse(circular_range_contains(actual_base, 4, 0xDDE0))
+            self.assertFalse(circular_range_contains(actual_base, 4, 0xDDE1))
+
+        # CDD9's only 1432 call is the dynamic write loop at B7:CE60.
+        self.assertEqual(
+            dump[0x7CE54:0x7CE63],
+            bytes.fromhex("90 D8 D3 E0 FC A3 E0 F5 82 8C 83 EF 12 14 32"),
+        )
+        cdd9_test = (ROOT / "tests/test_DDE0_DDE1_CDD9_writer_bounds_20261222.py").read_text()
+        self.assertIn("COMMON_1432_TRACE_STUB", cdd9_test)
+        self.assertIn("DDE0", cdd9_test)
+        self.assertIn("DDE1", cdd9_test)
+
+        # B7:EC14 follows EF39's runtime 1420 setup before its 1432 write.
+        self.assertEqual(
+            dump[0x7EC0F:0x7EC17],
+            bytes.fromhex("12 EF 39 74 C8 12 14 32"),
+        )
+        pointer_test = (ROOT / "tests/test_DDF8_1420_runtime_pointer_descriptor_20261219.py").read_text()
+        self.assertIn("1420", pointer_test)
+        self.assertIn("DCCF", pointer_test)
+
+        # The remaining two 1432 sites belong to wrappers with no static callers.
+        dev_b8 = (ROOT / "docs/analysis/current_D_full_20261219/c/dev_b8.c").read_text()
+        self.assertIn("// @@ dev_b8 5738 callers: 5d8f", dev_b8)
+        self.assertIn("// @@ dev_b8 5d8f callers:", dev_b8)
+        self.assertIn("// @@ dev_b8 5b76 callers: 54f3", dev_b8)
+        self.assertIn("// @@ dev_b8 54f3 callers:", dev_b8)
+        for opcode in (0x12, 0x02):
+            for target in (0x5D8F, 0x54F3):
+                pattern = bytes((opcode, target >> 8, target & 0xFF))
+                for bank in range(9):
+                    image = dump[bank * 0x10000:(bank + 1) * 0x10000]
+                    self.assertNotIn(pattern, image, f"unexpected reference to {target:04X}")
+
+        # The audited direct-call set is exhaustive for the pinned D dump.
+        self.assertEqual(len(fixed_bases) + len(dynamic_or_unreachable), 19)
+
     def test_e030_sources_use_internal_ram_marker_only(self):
         pre = (
             ROOT / "patchset_D_E030_native_crop_v1" /
