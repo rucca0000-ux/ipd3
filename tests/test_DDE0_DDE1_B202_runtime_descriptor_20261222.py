@@ -131,8 +131,8 @@ class StopAfterA1FAB202CPU(TrackF15FB202CPU):
     def fetch_code(self, pc):
         bank = self.iram[0x4C] & 0x0F
         pc &= 0xFFFF
-        if pc in (0x04AA, 0x0228, 0x024C, 0x1F20, 0x1F40, 0x1F70,
-                  0xFEF4, 0xA8E6, 0xA1FA, 0xA1FD):
+        if pc in (0x04AA, 0x0228, 0x024C, 0x031E, 0x1F20, 0x1F40, 0x1F70,
+                  0xB304, 0xFEF4, 0xA8E6, 0xA1FA, 0xA1FD):
             self.bank_path_trace.append((bank, pc))
         data = super().fetch_code(pc)
         if bank == 5 and pc == 0xA1FD and any(
@@ -235,6 +235,7 @@ def run_b5_b304_param3_caller():
         for bank in range(9)
     }
     x = initial_xdata(mode=1, width=2560, height=1440)
+    x[0xDD17] = 0x23  # low bits select B304 mode 3; bit 5 sets FDD3 carry.
     x[0xDDE0] = 0xA5
     x[0xDDE1] = 0x5A
     cpu = StopAfterA1FAB202CPU(code, 0, dict(x))
@@ -246,7 +247,6 @@ def run_b5_b304_param3_caller():
     cpu.sp = 0x53
     cpu.iram[0x4C] = 5
     cpu.wr(0xD0, 0)
-    cpu.setR(7, 3)  # B5:B304 param_1 == 3 selects the 031E -> FEF4 route.
     try:
         cpu.run(0xB304, max_steps=2_000_000)
     except B202Reached:
