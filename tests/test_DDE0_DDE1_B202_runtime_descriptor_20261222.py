@@ -333,6 +333,15 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                 self.assertEqual(regs[4], 0)
                 self.assertEqual(cpu.iram[0x4C] & 0x0F, 4)
 
+    def test_emulator_anl_direct_rn_opcode(self):
+        # D:DC38 executes opcode 0x59 (ANL direct,R1). Keep this small
+        # semantic check beside the runtime path that depends on it.
+        cpu = CPUCarryPSW(bytearray.fromhex("59 30 22"), 0, {})
+        cpu.wr(0x30, 0xF0)
+        cpu.setR(1, 0x0F)
+        cpu.run(0x0000)
+        self.assertEqual(cpu.rd(0x30), 0x00)
+
     def test_f15f_path_b202_descriptor_writer_callers(self):
         dump = load_full_dump()
         code = bytearray(dump[:0x10000])
