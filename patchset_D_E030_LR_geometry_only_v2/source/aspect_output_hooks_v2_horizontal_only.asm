@@ -5,13 +5,14 @@
 ; APPLY_WINDOW is at B8:7713 and is also called by the post-menu reapply helper.
 ;
 ; Only D9D4 modes 2 (L) and 3 (R) are custom horizontal-only modes.
-; APPLY_WINDOW returns C=1 for modes 2/3. ENTRY_741A then takes the original
-; early exit (7436 -> 712C), bypassing stock 7036/75C0 aspect code, which can
+; APPLY_WINDOW returns C=1 for modes 2/3 so ENTRY_741A takes the original
+; early exit (7436 -> 712C), bypassing stock 7036/75C0 aspect code that can
 ; otherwise rewrite vertical output geometry.
-; Modes 0 (Full), 1 (Auto / existing center clipping), and 4 (out of scope)
-; receive no output-window writes and preserve the original carry/stock path.
+; A horizontal window is written only when DDE0/DDE1 contains a matching
+; HDMI L/R marker. USB-C has C markers only; selecting L/R there produces no
+; crop marker and no DA29/DA2B writes. Full/Auto/value 4 preserve stock carry.
 ;
-; Only DA29/DA2B are written for modes 2/3. DA33/DA34/DA35/DA36 are never
+; Only DA29/DA2B are written for valid HDMI L/R markers. DA33..DA36 are never
 ; written. ACC/DPTR/PSW are saved. R0-R7 and B are not modified.
 
 ENTRY_741A:
