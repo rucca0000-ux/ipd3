@@ -31,7 +31,7 @@ The native A8E6 HStart baseline differs by input port. Stage B at B5:FEF4 dispat
 | 2560×1440 | 785 | 465 | 1105 |
 | 1920×1080 | 345 | 105 | 585 |
 
-The WQHD HDMI native displacement is modeled as W/8. The USB-C baseline uses the native A8E6 baseline. The 1080p HStart values remain software-derived and require eventual physical calibration; they are not hardware measurements.
+All final HStart values above are source/model-derived, not physical measurements. The WQHD HDMI native displacement is modeled as W/8; the USB-C baseline uses the native A8E6 baseline. The 1080p values are additionally extrapolated and require physical calibration.
 
 Persistent DDE1 markers:
 - 1 USB-C WQHD Auto; 2 HDMI WQHD Auto
