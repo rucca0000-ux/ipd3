@@ -14,7 +14,20 @@ from test_D_E030_LR_full_banked_f15f_v1 import (
     get16,
 )
 from test_D_E030_full_banked_f15f_v1 import run_with_f15f_failure_context
+from current_d_full_readback import load_full_dump
+from test_D_aspect_input_helper_v4 import CPUCarryPSW, initial_xdata
 import test_D_E030_native_crop_v1 as native
+
+
+class A8E6Returned(Exception):
+    """Stop immediately after the candidate Stage-B helper's real A8E6 call."""
+
+
+class StopAfterRealA8E6(CPUCarryPSW):
+    def fetch_code(self, pc):
+        if (self.iram[0x4C] & 0x0F) == 5 and (pc & 0xFFFF) == 0xFEFA:
+            raise A8E6Returned
+        return super().fetch_code(pc)
 
 V2_SRC = ROOT / "patchset_D_E030_LR_geometry_only_v2" / "source"
 
@@ -145,6 +158,58 @@ def build_v2_osd_cpu(input_width, height, new_mode, old_marker, old_width, port)
 
 
 class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
+    def test_stage_b_preserves_iram_45_marker_across_real_a8e6(self):
+        # Earlier integration tests replaced A8E6 with a small HStart stub.
+        # Stage B actually reads its IRAM 0x45 marker only after calling the
+        # real native A8E6 routine, so exercise that boundary with the pinned
+        # D dump and an IRAM write watchpoint.
+        dump = load_full_dump()
+        banks = {
+            bank: bytearray(dump[bank * 0x10000:(bank + 1) * 0x10000])
+            for bank in range(9)
+        }
+        stage_b, _labels = asm_v2("post_a8e6_lr_helper_v2.asm", 0xFEF4)
+        banks[5][0xFEF4:0xFEF4 + len(stage_b)] = stage_b
+
+        x = initial_xdata(mode=1, width=2560, height=1440)
+        x.update({
+            0xDA18: 0x01,
+            0xDA31: 0xFF,
+            0xDA32: 0xFF,
+            0xDA37: 0x00,
+            0xDA38: 0x00,
+            0xDA39: 0x00,
+            0xDA3A: 0x00,
+            0xDDE0: 0xA5,
+            0xDDE1: 0x03,
+        })
+        cpu = StopAfterRealA8E6(bytearray(dump[:0x10000]), 0, x)
+        cpu.set_code_banks(banks, fixed_ranges=((0x0000, 0x26E1),))
+        cpu.sp = 0x53
+        cpu.iram[0x4C] = 5
+        cpu.wr(0xD0, 0)
+        cpu.iram[0x45] = 0x03
+        cpu.iram_write_watch = {0x45}
+
+        try:
+            cpu.run(0xFEF4, max_steps=2_000_000)
+        except A8E6Returned:
+            pass
+        else:
+            self.fail("candidate Stage-B helper did not return from the real B5:A8E6 call")
+
+        writes = [
+            (key, value)
+            for key, value in cpu.iram_write_watch_stats.items()
+            if key[0] == 0x45
+        ]
+        self.assertEqual(
+            writes, [],
+            f"native A8E6 path overwrote Stage-B IRAM marker 0x45: {writes!r}",
+        )
+        self.assertEqual(cpu.iram[0x45], 0x03)
+        self.assertEqual(cpu.iram[0x4C] & 0x0F, 5)
+
     def test_assembled_entries_and_horizontal_only_contract(self):
         stage_a, labels_a = asm_v2("pre_a8ca_lr_helper_v2.asm", 0x8000)
         stage_b, labels_b = asm_v2("post_a8e6_lr_helper_v2.asm", 0xFEF4)
