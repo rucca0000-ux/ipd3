@@ -5,7 +5,7 @@ This creates sector pairs only. It never writes flash and does not authorize a
 write. DDE0/DDE1 marker safety remains an explicit pre-flash gate.
 """
 from __future__ import annotations
-import argparse, hashlib, json, subprocess, sys, tempfile
+import argparse, hashlib, json, os, subprocess, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,6 +28,150 @@ B8_HOOK_75C3_NEW = bytes.fromhex("02 77 0D")
 def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
+AUDIT_BRANCH = "d-e030-lr-postmenu-output-v2-20261224"
+AUDIT_REQUIRED_MODULES = (
+    "tests/test_DDE0_DDE1_CDD9_writer_bounds_20261222.py",
+    "tests/test_DDE0_DDE1_B202_runtime_descriptor_20261222.py",
+    "tests/test_DDE0_DDE1_B1_584f_812e_runtime_20261223.py",
+    "tests/test_D_E030_internal_marker_safety_20261220.py",
+    "tests/test_DDF8_003B_misaligned_entry_20261220.py",
+    "tests/test_DDF8_13B4_local_jump_table_20261220.py",
+    "tests/test_DDF8_1420_1432_dynamic_pointer_bounds_20261219.py",
+    "tests/test_DDF8_1420_runtime_pointer_descriptor_20261219.py",
+    "tests/test_DDF8_14f1_1507_pointer_bounds_20261219.py",
+    "tests/test_DDF8_159f_offset_bounds_20261219.py",
+    "tests/test_DDF8_181d_dptr_provenance_20261219.py",
+    "tests/test_DDF8_1829_inline_literal_writer_bounds_20261224.py",
+    "tests/test_DDF8_1B0E_global_callsite_inventory_20261219.py",
+    "tests/test_DDF8_1B0E_implicit_pointer_provenance_20261219.py",
+    "tests/test_DDF8_1B0E_indirect_pointer_provenance_20261219.py",
+    "tests/test_DDF8_22d6_fixed_destinations_20261219.py",
+    "tests/test_DDF8_C2ED_crossbank_caller_20261220.py",
+    "tests/test_DDF8_C2ED_entry_path_exclusivity_20261220.py",
+    "tests/test_DDF8_b5_dc75_inherited_register_state_20261219.py",
+    "tests/test_DDF8_b5_ddf1_code_address_not_xdata_20261219.py",
+    "tests/test_DDF8_ddc7_fc0c_fixed_dptr_20261219.py",
+    "tests/test_DDF8_no_direct_dptr_literal_20261219.py",
+    "tests/test_DDF8_path_181D_reachability_20261219.py",
+    "tests/test_DDF8_startup_init_table_DCCF_descriptor_20261220.py",
+    "tests/test_DDF8_startup_xdata_clear_20261220.py",
+    "tests/test_D_E030_13b4_dynamic_xdata_audit.py",
+    "tests/test_emu8051_register_banks.py",
+    "tests/test_D_E030_LR_postmenu_output_v2.py",
+    "tests/test_D_E030_LR_geometry_only_builder_v2.py",
+)
+
+def load_validation_audit_evidence(env=None, git_state=None):
+    env = os.environ if env is None else env
+    if env.get("D_E030_FULL_VALIDATION_PASSED") != "1":
+        return None
+
+    if git_state is None:
+        branch = subprocess.check_output(
+            ["git", "branch", "--show-current"], cwd=ROOT, text=True
+        ).strip()
+        head = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
+        ).strip()
+        dirty = subprocess.check_output(
+            ["git", "status", "--porcelain"], cwd=ROOT, text=True
+        ).strip()
+    else:
+        branch, head = git_state
+        dirty = ""
+
+    if dirty:
+        raise SystemExit("FAIL: cannot close writer audit with a dirty worktree")
+    if branch != AUDIT_BRANCH or env.get("D_E030_FULL_VALIDATION_BRANCH") != AUDIT_BRANCH:
+        raise SystemExit("FAIL: validation evidence branch mismatch")
+    if env.get("D_E030_FULL_VALIDATION_HEAD") != head:
+        raise SystemExit("FAIL: validation evidence HEAD does not match current HEAD")
+    if env.get("D_E030_FULL_VALIDATION_TEST_COUNT") != str(len(AUDIT_REQUIRED_MODULES)):
+        raise SystemExit("FAIL: validation evidence test count mismatch")
+
+    log_path = Path(env.get("D_E030_FULL_VALIDATION_LOG", ""))
+    if not log_path.is_file():
+        raise SystemExit("FAIL: full validation log is missing")
+    log_bytes = log_path.read_bytes()
+    log_text = log_bytes.decode("utf-8", errors="replace")
+    summary = log_text.split("===== SUMMARY =====", 1)
+    if len(summary) != 2:
+        raise SystemExit("FAIL: validation summary block is missing")
+    summary_text = summary[1]
+
+    required_lines = (
+        f"BRANCH={AUDIT_BRANCH}",
+        f"HEAD={head}",
+        f"TEST_COUNT={len(AUDIT_REQUIRED_MODULES)}",
+    )
+    for line in required_lines:
+        if line not in log_text:
+            raise SystemExit(f"FAIL: validation log missing {line}")
+    for line in (
+        f"BRANCH={AUDIT_BRANCH}",
+        f"HEAD={head}",
+        f"PASSED={len(AUDIT_REQUIRED_MODULES)}",
+        "FAILED=0",
+        "MISSING=0",
+    ):
+        if line not in summary_text:
+            raise SystemExit(f"FAIL: validation summary missing {line}")
+
+    pass_lines = [
+        line[5:] for line in log_text.splitlines()
+        if line.startswith("PASS tests/")
+    ]
+    if len(pass_lines) != len(AUDIT_REQUIRED_MODULES):
+        raise SystemExit("FAIL: validation PASS line count mismatch")
+    if set(pass_lines) != set(AUDIT_REQUIRED_MODULES):
+        raise SystemExit("FAIL: validation log does not contain the exact required module set")
+    if any(line.startswith("FAIL ") or line.startswith("MISSING tests/") for line in log_text.splitlines()):
+        raise SystemExit("FAIL: validation log contains a failed or missing module")
+
+    runner_path = ROOT / "tools" / "run_D_E030_LR_full_validation_20261224.sh"
+    runner_modules = tuple(
+        line.strip() for line in runner_path.read_text(encoding="utf-8").splitlines()
+        if line.strip().startswith("tests/") and line.strip().endswith(".py")
+    )
+    if runner_modules != AUDIT_REQUIRED_MODULES:
+        raise SystemExit("FAIL: validation runner module list differs from the audited manifest list")
+
+    required_source_signatures = {
+        "tests/test_D_E030_internal_marker_safety_20261220.py": (
+            "def test_all_181d_writer_calls_have_non_marker_xdata_provenance",
+            "def test_all_1432_writer_calls_are_fixed_bounded_or_unreachable",
+        ),
+        "tests/test_DDE0_DDE1_B202_runtime_descriptor_20261222.py": (
+            "def test_b2_6dbb_runtime_descriptor_writer_path",
+        ),
+        "tests/test_D_E030_LR_postmenu_output_v2.py": (
+            "def test_stage_b_preserves_iram_45_marker_across_real_a8e6",
+        ),
+    }
+    for relative, signatures in required_source_signatures.items():
+        source = (ROOT / relative).read_text(encoding="utf-8")
+        for signature in signatures:
+            if signature not in source:
+                raise SystemExit(f"FAIL: required audit check is absent: {relative}: {signature}")
+
+    return {
+        "status": "PASS",
+        "validation_branch": branch,
+        "validation_head": head,
+        "test_count": len(AUDIT_REQUIRED_MODULES),
+        "passed": len(pass_lines),
+        "failed": 0,
+        "missing": 0,
+        "validation_log_sha256": sha(log_bytes),
+        "required_modules": list(AUDIT_REQUIRED_MODULES),
+        "additional_callsite_gates": {
+            "B202_direct_callers": 16,
+            "181D_direct_writer_calls": 171,
+            "1432_direct_writer_calls": 19,
+            "real_A8E6_internal_marker": True,
+        },
+    }
+
 def sector(image: bytes, address: int) -> bytes:
     data = image[address:address + 0x1000]
     if len(data) != 0x1000:
@@ -39,7 +183,10 @@ def assemble(path: Path, base: int):
     from asm8051_subset import assemble as asm
     return asm(path.read_text(encoding="utf-8"), base)
 
-def build(output_dir: Path) -> dict:
+def build(output_dir: Path, audit_evidence=None) -> dict:
+    if audit_evidence is None:
+        audit_evidence = load_validation_audit_evidence()
+    audit_status = "CLOSED" if audit_evidence else "OPEN"
     if output_dir.exists():
         raise SystemExit(f"FAIL: output already exists: {output_dir}")
     dump = DUMP.read_bytes()
@@ -242,7 +389,8 @@ def build(output_dir: Path) -> dict:
             "stock_menu_strings_preserved_byte_for_byte":True,
         },
         "marker_safety":{
-            "DDE0_DDE1_global_writer_audit":"OPEN",
+            "DDE0_DDE1_global_writer_audit":audit_status,
+            "audit_evidence":audit_evidence,
             "flash_authorized":False,
             "must_not_flash_until_audit_and_user_authorization":True,
         },
@@ -305,6 +453,7 @@ def main():
     print("PASS: B8:741A/B8:75C3 post-DBF3 hooks and horizontal-only output helper assembled.")
     print("PASS: Stage-A, Stage-B and post-menu reapply helpers assembled within their caves.")
     print("PASS: strict four-sector byte allowlist; no OSD/vertical/EDID changes.")
+    print(f"DDE0/DDE1 global writer audit: {manifest['marker_safety']['DDE0_DDE1_global_writer_audit']}")
     print("PREPARED_NOT_FLASHED_NOT_AUTHORIZED")
     for item in manifest["sectors"]:
         print(f'{item["sector"]}: {item["orig_sha256"]} -> {item["new_sha256"]}')
