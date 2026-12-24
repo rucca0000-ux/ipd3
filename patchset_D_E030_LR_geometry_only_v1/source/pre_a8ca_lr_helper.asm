@@ -1,6 +1,7 @@
 ; D-board L/R extension Stage A, B8:8000.
-; Target mode mapping: 0=4:3, 1=16:9 C, 2=16:9 L, 3=16:9 R, 4=5:4.
-; USB-C supports C only. HDMI supports C/L/R. Timings: WQHD and 1080p only.
+; Target enum mapping: 0=Full, 1=Auto (existing center clipping),
+; 2=16:9 L, 3=16:9 R. Value 4 is outside this task.
+; USB-C supports existing Auto only. HDMI supports Auto/L/R. Timings: WQHD and 1080p only.
 ; Marker 0x45 for Stage B:
 ;   1 USB-C WQHD C, 2 HDMI WQHD C, 3 HDMI WQHD L, 4 HDMI WQHD R
 ;   5 USB-C 1080p C, 6 HDMI 1080p C, 7 HDMI 1080p L, 8 HDMI 1080p R.
@@ -21,7 +22,8 @@ PRE_A8CA_LR_ENTRY:
     INC DPTR
     MOVX @DPTR,A
 
-    ; Only custom modes 1=C, 2=L, 3=R enter the input crop path.
+    ; Existing Auto center clipping (1) and custom L/R (2/3) enter the
+    ; established horizontal input-crop path. Value 0/4 remain native.
     MOV DPTR,#0xD9D4
     MOVX A,@DPTR
     ANL A,#0x07
@@ -49,7 +51,7 @@ MODE_VALID:
     POP ACC
     MOV R6,A
 
-    ; Mode 1 (C): USB-C=3 -> marker1, HDMI=4 -> marker2.
+    ; Mode 1 (existing Auto center crop): USB-C=3 -> marker1, HDMI=4 -> marker2.
     MOV A,R6
     CJNE A,#0x01,HDMI_ONLY
     MOV A,R0
