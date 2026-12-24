@@ -50,7 +50,7 @@ This v2 corrects two missing firmware connections in the earlier candidate:
 
 The B8:8200 post-menu helper restores the original input width using the previous DDE1 timing marker, reruns Stage A for the new D9D4 mode and active port, refreshes the DA52 descriptor, calls Stage B, then reapplies the horizontal output window through B8:7713.
 
-Stage B calls B8:8300 through the common banked-call dispatcher. The lookup returns the signed HStart correction in R6:R7. The helper is placed in the verified erased B8:8300 cave within sector 0x88000.
+Stage B calls B8:8300 through the bank-8 selector 025E. The lookup returns the signed HStart correction in R6:R7. The helper is placed in the verified erased B8:8300 cave within sector 0x88000.
 
 For modes 2 and 3 only, the output leaf returns carry set at B8:741A so the native B8:7400 routine takes its early exit (7436 -> 712C), bypassing stock 7036/75C0 aspect code that can rewrite vertical output geometry. Modes 0/1 preserve the original carry and stock path. Value 4 is not part of this bypass.
 
