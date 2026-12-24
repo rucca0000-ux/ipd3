@@ -12,15 +12,11 @@ from asm8051_subset import assemble
 from test_D_E030_LR_full_banked_f15f_v1 import (
     build_banked_lr_f15f_cpu,
     get16,
+    run_with_f15f_failure_context,
 )
 import test_D_E030_native_crop_v1 as native
 
-V1_SRC = ROOT / "patchset_D_E030_LR_geometry_only_v1" / "source"
 V2_SRC = ROOT / "patchset_D_E030_LR_geometry_only_v2" / "source"
-
-
-def asm_v1(name, base):
-    return assemble((V1_SRC / name).read_text(encoding="utf-8"), base)
 
 
 def asm_v2(name, base):
@@ -32,13 +28,35 @@ def put16(x, address, value):
     x[address + 1] = value & 0xFF
 
 
+def install_v2_helpers(banks):
+    stage_a, labels_a = asm_v2("pre_a8ca_lr_helper_v2.asm", 0x8000)
+    stage_b, labels_b = asm_v2("post_a8e6_lr_helper_v2.asm", 0xFEF4)
+    output, labels_output = asm_v2("aspect_output_hooks_v2_horizontal_only.asm", 0x7700)
+    post_menu, labels_post = asm_v2("post_menu_lr_reapply_v2.asm", 0x8200)
+    offset_lookup, labels_offset = asm_v2("hstart_offset_lookup_v2.asm", 0x8300)
+    banks[8][0x8000:0x8000 + len(stage_a)] = stage_a
+    banks[5][0xFEF4:0xFEF4 + len(stage_b)] = stage_b
+    banks[8][0x7700:0x7700 + len(output)] = output
+    banks[8][0x8200:0x8200 + len(post_menu)] = post_menu
+    banks[8][0x8300:0x8300 + len(offset_lookup)] = offset_lookup
+    return {
+        "stage_a": stage_a, "stage_b": stage_b, "output": output,
+        "post_menu": post_menu, "offset_lookup": offset_lookup,
+        "labels_a": labels_a, "labels_b": labels_b,
+        "labels_output": labels_output, "labels_post": labels_post,
+        "labels_offset": labels_offset,
+    }
+
+
 def assert_no_vertical_writes_from_helpers(cpu, output, post_menu):
-    stage_a, _ = asm_v1("pre_a8ca_lr_helper.asm", 0x8000)
-    stage_b, _ = asm_v1("post_a8e6_lr_helper.asm", 0xFEF4)
+    stage_a, _ = asm_v2("pre_a8ca_lr_helper_v2.asm", 0x8000)
+    stage_b, _ = asm_v2("post_a8e6_lr_helper_v2.asm", 0xFEF4)
+    offset_lookup, _ = asm_v2("hstart_offset_lookup_v2.asm", 0x8300)
     helper_ranges = (
         (0x7700, 0x7700 + len(output)),
         (0x8000, 0x8000 + len(stage_a)),
         (0x8200, 0x8200 + len(post_menu)),
+        (0x8300, 0x8300 + len(offset_lookup)),
         (0xFEF4, 0xFEF4 + len(stage_b)),
     )
     vertical = {0xDA33, 0xDA34, 0xDA35, 0xDA36}
@@ -53,18 +71,23 @@ def assert_no_vertical_writes_from_helpers(cpu, output, post_menu):
 
 
 def output_window_for(mode, marker):
-    if mode == 2 and marker in (3, 7):
+    if mode == 2 and marker in (3, 7, 9, 13):
         return (1364, 684)
     return (0, 2048)
 
 
 def expected_crop(input_width, mode, port):
+    is_1080 = input_width == 1920
     if mode == 1:
-        return input_width * 3 // 4, (1 if port == 3 else 2) + (4 if input_width == 1920 else 0)
-    if mode == 2 and port == 4:
-        return input_width // 4, 3 if input_width == 2560 else 7
-    if mode == 3 and port == 4:
-        return input_width * 3 // 4, 4 if input_width == 2560 else 8
+        return input_width * 3 // 4, (1 if port == 3 else 2) + (4 if is_1080 else 0)
+    if mode == 2:
+        if port == 3:
+            return input_width // 4, 13 if is_1080 else 9
+        return input_width // 4, 7 if is_1080 else 3
+    if mode == 3:
+        if port == 3:
+            return input_width * 3 // 4, 14 if is_1080 else 10
+        return input_width * 3 // 4, 8 if is_1080 else 4
     return input_width, 0
 
 
@@ -74,16 +97,13 @@ def build_v2_osd_cpu(input_width, height, new_mode, old_marker, old_width, port)
     )
     banks = cpu.code_banks
 
-    output, output_labels = asm_v2(
-        "aspect_output_hooks_v2_horizontal_only.asm", 0x7700
-    )
-    post_menu, post_labels = asm_v2(
-        "post_menu_lr_reapply_v2.asm", 0x8200
-    )
-    banks[8][0x7700:0x7700 + len(output)] = output
+    installed = install_v2_helpers(banks)
+    output = installed["output"]
+    post_menu = installed["post_menu"]
+    output_labels = installed["labels_output"]
+    post_labels = installed["labels_post"]
     banks[8][0x741A:0x741D] = bytes.fromhex("02 77 00")
     banks[8][0x75C3:0x75C6] = bytes.fromhex("02 77 0D")
-    banks[8][0x8200:0x8200 + len(post_menu)] = post_menu
 
     # B2:FEA4 calls B2:0DF8, then tail-jumps through B2:0DFE.
     # Patch the bank-2 copy only; the bank-0 copy is not this caller's entry.
