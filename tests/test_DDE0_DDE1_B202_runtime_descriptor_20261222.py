@@ -227,8 +227,8 @@ def run_through_b202_from_b3(entry, return_pc, dptr=None):
     raise AssertionError(f"B3:{entry:04X} did not return from B4:B202")
 
 
-def run_through_b202_from_b2(entry=0x6C00, return_pc=0x6DBE):
-    """Execute the real B2 path that contains the B2:6DBB -> B4:B202 call."""
+def run_through_b202_from_b2(entry=0x6D52, return_pc=0x6DBE):
+    """Execute the B2:6D52 sequence containing the B2:6DBB -> B4:B202 call."""
     dump = load_full_dump()
     code = bytearray(dump[:0x10000])
     banks = {
