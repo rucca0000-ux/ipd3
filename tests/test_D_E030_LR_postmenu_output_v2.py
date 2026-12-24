@@ -382,8 +382,8 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
                 )
                 self.assertEqual(get16(cpu.x, 0xDA21), height)
                 # The complete post-menu path includes DA52 and Stage B, not
-                # only the new assembly helpers. Preserve the vertical output
-                # descriptor sentinels across the entire transition.
+                # only the new assembly helpers. Preserve the VStart sentinels
+                # and the fixed 1536-line VHeight descriptor across the transition.
                 self.assertEqual(
                     tuple(cpu.x[a] for a in (0xDA33, 0xDA34, 0xDA35, 0xDA36)),
                     (0x12, 0x34, 0x06, 0x00),
