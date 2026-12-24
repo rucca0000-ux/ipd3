@@ -202,6 +202,7 @@ def build(output_dir: Path) -> dict:
             "post_menu_reapply_hook_site":"B2:0DFE -> B8:8200",
             "output_window_hook_modified":True,
             "output_window_hook_sites_modified":True,
+            "B8_741A_clear_carry_continuation":"B8:741E",
             "output_window_helper_modified":True,
             "output_window_applied_after_DBF3":True,
             "native_aspect_vertical_path_bypassed_for_modes":[2,3,4],
