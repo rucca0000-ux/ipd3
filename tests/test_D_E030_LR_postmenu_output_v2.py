@@ -452,16 +452,11 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
             2560, 1440, mode=2
         )
         banks = cpu.code_banks
-        output, _labels = asm_v2(
-            "aspect_output_hooks_v2_horizontal_only.asm", 0x7700
-        )
-        post_menu, _post_labels = asm_v2(
-            "post_menu_lr_reapply_v2.asm", 0x8200
-        )
-        banks[8][0x7700:0x7700 + len(output)] = output
+        installed = install_v2_helpers(banks)
+        output = installed["output"]
+        post_menu = installed["post_menu"]
         banks[8][0x741A:0x741D] = bytes.fromhex("02 77 00")
         banks[8][0x75C3:0x75C6] = bytes.fromhex("02 77 0D")
-        banks[8][0x8200:0x8200 + len(post_menu)] = post_menu
         banks[2][0x0DFE:0x0E04] = bytes.fromhex("90 82 00 02 02 5E")
 
         # The production F15F harness normally stops at F167. Restore its
@@ -522,6 +517,7 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
         self.assertIn((8, 0x8200), visited)
         self.assertIn((8, 0x8000), visited)
         self.assertIn((5, 0xFEF4), visited)
+        self.assertIn((8, 0x8300), visited)
         self.assertIn((3, 0xDA52), visited)
         self.assertIn((3, 0xDC56), visited)
         trace_order = [(bank, pc) for bank, pc, _op in cpu.executed_pc_trace]
@@ -564,6 +560,63 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
             and address in vertical
         ]
         self.assertEqual(helper_writes, [])
+
+    def test_full_f15f_input_refresh_has_same_lr_geometry_on_both_ports(self):
+        for input_width, height in ((2560, 1440), (1920, 1080)):
+            for port in (3, 4):
+                for mode in (2, 3):
+                    with self.subTest(input_width=input_width, height=height, port=port, mode=mode):
+                        cpu, _old_baseline, _old_width = build_banked_lr_f15f_cpu(
+                            input_width, height, mode=mode
+                        )
+                        banks = cpu.code_banks
+                        installed = install_v2_helpers(banks)
+                        output = installed["output"]
+                        post_menu = installed["post_menu"]
+                        banks[8][0x741A:0x741D] = bytes.fromhex("02 77 00")
+                        banks[8][0x75C3:0x75C6] = bytes.fromhex("02 77 0D")
+
+                        new_width, marker = expected_crop(input_width, mode, port)
+                        native_baseline = native.a8e6_hstart_baseline(height)
+                        if port == 4:
+                            native_baseline += input_width // 8
+                        if height == 1440:
+                            correction = (
+                                0 if mode == 2 else 640
+                            ) if port == 3 else (
+                                -320 if mode == 2 else 320
+                            )
+                        else:
+                            correction = (
+                                0 if mode == 2 else 480
+                            ) if port == 3 else (
+                                -240 if mode == 2 else 240
+                            )
+                        a8e6 = native.capture_and_run_a8e6_stub(
+                            baseline=native_baseline, width=new_width
+                        )
+                        banks[5][0xA8E6:0xA8E6 + len(a8e6)] = a8e6
+
+                        cpu.x[0xD9D4] = mode
+                        cpu.x[0xDDE0] = 0
+                        cpu.x[0xDDE1] = 0
+                        cpu.x[0xDAF2] = 3
+                        cpu.x[0xDAF3] = 4
+                        cpu.x[0xDB0F] = port
+
+                        run_with_f15f_failure_context(cpu)
+                        visited = {(bank, pc) for bank, pc, _op in cpu.executed_pc_trace}
+                        self.assertIn((8, 0x8000), visited)
+                        self.assertIn((5, 0xFEF4), visited)
+                        self.assertIn((8, 0x8300), visited)
+                        self.assertEqual(get16(cpu.x, 0xDA15), new_width)
+                        self.assertEqual(cpu.x[0xDDE0], 0xA5)
+                        self.assertEqual(cpu.x[0xDDE1], marker)
+                        self.assertEqual(get16(cpu.x, 0xD88A), (native_baseline + correction) & 0xFFFF)
+                        self.assertEqual(get16(cpu.x, 0xDA21), height)
+                        self.assertEqual(cpu.iram[0x45], 0)
+                        self.assertEqual(cpu.iram[0x4C], 3)
+                        assert_no_vertical_writes_from_helpers(cpu, output, post_menu)
 
     def test_post_menu_hook_is_patched_in_bank2_only(self):
         cpu, *_ = build_v2_osd_cpu(2560, 1440, 2, 2, 1920, 4)
