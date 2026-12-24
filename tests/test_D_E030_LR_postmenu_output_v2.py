@@ -142,6 +142,7 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
         self.assertIn(bytes.fromhex("12 02 28"), post_menu)  # Stage B dispatcher
         self.assertIn(bytes.fromhex("12 77 13"), post_menu)  # horizontal output leaf
         self.assertIn(bytes.fromhex("D3"), output)  # SETB C: bypass stock vertical aspect path
+        self.assertIn(bytes.fromhex("02 74 1E"), output)  # carry-clear continuation is B8:741E
 
         executable = "\n".join(
             line.split(";", 1)[0]
