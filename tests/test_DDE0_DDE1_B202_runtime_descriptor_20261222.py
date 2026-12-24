@@ -240,6 +240,10 @@ def run_b5_a1fa_from_real_shared_dispatch():
         for bank in range(9)
     }
     x = initial_xdata(mode=1, width=2560, height=1440)
+    # Force the A8E6 geometry comparison toward its conditional 06DE branch.
+    # These are diagnostic branch inputs, not asserted to be a normal panel state.
+    x[0xDA31], x[0xDA32] = 0xFF, 0xFF
+    x[0xDA37] = x[0xDA38] = x[0xDA39] = x[0xDA3A] = 0x00
     x[0xDDE0] = 0xA5
     x[0xDDE1] = 0x5A
     cpu = StopAfterA1FAB202CPU(code, 0, dict(x))
@@ -260,7 +264,7 @@ def run_b5_a1fa_from_real_shared_dispatch():
             f"{exc}; bank={cpu.iram[0x4C] & 0x0F}; "
             f"markers={(cpu.x.get(0xDDE0, 0), cpu.x.get(0xDDE1, 0))!r}"
         ) from exc
-    raise AssertionError(f"B0:04AA -> B5:A1FA not reached; trace={cpu.bank_path_trace!r}; last_pc={cpu.current_pc!r}; bank={cpu.iram[0x4C] & 0x0F}")
+    raise AssertionError(f"B0:04AA -> B5:A1FA not reached; trace={cpu.bank_path_trace!r}; last_pc={cpu.current_pc!r}; bank={cpu.iram[0x4C] & 0x0F}; d87c_7f={tuple(cpu.x.get(a, 0) for a in range(0xD87C,0xD880))!r}; da31_3a={tuple(cpu.x.get(a, 0) for a in range(0xDA31,0xDA3B))!r}")
 
 
 def run_native_e030(xdata):
