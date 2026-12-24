@@ -251,20 +251,7 @@ def run_b5_a1fa_callsite_body(entry_regs=(0, 0xFF, 0xFF, 0xFF)):
         0xD8CF: 0x00, 0xD8D0: 0xD8, 0xD8D1: 0xAA, 0xD8D2: 0x00,
         0xDDE0: 0xA5, 0xDDE1: 0x5A,
     })
-    cpu_class = StopAfterA1FAB202CPU
-    if force_d87d_zero_at_aa17:
-        class ForceD87DZeroCPU(StopAfterA1FAB202CPU):
-            def fetch_code(self, pc):
-                bank = self.iram[0x4C] & 0x0F
-                pc &= 0xFFFF
-                if bank == 5 and pc in (0xAA17, 0xA12B, 0xA1D0, 0xA1FA, 0xA1FD):
-                    self.bank_path_trace.append((bank, pc))
-                if bank == 5 and pc == 0xAA17:
-                    self.forced_d87d_zero = (self.x.get(0xD87D, 0), pc)
-                    self.x[0xD87D] = 0
-                return super().fetch_code(pc)
-        cpu_class = ForceD87DZeroCPU
-    cpu = cpu_class(code, 0, dict(x))
+    cpu = StopAfterA1FAB202CPU(code, 0, dict(x))
     cpu.set_code_banks(banks, fixed_ranges=((0x0000, 0x26E1),))
     cpu.state_trace_ranges = ((0xB202, 0xB402),)
     cpu.state_trace_xdata_addresses = tuple(range(0xD8C3, 0xD8E9)) + (0xDDE0, 0xDDE1)
@@ -346,7 +333,20 @@ def run_b5_fef4_dispatch_probe(xdata_overrides=None, capture_a8e6_state=False, w
     x[0xDDE1] = 0x5A
     if xdata_overrides:
         x.update(xdata_overrides)
-    cpu = StopAfterA1FAB202CPU(code, 0, dict(x))
+    cpu_class = StopAfterA1FAB202CPU
+    if force_d87d_zero_at_aa17:
+        class ForceD87DZeroCPU(StopAfterA1FAB202CPU):
+            def fetch_code(self, pc):
+                bank = self.iram[0x4C] & 0x0F
+                pc &= 0xFFFF
+                if bank == 5 and pc in (0xAA17, 0xA12B, 0xA1D0, 0xA1FA, 0xA1FD):
+                    self.bank_path_trace.append((bank, pc))
+                if bank == 5 and pc == 0xAA17:
+                    self.forced_d87d_zero = (self.x.get(0xD87D, 0), pc)
+                    self.x[0xD87D] = 0
+                return super().fetch_code(pc)
+        cpu_class = ForceD87DZeroCPU
+    cpu = cpu_class(code, 0, dict(x))
     cpu.set_code_banks(banks, fixed_ranges=((0x0000, 0x26E1),))
     cpu.state_trace_ranges = (
         ((0xA8E6, 0xAA00), (0xAA17, 0xAA41), (0xAA41, 0xAB00), (0xB202, 0xB402))
