@@ -3,6 +3,8 @@
 How the PCB800869 (RTD2556VD) board and its firmware work, what was changed and why, and the tools used.
 For what the patches give you and how to install them, start from the [main page](../README.md).
 
+**Current project decisions and active scope:** [Project Development Governing Guideline](governance/PROJECT_DEVELOPMENT_GOVERNING_GUIDELINE.md). This living document supersedes historical development logs for current decisions.
+
 Everything here was done over the HDMI cable (DDC bus) from a Raspberry Pi 3, without opening the converter. The
 reference setup: the board driving the 9.7" iPad 3/4 panel (LG LP097QX1, 2048×1536) through a YKLZJB-V2 backlight
 adapter.
