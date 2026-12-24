@@ -430,6 +430,12 @@ def build(output_dir: Path, audit_evidence=None) -> dict:
     }
     (flashable/"manifest.json").write_text(json.dumps(manifest,indent=2)+"\n",encoding="utf-8")
     (output_dir/"manifest.prepared.json").write_text(json.dumps(manifest,indent=2)+"\n",encoding="utf-8")
+    audit_note = (
+        f"DDE0/DDE1 global writer audit CLOSED by {audit_evidence['passed']}/{audit_evidence['test_count']} "
+        f"modules at HEAD {audit_evidence['validation_head']}; flash remains unauthorized.\n"
+        if audit_evidence else
+        "DDE0/DDE1 global writer audit remains OPEN; no flash authorization.\n"
+    )
     (output_dir/"PREPARED_NOT_FLASHED.txt").write_text(
         "D E030 HDMI L/R geometry-only v2 candidate. USB-C remains C-only.\n"
         "PREPARED_NOT_FLASHED_NOT_AUTHORIZED. DO NOT WRITE TO BOARD.\n"
@@ -438,7 +444,7 @@ def build(output_dir: Path, audit_evidence=None) -> dict:
         "USB-C supports center crop only; HDMI supports center/left/right crop.\n"
         "Only horizontal DA29/DA2B output-window registers are written.\n"
         "No OSD text, lookup hooks, reader, labels, vertical geometry, or EDID sector 0x25000 changes.\n"
-        "DDE0/DDE1 global writer audit remains OPEN; no flash authorization.\n",
+        audit_note,
         encoding="utf-8",
     )
     return manifest
