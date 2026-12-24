@@ -145,9 +145,10 @@ class StopAfterA1FAB202CPU(TrackF15FB202CPU):
 class StopAfterB202CPU(CPUCarryPSW):
     """Capture one B202 body and stop at its caller's return PC."""
 
-    def __init__(self, *args, return_pc, **kwargs):
+    def __init__(self, *args, return_pc, return_bank=3, **kwargs):
         super().__init__(*args, **kwargs)
         self.return_pc = return_pc
+        self.return_bank = return_bank
         self.b202_seen = False
         self.b202_entry_regs = None
         self.b202_write_start = None
@@ -167,7 +168,7 @@ class StopAfterB202CPU(CPUCarryPSW):
             self.b202_write_start = len(self.xdata_write_trace)
             self.b202_pc_start = len(self.executed_pc_trace)
             self.b202_state_start = len(self.state_trace)
-        if self.b202_seen and bank == 3 and pc == self.return_pc:
+        if self.b202_seen and bank == self.return_bank and pc == self.return_pc:
             self.b202_exit_sp = self.sp
             self.b202_state_rows = self.state_trace[self.b202_state_start:]
             raise B202Reached
@@ -224,6 +225,39 @@ def run_through_b202_from_b3(entry, return_pc, dptr=None):
             raise AssertionError(f"B3:{entry:04X} returned before B4:B202")
         return cpu
     raise AssertionError(f"B3:{entry:04X} did not return from B4:B202")
+
+
+def run_through_b202_from_b2(entry=0x6C00, return_pc=0x6DBE):
+    """Execute the real B2 path that contains the B2:6DBB -> B4:B202 call."""
+    dump = load_full_dump()
+    code = bytearray(dump[:0x10000])
+    banks = {
+        bank: bytearray(dump[bank * 0x10000:(bank + 1) * 0x10000])
+        for bank in range(9)
+    }
+    x = initial_xdata(mode=1, width=2560, height=1440)
+    x[0xDDE0] = 0xA5
+    x[0xDDE1] = 0x5A
+    cpu = StopAfterB202CPU(
+        code, 0, dict(x), return_pc=return_pc, return_bank=2,
+    )
+    cpu.set_code_banks(banks, fixed_ranges=((0x0000, 0x26E1),))
+    cpu.state_trace_ranges = ((0xB202, 0xB402),)
+    cpu.state_trace_xdata_addresses = tuple(range(0xD8C3, 0xD8E9)) + (0xDDE0, 0xDDE1)
+    cpu.state_trace_stack_depth = 8
+    cpu.sp = 0x53
+    cpu.iram[0x4C] = 2
+    cpu.wr(0xD0, 0)
+    try:
+        cpu.run(entry, max_steps=1_000_000)
+    except B202Reached:
+        if not cpu.b202_seen:
+            raise AssertionError(f"B2:{entry:04X} returned before B4:B202")
+        return cpu
+    raise AssertionError(
+        f"B2:{entry:04X} did not return from B4:B202; "
+        f"last_pc={cpu.current_pc!r}; bank={cpu.iram[0x4C] & 0x0F}"
+    )
 
 
 def run_b5_a1fa_callsite_body(entry_regs=(0, 0xFF, 0xFF, 0xFF)):
@@ -505,6 +539,52 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                 self.assertEqual(regs[7], 0)
                 self.assertEqual(regs[4], 0)
                 self.assertEqual(cpu.iram[0x4C] & 0x0F, 4)
+
+    def test_b2_6dbb_runtime_descriptor_writer_path(self):
+        cpu = run_through_b202_from_b2()
+        visited = {(bank, pc) for bank, pc, _op in cpu.executed_pc_trace}
+        self.assertIn((2, 0x6DBB), visited, "B2:6DBB direct B202 callsite was not reached")
+
+        body = cpu.executed_pc_trace[cpu.b202_pc_start:]
+        writer_branch = any(
+            bank == 4 and pc in (0xB262, 0xB273)
+            for bank, pc, _op in body
+        )
+        writes = cpu.xdata_write_trace[cpu.b202_write_start:]
+        descriptor_writes = [
+            (pc, address, value)
+            for pc, address, value in writes
+            if 0xD8CF <= address <= 0xD8D2
+        ]
+        marker_writes = [
+            item for item in writes if item[1] in (0xDDE0, 0xDDE1)
+        ]
+        descriptor = tuple(cpu.x.get(a, 0) for a in range(0xD8CF, 0xD8D3))
+        base = (descriptor[1] << 8) | descriptor[2]
+
+        gate_rows = [
+            row for row in cpu.b202_state_rows
+            if row[0] == 4 and row[1] == 0xB248
+        ]
+        self.assertTrue(gate_rows, "B2:6DBB B202 path did not reach its descriptor gate")
+        gate = {
+            "A": gate_rows[0][3],
+            "R6": gate_rows[0][10][6],
+            "R7": gate_rows[0][10][7],
+            "opcode": gate_rows[0][2],
+        }
+        print(
+            f"B2:6DBB B202 entry_R4_R7={cpu.b202_entry_regs[4:8]!r} "
+            f"gate={gate!r} writer_branch={writer_branch} "
+            f"descriptor_writes={descriptor_writes!r} "
+            f"final_descriptor={descriptor!r} marker_writes={marker_writes!r}"
+        )
+        if descriptor_writes:
+            self.assertTrue(writer_branch)
+        self.assertNotIn(base, (0xDDE0, 0xDDE1))
+        self.assertEqual(marker_writes, [])
+        self.assertEqual(cpu.iram[0x4C] & 0x0F, 2)
+        self.assertEqual(cpu.b202_exit_sp, (cpu.b202_entry_sp - 4) & 0xFF)
 
     def test_emulator_anl_direct_rn_opcode(self):
         # D:DC38 executes opcode 0x59 (ANL direct,R1). Keep this small
