@@ -242,6 +242,9 @@ class CPU:
                 self.cy = 0
                 pc += 1
             elif op == 0x54: self.A &= b1; pc += 2
+            elif op == 0x53:  # ANL direct,#immediate
+                self.wr(b1, self.rd(b1) & b2)
+                pc += 3
             elif op == 0x64: self.A ^= b1; pc += 2
             elif op == 0x44: self.A |= b1; pc += 2
             elif op == 0x74: self.A = b1; pc += 2
