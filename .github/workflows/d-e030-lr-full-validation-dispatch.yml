@@ -37,6 +37,38 @@ jobs:
           D_LR_FULL_VALIDATION_LOG: ${{ runner.temp }}/D_E030_LR_full_validation_20261224.log
         run: /bin/bash tools/run_D_E030_LR_full_validation_20261224.sh
 
+      - name: Build prepared candidate package (not flashed or authorized)
+        if: success()
+        run: |
+          OUT="${RUNNER_TEMP}/D_E030_LR_candidate_NOT_FLASHED"
+          python3 tools/build_D_E030_LR_geometry_only_v2.py --output-dir "$OUT"
+          python3 - "$OUT" <<'PY'
+          import json, pathlib, sys
+          root = pathlib.Path(sys.argv[1])
+          manifest = json.loads((root / "manifest.prepared.json").read_text())
+          assert manifest["status"] == "PREPARED_NOT_FLASHED_NOT_AUTHORIZED"
+          assert manifest["marker_safety"]["DDE0_DDE1_global_writer_audit"] == "OPEN"
+          assert manifest["marker_safety"]["flash_authorized"] is False
+          assert manifest["flash_authorized"] is False
+          assert manifest["flash_performed"] is False
+          assert manifest["combined_full_flash_image_created"] is False
+          assert manifest["write_sectors"] == ["0x20000", "0x5F000", "0x87000", "0x88000"]
+          assert len(manifest["sectors"]) == 4
+          for address in ("20000", "5F000", "87000", "88000"):
+              assert (root / "flashable" / f"sector_{address}_orig.bin").stat().st_size == 0x1000
+              assert (root / "flashable" / f"sector_{address}_new.bin").stat().st_size == 0x1000
+          print("PASS: candidate is four sector pairs only; flash remains explicitly unauthorized.")
+          PY
+
+      - name: Upload prepared candidate package
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: D_E030_LR_candidate_NOT_FLASHED
+          path: ${{ runner.temp }}/D_E030_LR_candidate_NOT_FLASHED/
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Publish validation log
         if: always()
         uses: actions/upload-artifact@v4
