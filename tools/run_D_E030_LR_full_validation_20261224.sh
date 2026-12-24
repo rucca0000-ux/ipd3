@@ -99,4 +99,14 @@ done
   date --iso-8601=seconds
 } | tee -a "$LOG"
 
+if [[ -n "${GITHUB_ENV:-}" && "$failed" -eq 0 && "$passed" -eq "${#TESTS[@]}" && "$missing" -eq 0 ]]; then
+  {
+    printf 'D_E030_FULL_VALIDATION_PASSED=1\n'
+    printf 'D_E030_FULL_VALIDATION_BRANCH=%s\n' "$ACTUAL_BRANCH"
+    printf 'D_E030_FULL_VALIDATION_HEAD=%s\n' "$(git rev-parse HEAD)"
+    printf 'D_E030_FULL_VALIDATION_LOG=%s\n' "$LOG"
+    printf 'D_E030_FULL_VALIDATION_TEST_COUNT=%s\n' "${#TESTS[@]}"
+  } >> "$GITHUB_ENV"
+fi
+
 [[ "$failed" -eq 0 ]]
