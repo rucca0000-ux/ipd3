@@ -36,10 +36,11 @@ class TestD_E030_LRGeometryOnlyBuilderV2(unittest.TestCase):
             self.assertFalse(manifest["scope"]["vertical_geometry_modified"])
             self.assertEqual(
                 manifest["scope"]["USB-C"],
-                ["2560x1440 Auto/L/R", "1920x1080 Auto/L/R"],
+                ["2560x1440 Auto/C only", "1920x1080 Auto/C only"],
             )
             self.assertEqual(
-                manifest["scope"]["USB-C"], manifest["scope"]["HDMI"]
+                manifest["scope"]["HDMI"],
+                ["2560x1440 Auto/C/L/R", "1920x1080 Auto/C/L/R"],
             )
             self.assertTrue(manifest["scope"]["post_menu_reapply_hook_modified"])
             self.assertEqual(
@@ -64,20 +65,19 @@ class TestD_E030_LRGeometryOnlyBuilderV2(unittest.TestCase):
                 "OPEN",
             )
             self.assertEqual(
-                manifest["hstart_model"]["same_final_hstart_across_ports"],
-                {
-                    "WQHD_Auto": 785, "WQHD_L": 465, "WQHD_R": 1105,
-                    "1080p_Auto": 345, "1080p_L": 105, "1080p_R": 585,
-                },
+                manifest["hstart_model"]["WQHD_markers_1_to_4"],
+                [320, 0, -320, 320],
             )
-            self.assertIn(
-                "B8:8300",
-                [r["logical_address"] for s in manifest["sectors"] for r in s["changed_ranges"]],
+            self.assertEqual(
+                manifest["hstart_model"]["1080p_markers_5_to_8"],
+                [240, 0, -240, 240],
             )
-            self.assertIn(
-                "hstart_offset_lookup_B8_8300",
-                manifest["assembled_lengths"],
-            )
+            changed = [
+                r["logical_address"]
+                for s in manifest["sectors"] for r in s["changed_ranges"]
+            ]
+            self.assertNotIn("B8:8300", changed)
+            self.assertNotIn("hstart_offset_lookup_B8_8300", manifest["assembled_lengths"])
 
             pairs = {
                 item["sector"]: item for item in manifest["sectors"]
@@ -111,9 +111,8 @@ class TestD_E030_LRGeometryOnlyBuilderV2(unittest.TestCase):
 
             old_b8_sector = (out / "flashable" / "sector_88000_orig.bin").read_bytes()
             new_b8_sector = (out / "flashable" / "sector_88000_new.bin").read_bytes()
-            offset_len = manifest["assembled_lengths"]["hstart_offset_lookup_B8_8300"]
-            self.assertEqual(old_b8_sector[0x300:0x300 + offset_len], b"\xFF" * offset_len)
-            self.assertNotEqual(new_b8_sector[0x300:0x300 + offset_len], b"\xFF" * offset_len)
+            self.assertEqual(old_b8_sector[0x300:0x400], b"\xFF" * 0x100)
+            self.assertEqual(new_b8_sector[0x300:0x400], b"\xFF" * 0x100)
 
             self.assertFalse((out / "full_flash.bin").exists())
             self.assertTrue((out / "PREPARED_NOT_FLASHED.txt").exists())
