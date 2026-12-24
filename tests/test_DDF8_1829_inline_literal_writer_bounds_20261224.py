@@ -84,10 +84,11 @@ class TestDDF81829InlineLiteralWriterBounds(unittest.TestCase):
         self.assertEqual(len(actual), 79)
 
         # This byte-pattern scan is deliberately a conservative superset:
-        # Ghidra's decompiled C contains 53 FUN_CODE_1829 call expressions,
-        # while the raw scan finds 79 opcode-pattern candidates, some of
-        # which may be inline data or non-code bytes. Every real LCALL must
-        # be included in this superset.
+        # Ghidra's currently exported C contains 53 FUN_CODE_1829 call
+        # expressions, while the raw scan finds 79 opcode-pattern candidates.
+        # The extra patterns may include calls in code regions not emitted
+        # as decompiled functions, as well as inline data/non-code bytes.
+        # Every real LCALL must be included in this raw-pattern superset.
         #
         # The nearest D8xx/D9xx DPTR literal is used only as a local anchor,
         # not asserted as the exact effective pointer: some callsites first
@@ -112,9 +113,10 @@ class TestDDF81829InlineLiteralWriterBounds(unittest.TestCase):
                 self.assertLess(base + 0x100, 0xDDE0)
 
     def test_decompiled_1829_call_expression_inventory(self):
-        # Ghidra's current-D decompilation recognizes 53 call expressions.
+        # Ghidra's current-D C export contains 53 call expressions.
         # This is deliberately kept separate from the 79 raw byte-pattern
-        # candidates below/above; raw byte scanning includes false positives.
+        # candidates: the difference may be incomplete decompilation,
+        # false-positive byte patterns, or both.
         expected = {1: 3, 2: 12, 3: 17, 4: 1, 5: 10, 7: 10}
         actual = {}
         for bank in range(9):
