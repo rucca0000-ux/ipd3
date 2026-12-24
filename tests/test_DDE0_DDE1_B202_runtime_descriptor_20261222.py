@@ -587,12 +587,23 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
         # physical timings; the purpose is to identify the branch condition
         # that can reach the interior B5:A1FA -> B4:B202 callsite.
         scenarios = (
-            ("00:00", {0xDA17: 0x00, 0xDA18: 0x00}),
-            ("00:01", {0xDA17: 0x00, 0xDA18: 0x01}),
-            ("00:0A", {0xDA17: 0x00, 0xDA18: 0x0A}),
-            ("00:0B", {0xDA17: 0x00, 0xDA18: 0x0B}),
-            ("00:0C", {0xDA17: 0x00, 0xDA18: 0x0C}),
-            ("01:00", {0xDA17: 0x01, 0xDA18: 0x00}),
+            # A95B normalizes DA17:DA18 values below 0x000A to 0x000B.
+            # Match the second timing pair against that normalized value.
+            ("normalized-match-0B", {
+                0xDA17: 0x00, 0xDA18: 0x00, 0xDA7E: 0x00, 0xDA7F: 0x0B,
+            }),
+            ("match-0A", {
+                0xDA17: 0x00, 0xDA18: 0x0A, 0xDA7E: 0x00, 0xDA7F: 0x0A,
+            }),
+            ("match-0C", {
+                0xDA17: 0x00, 0xDA18: 0x0C, 0xDA7E: 0x00, 0xDA7F: 0x0C,
+            }),
+            ("mismatch-0B", {
+                0xDA17: 0x00, 0xDA18: 0x0B, 0xDA7E: 0x00, 0xDA7F: 0x00,
+            }),
+            ("mismatch-0C", {
+                0xDA17: 0x00, 0xDA18: 0x0C, 0xDA7E: 0x00, 0xDA7F: 0x0B,
+            }),
         )
         for label, overrides in scenarios:
             with self.subTest(da17_da18=label):
