@@ -75,6 +75,8 @@ def build(output_dir: Path) -> dict:
         raise SystemExit("FAIL: B7:FEFB is no longer the expected RET stub")
     if dump[0x21F70:0x21F7B] != bytes.fromhex("F8 74 07 90 FF FF F5 4C F0 E8 22"):
         raise SystemExit("FAIL: B2:024C -> B2:1F70 bank-7 selector changed")
+    if dump[0x21F80:0x21F8B] != bytes.fromhex("F8 74 08 90 FF FF F5 4C F0 E8 22"):
+        raise SystemExit("FAIL: B2:025E -> B2:1F80 bank-8 selector changed")
     if sha(originals[0x87000]) != ORIG_87000:
         raise SystemExit("FAIL: archived D 0x87000 baseline hash mismatch")
     if originals[0x87000][0x41A:0x41D] != B8_HOOK_741A_ORIG:
@@ -103,6 +105,11 @@ def build(output_dir: Path) -> dict:
         raise SystemExit(f"FAIL: output helper exceeds B8:7700 cave: {len(output):#x}")
     if len(post_menu) > 0x200:
         raise SystemExit(f"FAIL: post-menu helper exceeds B8:8200 cave: {len(post_menu):#x}")
+    for source_path in (V2_SRC / "aspect_output_hooks_v2_horizontal_only.asm", V2_SRC / "post_menu_lr_reapply_v2.asm"):
+        executable = "\\n".join(line.split(";", 1)[0].upper() for line in source_path.read_text(encoding="utf-8").splitlines())
+        for forbidden in ("0XDA33", "0XDA34", "0XDA35", "0XDA36"):
+            if forbidden in executable:
+                raise SystemExit(f"FAIL: vertical output register {forbidden} referenced in {source_path.name}")
     if originals[0x87000][0x700:0x700 + len(output)] != b"\xFF" * len(output):
         raise SystemExit("FAIL: B8:7700 output-hook cave is not erased")
     if originals[0x88000][0x200:0x200 + len(post_menu)] != b"\xFF" * len(post_menu):
