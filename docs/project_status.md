@@ -906,3 +906,15 @@ The temporary XDATA snapshot path previously returned the high byte of the reque
 - Runner refuses to write unless JEDEC 5e 60 14 and all five ORIG hashes match, then uses the audited verified writer and performs independent NEW-hash readback.
 - Probe remains diagnostic: marker 1 WQHD USB-C C +240 vs +320 target (−80 px); no final calibration claim.
 - Full execution procedure and hashes: `docs/development_log/PCB800869_RTD2556VD_継続記録_update71_2026-12-21.md`.
+
+
+## Update133 — DDE0/DDE1 marker audit: 1829 helper and B202 boundary (2026-12-24)
+
+- Latest analysis: `docs/analysis/D_DDE0_DDE1_marker_audit_update133_2026-12-24.md`; development log: `docs/development_log/PCB800869_RTD2556VD_継続記録_update130_2026-12-24.md`.
+- User-uploaded update131 log (HEAD d9dfff...) had RC=1 / 23 pass / 3 fail. The failures were invalid test assumptions in CDD9 base provenance, B202 SP observation boundaries, and B1 descriptor-write grouping; not evidence of marker writes.
+- Corrected CDD9 bases: D976 uses D8C8 and D8C9 (one-byte writes); E28A/D0F7→E28A uses DCA0. These are outside DDE0/DDE1.
+- B0:1829 copies four inline code bytes to the caller's DPTR XDATA destination. All nine bank copies of 1829/1840 are identical. Raw scan found 79 opcode-pattern candidates; Ghidra C exports contain 53 call expressions. The 26-pattern discrepancy remains instruction-boundary-unresolved, so 79 is a conservative raw candidate set, not 79 confirmed calls. All have a local D8xx/D9xx DPTR anchor; maximum D9E7, and a +0x100 conservative envelope ends at DAE7, below DDE0. New test added to consolidated runner.
+- B202 computed descriptor output D8CF..D8D2 remains OPEN: its B262/B273 writer branch can set the D8D0:D8D1 CDD9 destination base. Tested production paths so far mostly exit at B248; not enough to bound every writer-branch output.
+- Reset clears D700..FCFF, including DDE0/DDE1. This is reset initialization, not evidence of post-initialization collision.
+- GitHub Actions attempts still fail before runner allocation (no steps). The consolidated local runner must be executed once after assistant-side analysis is complete.
+- No flash read/write, patch/flashable image generation, or physical write. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID sector 0x25000, and vertical geometry.
