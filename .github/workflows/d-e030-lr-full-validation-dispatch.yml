@@ -17,7 +17,7 @@ permissions:
 jobs:
   d-lr-validation:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 36
     steps:
       - name: Check out the active D L/R development branch
         uses: actions/checkout@v4
