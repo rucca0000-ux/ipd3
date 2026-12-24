@@ -336,19 +336,33 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
     CASES = (
         # input width, height, port, old marker, old width, new mode,
         # expected width, expected marker, correction from native baseline.
+        # HDMI WQHD transitions.
         (2560, 1440, 4, 2, 1920, 2, 640, 3, -320),
         (2560, 1440, 4, 3, 640, 3, 1920, 4, 320),
         (2560, 1440, 4, 4, 1920, 1, 1920, 2, 0),
         (2560, 1440, 4, 3, 640, 0, 2560, 0, 0),
         (2560, 1440, 4, 0, 2560, 3, 1920, 4, 320),
+        (2560, 1440, 4, 4, 1920, 2, 640, 3, -320),
+        # HDMI 1080p transitions.
         (1920, 1080, 4, 6, 1440, 2, 480, 7, -240),
         (1920, 1080, 4, 7, 480, 3, 1440, 8, 240),
         (1920, 1080, 4, 8, 1440, 2, 480, 7, -240),
         (1920, 1080, 4, 8, 1440, 1, 1440, 6, 0),
         (1920, 1080, 4, 0, 1920, 3, 1440, 8, 240),
-        (2560, 1440, 4, 4, 1920, 2, 640, 3, -320),
-        (2560, 1440, 3, 1, 1920, 2, 2560, 0, 0),
-        (2560, 1440, 3, 0, 2560, 1, 1920, 1, 320),
+        # USB-C WQHD transitions: final HStart must match HDMI exactly.
+        (2560, 1440, 3, 1, 1920, 2, 640, 9, 0),
+        (2560, 1440, 3, 9, 640, 3, 1920, 10, 640),
+        (2560, 1440, 3, 10, 1920, 1, 1920, 1, 320),
+        (2560, 1440, 3, 10, 1920, 2, 640, 9, 0),
+        (2560, 1440, 3, 0, 2560, 3, 1920, 10, 640),
+        (2560, 1440, 3, 1, 1920, 0, 2560, 0, 0),
+        # USB-C 1080p transitions.
+        (1920, 1080, 3, 5, 1440, 2, 480, 13, 0),
+        (1920, 1080, 3, 13, 480, 3, 1440, 14, 480),
+        (1920, 1080, 3, 14, 1440, 1, 1440, 5, 240),
+        (1920, 1080, 3, 14, 1440, 2, 480, 13, 0),
+        (1920, 1080, 3, 0, 1920, 3, 1440, 14, 480),
+        (1920, 1080, 3, 5, 1440, 0, 1920, 0, 0),
     )
 
     def test_b2_fea4_post_menu_reapplies_crop_for_mode_transitions(self):
@@ -392,10 +406,11 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
                 self.assertIn((8, 0x8200), visited)
                 self.assertIn((8, 0x8000), visited)
                 self.assertIn((5, 0xFEF4), visited)
+                self.assertIn((8, 0x8300), visited)
                 self.assertTrue(
                     (8, 0x7700) in visited or (8, 0x770D) in visited
                 )
-                if new_mode in (2, 3, 4):
+                if new_mode in (2, 3):
                     self.assertNotIn((8, 0x7036), visited)
                     self.assertNotIn((8, 0x75C0), visited)
                     self.assertNotIn((8, 0x75C7), visited)
