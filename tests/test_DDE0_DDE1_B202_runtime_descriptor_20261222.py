@@ -242,6 +242,7 @@ def run_b5_a1fa_from_real_shared_dispatch():
     x = initial_xdata(mode=1, width=2560, height=1440)
     # Force the A8E6 geometry comparison toward its conditional 06DE branch.
     # These are diagnostic branch inputs, not asserted to be a normal panel state.
+    x[0xDA18] = 0x01  # DB9A() returns one in this seeded state; match it so D87D becomes zero.
     x[0xDA31], x[0xDA32] = 0xFF, 0xFF
     x[0xDA37] = x[0xDA38] = x[0xDA39] = x[0xDA3A] = 0x00
     x[0xDDE0] = 0xA5
