@@ -245,6 +245,10 @@ def run_b5_a1fa_callsite_body(entry_regs=(0, 0xFF, 0xFF, 0xFF)):
     x.update({
         0xDA1D: 0x00, 0xDA1E: 0x00,
         0xDA31: 0x00, 0xDA32: 0x0A,
+        # Match the known B202 writer-branch input descriptor captured from
+        # the D F15F path; A1D0 overwrites only D8C7..D8CA and D8CB..D8CE.
+        0xD8C3: 0x00, 0xD8C4: 0x00, 0xD8C5: 0x37, 0xD8C6: 0xEE,
+        0xD8CF: 0x00, 0xD8D0: 0xD8, 0xD8D1: 0xAA, 0xD8D2: 0x00,
         0xDDE0: 0xA5, 0xDDE1: 0x5A,
     })
     cpu = StopAfterA1FAB202CPU(code, 0, dict(x))
@@ -510,6 +514,8 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                 self.assertEqual(len(calls), 1)
                 item = calls[0]
                 self.assertEqual(item["marker_writes"], [])
+                if regs == (0x00, 0xFF, 0xFF, 0xFF):
+                    self.assertTrue(item["writer_branch"])
                 descriptor = item["descriptor_exit"]
                 base = (descriptor[1] << 8) | descriptor[2]
                 self.assertNotIn(base, (0xDDE0, 0xDDE1))
