@@ -937,3 +937,14 @@ The temporary XDATA snapshot path previously returned the high byte of the reque
 - v2 builder plans four sectors only: 0x20000, 0x5F000, 0x87000, 0x88000. No 0x00000, EDID, OSD text, lookup, reader or vertical geometry changes.
 - Consolidated runner now checks out `d-e030-lr-postmenu-output-v2-20261224` and runs marker audit plus new L/R v2 tests.
 - L/R v2 remains unverified; DDE0/DDE1 global writer audit remains OPEN. No flashable artifacts generated, no flash write or authorization.
+
+
+## update136 — L/R v2 native vertical-path bypass and B8:741E correction (2026-12-24)
+
+- D B8:7400 control flow confirmed: B8:741A carry-set path -> B8:7436 -> B8:712C; carry-clear continues at B8:741E then enters stock B8:7036/75C0/75C7 aspect handling. Since D9D4 modes 2/3/4 are repurposed as custom L/R/5:4, the v2 horizontal output leaf now forces carry for those modes so native vertical aspect handling is bypassed. Modes 0/1 preserve original carry.
+- Confirmed B8:741A original bytes `40 1A D0 F0 D0 E0`: POP B is 741C..741D; continuation begins at 741E. The old helper's LJMP 741D would execute operand byte F0 (MOVX @DPTR,A), potentially causing an unintended XDATA write. v2 uses LJMP 741E. Builder/runtime tests pin the continuation and reject stray writes.
+- Added SETB C support to the subset assembler. Output helper assembled size is 153 bytes; relative branches are within range.
+- L/R tests now cover output leaf carry semantics, both B8 hook wrappers, B8:741E continuation, native vertical-path bypass, B2:FEA4 post-menu transitions, and full F15F -> F8C0 -> DBF3 -> 04B0 -> B2:FEA4 -> B2:0DFE -> B8:8200 path.
+- D0F7 CDD9 tests now start from actual caller B3:9CB8, which sets DC9B and R7=4 before D0F7; stop SP expectation is 0x57. Pending consolidated rerun.
+- Four planned sectors remain 0x20000, 0x5F000, 0x87000, 0x88000; sector 0x00000 is excluded. EDID, OSD and vertical geometry remain excluded.
+- DDE0/DDE1 global writer audit remains OPEN, especially B202 computed descriptor production paths. No flashable artifact generated, no flash write or authorization. GitHub Actions has not provided a usable runner; source-level assembly checks only so far.
