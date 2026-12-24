@@ -12,8 +12,8 @@ from asm8051_subset import assemble
 from test_D_E030_LR_full_banked_f15f_v1 import (
     build_banked_lr_f15f_cpu,
     get16,
-    run_with_f15f_failure_context,
 )
+from test_D_E030_full_banked_f15f_v1 import run_with_f15f_failure_context
 import test_D_E030_native_crop_v1 as native
 
 V2_SRC = ROOT / "patchset_D_E030_LR_geometry_only_v2" / "source"
