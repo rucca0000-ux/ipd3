@@ -72,7 +72,7 @@ class TestDDF81829InlineLiteralWriterBounds(unittest.TestCase):
             self.assertEqual(self.dump[base + 0x1829:base + 0x1840], helper_1829)
             self.assertEqual(self.dump[base + 0x1840:base + 0x1859], helper_1840)
 
-    def test_all_79_lcall_1829_sites_have_d8_or_d9_dptr_provenance(self):
+    def test_all_79_raw_1829_opcode_candidates_are_bounded_below_dde0(self):
         actual = set()
         for bank in range(9):
             start = bank * 0x10000
@@ -83,9 +83,19 @@ class TestDDF81829InlineLiteralWriterBounds(unittest.TestCase):
         self.assertEqual(actual, EXPECTED_LCALLS)
         self.assertEqual(len(actual), 79)
 
-        # Each callsite has a recent full MOV DPTR,#D8xx/D9xx literal in its
-        # local basic-block context. Some blocks intentionally reuse and
-        # increment that DPTR across consecutive four-byte literal records.
+        # This byte-pattern scan is deliberately a conservative superset:
+        # Ghidra's decompiled C contains 53 FUN_CODE_1829 call expressions,
+        # while the raw scan finds 79 opcode-pattern candidates, some of
+        # which may be inline data or non-code bytes. Every real LCALL must
+        # be included in this superset.
+        #
+        # The nearest D8xx/D9xx DPTR literal is used only as a local anchor,
+        # not asserted as the exact effective pointer: some callsites first
+        # write/increment the pointer or call a small fixed-address helper.
+        # Allow a full additional 0x100 bytes beyond that anchor. Even the
+        # highest observed anchor D9E7 plus this entire envelope ends at DAE7,
+        # below DDE0. This is a conservative static envelope, not runtime
+        # proof for arbitrary computed pointers.
         for bank, pc in sorted(actual):
             call = bank * 0x10000 + pc
             lower = max(bank * 0x10000, call - 64)
@@ -98,10 +108,8 @@ class TestDDF81829InlineLiteralWriterBounds(unittest.TestCase):
                 p = dptr_literals[-1]
                 base = (self.dump[p + 1] << 8) | self.dump[p + 2]
                 self.assertIn(base >> 8, (0xD8, 0xD9))
-                # Four bytes are written. A conservative extra 0x20-byte
-                # allowance covers short DPTR increments within the local
-                # literal-record sequence and remains well below DDE0.
-                self.assertLess(base + 0x24, 0xDDE0)
+                # Four literal bytes plus a 0xFC-byte local-pointer allowance.
+                self.assertLess(base + 0x100, 0xDDE0)
                 self.assertFalse(base <= 0xDDE0 < base + 4)
                 self.assertFalse(base <= 0xDDE1 < base + 4)
 
