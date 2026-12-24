@@ -44,6 +44,20 @@ class TestD_E030_LRGeometryOnlyBuilderV2(unittest.TestCase):
             )
             self.assertTrue(manifest["scope"]["post_menu_reapply_hook_modified"])
             self.assertEqual(
+                manifest["baseline_cave_preflight"]["B8_8000"]["reserved_length"],
+                0x200,
+            )
+            self.assertTrue(
+                manifest["baseline_cave_preflight"]["B8_8000"]["erased_extension_verified"]
+            )
+            self.assertEqual(
+                manifest["baseline_cave_preflight"]["B5_FEF4"]["reserved_length"],
+                0xF8,
+            )
+            self.assertTrue(
+                manifest["baseline_cave_preflight"]["B5_FEF4"]["erased_extension_verified"]
+            )
+            self.assertEqual(
                 manifest["scope"]["post_menu_reapply_hook_site"],
                 "B2:0DFE -> B8:8200",
             )
