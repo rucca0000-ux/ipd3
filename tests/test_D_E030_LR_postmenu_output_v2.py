@@ -425,10 +425,14 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
         banks[3][0xF16A] = 0xA5
 
         cpu.max_sp = cpu.sp
+        stack_wraps = []
         original_push = cpu.push
 
         def tracked_push(value):
+            before = cpu.sp
             original_push(value)
+            if cpu.sp <= before:
+                stack_wraps.append((before, cpu.sp))
             cpu.max_sp = max(cpu.max_sp, cpu.sp)
 
         cpu.push = tracked_push
