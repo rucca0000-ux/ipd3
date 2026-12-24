@@ -85,6 +85,141 @@ class TestDE030InternalRamMarker(unittest.TestCase):
         for pattern in ("78 45", "79 45"):
             self.assertNotIn(bytes.fromhex(pattern), dump, pattern)
 
+    def test_all_181d_writer_calls_have_non_marker_xdata_provenance(self):
+        dump = load_full_dump()
+        calls = []
+        by_bank = {}
+        for bank in range(9):
+            image = dump[bank * 0x10000:(bank + 1) * 0x10000]
+            offsets = [
+                pc for pc in range(0x10000 - 2)
+                if image[pc:pc + 3] == bytes.fromhex("12 18 1D")
+            ]
+            by_bank[bank] = offsets
+            calls.extend((bank, pc) for pc in offsets)
+
+        self.assertEqual(len(calls), 171)
+        self.assertEqual(
+            {bank: len(offsets) for bank, offsets in by_bank.items()},
+            {0: 4, 1: 17, 2: 24, 3: 69, 4: 11, 5: 19, 6: 3, 7: 21, 8: 3},
+        )
+
+        # Four callsites inherit their DPTR from a caller/helper rather than
+        # loading it locally. These are resolved explicitly below.
+        inherited = {
+            (4, 0xE297),
+            (7, 0x9E36),
+            (7, 0x9F27),
+            (7, 0xAA0D),
+        }
+        resolved = {}
+        for bank, pc in calls:
+            image = dump[bank * 0x10000:(bank + 1) * 0x10000]
+            candidates = [
+                j for j in range(max(0, pc - 12), pc - 2)
+                if image[j] == 0x90
+            ]
+            if not candidates:
+                self.assertIn((bank, pc), inherited, f"unresolved 181D DPTR at B{bank}:{pc:04X}")
+                continue
+
+            dptr_pc = candidates[-1]
+            immediate_base = (image[dptr_pc + 1] << 8) | image[dptr_pc + 2]
+            intervening_lcalls = [
+                j for j in range(dptr_pc + 3, pc - 2)
+                if image[j] == 0x12
+            ]
+            if intervening_lcalls:
+                self.assertIn(
+                    (bank, pc), {(2, 0x6ED6), (3, 0xE5C9)},
+                    f"unreviewed helper between DPTR load and B{bank}:{pc:04X}",
+                )
+                if (bank, pc) == (2, 0x6ED6):
+                    self.assertEqual(
+                        image[0x6ECC:0x6ED9],
+                        bytes.fromhex("90 D8 A2 12 5C 8D 12 64 36 A3 12 18 1D"),
+                    )
+                    self.assertEqual(
+                        image[0x5C8D:0x5C99],
+                        bytes.fromhex("E0 F8 A3 E0 F9 A3 E0 FA A3 E0 FB 22"),
+                    )
+                    self.assertEqual(
+                        image[0x6436:0x6445],
+                        bytes.fromhex("C3 EF 9B FF EE 9A FE ED 99 FD EC 98 FC 22"),
+                    )
+                    resolved[(bank, pc)] = 0xD8A6
+                    continue
+                if (bank, pc) == (3, 0xE5C9):
+                    self.assertEqual(
+                        dump[0x3E5C6:0x3E5CC],
+                        bytes.fromhex("12 DD 4B 12 18 1D"),
+                    )
+                    self.assertEqual(
+                        dump[0x3DD4B:0x3DD4B + 18],
+                        bytes.fromhex(
+                            "90 DA 01 E0 FC A3 E0 FD A3 E0 FE A3 E0 FF 90 D8 7E 22"
+                        ),
+                    )
+                    resolved[(bank, pc)] = 0xD87E
+                    continue
+            resolved[(bank, pc)] = immediate_base
+
+        # B4:E297 is reached from B4:B202 with DPTR=D8C3.
+        self.assertEqual(dump[0x4B202:0x4B208], bytes.fromhex("90 D8 C3 12 E2 97"))
+        self.assertEqual(dump[0x4E297:0x4E29A], bytes.fromhex("12 18 1D"))
+        resolved[(4, 0xE297)] = 0xD8C3
+
+        # B7:9E36 is a four-byte writer whose callers supply D90A..D93A.
+        bases_9e36 = tuple(range(0xD90A, 0xD93B, 4))
+        callers_9e36 = [
+            pc for pc in range(0x10000 - 5)
+            if dump[7 * 0x10000 + pc:7 * 0x10000 + pc + 3] == bytes.fromhex("12 9E 36")
+        ]
+        self.assertEqual(len(callers_9e36), len(bases_9e36))
+        for pc, base in zip(callers_9e36, bases_9e36):
+            self.assertEqual(
+                dump[7 * 0x10000 + pc - 3:7 * 0x10000 + pc + 3],
+                bytes((0x90, 0xD9, base & 0xFF, 0x12, 0x9E, 0x36)),
+            )
+        resolved[(7, 0x9E36)] = bases_9e36[0]
+
+        # B7:9F27's four direct callers supply D93E, D942, D946 and D94A.
+        bases_9f27 = (0xD93E, 0xD942, 0xD946, 0xD94A)
+        callers_9f27 = [
+            pc for pc in range(0x10000 - 5)
+            if dump[7 * 0x10000 + pc:7 * 0x10000 + pc + 3] == bytes.fromhex("12 9F 27")
+        ]
+        self.assertEqual(len(callers_9f27), len(bases_9f27))
+        for pc, base in zip(callers_9f27, bases_9f27):
+            self.assertEqual(
+                dump[7 * 0x10000 + pc - 3:7 * 0x10000 + pc + 3],
+                bytes((0x90, 0xD9, base & 0xFF, 0x12, 0x9F, 0x27)),
+            )
+        resolved[(7, 0x9F27)] = bases_9f27[0]
+
+        # B7:9A3B leaves DPTR=D88A; the AA0D caller increments it once.
+        self.assertEqual(
+            dump[7 * 0x10000 + 0x9A3B:7 * 0x10000 + 0x9A3B + 15],
+            bytes.fromhex("EF 4B FB EE 4A FA ED 49 F9 EC 48 F8 90 D8 8A"),
+        )
+        self.assertEqual(
+            dump[7 * 0x10000 + 0xAA09:7 * 0x10000 + 0xAA10],
+            bytes.fromhex("12 9A 3B A3 12 18 1D"),
+        )
+        resolved[(7, 0xAA0D)] = 0xD88B
+
+        self.assertEqual(set(resolved), set(calls))
+        for (bank, pc), base in resolved.items():
+            with self.subTest(bank=bank, pc=f"{pc:04X}", base=f"{base:04X}"):
+                self.assertFalse(
+                    circular_range_contains(base, 4, 0xDDE0),
+                    f"B{bank}:{pc:04X} 181D write overlaps DDE0 (base {base:04X})",
+                )
+                self.assertFalse(
+                    circular_range_contains(base, 4, 0xDDE1),
+                    f"B{bank}:{pc:04X} 181D write overlaps DDE1 (base {base:04X})",
+                )
+
     def test_e030_sources_use_internal_ram_marker_only(self):
         pre = (
             ROOT / "patchset_D_E030_native_crop_v1" /
