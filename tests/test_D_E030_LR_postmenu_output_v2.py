@@ -561,11 +561,12 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
         # the pre-DBF3 input-refresh helper. L/R are unsupported on USB-C:
         # Stage A must leave the full input width and emit no L/R marker, and
         # the output hook must not write a custom DA29/DA2B window.
-        for mode in (2, 3):
-            with self.subTest(mode=mode):
-                cpu, _hdmi_baseline, _hdmi_width = build_banked_lr_f15f_cpu(
-                    2560, 1440, mode=mode
-                )
+        for input_width, height in ((2560, 1440), (1920, 1080)):
+            for mode in (2, 3):
+                with self.subTest(input_width=input_width, height=height, mode=mode):
+                    cpu, _hdmi_baseline, _hdmi_width = build_banked_lr_f15f_cpu(
+                        input_width, height, mode=mode
+                    )
                 banks = cpu.code_banks
                 installed = install_v2_helpers(banks)
                 output = installed["output"]
@@ -575,70 +576,70 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
 
                 # Replace the fixture's HDMI A8E6 result with USB-C's native
                 # HStart and full 2560-pixel input width.
-                usb_c_a8e6 = native.capture_and_run_a8e6_stub(
-                    baseline=native.a8e6_hstart_baseline(1440),
-                    width=2560,
-                )
-                banks[5][0xA8E6:0xA8E6 + len(usb_c_a8e6)] = usb_c_a8e6
-                cpu.x[0xDB0F] = 3
-
-                # Continue through the real post-F15F F8C0/DBF3 service.
-                _common, full_dump = native.common_d_code()
-                self.assertEqual(
-                    full_dump[0x3F167:0x3F16A],
-                    bytes.fromhex("12 F8 C0"),
-                )
-                banks[3][0xF167:0xF16A] = bytes.fromhex("12 F8 C0")
-                banks[3][0xF16A] = 0xA5
-
-                cpu.max_sp = cpu.sp
-                stack_wraps = []
-                original_push = cpu.push
-
-                def tracked_push(value):
-                    before = cpu.sp
-                    original_push(value)
-                    if cpu.sp <= before:
-                        stack_wraps.append((before, cpu.sp))
-                    cpu.max_sp = max(cpu.max_sp, cpu.sp)
-
-                cpu.push = tracked_push
-                try:
-                    cpu.run(0x1100, max_steps=1_000_000)
-                except RuntimeError as exc:
-                    self.assertTrue(
-                        str(exc).startswith("opcode A5 at F16A"),
-                        f"unexpected stop while continuing USB-C F15F through F8C0: {exc}",
+                    usb_c_a8e6 = native.capture_and_run_a8e6_stub(
+                        baseline=native.a8e6_hstart_baseline(height),
+                        width=input_width,
                     )
-                else:
-                    self.fail("USB-C full F15F path did not reach the post-F8C0 sentinel")
-                finally:
-                    cpu.push = original_push
+                    banks[5][0xA8E6:0xA8E6 + len(usb_c_a8e6)] = usb_c_a8e6
+                    cpu.x[0xDB0F] = 3
 
-                visited = {(bank, pc) for bank, pc, _op in cpu.executed_pc_trace}
-                self.assertIn((3, 0xF167), visited)
-                self.assertIn((3, 0xF8C0), visited)
-                self.assertIn((3, 0xDBF3), visited)
+                # Continue through            # Continue through the real post-F15F F8C0/DBF3 service.
+            _common, full_dump = native.common_d_code()
+            self.assertEqual(
+                full_dump[0x3F167:0x3F16A],
+                bytes.fromhex("12 F8 C0"),
+            )
+            banks[3][0xF167:0xF16A] = bytes.fromhex("12 F8 C0")
+            banks[3][0xF16A] = 0xA5
+
+            cpu.max_sp = cpu.sp
+            stack_wraps = []
+            original_push = cpu.push
+
+            def tracked_push(value):
+                before = cpu.sp
+                original_push(value)
+                if cpu.sp <= before:
+                    stack_wraps.append((before, cpu.sp))
+                cpu.max_sp = max(cpu.max_sp, cpu.sp)
+
+            cpu.push = tracked_push
+            try:
+                cpu.run(0x1100, max_steps=1_000_000)
+            except RuntimeError as exc:
                 self.assertTrue(
-                    (8, 0x7700) in visited or (8, 0x770D) in visited
+                    str(exc).startswith("opcode A5 at F16A"),
+                    f"unexpected stop while continuing USB-C F15F through F8C0: {exc}",
                 )
-                self.assertEqual(get16(cpu.x, 0xDA15), 2560)
-                self.assertEqual(get16(cpu.x, 0xDA21), 1440)
-                self.assertEqual(cpu.x[0xDDE0], 0)
-                self.assertEqual(cpu.x[0xDDE1], 0)
-                self.assertEqual(cpu.iram[0x45], 0)
-                assert_no_vertical_writes_from_helpers(cpu, output, post_menu)
+            else:
+                self.fail("USB-C full F15F path did not reach the post-F8C0 sentinel")
+            finally:
+                cpu.push = original_push
 
-                window_writes = [
-                    (pc, address, value)
-                    for pc, address, value in cpu.xdata_write_trace
-                    if 0x7700 <= pc < 0x7700 + len(output)
-                    and address in {0xDA29, 0xDA2A, 0xDA2B, 0xDA2C}
-                ]
-                self.assertEqual(window_writes, [])
-                self.assertEqual(cpu.iram[0x4C], 3)
-                self.assertLess(cpu.max_sp, 0xFF)
-                self.assertEqual(stack_wraps, [])
+            visited = {(bank, pc) for bank, pc, _op in cpu.executed_pc_trace}
+            self.assertIn((3, 0xF167), visited)
+            self.assertIn((3, 0xF8C0), visited)
+            self.assertIn((3, 0xDBF3), visited)
+            self.assertTrue(
+                (8, 0x7700) in visited or (8, 0x770D) in visited
+            )
+            self.assertEqual(get16(cpu.x, 0xDA15), 2560)
+            self.assertEqual(get16(cpu.x, 0xDA21), 1440)
+            self.assertEqual(cpu.x[0xDDE0], 0)
+            self.assertEqual(cpu.x[0xDDE1], 0)
+            self.assertEqual(cpu.iram[0x45], 0)
+            assert_no_vertical_writes_from_helpers(cpu, output, post_menu)
+
+            window_writes = [
+                (pc, address, value)
+                for pc, address, value in cpu.xdata_write_trace
+                if 0x7700 <= pc < 0x7700 + len(output)
+                and address in {0xDA29, 0xDA2A, 0xDA2B, 0xDA2C}
+            ]
+            self.assertEqual(window_writes, [])
+            self.assertEqual(cpu.iram[0x4C], 3)
+            self.assertLess(cpu.max_sp, 0xFF)
+            self.assertEqual(stack_wraps, [])
 
     def test_full_f15f_input_refresh_keeps_usb_c_c_only_and_hdmi_lr(self):
         for input_width, height in ((2560, 1440), (1920, 1080)):
