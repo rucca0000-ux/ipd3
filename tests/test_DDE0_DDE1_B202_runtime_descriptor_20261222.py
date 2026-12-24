@@ -226,6 +226,51 @@ def run_through_b202_from_b3(entry, return_pc, dptr=None):
     raise AssertionError(f"B3:{entry:04X} did not return from B4:B202")
 
 
+def run_b5_a1fa_callsite_body(entry_regs=(0, 0xFF, 0xFF, 0xFF)):
+    """Execute the real B5:A1D0 prelude through the B5:A1FA -> B4:B202 call.
+
+    A1D0 is an interior block in A8E6. Its preceding A8E6 code has already
+    pushed R4:R6; reproduce that saved-register frame explicitly, then execute
+    the two real 181D descriptor stores and the actual LCALL 06DE at A1FA.
+    This is callsite-body coverage, not proof of the outer A8E6 branch's
+    production reachability.
+    """
+    dump = load_full_dump()
+    code = bytearray(dump[:0x10000])
+    banks = {
+        bank: bytearray(dump[bank * 0x10000:(bank + 1) * 0x10000])
+        for bank in range(9)
+    }
+    x = initial_xdata(mode=1, width=2560, height=1440)
+    x.update({
+        0xDA1D: 0x00, 0xDA1E: 0x00,
+        0xDA31: 0x00, 0xDA32: 0x0A,
+        0xDDE0: 0xA5, 0xDDE1: 0x5A,
+    })
+    cpu = StopAfterA1FAB202CPU(code, 0, dict(x))
+    cpu.set_code_banks(banks, fixed_ranges=((0x0000, 0x26E1),))
+    cpu.state_trace_ranges = ((0xB202, 0xB402),)
+    cpu.state_trace_xdata_addresses = tuple(range(0xD8C3, 0xD8E9)) + (0xDDE0, 0xDDE1)
+    cpu.state_trace_stack_depth = 8
+    cpu.bank_path_trace = []
+    cpu.sp = 0x56
+    cpu.iram[0x4C] = 5
+    cpu.wr(0xD0, 0)
+    r4, r5, r6, r7 = entry_regs
+    cpu.iram[0x54] = r4
+    cpu.iram[0x55] = r5
+    cpu.iram[0x56] = r6
+    cpu.setR(7, r7)
+    try:
+        cpu.run(0xA1D0, max_steps=200_000)
+    except B202Reached:
+        return cpu
+    raise AssertionError(
+        "B5:A1D0 did not reach its real B5:A1FA -> B4:B202 call; "
+        f"trace={cpu.bank_path_trace!r}; last_pc={cpu.current_pc!r}"
+    )
+
+
 def run_b5_b304_param3_caller():
     """Run the actual B5:B304 caller that conditionally dispatches to B5:FEF4."""
     dump = load_full_dump()
@@ -451,7 +496,35 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
         cpu.run(0x0000)
         self.assertEqual(cpu.rd(0x30), 0x30)
 
-    def test_b5_b304_real_caller_path_to_a1fa(self):
+    def test_b5_a1fa_callsite_body_uses_non_marker_descriptor(self):
+        for regs in (
+            (0x00, 0xFF, 0xFF, 0xFF),  # exercise B202's descriptor writer branch
+            (0x00, 0x00, 0x00, 0x00),
+        ):
+            with self.subTest(entry_regs=regs):
+                cpu = run_b5_a1fa_callsite_body(regs)
+                calls = [
+                    item for item in cpu.target_results
+                    if item["source"] == (5, 0xA1FA)
+                ]
+                self.assertEqual(len(calls), 1)
+                item = calls[0]
+                self.assertEqual(item["marker_writes"], [])
+                descriptor = item["descriptor_exit"]
+                base = (descriptor[1] << 8) | descriptor[2]
+                self.assertNotIn(base, (0xDDE0, 0xDDE1))
+                marker_writes = [
+                    w for w in cpu.xdata_write_trace if w[1] in (0xDDE0, 0xDDE1)
+                ]
+                self.assertEqual(marker_writes, [])
+                print(
+                    f"B5:A1FA callsite regs={regs!r}; "
+                    f"writer_branch={item['writer_branch']}; "
+                    f"descriptor={descriptor!r}; base={base:04X}; "
+                    f"marker_writes={marker_writes!r}"
+                )
+
+    def test_b5_b304_mode3_probe_path_under_seeded_state(self):
         cpu = run_b5_b304_param3_caller()
         calls = [item for item in cpu.target_results if item["source"] == (5, 0xA1FA)]
         print(
