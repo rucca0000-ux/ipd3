@@ -80,3 +80,19 @@ GitHub Actions run 2477 for branch HEAD `7af2a6ea259ef0956286005aefe08c67ce7599f
 ## 7. Next step
 
 After assistant-side static review and documentation are complete, one consolidated local execution of `tools/run_D_E030_LR_full_validation_20261224.sh` is required. The user need only run the command and provide the resulting log; interpreting or debugging the output remains the assistant's responsibility. No flash operation is requested or authorized.
+
+
+## 8. L/R composition semantics — provenance clarification (2026-12-24)
+
+The initial static review described L/R as horizontal input cropping without spelling out the user's exact two-panel composition semantics. That shorthand could be misread as simple left-edge/right-edge alignment of equal-width 4:3 crops.
+
+[USER DECISION — earlier explicit user description, 2026-12-15] The intended pseudo-wide composition is 24:9, built from two 12:9 panels. L displays segment 9–12 while segments 1–8 are black; R displays segments 13–24. The user later confirmed the assistant's two-panel L/R interpretation and clarified that the implementation target remains D9D4 value 2=L and value 3=R.
+
+[SOURCE FACT — current v2 source] The asymmetric geometry is consistent with that composition model, not inherently a defect:
+- WQHD 2560×1440: L input width 640 (one quarter); R input width 1920 (three quarters).
+- 1080p 1920×1080: L input width 480 (one quarter); R input width 1440 (three quarters).
+- L output window: HStart=1364, HWidth=684.
+- R output window: HStart=0, HWidth=2048.
+- Stage B applies the corresponding signed horizontal corrections; 1080p offsets remain extrapolated and require physical calibration.
+
+The test helper `expected_crop()` and `output_window_for()` encode the same mapping. This consistency is not independent hardware proof. Full suite execution and physical validation remain mandatory. No source geometry was changed by this clarification.
