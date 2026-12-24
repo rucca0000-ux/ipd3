@@ -339,8 +339,11 @@ def run_b5_fef4_dispatch_probe(xdata_overrides=None, capture_a8e6_state=False, w
             def fetch_code(self, pc):
                 bank = self.iram[0x4C] & 0x0F
                 pc &= 0xFFFF
-                if bank == 5 and pc in (0xAA17, 0xAA26, 0xA12B, 0xA1A0, 0xA1D0, 0xA1FA, 0xA1FD):
+                if bank == 5 and pc in (0xA9FB, 0xAA17, 0xAA26, 0xA12B, 0xA1A0, 0xA1D0, 0xA1FA, 0xA1FD):
                     self.bank_path_trace.append((bank, pc))
+                if bank == 5 and pc == 0xA9FB:
+                    self.forced_a9fb_cy_one = (self.cy, pc)
+                    self.cy = 1
                 if bank == 5 and pc == 0xAA26:
                     self.forced_r7_zero = (self.R(7), pc)
                     self.setR(7, 0)
@@ -665,37 +668,43 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                     self.assertEqual(len(calls), 1)
                     self.assertEqual(calls[0]["marker_writes"], [])
 
-    def test_b5_fef4_forced_a12b_branch_executes_real_a1fa_body(self):
-        # 1080p takes the A9FB -> AA17 path. Force only the D87D comparison
-        # result at AA17 so the subsequent native A12B path can be inspected
-        # with the actual A8E6-produced registers and descriptor state.
-        cpu = run_b5_fef4_dispatch_probe(
-            {}, capture_a8e6_state=True, width=1920, height=1080,
-            force_a1fa_path_guards=True,
-        )
-        calls = [
-            item for item in cpu.target_results
-            if item["source"] == (5, 0xA1FA)
-        ]
-        marker_writes = [
-            write for write in cpu.xdata_write_trace
-            if write[1] in (0xDDE0, 0xDDE1)
-        ]
-        call_stack = [
-            (item["entry_sp"], item["exit_sp"]) for item in calls
-        ]
-        print(
-            "B5:FEF4 1080p forced-A1FA-guards probe: "
-            f"path={cpu.bank_path_trace!r}; "
-            f"forced_r7={getattr(cpu, 'forced_r7_zero', None)!r}; "
-            f"forced_cy={getattr(cpu, 'forced_a1a0_cy_zero', None)!r}; "
-            f"A1FA_call_stack={call_stack!r}; final_sp={cpu.sp!r}; "
-            f"last_pc={cpu.current_pc!r}; "
-            f"A1FA_calls={calls!r}; marker_writes={marker_writes!r}"
-        )
-        self.assertEqual(len(calls), 1)
-        self.assertEqual(calls[0]["marker_writes"], [])
-        self.assertEqual(marker_writes, [])
+    def test_b5_fef4_forced_a1fa_path_for_wqhd_and_1080p(self):
+        # Force only the three branch guards needed to traverse the existing
+        # native path: A9FB -> AA17, AA26 -> A12B, and A1A0 -> A1D0/A1FA.
+        # The remaining code and B202 descriptor state come from the D dump.
+        for label, width, height in (
+            ("WQHD-2560x1440", 2560, 1440),
+            ("HD-1920x1080", 1920, 1080),
+        ):
+            with self.subTest(timing=label):
+                cpu = run_b5_fef4_dispatch_probe(
+                    {}, capture_a8e6_state=True, width=width, height=height,
+                    force_a1fa_path_guards=True,
+                )
+                calls = [
+                    item for item in cpu.target_results
+                    if item["source"] == (5, 0xA1FA)
+                ]
+                marker_writes = [
+                    write for write in cpu.xdata_write_trace
+                    if write[1] in (0xDDE0, 0xDDE1)
+                ]
+                call_stack = [
+                    (item["entry_sp"], item["exit_sp"]) for item in calls
+                ]
+                print(
+                    f"B5:FEF4 {label} forced-A1FA-path probe: "
+                    f"path={cpu.bank_path_trace!r}; "
+                    f"forced_a9fb={getattr(cpu, 'forced_a9fb_cy_one', None)!r}; "
+                    f"forced_r7={getattr(cpu, 'forced_r7_zero', None)!r}; "
+                    f"forced_a1a0={getattr(cpu, 'forced_a1a0_cy_zero', None)!r}; "
+                    f"call_stack={call_stack!r}; final_sp={cpu.sp!r}; "
+                    f"A1FA_calls={calls!r}; marker_writes={marker_writes!r}"
+                )
+                self.assertEqual(len(calls), 1)
+                self.assertEqual(calls[0]["marker_writes"], [])
+                self.assertEqual(marker_writes, [])
+
 
     def test_f15f_path_b202_descriptor_writer_callers(self):
         dump = load_full_dump()
