@@ -918,3 +918,12 @@ The temporary XDATA snapshot path previously returned the high byte of the reque
 - Reset clears D700..FCFF, including DDE0/DDE1. This is reset initialization, not evidence of post-initialization collision.
 - GitHub Actions attempts still fail before runner allocation (no steps). The consolidated local runner must be executed once after assistant-side analysis is complete.
 - No flash read/write, patch/flashable image generation, or physical write. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID sector 0x25000, and vertical geometry.
+
+
+## update134 — D E030 L/R呼び出し経路再監査（2026-12-24）
+
+- User-run marker audit at HEAD e90c8f5: PASSED=26, FAILED=1 module; 3 failures are confined to CDD9 D0F7/E28A test assumptions. B202, B1 and 1829 groups passed. No physical fault is inferred.
+- L/R v1 is NOT READY: Stage-A does not call B8:7700; builder leaves B8:741A/B8:75C3 unhooked; full-F15F test stops before F8C0/DBF3; direct B5:C1AB test does not execute B2:FEA4 post-menu sequence.
+- Current D B2:FEA4 calls 0DF8 then 0DFE. B0:0DFE -> 024C -> 1F70 selects bank7 -> B7:FEFB (RET stub). Correction: this is not B5:FEFB; no direct collision with B5:FEF4.
+- Next: connect post-menu geometry reapply via 0DFE and post-DBF3 horizontal output hooks at B8:741A/B8:75C3; extend emulator through full F15F and B2:FEA4 paths. Preserve vertical geometry, OSD strings, lookup, reader and EDID.
+- DDE0/DDE1 audit remains OPEN but is not the immediate implementation blocker. No flashable image, flash write or authorization.
