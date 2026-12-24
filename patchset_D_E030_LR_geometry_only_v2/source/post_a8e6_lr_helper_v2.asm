@@ -1,23 +1,11 @@
-; D-board L/R extension Stage B, B5:FEF4 (v2).
+; D-board L/R extension Stage B, B5:FEF4.
 ; Called by existing B3:04AA dispatch. Native A8E6 runs once before correction.
-; Stage A sets IRAM[45] and persistent DDE1 marker:
-;   1 USB-C WQHD Auto, 2 HDMI WQHD Auto
-;   3 HDMI WQHD L, 4 HDMI WQHD R
-;   5 USB-C 1080p Auto, 6 HDMI 1080p Auto
-;   7 HDMI 1080p L, 8 HDMI 1080p R
-;   9 USB-C WQHD L, 10 USB-C WQHD R
-;  13 USB-C 1080p L, 14 USB-C 1080p R
-;
-; B8:8300 returns the signed HStart correction in R6:R7. Stage B calls the bank-8 selector 025E. It normalizes the
-; different native A8E6 port baselines so HDMI and USB-C produce identical
-; final HStart values for the same mode/timing:
-;   WQHD Auto=+320, L=0, R=+640 from USB-C baseline;
-;   1080p Auto=+240, L=0, R=+480 from USB-C baseline.
-; HDMI uses its modeled W/8 native displacement and corresponding corrections.
-; The 1080p baseline remains uncalibrated.
-;
-; DDE0/DDE1 persist for post-menu restoration and output-window detection.
-; IRAM marker 0x45 is consumed by this helper.
+; Marker 0x45: 1..8 = USB-C/HDMI WQHD/1080p Auto/L/R as documented in Stage A.
+; Signed corrections relative to native A8E6 HStart:
+;   WQHD markers 1..4: +320, 0, -320, +320
+;   1080p markers 5..8: +240, 0, -240, +240
+; HDMI native baseline is modeled as W/8; 1080p remains uncalibrated.
+; DDE0/DDE1 persist for output-window mode detection. IRAM marker is consumed.
 
 POST_A8E6_LR_ENTRY:
     MOV DPTR,#0xFFFF
@@ -45,18 +33,16 @@ POST_A8E6_LR_ENTRY:
     PUSH DPH
     PUSH PSW
 
-    ; Accept only the marker values emitted by Stage A.
+    ; Accept only marker values 1..8.
     MOV A,0x45
     JZ NO_CROP_NEAR
-    CJNE A,#0x0F,MARKER_BELOW_15
+    CJNE A,#0x09,MARKER_NOT_NINE
     SJMP NO_CROP_NEAR
-MARKER_BELOW_15:
+MARKER_NOT_NINE:
     JNC NO_CROP_NEAR
-    CJNE A,#0x0B,MARKER_NOT_11
-    SJMP NO_CROP_NEAR
-MARKER_NOT_11:
-    CJNE A,#0x0C,MARKER_VALID
-    SJMP NO_CROP_NEAR
+    SJMP MARKER_VALID
+NO_CROP_NEAR:
+    LJMP NO_CROP
 
 MARKER_VALID:
     ; Refresh DCF5 width shadow after Stage A changed DA15/DA16.
@@ -68,9 +54,49 @@ MARKER_VALID:
     MOV R7,A
     LCALL 0xE94E
 
-    ; Shared bank-8 lookup returns the signed 16-bit correction in R6:R7.
-    MOV DPTR,#0x8300
-    LCALL 0x0228
+    ; Select signed 16-bit HStart correction.
+    MOV A,0x45
+    CJNE A,#0x01,OFF_2
+    MOV R6,#0x01
+    MOV R7,#0x40
+    SJMP APPLY_OFFSET
+OFF_2:
+    CJNE A,#0x02,OFF_3
+    CLR A
+    MOV R6,A
+    MOV R7,A
+    SJMP APPLY_OFFSET
+OFF_3:
+    CJNE A,#0x03,OFF_4
+    MOV R6,#0xFE
+    MOV R7,#0xC0
+    SJMP APPLY_OFFSET
+OFF_4:
+    CJNE A,#0x04,OFF_5
+    MOV R6,#0x01
+    MOV R7,#0x40
+    SJMP APPLY_OFFSET
+OFF_5:
+    CJNE A,#0x05,OFF_6
+    CLR A
+    MOV R6,A
+    MOV R7,#0xF0
+    SJMP APPLY_OFFSET
+OFF_6:
+    CJNE A,#0x06,OFF_7
+    CLR A
+    MOV R6,A
+    MOV R7,A
+    SJMP APPLY_OFFSET
+OFF_7:
+    CJNE A,#0x07,OFF_8
+    MOV R6,#0xFF
+    MOV R7,#0x10
+    SJMP APPLY_OFFSET
+OFF_8:
+    CLR A
+    MOV R6,A
+    MOV R7,#0xF0
 
 APPLY_OFFSET:
     MOV DPTR,#0xD88B
@@ -103,9 +129,6 @@ APPLY_OFFSET:
 
     MOV 0x45,#0x00
     SJMP RESTORE_CONTEXT
-
-NO_CROP_NEAR:
-    LJMP NO_CROP
 
 NO_CROP:
     MOV 0x45,#0x00
