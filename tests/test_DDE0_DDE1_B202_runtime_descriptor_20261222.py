@@ -131,6 +131,9 @@ class StopAfterA1FAB202CPU(TrackF15FB202CPU):
     def fetch_code(self, pc):
         bank = self.iram[0x4C] & 0x0F
         pc &= 0xFFFF
+        if pc in (0x04AA, 0x0228, 0x024C, 0x1F20, 0x1F40, 0x1F70,
+                  0xFEF4, 0xA8E6, 0xA1FA, 0xA1FD):
+            self.bank_path_trace.append((bank, pc))
         data = super().fetch_code(pc)
         if bank == 5 and pc == 0xA1FD and any(
             item["source"] == (5, 0xA1FA) for item in self.target_results
@@ -244,6 +247,7 @@ def run_b5_a1fa_from_real_shared_dispatch():
     cpu.state_trace_ranges = ((0xB202, 0xB402),)
     cpu.state_trace_xdata_addresses = tuple(range(0xD8C3, 0xD8E9)) + (0xDDE0, 0xDDE1)
     cpu.state_trace_stack_depth = 8
+    cpu.bank_path_trace = []
     cpu.sp = 0x53
     cpu.iram[0x4C] = 5
     cpu.wr(0xD0, 0)
@@ -256,7 +260,7 @@ def run_b5_a1fa_from_real_shared_dispatch():
             f"{exc}; bank={cpu.iram[0x4C] & 0x0F}; "
             f"markers={(cpu.x.get(0xDDE0, 0), cpu.x.get(0xDDE1, 0))!r}"
         ) from exc
-    raise AssertionError("B0:04AA -> B5:FEF4 path did not reach B5:A1FA -> B4:B202")
+    raise AssertionError(f"B0:04AA -> B5:A1FA not reached; trace={cpu.bank_path_trace!r}; last_pc={cpu.current_pc!r}; bank={cpu.iram[0x4C] & 0x0F}")
 
 
 def run_native_e030(xdata):
