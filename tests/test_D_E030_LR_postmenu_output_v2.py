@@ -104,6 +104,11 @@ def build_v2_osd_cpu(input_width, height, new_mode, old_marker, old_width, port)
     cpu.x[0xDDE1] = old_marker
     put16(cpu.x, 0xDA15, old_width)
     put16(cpu.x, 0xDA21, height)
+    # Match the live post-DBF3 geometry descriptor. B8:743B only enters
+    # its aspect dispatch when HWidth=2048 and VHeight=1536 are present.
+    put16(cpu.x, 0xDA2B, 2048)
+    put16(cpu.x, 0xDA35, 1536)
+    cpu.x[0xDA10] = 0
     cpu.x[0xDAF2] = 3
     cpu.x[0xDAF3] = 4
     cpu.x[0xDB0F] = port
@@ -115,7 +120,7 @@ def build_v2_osd_cpu(input_width, height, new_mode, old_marker, old_width, port)
     # Sentinels prove the new helpers do not write output vertical geometry.
     for address, value in (
         (0xDA33, 0x12), (0xDA34, 0x34),
-        (0xDA35, 0x56), (0xDA36, 0x78),
+        (0xDA35, 0x06), (0xDA36, 0x00),
     ):
         cpu.x[address] = value
     return cpu, output, post_menu, output_labels, post_labels, new_width, new_marker, native_baseline
@@ -197,7 +202,7 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
                 )
                 self.assertEqual(
                     tuple(cpu.x[a] for a in (0xDA33, 0xDA34, 0xDA35, 0xDA36)),
-                    (0x12, 0x34, 0x56, 0x78),
+                    (0x12, 0x34, 0x06, 0x00),
                 )
                 self.assertEqual(cpu.cy, expected_carry)
                 output_writes = [
@@ -329,10 +334,14 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
                 self.assertEqual(new_marker, expected_marker)
 
                 cpu.max_sp = cpu.sp
+                stack_wraps = []
                 original_push = cpu.push
 
                 def tracked_push(value):
+                    before = cpu.sp
                     original_push(value)
+                    if cpu.sp <= before:
+                        stack_wraps.append((before, cpu.sp))
                     cpu.max_sp = max(cpu.max_sp, cpu.sp)
 
                 cpu.push = tracked_push
@@ -383,7 +392,10 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
                 self.assertEqual(cpu.sp, 0x53)
                 self.assertEqual(cpu.iram[0x4C], 2)
                 self.assertEqual(cpu.x[0xFFFF], 2)
-                self.assertLess(cpu.max_sp, 0x80)
+                # Reset code clears indirect IRAM 0x00..0xFF before setting
+                # SP=0x53; upper IRAM is valid stack space on this MCU.
+                self.assertLess(cpu.max_sp, 0xFF)
+                self.assertEqual(stack_wraps, [])
 
     def test_full_f15f_reaches_post_dbf3_output_hook(self):
         cpu, baseline, _output_width = build_banked_lr_f15f_cpu(
@@ -466,7 +478,11 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
             (0x00, 0x06, 0x06, 0x00),
         )
         self.assertEqual(cpu.iram[0x4C], 3)
-        self.assertLess(cpu.max_sp, 0x80)
+        # Reset code clears indirect IRAM 0x00..0xFF before setting SP=0x53.
+        # Crossing 0x7F is valid; wrapping the 8-bit stack pointer is not.
+        self.assertLess(cpu.max_sp, 0xFF)
+        self.assertEqual(stack_wraps, [])
+        self.assertEqual(cpu.sp, 0x53)
 
         # No vertical output-register writes may originate in the new
         # horizontal output helper itself.
@@ -490,7 +506,11 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
             banks[0][0x0DFE:0x0E04],
             bytes.fromhex("90 FE FB 02 02 4C"),
         )
-        for bank in (1, 3, 4, 5, 6, 7, 8):
+        # The banked harness intentionally maps only banks {0,2,3,4,5,7,8}.
+        # Check every loaded non-target bank rather than assuming bank 1 exists.
+        for bank in sorted(banks):
+            if bank == 2:
+                continue
             self.assertEqual(
                 banks[bank][0x0DFE:0x0E04],
                 bytes.fromhex("90 FE FB 02 02 4C"),
