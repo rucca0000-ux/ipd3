@@ -40,7 +40,7 @@ APPLY_WINDOW:
     ; L only when HDMI Stage A has identified L (markers 3 or 7).
     MOV DPTR,#0xDDE0
     MOVX A,@DPTR
-    CJNE A,#0xA5,FULL_WIDTH
+    CJNE A,#0xA5,RESTORE_STATE
     INC DPTR
     MOVX A,@DPTR
     CJNE A,#0x03,CHECK_1080_L
@@ -82,7 +82,7 @@ CHECK_HDMI_R_1080:
     SJMP FULL_WIDTH
 
 FULL_WIDTH:
-    ; R, or unsupported L input: HStart=0, HWidth=2048 (0x0800).
+    ; HDMI R only: HStart=0, HWidth=2048 (0x0800).
     MOV DPTR,#0xDA29
     CLR A
     MOVX @DPTR,A
