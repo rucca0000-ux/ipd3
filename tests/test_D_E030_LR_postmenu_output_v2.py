@@ -148,30 +148,41 @@ def build_v2_osd_cpu(input_width, height, new_mode, old_marker, old_width, port)
 
 class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
     def test_assembled_entries_and_horizontal_only_contract(self):
+        stage_a, labels_a = asm_v2("pre_a8ca_lr_helper_v2.asm", 0x8000)
+        stage_b, labels_b = asm_v2("post_a8e6_lr_helper_v2.asm", 0xFEF4)
         output, labels = asm_v2(
             "aspect_output_hooks_v2_horizontal_only.asm", 0x7700
         )
         post_menu, post_labels = asm_v2(
             "post_menu_lr_reapply_v2.asm", 0x8200
         )
+        offset_lookup, labels_offset = asm_v2("hstart_offset_lookup_v2.asm", 0x8300)
         self.assertEqual(labels["ENTRY_741A"], 0x7700)
         self.assertEqual(labels["ENTRY_75C3"], 0x770D)
         self.assertEqual(labels["APPLY_WINDOW"], 0x7713)
         self.assertEqual(post_labels["POST_MENU_LR_REAPPLY"], 0x8200)
+        self.assertEqual(labels_offset["HSTART_OFFSET_LOOKUP"], 0x8300)
+        self.assertLessEqual(len(stage_a), 0x200)
+        self.assertLessEqual(len(stage_b), 0xF8)
         self.assertLessEqual(len(output), 0x100)
         self.assertLessEqual(len(post_menu), 0x200)
+        self.assertLessEqual(len(offset_lookup), 0x100)
         self.assertIn(bytes.fromhex("12 80 00"), post_menu)  # Stage A
         self.assertIn(bytes.fromhex("12 02 04"), post_menu)  # DA52 dispatcher
         self.assertIn(bytes.fromhex("12 02 28"), post_menu)  # Stage B dispatcher
         self.assertIn(bytes.fromhex("12 77 13"), post_menu)  # horizontal output leaf
+        self.assertIn(bytes.fromhex("90 83 00 12 02 28"), stage_b)  # bank-8 HStart lookup
         self.assertIn(bytes.fromhex("D3"), output)  # SETB C: bypass stock vertical aspect path
         self.assertIn(bytes.fromhex("02 74 1E"), output)  # carry-clear continuation is B8:741E
 
         executable = "\n".join(
             line.split(";", 1)[0]
             for path in (
+                V2_SRC / "pre_a8ca_lr_helper_v2.asm",
+                V2_SRC / "post_a8e6_lr_helper_v2.asm",
                 V2_SRC / "aspect_output_hooks_v2_horizontal_only.asm",
                 V2_SRC / "post_menu_lr_reapply_v2.asm",
+                V2_SRC / "hstart_offset_lookup_v2.asm",
             )
             for line in path.read_text(encoding="utf-8").splitlines()
         ).upper()
@@ -193,6 +204,10 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
         cases = (
             (2, 0xA5, 3, (1364, 684), 0, 1),
             (2, 0xA5, 7, (1364, 684), 0, 1),
+            (2, 0xA5, 9, (1364, 684), 0, 1),
+            (2, 0xA5, 13, (1364, 684), 0, 1),
+            (2, 0xA5, 10, (0, 2048), 0, 1),
+            (2, 0xA5, 14, (0, 2048), 0, 1),
             (2, 0xA5, 2, (0, 2048), 0, 1),
             (1, 0xA5, 2, untouched_window, 0, 0),
             (1, 0xA5, 2, untouched_window, 1, 1),
