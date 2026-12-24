@@ -701,7 +701,7 @@ def run_b2_d1c7_fed6_path():
         raise RuntimeError(
             f"{exc}; B1:59C9 delay snapshots={cpu.delay_snapshots!r}; "
             f"final D89B_D89E={tuple(cpu.x.get(a, 0) for a in range(0xD89B, 0xD89F))!r}; "
-            f"IRAM_3E_40={(cpu.iram[0x3E], cpu.iram[0x40))!r}"
+            f"IRAM_3E_40={(cpu.iram[0x3E], cpu.iram[0x40])!r}"
         ) from exc
     raise AssertionError("B2:D1C7 -> B1:FED6 path did not return to harness")
 
