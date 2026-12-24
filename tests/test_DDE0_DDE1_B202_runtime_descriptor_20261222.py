@@ -597,21 +597,22 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
         # that can reach the interior B5:A1FA -> B4:B202 callsite.
         scenarios = (
             # A95B normalizes DA17:DA18 values below 0x000A to 0x000B.
-            # Match the second timing pair against that normalized value.
-            ("normalized-match-0B", {
-                0xDA17: 0x00, 0xDA18: 0x00, 0xDA7E: 0x00, 0xDA7F: 0x0B,
+            # A8E6's later comparison decrements the second timing value once;
+            # the zero-delta probe therefore supplies the first pair + 1.
+            ("normalized-zero-delta", {
+                0xDA17: 0x00, 0xDA18: 0x00, 0xDA7E: 0x00, 0xDA7F: 0x0C,
             }),
-            ("match-0A", {
-                0xDA17: 0x00, 0xDA18: 0x0A, 0xDA7E: 0x00, 0xDA7F: 0x0A,
+            ("zero-delta-0A", {
+                0xDA17: 0x00, 0xDA18: 0x0A, 0xDA7E: 0x00, 0xDA7F: 0x0B,
             }),
-            ("match-0C", {
-                0xDA17: 0x00, 0xDA18: 0x0C, 0xDA7E: 0x00, 0xDA7F: 0x0C,
+            ("zero-delta-0C", {
+                0xDA17: 0x00, 0xDA18: 0x0C, 0xDA7E: 0x00, 0xDA7F: 0x0D,
             }),
-            ("mismatch-0B", {
-                0xDA17: 0x00, 0xDA18: 0x0B, 0xDA7E: 0x00, 0xDA7F: 0x00,
+            ("one-step-low", {
+                0xDA17: 0x00, 0xDA18: 0x0B, 0xDA7E: 0x00, 0xDA7F: 0x0B,
             }),
-            ("mismatch-0C", {
-                0xDA17: 0x00, 0xDA18: 0x0C, 0xDA7E: 0x00, 0xDA7F: 0x0B,
+            ("one-step-high", {
+                0xDA17: 0x00, 0xDA18: 0x0B, 0xDA7E: 0x00, 0xDA7F: 0x0D,
             }),
         )
         for label, overrides in scenarios:
