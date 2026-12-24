@@ -196,6 +196,47 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
                 )
                 self.assertEqual(cpu.sp, 0x60)
 
+    def test_both_output_hook_entry_wrappers_preserve_original_control_flow(self):
+        common, _dump = native.common_d_code()
+        output, _labels = asm_v2(
+            "aspect_output_hooks_v2_horizontal_only.asm", 0x7700
+        )
+
+        # B8:741A carry-clear path: original POP B then LJMP 741D.
+        code = bytearray(common)
+        code[0x7700:0x7700 + len(output)] = output
+        code[0x1100:0x1105] = bytes.fromhex("C0 F0 02 77 00")  # PUSH B; LJMP 7700
+        code[0x741D] = 0x22  # RET at the original continuation
+        for carry, continuation in ((0, 0x741D), (1, 0x7436)):
+            with self.subTest(carry=carry):
+                local = bytearray(code)
+                if carry:
+                    local[0x7436:0x7439] = bytes.fromhex("D0 F0 22")  # POP B; RET
+                cpu = CPU(local, 0, {})
+                cpu.iram[0xD0] = 0x80 if carry else 0x00
+                cpu.iram[0xF0] = 0x55
+                cpu.x[0xD9D4] = 2
+                cpu.x[0xDDE0] = 0xA5
+                cpu.x[0xDDE1] = 3
+                cpu.run(0x1100)
+                self.assertEqual(cpu.iram[0xF0], 0x55)
+                self.assertEqual(cpu.sp, 0x60)
+                self.assertEqual(get16(cpu.x, 0xDA29), 1364)
+                self.assertEqual(get16(cpu.x, 0xDA2B), 684)
+
+        # B8:75C3 path: apply the same window then preserve LJMP 712C.
+        local = bytearray(code)
+        local[0x1100:0x1103] = bytes.fromhex("02 77 0D")  # LJMP 770D
+        local[0x712C] = 0x22  # RET at the original continuation
+        cpu = CPU(local, 0, {})
+        cpu.x[0xD9D4] = 2
+        cpu.x[0xDDE0] = 0xA5
+        cpu.x[0xDDE1] = 3
+        cpu.run(0x1100)
+        self.assertEqual(cpu.sp, 0x60)
+        self.assertEqual(get16(cpu.x, 0xDA29), 1364)
+        self.assertEqual(get16(cpu.x, 0xDA2B), 684)
+
     CASES = (
         # input width, height, port, old marker, old width, new mode,
         # expected width, expected marker, correction from native baseline.
