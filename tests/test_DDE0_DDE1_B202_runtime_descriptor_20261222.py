@@ -523,6 +523,7 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                 self.assertEqual(marker_writes, [])
                 print(
                     f"B5:A1FA callsite regs={regs!r}; "
+                    f"entry_regs={item['entry_regs']!r}; gate={item['gate_state']!r}; "
                     f"writer_branch={item['writer_branch']}; "
                     f"descriptor={descriptor!r}; base={base:04X}; "
                     f"marker_writes={marker_writes!r}"
