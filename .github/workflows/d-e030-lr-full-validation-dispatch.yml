@@ -2,9 +2,6 @@ name: D board L-R full validation
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - d-e030-lr-postmenu-output-v2-20261224
 
 permissions:
   contents: read
