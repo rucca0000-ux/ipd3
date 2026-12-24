@@ -96,3 +96,30 @@ The initial static review described L/R as horizontal input cropping without spe
 - Stage B applies the corresponding signed horizontal corrections; 1080p offsets remain extrapolated and require physical calibration.
 
 The test helper `expected_crop()` and `output_window_for()` encode the same mapping. This consistency is not independent hardware proof. Full suite execution and physical validation remain mandatory. No source geometry was changed by this clarification.
+
+
+## 9. Follow-up source-size correction and emulator-path progress (2026-12-25)
+
+The output helper was recalculated from the exact current branch source using the checked-in subset assembler's instruction-size rules after the native-window reset path was added. The earlier 148-byte figure in section 2 predates that source change and is superseded here:
+
+| Helper | Base | Current length | Reserved limit | Remaining |
+|---|---:|---:|---:|---:|
+| Output / `aspect_output_hooks_v2_horizontal_only.asm` | B8:7700 | 168 bytes | 0x100 (256) | 88 bytes |
+
+- Current output helper ends at B8:77A8.
+- Its relative branch targets resolve and remain within signed 8-bit range.
+- The helper's current invalid-marker L/R fallback restores native HStart=0x0030 and HWidth=0x0800, preventing a stale HDMI L/R window from carrying into USB-C L/R.
+- This correction is an assembly-layout/source review only; no firmware candidate has been generated.
+
+### Runtime emulator instruction coverage
+
+The F15F audit execution previously stopped at D:DC38 because the local 8051 emulator lacked opcode 0x59. The pinned D dump confirms the instruction sequence there. The emulator now implements and has focused semantic tests for:
+- 0x59: ANL direct,R1 (and the full 0x58..0x5F register range).
+- 0x95: SUBB A,direct.
+- 0x53: ANL direct,#immediate.
+
+These are emulator-only changes; the firmware assembly and flash image are unchanged. The expanded 29-module validation run completed successfully at HEAD `a4bf733de731bfb37537b7ededbf495d4171c003` (run `51618338612`, artifact `17782275049`): 29 passed, 0 failed, 0 missing.
+
+The F15F path now advances past the previous DC38 stop and captures B202's descriptor-writer branch at B3:E38D. In that captured branch, the four descriptor bytes written to D8CF..D8D2 are `00 69 04 92`; no DDE0/DDE1 marker write was observed in the captured B202 body.
+
+Important limitation: this F15F execution still does **not** reach the separately identified B5:A1FA callsite. The test's pass status does not establish B5:A1FA reachability or its production caller state. The global DDE0/DDE1 writer audit therefore remains **OPEN**. Continue with the B5:A1FA dispatch/caller provenance and a runtime scenario based on its real entry context; do not infer completion from the 29-module pass count.
