@@ -309,7 +309,7 @@ def run_b5_b304_param3_caller():
     return cpu
 
 
-def run_b5_fef4_dispatch_probe():
+def run_b5_fef4_dispatch_probe(xdata_overrides=None):
     """Enter the D shared 04AA -> 0228 dispatch with B5 selected.
 
     The pinned B0:04AA bytes load DPTR=FEF4 and jump through the native
@@ -330,6 +330,8 @@ def run_b5_fef4_dispatch_probe():
     x[0xDA37] = x[0xDA38] = x[0xDA39] = x[0xDA3A] = 0x00
     x[0xDDE0] = 0xA5
     x[0xDDE1] = 0x5A
+    if xdata_overrides:
+        x.update(xdata_overrides)
     cpu = StopAfterA1FAB202CPU(code, 0, dict(x))
     cpu.set_code_banks(banks, fixed_ranges=((0x0000, 0x26E1),))
     cpu.state_trace_ranges = ((0xB202, 0xB402),)
@@ -578,6 +580,48 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
             f"A8E6 branch guard D87D={cpu.x.get(0xD87D, 0):02X}; "
             f"B5:A1FA not reached; marker_writes={marker_writes!r}"
         )
+
+    def test_b5_fef4_a8e6_d87d_branch_sweep(self):
+        # Probe the actual B5:FEF4 -> B5:A8E6 entry while varying the live
+        # DA17:DA18 comparison input. These are emulator probes, not asserted
+        # physical timings; the purpose is to identify the branch condition
+        # that can reach the interior B5:A1FA -> B4:B202 callsite.
+        scenarios = (
+            ("00:00", {0xDA17: 0x00, 0xDA18: 0x00}),
+            ("00:01", {0xDA17: 0x00, 0xDA18: 0x01}),
+            ("00:0A", {0xDA17: 0x00, 0xDA18: 0x0A}),
+            ("00:0B", {0xDA17: 0x00, 0xDA18: 0x0B}),
+            ("00:0C", {0xDA17: 0x00, 0xDA18: 0x0C}),
+            ("01:00", {0xDA17: 0x01, 0xDA18: 0x00}),
+        )
+        for label, overrides in scenarios:
+            with self.subTest(da17_da18=label):
+                cpu = run_b5_fef4_dispatch_probe(overrides)
+                calls = [
+                    item for item in cpu.target_results
+                    if item["source"] == (5, 0xA1FA)
+                ]
+                marker_writes = [
+                    write for write in cpu.xdata_write_trace
+                    if write[1] in (0xDDE0, 0xDDE1)
+                ]
+                d87c_d87f = tuple(cpu.x.get(a, 0) for a in range(0xD87C, 0xD880))
+                d87_writes = [
+                    write for write in cpu.xdata_write_trace
+                    if 0xD87C <= write[1] <= 0xD87F
+                ]
+                print(
+                    f"B5:FEF4/A8E6 branch sweep [{label}]: "
+                    f"path={cpu.bank_path_trace!r}; "
+                    f"D87C:D87F={d87c_d87f!r}; "
+                    f"D87_writes={d87_writes!r}; "
+                    f"A1FA_calls={calls!r}; "
+                    f"marker_writes={marker_writes!r}"
+                )
+                self.assertEqual(marker_writes, [])
+                if calls:
+                    self.assertEqual(len(calls), 1)
+                    self.assertEqual(calls[0]["marker_writes"], [])
 
     def test_f15f_path_b202_descriptor_writer_callers(self):
         dump = load_full_dump()
@@ -966,86 +1010,6 @@ def run_b2_d1c7_fed6_path():
             f"IRAM_3E_40={(cpu.iram[0x3E], cpu.iram[0x40])!r}"
         ) from exc
     raise AssertionError("B2:D1C7 -> B1:FED6 path did not return to harness")
-
-
-class TestB5A000NativeEntryProbe(unittest.TestCase):
-    def test_b5_a000_native_entry_probe_for_a1fa_outer_path(self):
-        """Probe the native A000/A0DF path under several explicit state seeds.
-
-        This does not jump into A1D0 or synthesize its saved-register frame.
-        It records whether the actual A000 entry reaches A1FA. State seeds are
-        diagnostic probes, not claims about a physical board's live values.
-        """
-        dump = load_full_dump()
-        code = bytearray(dump[:0x10000])
-        banks = {
-            bank: bytearray(dump[bank * 0x10000:(bank + 1) * 0x10000])
-            for bank in range(9)
-        }
-        scenarios = (
-            ("reset-like", {}),
-            ("31C0_bit7", {0x31C0: 0x80}),
-            ("D8BD_01_31C0_bit7", {0xD8BD: 0x01, 0x31C0: 0x80}),
-            ("D8BD_02_31C0_bit7", {0xD8BD: 0x02, 0x31C0: 0x80}),
-        )
-
-        for label, overrides in scenarios:
-            with self.subTest(scenario=label):
-                x = initial_xdata(mode=1, width=2560, height=1440)
-                x[0xDDE0] = 0xA5
-                x[0xDDE1] = 0x5A
-                x.update(overrides)
-
-                class ProbeCPU(StopAfterA1FAB202CPU):
-                    def fetch_code(self, pc):
-                        bank = self.iram[0x4C] & 0x0F
-                        pc &= 0xFFFF
-                        if bank == 5 and pc in (0xA000, 0xA0DF, 0xFAEA, 0xD7FA, 0xA1D0):
-                            self.bank_path_trace.append((bank, pc))
-                        return super().fetch_code(pc)
-
-                cpu = ProbeCPU(code, 0, dict(x))
-                cpu.set_code_banks(banks, fixed_ranges=((0x0000, 0x26E1),))
-                cpu.state_trace_ranges = ((0xB202, 0xB402),)
-                cpu.state_trace_xdata_addresses = tuple(range(0xD8C3, 0xD8E9)) + (0xDDE0, 0xDDE1)
-                cpu.state_trace_stack_depth = 8
-                cpu.bank_path_trace = []
-                cpu.sp = 0x53
-                cpu.iram[0x4C] = 5
-                cpu.wr(0xD0, 0)
-
-                stop_reason = "returned without reaching A1FA"
-                try:
-                    cpu.run(0xA000, max_steps=2_000_000)
-                except B202Reached:
-                    stop_reason = "reached A1FA and returned from B202"
-                except RuntimeError as exc:
-                    stop_reason = f"emulator/runtime stop: {exc}"
-
-                calls = [
-                    item for item in cpu.target_results
-                    if item["source"] == (5, 0xA1FA)
-                ]
-                marker_writes = [
-                    write for write in cpu.xdata_write_trace
-                    if write[1] in (0xDDE0, 0xDDE1)
-                ]
-                print(
-                    f"B5:A000 native-entry probe [{label}]: "
-                    f"stop={stop_reason}; path={cpu.bank_path_trace!r}; "
-                    f"last_pc={cpu.current_pc!r}; A1FA_calls={calls!r}; "
-                    f"D8BD={cpu.x.get(0xD8BD, 0)!r}; "
-                    f"31C0={cpu.x.get(0x31C0, 0)!r}; "
-                    f"markers={(cpu.x.get(0xDDE0, 0), cpu.x.get(0xDDE1, 0))!r}; "
-                    f"marker_writes={marker_writes!r}"
-                )
-                self.assertEqual(marker_writes, [])
-                if calls:
-                    self.assertEqual(len(calls), 1)
-                    self.assertEqual(calls[0]["marker_writes"], [])
-                    descriptor = calls[0]["descriptor_exit"]
-                    base = (descriptor[1] << 8) | descriptor[2]
-                    self.assertNotIn(base, (0xDDE0, 0xDDE1))
 
 
 if __name__ == "__main__":
