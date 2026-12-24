@@ -426,7 +426,9 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
 
         cpu.max_sp = cpu.sp
         stack_wraps = []
+        sp_at_f8c0_call = []
         original_push = cpu.push
+        original_fetch = cpu.fetch_code
 
         def tracked_push(value):
             before = cpu.sp
@@ -435,7 +437,16 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
                 stack_wraps.append((before, cpu.sp))
             cpu.max_sp = max(cpu.max_sp, cpu.sp)
 
+        def tracked_fetch(pc):
+            # F15F has already accumulated its normal nested call frames by
+            # F167. Capture that live SP immediately before the real LCALL
+            # F8C0; after F8C0 returns to F16A, SP must equal this value.
+            if (cpu.iram[0x4C] & 0x0F) == 3 and (pc & 0xFFFF) == 0xF167:
+                sp_at_f8c0_call.append(cpu.sp)
+            return original_fetch(pc)
+
         cpu.push = tracked_push
+        cpu.fetch_code = tracked_fetch
         try:
             cpu.run(0x1100, max_steps=1_000_000)
         except RuntimeError as exc:
@@ -447,6 +458,7 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
             self.fail("full F15F path did not reach the post-F8C0 stop sentinel")
         finally:
             cpu.push = original_push
+            cpu.fetch_code = original_fetch
 
         visited = {(bank, pc) for bank, pc, _op in cpu.executed_pc_trace}
         self.assertIn((3, 0xF167), visited)
@@ -486,7 +498,11 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
         # Crossing 0x7F is valid; wrapping the 8-bit stack pointer is not.
         self.assertLess(cpu.max_sp, 0xFF)
         self.assertEqual(stack_wraps, [])
-        self.assertEqual(cpu.sp, 0x53)
+        self.assertEqual(len(sp_at_f8c0_call), 1)
+        self.assertEqual(
+            cpu.sp, sp_at_f8c0_call[0],
+            "F8C0 post-refresh service did not restore the active F15F stack depth",
+        )
 
         # No vertical output-register writes may originate in the new
         # horizontal output helper itself.
