@@ -36,25 +36,43 @@ A user correction is not merely another note. Convert it into an explicit rule o
 
 The project develops, analyzes, validates, and documents firmware improvements for the PCB800869 / RTD2556VD display-controller board used with the 9.7-inch 2048×1536 iPad 3/4 LCD family.
 
-The immediate engineering objective is determined by the active work scope recorded in this document and its dated change history. Do not infer a new objective from an old experiment or a broad statement detached from its original context.
+The project has a longer-term multi-board objective, but work must remain tightly scoped to the immediate D-board task until that task is completed. Do not let future-board plans, reference-repository features, or historical experimental remnants expand the current implementation scope.
 
-### 3.1 Active engineering scope at establishment (2026-12-24)
+### 3.1 Immediate active objective — D board (confirmed 2026-12-24)
 
-The active D-board work concerns horizontal-only crop/position behavior while preserving the panel's 1536-line vertical output. The currently confirmed port-specific requirement is:
+**The only current implementation target is the D-board 16:9 L/R functionality:**
 
-| Input | 2560×1440 | 1920×1080 |
-|---|---|---|
-| USB-C (port 3) | C/Auto only | C/Auto only |
-| HDMI (port 4) | C/L/R | C/L/R |
+- Menu value **2 = 16:9 L**.
+- Menu value **3 = 16:9 R**.
+- Existing 4:3 and 16:9 C behavior are baseline behavior, not new implementation targets in this task.
+- The task is complete only when L and R work as intended on D without regressing the existing 4:3/C behavior.
+- Do not expand this task into additional aspect modes, unrelated OSD/menu changes, EDID changes, or general cleanup unless a concrete dependency is demonstrated and approved.
 
-- USB-C must remain C/Auto only. Do not implement L/R on USB-C.
-- HDMI supports C/L/R.
-- Do not infer that the two inputs must have identical behavior.
-- Do not alter OSD strings, labels, lookup tables, readers, or menu presentation as part of geometry-only L/R work.
-- Do not introduce vertical crop or vertical scaling in this horizontal-only work; vertical output remains 1536 lines.
-- These are active-scope requirements, not a claim that every future project task must remain limited to this exact feature. Any change requires an explicit user decision and a guideline revision.
+The D-board port behavior baseline is:
+- **USB-C:** 4:3 and 16:9 C.
+- **HDMI:** 4:3 and 16:9 C/L/R.
 
-Provenance: user-confirmed port-specific scope dated 2026-12-20; corroborated by the accepted v1 Stage-A/Stage-B source implementation and the correction recorded in development update140 (2026-12-24). The source corroborates implementation history; the user decision is the requirement authority.
+For this immediate task, implement the missing L/R behavior only where the confirmed D-board input scope requires it. Do not add USB-C L/R. The historical state of individual input-resolution combinations must be tracked separately from this mode-level requirement; do not infer that a mode has been tested at every timing merely because it exists in the mode list.
+
+The geometry method is horizontal input-side cropping. Preserve the panel's 1536-line vertical output: no vertical crop or vertical scaling. This approach follows the user's conclusion from the prior experiments that horizontal cropping is the only viable way found to display ordinary 16:9/1080p content on this 4:3 panel without aspect distortion.
+
+Do not alter OSD strings, labels, lookup tables, readers, or menu presentation as part of the geometry-only L/R task.
+
+Provenance: explicit user confirmation and correction dated 2026-12-24. This section supersedes any broader or less precise interpretation of the immediate D task in earlier logs or assistant summaries.
+
+### 3.2 Longer-term multi-board objective — deferred
+
+The user has confirmed the following longer-term goals, but they are **not part of the current D L/R work scope**:
+
+- Implement the 4:3 and 16:9 C/L/R aspect-ratio feature set across boards A, B, C, and D. This does not mean identical firmware binaries or identical internal implementations; the confirmed goal is the required user-facing functionality on each board.
+- Add EDID capability to boards A, B, and C as a necessary prerequisite for the intended input-timing support.
+- Boards A/B/C are deferred because they have additional obstacles, including EDID work. D is the current focus because its EDID capability is already implemented and it is the practical board on which to complete the immediate work first.
+- The planned A/B/C transfer strategy is to compare the final feature-complete A firmware against the untouched original A dump, identify the required changes, and then assess/apply the corresponding changes to B and C. This is a future plan, not permission to copy A addresses or binary patches blindly; each board's actual firmware must be checked.
+- Do not pursue these multi-board tasks until the D L/R objective is completed or the user explicitly reprioritizes them.
+
+### 3.3 Historical input-timing implementation status
+
+The user recalls that C/L functionality had previously been implemented for HDMI and USB-C at 2560×1440, and for HDMI at 1920×1080. This is a user-reported historical status, not a newly verified timing-by-timing test matrix in this guideline. Preserve the distinction between code implementation, test coverage, and physical hardware validation. It is not a reason to broaden the current task beyond D's L/R behavior.
 
 ## 4. Confirmed decisions, prohibitions, and constraints
 
@@ -146,6 +164,14 @@ Before reporting completion:
 If an older document says something inconsistent with this guideline, retain it as history and append a correction/supersession note when useful. Do not follow the inconsistent historical instruction.
 
 ## 9. Change history
+
+### v1.1 — 2026-12-24 — User-confirmed scope clarification
+- Narrowed the immediate D-board objective to menu value 2 (16:9 L) and menu value 3 (16:9 R) only; existing 4:3 and 16:9 C are baseline behavior.
+- Clarified the D input mode baseline: USB-C = 4:3/C; HDMI = 4:3/C/L/R.
+- Explicitly deferred all A/B/C implementation and EDID work until the D L/R objective is complete.
+- Recorded the longer-term goal of delivering the required 4:3 and 16:9 C/L/R functionality across A/B/C/D, without requiring identical firmware binaries or internal implementations.
+- Recorded the planned A/B/C strategy: compare final A against untouched original A, then assess changes for B/C; no blind address/patch transplantation.
+- Added the user's recollection of historical C/L implementation by timing as a reported status, not a verified validation matrix.
 
 ### v1.0 — 2026-12-24 — Initial establishment
 - Created a project-wide living decision authority above historical technical records.
