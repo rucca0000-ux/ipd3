@@ -166,15 +166,16 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
         code[0x7700:0x7700 + len(output)] = output
         code[0x1100:0x1104] = bytes.fromhex("12 77 13 22")
 
+        untouched_window = (0x1234, 0x5678)
         cases = (
             (2, 0xA5, 3, (1364, 684), 0, 1),
             (2, 0xA5, 7, (1364, 684), 0, 1),
             (2, 0xA5, 2, (0, 2048), 0, 1),
-            (1, 0xA5, 2, (0, 2048), 0, 0),
-            (1, 0xA5, 2, (0, 2048), 1, 1),
+            (1, 0xA5, 2, untouched_window, 0, 0),
+            (1, 0xA5, 2, untouched_window, 1, 1),
             (3, 0xA5, 4, (0, 2048), 0, 1),
-            (4, 0x00, 0, (64, 1920), 0, 1),
-            (0, 0x00, 0, (0, 2048), 0, 0),
+            (4, 0x00, 0, untouched_window, 0, 0),
+            (0, 0x00, 0, untouched_window, 0, 0),
         )
         for mode, marker, code_value, expected, initial_carry, expected_carry in cases:
             with self.subTest(mode=mode, marker=marker, code=code_value, carry=initial_carry):
@@ -184,6 +185,7 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
                 cpu.x[0xD9D4] = mode
                 cpu.x[0xDDE0] = marker
                 cpu.x[0xDDE1] = code_value
+                cpu.x[0xDA29:0xDA2D] = bytes.fromhex("12 34 56 78")
                 for address, value in (
                     (0xDA33, 0x12), (0xDA34, 0x34),
                     (0xDA35, 0x56), (0xDA36, 0x78),
@@ -199,6 +201,14 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
                     (0x12, 0x34, 0x56, 0x78),
                 )
                 self.assertEqual(cpu.cy, expected_carry)
+                output_writes = [
+                    address for _pc, address, _value in cpu.xdata_write_trace
+                    if address in {0xDA29, 0xDA2A, 0xDA2B, 0xDA2C}
+                ]
+                if mode in (0, 1, 4):
+                    self.assertEqual(output_writes, [])
+                else:
+                    self.assertTrue(output_writes)
                 self.assertEqual(cpu.sp, 0x60)
 
     def test_both_output_hook_entry_wrappers_preserve_original_control_flow(self):
@@ -222,17 +232,20 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
                 cpu.iram[0xD0] = 0x80 if carry else 0x00
                 cpu.cy = carry
                 cpu.iram[0xF0] = 0x55
-                cpu.x[0xD9D4] = 1  # C: preserve original carry
+                cpu.x[0xD9D4] = 1  # Auto: preserve existing center-clipping path
                 cpu.x[0xDDE0] = 0xA5
                 cpu.x[0xDDE1] = 2
+                cpu.x[0xDA29:0xDA2D] = bytes.fromhex("12 34 56 78")
                 cpu.run(0x1100)
                 self.assertEqual(cpu.iram[0xF0], 0x55)
                 self.assertEqual(cpu.sp, 0x60)
-                self.assertEqual(get16(cpu.x, 0xDA29), 0)
-                self.assertEqual(get16(cpu.x, 0xDA2B), 2048)
-                self.assertTrue(all(addr in {0xDA29, 0xDA2A, 0xDA2B, 0xDA2C} for _pc, addr, _value in cpu.xdata_write_trace))
+                self.assertEqual((get16(cpu.x, 0xDA29), get16(cpu.x, 0xDA2B)), (0x1234, 0x5678))
+                self.assertEqual(
+                    [a for _pc, a, _v in cpu.xdata_write_trace if a in {0xDA29, 0xDA2A, 0xDA2B, 0xDA2C}],
+                    [],
+                )
 
-        # Custom L/R/5:4 modes force the early branch even when incoming C=0.
+        # Custom L/R modes force the early branch even when incoming C=0.
         local = bytearray(code)
         local[0x7436:0x7439] = bytes.fromhex("D0 F0 22")  # POP B; RET
         cpu = native.CPUCarryPSW(local, 0, {})
@@ -250,7 +263,7 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
         self.assertEqual(get16(cpu.x, 0xDA2B), 684)
         self.assertTrue(all(addr in {0xDA29, 0xDA2A, 0xDA2B, 0xDA2C} for _pc, addr, _value in cpu.xdata_write_trace))
 
-        # B8:75C3 path: apply the same window then preserve LJMP 712C.
+        # B8:75C3 path: apply the L window then preserve LJMP 712C.
         local = bytearray(code)
         local[0x1100:0x1103] = bytes.fromhex("02 77 0D")  # LJMP 770D
         local[0x712C] = 0x22  # RET at the original continuation
@@ -263,6 +276,21 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
         self.assertEqual(get16(cpu.x, 0xDA29), 1364)
         self.assertEqual(get16(cpu.x, 0xDA2B), 684)
         self.assertTrue(all(addr in {0xDA29, 0xDA2A, 0xDA2B, 0xDA2C} for _pc, addr, _value in cpu.xdata_write_trace))
+
+        # Value 4 is outside this task: no custom 5:4 write or forced bypass.
+        local = bytearray(code)
+        cpu = native.CPUCarryPSW(local, 0, {})
+        cpu.iram[0xD0] = 0x00
+        cpu.cy = 0
+        cpu.x[0xD9D4] = 4
+        cpu.x[0xDA29:0xDA2D] = bytes.fromhex("12 34 56 78")
+        cpu.run(0x1100)
+        self.assertEqual(cpu.cy, 0)
+        self.assertEqual((get16(cpu.x, 0xDA29), get16(cpu.x, 0xDA2B)), (0x1234, 0x5678))
+        self.assertEqual(
+            [a for _pc, a, _v in cpu.xdata_write_trace if a in {0xDA29, 0xDA2A, 0xDA2B, 0xDA2C}],
+            [],
+        )
 
     CASES = (
         # input width, height, port, old marker, old width, new mode,
