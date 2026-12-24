@@ -86,10 +86,11 @@ def build(output_dir: Path) -> dict:
     if originals[0x87000][0x5C3:0x5C6] != B8_HOOK_75C3_ORIG:
         raise SystemExit("FAIL: unexpected original B8:75C3 bytes")
 
-    stage_a, labels_a = assemble(V1_SRC / "pre_a8ca_lr_helper.asm", 0x8000)
-    stage_b, labels_b = assemble(V1_SRC / "post_a8e6_lr_helper.asm", 0xFEF4)
+    stage_a, labels_a = assemble(V2_SRC / "pre_a8ca_lr_helper_v2.asm", 0x8000)
+    stage_b, labels_b = assemble(V2_SRC / "post_a8e6_lr_helper_v2.asm", 0xFEF4)
     output, labels_out = assemble(V2_SRC / "aspect_output_hooks_v2_horizontal_only.asm", 0x7700)
     post_menu, labels_post = assemble(V2_SRC / "post_menu_lr_reapply_v2.asm", 0x8200)
+    offset_lookup, labels_offset = assemble(V2_SRC / "hstart_offset_lookup_v2.asm", 0x8300)
 
     if labels_out.get("ENTRY_741A") != 0x7700:
         raise SystemExit("FAIL: output ENTRY_741A address mismatch")
@@ -103,6 +104,8 @@ def build(output_dir: Path) -> dict:
         raise SystemExit("FAIL: custom L/R/5:4 native vertical bypass SETB C missing")
     if labels_post.get("POST_MENU_LR_REAPPLY") != 0x8200:
         raise SystemExit("FAIL: post-menu helper entry address mismatch")
+    if labels_offset.get("HSTART_OFFSET_LOOKUP") != 0x8300:
+        raise SystemExit("FAIL: HStart offset lookup entry address mismatch")
     if len(stage_a) > 0x200:
         raise SystemExit(f"FAIL: Stage-A helper overlaps B8:8200: {len(stage_a):#x}")
     if len(stage_b) > 0xF8:
@@ -111,7 +114,9 @@ def build(output_dir: Path) -> dict:
         raise SystemExit(f"FAIL: output helper exceeds B8:7700 cave: {len(output):#x}")
     if len(post_menu) > 0x200:
         raise SystemExit(f"FAIL: post-menu helper exceeds B8:8200 cave: {len(post_menu):#x}")
-    for source_path in (V2_SRC / "aspect_output_hooks_v2_horizontal_only.asm", V2_SRC / "post_menu_lr_reapply_v2.asm"):
+    if len(offset_lookup) > 0x100:
+        raise SystemExit(f"FAIL: HStart offset lookup exceeds B8:8300 cave: {len(offset_lookup):#x}")
+    for source_path in (V2_SRC / "aspect_output_hooks_v2_horizontal_only.asm", V2_SRC / "post_menu_lr_reapply_v2.asm", V2_SRC / "hstart_offset_lookup_v2.asm"):
         executable = "\\n".join(line.split(";", 1)[0].upper() for line in source_path.read_text(encoding="utf-8").splitlines())
         for forbidden in ("0XDA33", "0XDA34", "0XDA35", "0XDA36"):
             if forbidden in executable:
@@ -120,6 +125,8 @@ def build(output_dir: Path) -> dict:
         raise SystemExit("FAIL: B8:7700 output-hook cave is not erased")
     if originals[0x88000][0x200:0x200 + len(post_menu)] != b"\xFF" * len(post_menu):
         raise SystemExit("FAIL: B8:8200 post-menu cave is not erased")
+    if originals[0x88000][0x300:0x300 + len(offset_lookup)] != b"\xFF" * len(offset_lookup):
+        raise SystemExit("FAIL: B8:8300 HStart offset lookup cave is not erased")
 
     targets = {address: bytearray(data) for address, data in originals.items()}
     targets[0x20000][0xDFE:0xE04] = B2_POST_MENU_HOOK
@@ -129,6 +136,7 @@ def build(output_dir: Path) -> dict:
     targets[0x87000][0x700:0x700 + len(output)] = output
     targets[0x88000][:len(stage_a)] = stage_a
     targets[0x88000][0x200:0x200 + len(post_menu)] = post_menu
+    targets[0x88000][0x300:0x300 + len(offset_lookup)] = offset_lookup
 
     allowed = {
         0x20000: set(range(0xDFE, 0xE04)),
@@ -141,6 +149,7 @@ def build(output_dir: Path) -> dict:
         0x88000: (
             set(range(len(stage_a)))
             | set(range(0x200, 0x200 + len(post_menu)))
+            | set(range(0x300, 0x300 + len(offset_lookup)))
         ),
     }
     for address, target in targets.items():
@@ -163,6 +172,7 @@ def build(output_dir: Path) -> dict:
         0x88000: [
             {"sector_offset":"0x000","length":len(stage_a),"logical_address":"B8:8000"},
             {"sector_offset":"0x200","length":len(post_menu),"logical_address":"B8:8200"},
+            {"sector_offset":"0x300","length":len(offset_lookup),"logical_address":"B8:8300"},
         ],
     }
     sectors = []
@@ -191,7 +201,7 @@ def build(output_dir: Path) -> dict:
         "writer_preflight":"all sectors must match exact ORIG/NEW hashes before any write begins",
         "sectors":sectors,
         "scope":{
-            "USB-C":["2560x1440 Auto","1920x1080 Auto"],
+            "USB-C":["2560x1440 Auto/L/R","1920x1080 Auto/L/R"],
             "HDMI":["2560x1440 Auto/L/R","1920x1080 Auto/L/R"],
             "mode_mapping":{"0":"Full (native)","1":"Auto (existing center clipping)","2":"16:9 L","3":"16:9 R","4":"native/out of scope"},
             "horizontal_only":True,
@@ -221,19 +231,27 @@ def build(output_dir: Path) -> dict:
         "hstart_model":{
             "WQHD_markers_1_to_4":[320,0,-320,320],
             "1080p_markers_5_to_8":[240,0,-240,240],
-            "HDMI_native_displacement":"W/8 modeled; 1080p remains extrapolated and needs physical calibration",
+            "USB_C_WQHD_LR_markers_9_to_10":[0,640],
+            "USB_C_1080p_LR_markers_13_to_14":[0,480],
+            "same_final_hstart_across_ports":{
+                "WQHD_Auto":785,"WQHD_L":465,"WQHD_R":1105,
+                "1080p_Auto":345,"1080p_L":105,"1080p_R":585
+            },
+            "HDMI_native_displacement":"W/8 modeled; USB-C baseline uses native A8E6 baseline; 1080p remains extrapolated and needs physical calibration",
         },
         "assembled_lengths":{
             "stage_a_B8_8000":len(stage_a),
             "stage_b_B5_FEF4":len(stage_b),
             "horizontal_output_hooks_B8_7700":len(output),
             "post_menu_reapply_B8_8200":len(post_menu),
+            "hstart_offset_lookup_B8_8300":len(offset_lookup),
         },
         "output_labels":{
             "ENTRY_741A":labels_out["ENTRY_741A"],
             "ENTRY_75C3":labels_out["ENTRY_75C3"],
             "APPLY_WINDOW":labels_out["APPLY_WINDOW"],
             "POST_MENU_LR_REAPPLY":labels_post["POST_MENU_LR_REAPPLY"],
+            "HSTART_OFFSET_LOOKUP":labels_offset["HSTART_OFFSET_LOOKUP"],
         },
         "untouched_osd_sectors":{"0x28000":"not included","0x29000":"not included"},
         "flash_performed":False,
@@ -243,10 +261,11 @@ def build(output_dir: Path) -> dict:
     (flashable/"manifest.json").write_text(json.dumps(manifest,indent=2)+"\n",encoding="utf-8")
     (output_dir/"manifest.prepared.json").write_text(json.dumps(manifest,indent=2)+"\n",encoding="utf-8")
     (output_dir/"PREPARED_NOT_FLASHED.txt").write_text(
-        "D E030 HDMI L/R geometry-only v2 candidate.\n"
+        "D E030 HDMI + USB-C L/R geometry-only v2 candidate.\n"
         "PREPARED_NOT_FLASHED_NOT_AUTHORIZED. DO NOT WRITE TO BOARD.\n"
         "Four sectors: 0x20000, 0x5F000, 0x87000, 0x88000.\n"
         "B2:0DFE is the post-menu hook; B8:741A/B8:75C3 are post-DBF3 output hooks.\n"
+        "HDMI and USB-C use the same Auto/L/R modes; only port-specific HStart normalization differs.\n"
         "Only horizontal DA29/DA2B output-window registers are written.\n"
         "No OSD text, lookup hooks, reader, labels, vertical geometry, or EDID sector 0x25000 changes.\n"
         "DDE0/DDE1 global writer audit remains OPEN; no flash authorization.\n",
