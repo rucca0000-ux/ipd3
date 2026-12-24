@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from current_d_full_readback import load_full_dump  # noqa: E402
 
 
-EXPECTED_LCALLS = {
+EXPECTED_RAW_LCALL_PATTERNS = {
     (1, 0x585A), (1, 0x5864), (1, 0x58BB),
     (2, 0x699C), (2, 0x69A6), (2, 0x69B0), (2, 0x69BA),
     (2, 0x69C8), (2, 0x69D2), (2, 0x69E2), (2, 0x69EC),
@@ -80,7 +80,7 @@ class TestDDF81829InlineLiteralWriterBounds(unittest.TestCase):
             for offset in range(start, end - 2):
                 if self.dump[offset:offset + 3] == bytes((0x12, 0x18, 0x29)):
                     actual.add((bank, offset - start))
-        self.assertEqual(actual, EXPECTED_LCALLS)
+        self.assertEqual(actual, EXPECTED_RAW_LCALL_PATTERNS)
         self.assertEqual(len(actual), 79)
 
         # This byte-pattern scan is deliberately a conservative superset:
@@ -110,8 +110,6 @@ class TestDDF81829InlineLiteralWriterBounds(unittest.TestCase):
                 self.assertIn(base >> 8, (0xD8, 0xD9))
                 # Four literal bytes plus a 0xFC-byte local-pointer allowance.
                 self.assertLess(base + 0x100, 0xDDE0)
-                self.assertFalse(base <= 0xDDE0 < base + 4)
-                self.assertFalse(base <= 0xDDE1 < base + 4)
 
     def test_decompiled_1829_call_expression_inventory(self):
         # Ghidra's current-D decompilation recognizes 53 call expressions.
@@ -130,7 +128,9 @@ class TestDDF81829InlineLiteralWriterBounds(unittest.TestCase):
         self.assertEqual(actual, expected)
         self.assertEqual(sum(actual.values()), 53)
 
-    def test_1829_internal_ljmp_dispatch_inventory_is_unchanged(self):
+    def test_1829_raw_ljmp_opcode_pattern_inventory_is_unchanged(self):
+        # As above, this is a raw byte-pattern inventory, not a claim that
+        # every matching sequence is an executed instruction boundary.
         expected = {
             (bank, pc)
             for bank in range(9)
