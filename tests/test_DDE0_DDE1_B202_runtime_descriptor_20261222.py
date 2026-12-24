@@ -209,8 +209,16 @@ def run_through_b202_from_b3(entry, return_pc, dptr=None):
         return_pc=return_pc,
     )
     cpu.set_code_banks(banks, fixed_ranges=((0x0000, 0x26E1),))
-    cpu.state_trace_ranges = ((0xB202, 0xB402),)
-    cpu.state_trace_xdata_addresses = tuple(range(0xD8C3, 0xD8E9)) + (0xDDE0, 0xDDE1)
+    cpu.state_trace_ranges = (
+        ((0xA8E6, 0xAA00), (0xAA41, 0xAB00), (0xB202, 0xB402))
+        if capture_a8e6_state else ((0xB202, 0xB402),)
+    )
+    cpu.state_trace_xdata_addresses = (
+        (0xDA17, 0xDA18, 0xDA7E, 0xDA7F, 0xDA21, 0xDA23,
+         0xD87C, 0xD87D, 0xD87E, 0xD87F, 0xDDE0, 0xDDE1)
+        if capture_a8e6_state
+        else tuple(range(0xD8C3, 0xD8E9)) + (0xDDE0, 0xDDE1)
+    )
     cpu.state_trace_stack_depth = 8
     cpu.sp = 0x53
     cpu.iram[0x4C] = 3
@@ -309,7 +317,7 @@ def run_b5_b304_param3_caller():
     return cpu
 
 
-def run_b5_fef4_dispatch_probe(xdata_overrides=None):
+def run_b5_fef4_dispatch_probe(xdata_overrides=None, capture_a8e6_state=False):
     """Enter the D shared 04AA -> 0228 dispatch with B5 selected.
 
     The pinned B0:04AA bytes load DPTR=FEF4 and jump through the native
@@ -323,9 +331,10 @@ def run_b5_fef4_dispatch_probe(xdata_overrides=None):
         for bank in range(9)
     }
     x = initial_xdata(mode=1, width=2560, height=1440)
-    # Force the A8E6 geometry comparison toward its conditional 06DE branch.
-    # These are diagnostic branch inputs, not asserted to be a normal panel state.
-    x[0xDA18] = 0x01  # DB9A() returns one in this seeded state; match it so D87D becomes zero.
+    # Seed the A8E6 comparison inputs. DB9A() copies DA17:DA18 into R4:R5;
+    # it does not return a scalar value. The second pair DA7E:DA7F is read
+    # separately by A8E6. These values are diagnostic, not a normal-state claim.
+    x[0xDA18] = 0x01
     x[0xDA31], x[0xDA32] = 0xFF, 0xFF
     x[0xDA37] = x[0xDA38] = x[0xDA39] = x[0xDA3A] = 0x00
     x[0xDDE0] = 0xA5
@@ -607,7 +616,7 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
         )
         for label, overrides in scenarios:
             with self.subTest(da17_da18=label):
-                cpu = run_b5_fef4_dispatch_probe(overrides)
+                cpu = run_b5_fef4_dispatch_probe(overrides, capture_a8e6_state=True)
                 calls = [
                     item for item in cpu.target_results
                     if item["source"] == (5, 0xA1FA)
@@ -621,11 +630,17 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                     write for write in cpu.xdata_write_trace
                     if 0xD87C <= write[1] <= 0xD87F
                 ]
+                trace_rows = [
+                    (row[1], row[2], row[3], row[5], row[6], row[10], row[11])
+                    for row in cpu.state_trace
+                    if 0xA940 <= row[1] <= 0xA9A0
+                ]
                 print(
                     f"B5:FEF4/A8E6 branch sweep [{label}]: "
                     f"path={cpu.bank_path_trace!r}; "
                     f"D87C:D87F={d87c_d87f!r}; "
                     f"D87_writes={d87_writes!r}; "
+                    f"A8E6_state_rows={trace_rows!r}; "
                     f"A1FA_calls={calls!r}; "
                     f"marker_writes={marker_writes!r}"
                 )
