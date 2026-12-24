@@ -322,7 +322,16 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
         visited = {(bank, pc) for bank, pc, _op in cpu.executed_pc_trace}
         self.assertIn((3, 0xF167), visited)
         self.assertIn((3, 0xF8C0), visited)
+        self.assertIn((3, 0xDBF3), visited)
+        self.assertIn((2, 0xFEA4), visited)
+        self.assertIn((2, 0x0DF8), visited)
+        self.assertIn((2, 0x0DFE), visited)
+        self.assertIn((5, 0xC1AB), visited)
         self.assertIn((8, 0x7400), visited)
+        self.assertIn((8, 0x8200), visited)
+        self.assertIn((8, 0x8000), visited)
+        self.assertIn((5, 0xFEF4), visited)
+        self.assertIn((3, 0xDA52), visited)
         self.assertTrue((8, 0x741A) in visited or (8, 0x75C3) in visited)
         self.assertTrue((8, 0x7700) in visited or (8, 0x770D) in visited)
 
@@ -332,6 +341,10 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
         self.assertEqual(get16(cpu.x, 0xDA29), 1364)
         self.assertEqual(get16(cpu.x, 0xDA2B), 684)
         self.assertEqual(get16(cpu.x, 0xD88A), baseline - 320)
+        self.assertEqual(
+            tuple(cpu.x[a] for a in (0xDA33, 0xDA34, 0xDA35, 0xDA36)),
+            (0x00, 0x06, 0x06, 0x00),
+        )
         self.assertEqual(cpu.iram[0x4C], 3)
         self.assertLess(cpu.max_sp, 0x80)
 
