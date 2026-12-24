@@ -681,10 +681,16 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
             write for write in cpu.xdata_write_trace
             if write[1] in (0xDDE0, 0xDDE1)
         ]
+        call_stack = [
+            (item["entry_sp"], item["exit_sp"]) for item in calls
+        ]
         print(
-            "B5:FEF4 1080p forced-AA26-R7-zero probe: "
+            "B5:FEF4 1080p forced-A1FA-guards probe: "
             f"path={cpu.bank_path_trace!r}; "
-            f"forced_r7={getattr(cpu, 'forced_r7_zero', None)!r}; forced_cy={getattr(cpu, 'forced_a1a0_cy_zero', None)!r}; "
+            f"forced_r7={getattr(cpu, 'forced_r7_zero', None)!r}; "
+            f"forced_cy={getattr(cpu, 'forced_a1a0_cy_zero', None)!r}; "
+            f"A1FA_call_stack={call_stack!r}; final_sp={cpu.sp!r}; "
+            f"last_pc={cpu.current_pc!r}; "
             f"A1FA_calls={calls!r}; marker_writes={marker_writes!r}"
         )
         self.assertEqual(len(calls), 1)
