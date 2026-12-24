@@ -68,7 +68,10 @@ def assert_no_vertical_writes_from_helpers(cpu, output, post_menu):
 def output_window_for(mode, marker):
     if mode == 2 and marker in (3, 7):
         return (1364, 684)
-    return (0, 2048)
+    if mode == 3 and marker in (4, 8):
+        return (0, 2048)
+    # Non-custom modes retain the native DBF3 descriptor (HStart=0x0030).
+    return (0x0030, 2048)
 
 
 def expected_crop(input_width, mode, port):
@@ -119,6 +122,8 @@ def build_v2_osd_cpu(input_width, height, new_mode, old_marker, old_width, port)
     put16(cpu.x, 0xDA21, height)
     # Match the live post-DBF3 geometry descriptor. B8:743B only enters
     # its aspect dispatch when HWidth=2048 and VHeight=1536 are present.
+    # DBF3's native HStart is 0x0030; L/R hooks may replace it later.
+    put16(cpu.x, 0xDA29, 0x0030)
     put16(cpu.x, 0xDA2B, 2048)
     put16(cpu.x, 0xDA35, 1536)
     cpu.x[0xDA10] = 0
@@ -399,13 +404,15 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
                 self.assertIn((2, 0x0DF8), visited)
                 self.assertIn((2, 0x0DFE), visited)
                 self.assertIn((5, 0xC1AB), visited)
-                self.assertIn((8, 0x7400), visited)
                 self.assertIn((8, 0x8200), visited)
                 self.assertIn((8, 0x8000), visited)
                 self.assertIn((5, 0xFEF4), visited)
-                self.assertTrue(
-                    (8, 0x7700) in visited or (8, 0x770D) in visited
-                )
+                self.assertIn((8, 0x7713), visited)
+                if expected_marker in (3, 4, 7, 8):
+                    self.assertIn((8, 0x7400), visited)
+                    self.assertTrue(
+                        (8, 0x7700) in visited or (8, 0x770D) in visited
+                    )
                 if new_mode in (2, 3):
                     self.assertNotIn((8, 0x7036), visited)
                     self.assertNotIn((8, 0x75C0), visited)
