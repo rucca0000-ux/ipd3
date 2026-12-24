@@ -60,6 +60,30 @@ def build(output_dir: Path) -> dict:
         if len(current[address]) != 0x1000 or sha(current[address]) != expected:
             raise SystemExit(f"FAIL: current C-only baseline hash mismatch at 0x{address:05X}")
 
+    # Explicitly re-prove that the larger v2 helpers fit inside the original
+    # insertion caves. The pinned sector hashes above are necessary but this
+    # check makes the exact old-helper/erased-extension boundary auditable.
+    baseline_stage_a, _ = assemble(
+        ROOT / "patchset_D_E030_crop_core_only_v1" / "source" / "pre_a8ca_core_c_helper.asm",
+        0x8000,
+    )
+    baseline_stage_b, _ = assemble(
+        ROOT / "patchset_D_E030_crop_core_only_v1" / "source" / "post_a8e6_core_c_helper.asm",
+        0xFEF4,
+    )
+    if len(baseline_stage_a) > 0x200:
+        raise SystemExit("FAIL: pinned C-only Stage-A helper exceeds B8:8000 cave")
+    if current[0x88000][:len(baseline_stage_a)] != baseline_stage_a:
+        raise SystemExit("FAIL: current B8:8000 C-only baseline helper bytes changed")
+    if current[0x88000][len(baseline_stage_a):0x200] != b"\\xFF" * (0x200 - len(baseline_stage_a)):
+        raise SystemExit("FAIL: v2 Stage-A extension would overwrite non-erased B8:8000 cave bytes")
+    if len(baseline_stage_b) > 0xF8:
+        raise SystemExit("FAIL: pinned C-only Stage-B helper exceeds B5:FEF4 cave")
+    if current[0x5F000][0xEF4:0xEF4 + len(baseline_stage_b)] != baseline_stage_b:
+        raise SystemExit("FAIL: current B5:FEF4 C-only baseline helper bytes changed")
+    if current[0x5F000][0xEF4 + len(baseline_stage_b):0xEF4 + 0xF8] != b"\\xFF" * (0xF8 - len(baseline_stage_b)):
+        raise SystemExit("FAIL: v2 Stage-B extension would overwrite non-erased B5:FEF4 cave bytes")
+
     originals = {
         0x20000: sector(dump, 0x20000),
         0x5F000: current[0x5F000],
@@ -226,6 +250,18 @@ def build(output_dir: Path) -> dict:
             "WQHD_markers_1_to_4":[320,0,-320,320],
             "1080p_markers_5_to_8":[240,0,-240,240],
             "HDMI_native_displacement":"W/8 modeled; 1080p remains extrapolated and needs physical calibration",
+        },
+        "baseline_cave_preflight":{
+            "B8_8000":{
+                "reserved_length":0x200,
+                "baseline_helper_length":len(baseline_stage_a),
+                "erased_extension_verified":True,
+            },
+            "B5_FEF4":{
+                "reserved_length":0xF8,
+                "baseline_helper_length":len(baseline_stage_b),
+                "erased_extension_verified":True,
+            },
         },
         "assembled_lengths":{
             "stage_a_B8_8000":len(stage_a),
