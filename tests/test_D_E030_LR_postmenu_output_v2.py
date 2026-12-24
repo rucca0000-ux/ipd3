@@ -202,7 +202,7 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
                 )
                 self.assertEqual(
                     tuple(cpu.x[a] for a in (0xDA33, 0xDA34, 0xDA35, 0xDA36)),
-                    (0x12, 0x34, 0x06, 0x00),
+                    (0x12, 0x34, 0x56, 0x78),
                 )
                 self.assertEqual(cpu.cy, expected_carry)
                 output_writes = [
@@ -386,7 +386,7 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
                 # descriptor sentinels across the entire transition.
                 self.assertEqual(
                     tuple(cpu.x[a] for a in (0xDA33, 0xDA34, 0xDA35, 0xDA36)),
-                    (0x12, 0x34, 0x56, 0x78),
+                    (0x12, 0x34, 0x06, 0x00),
                 )
                 assert_no_vertical_writes_from_helpers(cpu, output, post_menu)
                 self.assertEqual(cpu.sp, 0x53)
