@@ -55,8 +55,20 @@ jobs:
           root = pathlib.Path(sys.argv[1])
           manifest = json.loads((root / "manifest.prepared.json").read_text())
           assert manifest["status"] == "PREPARED_NOT_FLASHED_NOT_AUTHORIZED"
-          assert manifest["marker_safety"]["DDE0_DDE1_global_writer_audit"] == "OPEN"
+          assert manifest["marker_safety"]["DDE0_DDE1_global_writer_audit"] == "CLOSED"
+          evidence = manifest["marker_safety"]["audit_evidence"]
+          assert evidence["status"] == "PASS"
+          assert evidence["validation_branch"] == "d-e030-lr-postmenu-output-v2-20261224"
+          assert evidence["test_count"] == 29
+          assert evidence["passed"] == 29
+          assert evidence["failed"] == 0
+          assert evidence["missing"] == 0
+          assert len(evidence["validation_log_sha256"]) == 64
+          assert evidence["additional_callsite_gates"]["B202_direct_callers"] == 16
+          assert evidence["additional_callsite_gates"]["181D_direct_writer_calls"] == 171
+          assert evidence["additional_callsite_gates"]["1432_direct_writer_calls"] == 19
           assert manifest["marker_safety"]["flash_authorized"] is False
+          assert manifest["marker_safety"]["must_not_flash_until_audit_and_user_authorization"] is True
           assert manifest["flash_authorized"] is False
           assert manifest["flash_performed"] is False
           assert manifest["combined_full_flash_image_created"] is False
