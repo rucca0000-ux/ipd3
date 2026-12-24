@@ -178,3 +178,25 @@ Stage A uses identical input crop widths on both ports. Stage B now calls a smal
 The output helper recognizes USB-C L markers 9/13 in addition to HDMI L markers 3/7. The post-menu restore helper recognizes the extended timing markers. Value 4 remains out of scope; no OSD strings, lookup tables, vertical geometry, or EDID sector 0x25000 changes are included.
 
 This is a source/test/builder correction only. No candidate sectors were generated or flashed. DDE0/DDE1 global writer audit remains OPEN, and the v2 branch must not be flashed until the full regression suite passes and the safety gate is closed.
+
+
+## Correction addendum — USB-C remains C-only (2026-12-24)
+
+The later addendum titled “HDMI/USB-C parity correction” was incorrect and is withdrawn. It misread a broad earlier discussion as overriding the explicit scope accepted on 2026-12-20. The authoritative port split is:
+
+- USB-C (port 3): C/Auto only at 2560×1440 and 1920×1080. No L/R input crop, HStart correction, or L/R output-window behavior.
+- HDMI (port 4): C/Auto/L/R at 2560×1440 and 1920×1080.
+
+The accepted v1 Stage-A source is the implementation reference for this distinction. Its comments and code explicitly route USB-C through Auto/C markers 1 and 5 only, and route L/R only through HDMI markers 3/4 and 7/8. Stage B uses the original inline marker correction table 1..8; there is no B8:8300 helper.
+
+The v2 branch was corrected accordingly:
+- v2 Stage-A and Stage-B sources restored from the accepted v1 source files (v2 filenames retained);
+- output hook restricted to HDMI L markers 3/7 and HDMI R markers 4/8; USB-C L/R selections do not write a custom horizontal output window;
+- post-menu width restore restricted to markers 1..8;
+- the incorrect B8:8300 lookup helper was removed from source and builder;
+- tests and builder expectations now assert USB-C C-only and HDMI C/L/R;
+- README corrected to the same port split.
+
+The output hook still bypasses the stock vertical aspect path for D9D4 values 2/3 to preserve the fixed vertical geometry. On USB-C, because Stage A emits no L/R marker, the hook does not write DA29/DA2B; this is not an implementation of USB-C L/R cropping.
+
+No flashable candidate was generated or flashed. The DDE0/DDE1 global writer audit remains OPEN. Tests have been edited but have not yet been executed against the corrected branch. Do not flash.
