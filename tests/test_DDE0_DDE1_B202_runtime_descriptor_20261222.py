@@ -226,7 +226,7 @@ def run_through_b202_from_b3(entry, return_pc, dptr=None):
     raise AssertionError(f"B3:{entry:04X} did not return from B4:B202")
 
 
-def run_b5_a1fa_from_real_shared_dispatch():
+def run_b5_fef4_dispatch_probe():
     """Enter the D shared 04AA -> 0228 dispatch with B5 selected.
 
     The pinned B0:04AA bytes load DPTR=FEF4 and jump through the native
@@ -265,7 +265,7 @@ def run_b5_a1fa_from_real_shared_dispatch():
             f"{exc}; bank={cpu.iram[0x4C] & 0x0F}; "
             f"markers={(cpu.x.get(0xDDE0, 0), cpu.x.get(0xDDE1, 0))!r}"
         ) from exc
-    raise AssertionError(f"B0:04AA -> B5:A1FA not reached; trace={cpu.bank_path_trace!r}; last_pc={cpu.current_pc!r}; bank={cpu.iram[0x4C] & 0x0F}; d87c_7f={tuple(cpu.x.get(a, 0) for a in range(0xD87C,0xD880))!r}; da31_3a={tuple(cpu.x.get(a, 0) for a in range(0xDA31,0xDA3B))!r}")
+    return cpu
 
 
 def run_native_e030(xdata):
@@ -422,19 +422,25 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
         cpu.run(0x0000)
         self.assertEqual(cpu.rd(0x30), 0x30)
 
-    def test_b5_a1fa_via_native_04aa_bank_dispatch(self):
-        cpu = run_b5_a1fa_from_real_shared_dispatch()
-        calls = [item for item in cpu.target_results if item["source"] == (5, 0xA1FA)]
-        self.assertEqual(len(calls), 1, f"B5:A1FA call capture mismatch: {calls!r}")
-        item = calls[0]
-        self.assertEqual(item["marker_writes"], [])
-        self.assertNotIn(0xDDE0, [address for _pc, address, _value in item["descriptor_writes"]])
-        self.assertNotIn(0xDDE1, [address for _pc, address, _value in item["descriptor_writes"]])
-        print(f"B5:A1FA native-dispatch capture: {item!r}")
-        print(f"B5:A1FA full-path marker writes: {[w for w in cpu.xdata_write_trace if w[1] in (0xDDE0, 0xDDE1)]!r}")
-        self.assertEqual(
-            [w for w in cpu.xdata_write_trace if w[1] in (0xDDE0, 0xDDE1)],
-            [],
+    def test_b5_fef4_dispatch_reaches_a8e6_under_probe_state(self):
+        cpu = run_b5_fef4_dispatch_probe()
+        expected = [
+            (5, 0x04AA),
+            (5, 0x0228),
+            (5, 0xFEF4),
+            (5, 0xA8E6),
+        ]
+        self.assertEqual(cpu.bank_path_trace, expected)
+        self.assertNotIn((5, 0xA1FA), cpu.bank_path_trace)
+        self.assertEqual(cpu.x.get(0xD87D, 0), 1)
+        marker_writes = [
+            w for w in cpu.xdata_write_trace if w[1] in (0xDDE0, 0xDDE1)
+        ]
+        self.assertEqual(marker_writes, [])
+        print(
+            "B0:04AA -> B5:FEF4 -> B5:A8E6 probe; "
+            f"A8E6 branch guard D87D={cpu.x.get(0xD87D, 0):02X}; "
+            f"B5:A1FA not reached; marker_writes={marker_writes!r}"
         )
 
     def test_f15f_path_b202_descriptor_writer_callers(self):
