@@ -113,6 +113,23 @@ class TestDDF81829InlineLiteralWriterBounds(unittest.TestCase):
                 self.assertFalse(base <= 0xDDE0 < base + 4)
                 self.assertFalse(base <= 0xDDE1 < base + 4)
 
+    def test_decompiled_1829_call_expression_inventory(self):
+        # Ghidra's current-D decompilation recognizes 53 call expressions.
+        # This is deliberately kept separate from the 79 raw byte-pattern
+        # candidates below/above; raw byte scanning includes false positives.
+        expected = {1: 3, 2: 12, 3: 17, 4: 1, 5: 10, 7: 10}
+        actual = {}
+        for bank in range(9):
+            path = ROOT / "docs" / "analysis" / "current_D_full_20261219" / "c" / f"dev_b{bank}.c"
+            if not path.exists():
+                continue
+            source = path.read_text(encoding="utf-8")
+            count = source.count("FUN_CODE_1829(")
+            if count:
+                actual[bank] = count
+        self.assertEqual(actual, expected)
+        self.assertEqual(sum(actual.values()), 53)
+
     def test_1829_internal_ljmp_dispatch_inventory_is_unchanged(self):
         expected = {
             (bank, pc)
