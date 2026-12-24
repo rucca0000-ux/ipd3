@@ -100,3 +100,6 @@ raise `gpu_mem` above 16: the Pi will not boot (see [refresh-and-native-mode.md]
 - Public firmware images used for comparison: [prsyahmi/rtd_2556](https://github.com/prsyahmi/rtd_2556),
   [public-radiation/RTD2556](https://github.com/public-radiation/RTD2556) and the Laser Bear (LBI) firmware
   package.
+## Project governance
+
+- **[Project Development Governing Guideline](governance/PROJECT_DEVELOPMENT_GOVERNING_GUIDELINE.md)** — the highest-level, living authority for the current objective, confirmed user decisions, prohibitions, conflict resolution, and guideline change control. Read this before relying on historical development records.
