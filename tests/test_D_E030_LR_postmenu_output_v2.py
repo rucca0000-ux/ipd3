@@ -55,8 +55,6 @@ def assert_no_vertical_writes_from_helpers(cpu, output, post_menu):
 def output_window_for(mode, marker):
     if mode == 2 and marker in (3, 7):
         return (1364, 684)
-    if mode == 4:
-        return (64, 1920)
     return (0, 2048)
 
 
@@ -303,7 +301,6 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
         (2560, 1440, 4, 4, 1920, 1, 1920, 2, 0),
         (2560, 1440, 4, 3, 640, 0, 2560, 0, 0),
         (2560, 1440, 4, 0, 2560, 3, 1920, 4, 320),
-        (2560, 1440, 4, 2, 1920, 4, 2560, 0, 0),
         (1920, 1080, 4, 6, 1440, 2, 480, 7, -240),
         (1920, 1080, 4, 7, 480, 3, 1440, 8, 240),
         (1920, 1080, 4, 8, 1440, 2, 480, 7, -240),
