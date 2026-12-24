@@ -566,8 +566,9 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
     def test_full_f15f_usb_c_l_r_keep_native_horizontal_window(self):
         # Exercise the complete F15F -> F8C0 -> DBF3 path on USB-C, not only
         # the pre-DBF3 input-refresh helper. L/R are unsupported on USB-C:
-        # Stage A must leave the full input width and emit no L/R marker, and
-        # the output hook must not write a custom DA29/DA2B window.
+        # Stage A must leave the full input width and emit no L/R marker.
+        # The output hook must restore DBF3's native window, not retain a
+        # stale HDMI L/R window from the previous input.
         for input_width, height in ((2560, 1440), (1920, 1080)):
             for mode in (2, 3):
                 with self.subTest(input_width=input_width, height=height, mode=mode):
@@ -643,7 +644,19 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
                         if 0x7700 <= pc < 0x7700 + len(output)
                         and address in {0xDA29, 0xDA2A, 0xDA2B, 0xDA2C}
                     ]
-                    self.assertEqual(window_writes, [])
+                    self.assertTrue(window_writes)
+                    native_values = {
+                        0xDA29: 0x00,
+                        0xDA2A: 0x30,
+                        0xDA2B: 0x08,
+                        0xDA2C: 0x00,
+                    }
+                    self.assertTrue(
+                        all(native_values[address] == value
+                            for _pc, address, value in window_writes)
+                    )
+                    self.assertEqual(get16(cpu.x, 0xDA29), 0x0030)
+                    self.assertEqual(get16(cpu.x, 0xDA2B), 0x0800)
                     self.assertEqual(cpu.iram[0x4C], 3)
                     self.assertLess(cpu.max_sp, 0xFF)
                     self.assertEqual(stack_wraps, [])
