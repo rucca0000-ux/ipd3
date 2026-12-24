@@ -110,6 +110,28 @@ class TestD_E030_LRGeometryOnlyBuilderV2(unittest.TestCase):
                 self.assertEqual(__import__("hashlib").sha256(old).hexdigest(), item["orig_sha256"])
                 self.assertEqual(__import__("hashlib").sha256(new).hexdigest(), item["new_sha256"])
 
+                # Independently verify that every changed byte is covered by
+                # the manifest's exact per-sector allowlist, and that no
+                # declared range extends outside the 4 KiB sector.
+                declared = set()
+                for changed_range in item["changed_ranges"]:
+                    offset = int(changed_range["sector_offset"], 16)
+                    length = changed_range["length"]
+                    self.assertGreater(length, 0)
+                    self.assertGreaterEqual(offset, 0)
+                    self.assertLessEqual(offset + length, 0x1000)
+                    declared.update(range(offset, offset + length))
+                actual = {
+                    i for i, (before, after) in enumerate(zip(old, new))
+                    if before != after
+                }
+                self.assertTrue(actual, f"{sector_name} unexpectedly has no changes")
+                self.assertTrue(
+                    actual.issubset(declared),
+                    f"{sector_name} changed bytes outside manifest allowlist: "
+                    f"{sorted(actual - declared)[:16]}",
+                )
+
             old_b2 = (out / "flashable" / "sector_20000_orig.bin").read_bytes()
             new_b2 = (out / "flashable" / "sector_20000_new.bin").read_bytes()
             self.assertEqual(old_b2[0xDFE:0xE04], bytes.fromhex("90 FE FB 02 02 4C"))
