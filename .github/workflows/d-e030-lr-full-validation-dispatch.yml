@@ -25,8 +25,8 @@ jobs:
           ref: d-e030-lr-postmenu-output-v2-20261224
           fetch-depth: 1
 
-      - name: Create the expected local branch name
-        run: git switch -c d-e030-lr-postmenu-output-v2-20261224
+      - name: Verify the checked-out branch
+        run: test "$(git branch --show-current)" = "d-e030-lr-postmenu-output-v2-20261224"
 
       - name: Set up Python
         uses: actions/setup-python@v5
