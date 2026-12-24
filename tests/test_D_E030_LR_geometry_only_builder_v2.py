@@ -1,17 +1,82 @@
 #!/usr/bin/env python3
 """Builder regression for D E030 L/R geometry-only v2."""
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tools.build_D_E030_LR_geometry_only_v2 import (
+    AUDIT_BRANCH,
+    AUDIT_REQUIRED_MODULES,
+    build,
+    load_validation_audit_evidence,
+)
+
 ROOT = Path(__file__).resolve().parents[1]
 BUILDER = ROOT / "tools" / "build_D_E030_LR_geometry_only_v2.py"
 
 
 class TestD_E030_LRGeometryOnlyBuilderV2(unittest.TestCase):
+    def test_verified_full_validation_evidence_closes_audit_but_not_flash(self):
+        with tempfile.TemporaryDirectory(prefix="d_e030_lr_v2_audit_evidence_") as td:
+            root = Path(td)
+            head = "a" * 40
+            log_path = root / "full_validation.log"
+            lines = [
+                f"BRANCH={AUDIT_BRANCH}",
+                f"HEAD={head}",
+                f"TEST_COUNT={len(AUDIT_REQUIRED_MODULES)}",
+                *[f"PASS {module}" for module in AUDIT_REQUIRED_MODULES],
+                "===== SUMMARY =====",
+                f"BRANCH={AUDIT_BRANCH}",
+                f"HEAD={head}",
+                f"PASSED={len(AUDIT_REQUIRED_MODULES)}",
+                "FAILED=0",
+                "MISSING=0",
+            ]
+            log_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            env = {
+                "D_E030_FULL_VALIDATION_PASSED": "1",
+                "D_E030_FULL_VALIDATION_BRANCH": AUDIT_BRANCH,
+                "D_E030_FULL_VALIDATION_HEAD": head,
+                "D_E030_FULL_VALIDATION_LOG": str(log_path),
+                "D_E030_FULL_VALIDATION_TEST_COUNT": str(len(AUDIT_REQUIRED_MODULES)),
+            }
+            evidence = load_validation_audit_evidence(
+                env=env,
+                git_state=(AUDIT_BRANCH, head),
+            )
+            self.assertIsNotNone(evidence)
+            self.assertEqual(evidence["passed"], 29)
+            self.assertEqual(evidence["failed"], 0)
+            self.assertEqual(evidence["missing"], 0)
+
+            out = root / "candidate"
+            manifest = build(out, audit_evidence=evidence)
+            self.assertEqual(
+                manifest["marker_safety"]["DDE0_DDE1_global_writer_audit"],
+                "CLOSED",
+            )
+            self.assertEqual(
+                manifest["marker_safety"]["audit_evidence"]["validation_head"],
+                head,
+            )
+            self.assertFalse(manifest["marker_safety"]["flash_authorized"])
+            self.assertTrue(
+                manifest["marker_safety"]["must_not_flash_until_audit_and_user_authorization"]
+            )
+            self.assertFalse(manifest["flash_authorized"])
+            self.assertFalse(manifest["flash_performed"])
+            self.assertIn(
+                "DDE0/DDE1 global writer audit CLOSED by 29/29",
+                (out / "PREPARED_NOT_FLASHED.txt").read_text(encoding="utf-8"),
+            )
+
     def test_builder_emits_four_strict_sector_pairs_without_flash_authorization(self):
         with tempfile.TemporaryDirectory(prefix="d_e030_lr_v2_builder_test_") as td:
             out = Path(td) / "candidate"
