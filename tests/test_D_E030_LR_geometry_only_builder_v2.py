@@ -34,6 +34,13 @@ class TestD_E030_LRGeometryOnlyBuilderV2(unittest.TestCase):
             self.assertFalse(manifest["flash_authorized"])
             self.assertFalse(manifest["flash_performed"])
             self.assertFalse(manifest["scope"]["vertical_geometry_modified"])
+            self.assertEqual(
+                manifest["scope"]["USB-C"],
+                ["2560x1440 Auto/L/R", "1920x1080 Auto/L/R"],
+            )
+            self.assertEqual(
+                manifest["scope"]["USB-C"], manifest["scope"]["HDMI"]
+            )
             self.assertTrue(manifest["scope"]["post_menu_reapply_hook_modified"])
             self.assertEqual(
                 manifest["scope"]["post_menu_reapply_hook_site"],
@@ -55,6 +62,21 @@ class TestD_E030_LRGeometryOnlyBuilderV2(unittest.TestCase):
             self.assertEqual(
                 manifest["marker_safety"]["DDE0_DDE1_global_writer_audit"],
                 "OPEN",
+            )
+            self.assertEqual(
+                manifest["hstart_model"]["same_final_hstart_across_ports"],
+                {
+                    "WQHD_Auto": 785, "WQHD_L": 465, "WQHD_R": 1105,
+                    "1080p_Auto": 345, "1080p_L": 105, "1080p_R": 585,
+                },
+            )
+            self.assertIn(
+                "B8:8300",
+                [r["logical_address"] for s in manifest["sectors"] for r in s["changed_ranges"]],
+            )
+            self.assertIn(
+                "hstart_offset_lookup_B8_8300",
+                manifest["assembled_lengths"],
             )
 
             pairs = {
@@ -86,6 +108,12 @@ class TestD_E030_LRGeometryOnlyBuilderV2(unittest.TestCase):
             self.assertEqual(new_b8[0x41D], 0xF0)  # original POP B operand remains in place
             self.assertEqual(old_b8[0x5C3:0x5C6], bytes.fromhex("02 71 2C"))
             self.assertEqual(new_b8[0x5C3:0x5C6], bytes.fromhex("02 77 0D"))
+
+            old_b8_sector = (out / "flashable" / "sector_88000_orig.bin").read_bytes()
+            new_b8_sector = (out / "flashable" / "sector_88000_new.bin").read_bytes()
+            offset_len = manifest["assembled_lengths"]["hstart_offset_lookup_B8_8300"]
+            self.assertEqual(old_b8_sector[0x300:0x300 + offset_len], b"\xFF" * offset_len)
+            self.assertNotEqual(new_b8_sector[0x300:0x300 + offset_len], b"\xFF" * offset_len)
 
             self.assertFalse((out / "full_flash.bin").exists())
             self.assertTrue((out / "PREPARED_NOT_FLASHED.txt").exists())
