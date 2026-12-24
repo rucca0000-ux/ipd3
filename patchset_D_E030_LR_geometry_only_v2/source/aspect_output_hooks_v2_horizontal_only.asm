@@ -37,7 +37,7 @@ APPLY_WINDOW:
     ANL A,#0x07
     CJNE A,#0x02,NOT_L
 
-    ; L only when Stage A has identified HDMI L (marker 3 or 7).
+    ; L only when Stage A has identified L on either port (markers 3, 7, 9, 13).
     MOV DPTR,#0xDDE0
     MOVX A,@DPTR
     CJNE A,#0xA5,FULL_WIDTH
@@ -46,7 +46,13 @@ APPLY_WINDOW:
     CJNE A,#0x03,CHECK_1080_L
     SJMP SET_L_WINDOW
 CHECK_1080_L:
-    CJNE A,#0x07,FULL_WIDTH
+    CJNE A,#0x07,CHECK_USB_C_WQHD_L
+    SJMP SET_L_WINDOW
+CHECK_USB_C_WQHD_L:
+    CJNE A,#0x09,CHECK_USB_C_1080_L
+    SJMP SET_L_WINDOW
+CHECK_USB_C_1080_L:
+    CJNE A,#0x0D,FULL_WIDTH
 
 SET_L_WINDOW:
     ; HStart=1364 (0x0554), HWidth=684 (0x02AC).
