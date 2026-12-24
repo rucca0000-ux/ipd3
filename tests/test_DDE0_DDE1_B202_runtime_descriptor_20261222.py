@@ -631,10 +631,15 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                     write for write in cpu.xdata_write_trace
                     if 0xD87C <= write[1] <= 0xD87F
                 ]
+                branch_opcodes = {
+                    0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70, 0x73, 0x80,
+                    *range(0xB4, 0xC0),
+                }
                 trace_rows = [
-                    (row[1], row[2], row[3], row[5], row[6], row[10], row[11])
+                    (row[1], row[2], row[3], row[5], row[6], row[10][4:8],
+                     tuple(value for _, value in row[11] if _ in (0xD87C, 0xD87D)))
                     for row in cpu.state_trace
-                    if 0xA940 <= row[1] <= 0xA9A0
+                    if row[2] in branch_opcodes
                 ]
                 print(
                     f"B5:FEF4/A8E6 branch sweep [{label}]: "
