@@ -69,8 +69,12 @@ def build(output_dir: Path) -> dict:
     }
     if originals[0x20000][0xDFE:0xE04] != B2_POST_MENU_ORIG:
         raise SystemExit("FAIL: unexpected B2:0DFE post-menu thunk bytes")
-    if originals[0x20000][0xFEA4:0xFEAA] != bytes.fromhex("12 0D F8 02 0D FE"):
+    if dump[0x2FEA4:0x2FEAA] != bytes.fromhex("12 0D F8 02 0D FE"):
         raise SystemExit("FAIL: B2:FEA4 post-menu caller bytes changed")
+    if dump[0x7FEFB] != 0x22:
+        raise SystemExit("FAIL: B7:FEFB is no longer the expected RET stub")
+    if dump[0x21F70:0x21F7B] != bytes.fromhex("F8 74 07 90 FF FF F5 4C F0 E8 22"):
+        raise SystemExit("FAIL: B2:024C -> B2:1F70 bank-7 selector changed")
     if sha(originals[0x87000]) != ORIG_87000:
         raise SystemExit("FAIL: archived D 0x87000 baseline hash mismatch")
     if originals[0x87000][0x41A:0x41D] != B8_HOOK_741A_ORIG:
