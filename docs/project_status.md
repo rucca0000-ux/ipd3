@@ -927,3 +927,14 @@ The temporary XDATA snapshot path previously returned the high byte of the reque
 - Current D B2:FEA4 calls 0DF8 then 0DFE. B0:0DFE -> 024C -> 1F70 selects bank7 -> B7:FEFB (RET stub). Correction: this is not B5:FEFB; no direct collision with B5:FEF4.
 - Next: connect post-menu geometry reapply via 0DFE and post-DBF3 horizontal output hooks at B8:741A/B8:75C3; extend emulator through full F15F and B2:FEA4 paths. Preserve vertical geometry, OSD strings, lookup, reader and EDID.
 - DDE0/DDE1 audit remains OPEN but is not the immediate implementation blocker. No flashable image, flash write or authorization.
+
+
+# CURRENT STATE OVERRIDE — update135 (2026-12-24)
+
+- Branch: `d-e030-lr-geometry-only-clean-20261222`; base commit before this update: `26a0e7bf1163414cf699e1735b93671e64640abb`.
+- New analysis: `docs/analysis/D_E030_LR_post_menu_reapply_update135_2026-12-24.md`; commit `ef99ae667c307020e66fd38464c63a8ed70f0c36`.
+- Corrected preferred L/R integration point: current-D B3:F8C0 calls DBF3 -> common 04B0 -> DC56; B2:FEA4 calls 0DF8 -> 0DFE. Thus 0DFE is reached after DBF3 has initialized output geometry and before DC56 commits it, and it is also reached on the OSD post-menu path. The previous proposal to require B8:741A/B8:75C3 hooks is superseded as the first-choice output-window integration; evaluate a single 0DFE dispatch first.
+- 0DFE output-window application is the simpler part. Menu-only input crop transition remains unresolved: it must update DA15/16, HStart D88A/B, DCF5 and live VGIP 0014/0015 without double-applying the Stage-A/Stage-B corrections already made during F15F input refresh.
+- A possible delta design compares the persistent prior DDE0/DDE1 marker to the new D9D4 mode and applies only the horizontal geometry difference. This is a hypothesis requiring bank-aware emulator tests for Full/C/L/R/5:4 transitions, HDMI/USB-C and WQHD/1080p.
+- User local audit at HEAD e90c8f547ca00e39eb7c11845af8bc564730b19d: RC=1, PASSED=26 groups, one CDD9 test module failed with 3 assertions. B202, B1 and 1829 groups passed. This does not prove global DDE0/DDE1 safety or L/R correctness.
+- L/R v1 remains NOT READY. No flashable image, no flash read/write, no physical write or authorization. D remains at user-confirmed rollback/C-only baseline. Preserve OSD strings/lookup/reader, EDID sector 0x25000, and vertical geometry.
