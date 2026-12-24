@@ -154,3 +154,33 @@ A raw full-D-dump scan found no literal `MOV DPTR,#0xDDE0` or `MOV DPTR,#0xDDE1`
 At branch HEAD `b699d77b7ac314aa28bc20235766b03776e9f214`, GitHub Actions run `51623555379` and artifact `17783572728` report 29 passed, 0 failed, 0 missing. The new A1FA callsite-body test is included in the B202 runtime module.
 
 The global DDE0/DDE1 writer audit remains **OPEN**. Do not generate or flash a firmware candidate until the remaining outer-path and downstream-writer bounds are resolved.
+
+
+## 11. 2026-12-25 A8E6 downstream path audit and candidate preparation
+
+### 11.1 Native A8E6 path observations
+
+- The B5:FEF4 -> B5:A8E6 probe was run with both WQHD (2560x1440) and 1080p (1920x1080) timing seeds.
+- Under the current diagnostic seeds, WQHD does not naturally take the A9FB conditional branch to AA17. 1080p does take that branch, but at AA26 the computed R7 value is 1, so the JNZ skips the A12B path.
+- Therefore natural reachability of B5:A1FA is still OPEN. The emulator seeds are not a substitute for live runtime XDATA captured from the physical D board.
+
+### 11.2 Forced downstream execution (diagnostic only)
+
+- A dedicated emulator probe forces only the branch guards needed to traverse the existing code:
+  - WQHD: force CY=1 at B5:A9FB to take the AA17 continuation.
+  - Both timings: force R7=0 at B5:AA26 to take A12B, then force CY=0 at B5:A1A0 to enter the A1D0/A1FA block.
+- The remaining code is executed from the pinned D full dump. Both timing seeds reach B5:A1FA -> common B4:B202.
+- In both runs, B202 reports gate state A=0, R6=0, R7=1; writer_branch=false; descriptor_entry and descriptor_exit are all zero; descriptor_writes=[]; marker_writes=[].
+- The isolated B5:A1FA callsite-body test also retains its non-marker descriptor result and no DDE0/DDE1 writes.
+- The probe intentionally stops at return PC B5:A1FD. Its observed SP change (0x5D to 0x59) is only the state at this stop point; it is not a full A1FA function-return stack-balance result.
+
+### 11.3 Safety conclusion and candidate state
+
+- The A1FA downstream B202 body has now been executed for both WQHD and 1080p diagnostic paths without any DDE0/DDE1 writes.
+- This narrows the remaining uncertainty to natural outer-path reachability and the live values of the AA26/A1A0 guards. It does not prove those guards' normal hardware values.
+- The global DDE0/DDE1 writer audit therefore remains OPEN. No flash authorization is granted.
+- Offline candidate generation is now permitted solely as a prepared review artifact. The builder manifest must continue to say PREPARED_NOT_FLASHED_NOT_AUTHORIZED, DDE0_DDE1_global_writer_audit=OPEN, flash_authorized=false, flash_performed=false, and combined_full_flash_image_created=false.
+- The candidate is four 4-KiB sector pairs only: 0x20000, 0x5F000, 0x87000, 0x88000. All eight sector files match their manifest SHA-256 values; every changed byte is covered by the per-sector changed_ranges allowlist.
+- The candidate artifact is produced by workflow run 51646876101, artifact 17792389986, name D_E030_LR_candidate_NOT_FLASHED. It is not a flash instruction and must not be written while the audit is OPEN.
+- The latest curated full validation on commit 06ffd0ab11301c12d5eba59bdde0ee947cf7c535 passed 29/29 modules. Candidate build and artifact upload also succeeded in that run.
+- The D-branch validation workflow is now workflow_dispatch-only. Automatic push runs are disabled to avoid unnecessary public logs and notifications while the repository is being returned to private visibility.
