@@ -236,6 +236,28 @@ def run_native_e030(xdata):
 
 
 class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
+
+    def test_b2_d1c7_fed6_b1_584f_b202_path_does_not_clobber_markers(self):
+        cpu = run_b2_d1c7_fed6_path()
+        sources = [item["source"] for item in cpu.target_results]
+        self.assertIn((1, 0x58C8), sources, "B1:584F B202 call was not exercised")
+        marker_writes = [
+            item for item in cpu.xdata_write_trace
+            if item[1] in (0xDDE0, 0xDDE1)
+        ]
+        self.assertEqual(marker_writes, [], f"B1:FED6 path clobbered DDE0/DDE1: {marker_writes!r}")
+        for item in cpu.target_results:
+            self.assertEqual(
+                item["marker_writes"], [],
+                f"B202 call {item['source']} wrote DDE0/DDE1",
+            )
+            if item["descriptor_writes"]:
+                self.assertTrue(item["writer_branch"])
+            exit_base = (item["descriptor_exit"][1] << 8) | item["descriptor_exit"][2]
+            self.assertNotIn(exit_base, (0xDDE0, 0xDDE1))
+        self.assertEqual(cpu.iram[0x4C] & 0x0F, 2)
+        self.assertEqual(cpu.sp, 0x53)
+
     def test_all_direct_06de_callsite_inventory(self):
         dump = load_full_dump()
         expected = {
@@ -612,6 +634,51 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                     final_cdd9_destination, (0xDDE0, 0xDDE1),
                     f"final CDD9 destination descriptor points at marker: {final_cdd9_destination:04X}",
                 )
+
+
+
+class B1Fed6Returned(Exception):
+    """Stop after the B2:D1C7 -> B0:0D4A -> B1:FED6 path returns."""
+
+
+class StopAfterB1Fed6CPU(TrackF15FB202CPU):
+    def fetch_code(self, pc):
+        bank = self.iram[0x4C] & 0x0F
+        if bank == 2 and (pc & 0xFFFF) == 0x1103:
+            raise B1Fed6Returned
+        return super().fetch_code(pc)
+
+
+def run_b2_d1c7_fed6_path():
+    """Execute the real status-transition path that enters B1:FED6.
+
+    B2:D1C7 sets bit 0x07 before calling B0:0D4A -> B1:FED6. FED6 copies
+    that bit to _1_0, enabling B1:584F's B202 descriptor path. This is
+    relevant to DDE0/DDE1 persistence across non-menu display transitions.
+    """
+    dump = load_full_dump()
+    code = bytearray(dump[:0x10000])
+    banks = {
+        bank: bytearray(dump[bank * 0x10000:(bank + 1) * 0x10000])
+        for bank in range(9)
+    }
+    x = initial_xdata(mode=1, width=2560, height=1440)
+    x[0xDDE0] = 0xA5
+    x[0xDDE1] = 0x5A
+    cpu = StopAfterB1Fed6CPU(code, 0, dict(x))
+    cpu.set_code_banks(banks, fixed_ranges=((0x0000, 0x26E1),))
+    cpu.state_trace_ranges = ((0xB202, 0xB402),)
+    cpu.state_trace_xdata_addresses = tuple(range(0xD8C3, 0xD8E9)) + (0xDDE0, 0xDDE1)
+    cpu.state_trace_stack_depth = 8
+    cpu.sp = 0x53
+    cpu.iram[0x4C] = 2
+    cpu.wr(0xD0, 0)
+    cpu.code[0x1100:0x1104] = bytes.fromhex("12 D1 C7 A5")  # LCALL B2:D1C7; stop
+    try:
+        cpu.run(0x1100, max_steps=2_000_000)
+    except B1Fed6Returned:
+        return cpu
+    raise AssertionError("B2:D1C7 -> B1:FED6 path did not return to harness")
 
 
 if __name__ == "__main__":
