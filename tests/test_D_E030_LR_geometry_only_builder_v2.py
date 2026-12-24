@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
 """Builder regression for D E030 L/R geometry-only v2."""
 import json
-import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.build_D_E030_LR_geometry_only_v2 import (
     AUDIT_BRANCH,
