@@ -100,7 +100,9 @@ def build(output_dir: Path) -> dict:
     if bytes.fromhex("02 74 1E") not in output:
         raise SystemExit("FAIL: B8:741A clear-carry continuation must be B8:741E")
     if bytes.fromhex("D3") not in output:
-        raise SystemExit("FAIL: custom L/R/5:4 native vertical bypass SETB C missing")
+        raise SystemExit("FAIL: custom L/R native vertical bypass SETB C missing")
+    if bytes.fromhex("90 83 00 12 02 28") not in stage_b:
+        raise SystemExit("FAIL: Stage-B must dispatch to the B8:8300 HStart lookup")
     if labels_post.get("POST_MENU_LR_REAPPLY") != 0x8200:
         raise SystemExit("FAIL: post-menu helper entry address mismatch")
     if labels_offset.get("HSTART_OFFSET_LOOKUP") != 0x8300:
