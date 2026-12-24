@@ -235,7 +235,7 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
         # Custom L/R/5:4 modes force the early branch even when incoming C=0.
         local = bytearray(code)
         local[0x7436:0x7439] = bytes.fromhex("D0 F0 22")  # POP B; RET
-        cpu = CPU(local, 0, {})
+        cpu = native.CPUCarryPSW(local, 0, {})
         cpu.iram[0xD0] = 0x00
         cpu.cy = 0
         cpu.iram[0xF0] = 0x55
@@ -254,7 +254,7 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
         local = bytearray(code)
         local[0x1100:0x1103] = bytes.fromhex("02 77 0D")  # LJMP 770D
         local[0x712C] = 0x22  # RET at the original continuation
-        cpu = CPU(local, 0, {})
+        cpu = native.CPUCarryPSW(local, 0, {})
         cpu.x[0xD9D4] = 2
         cpu.x[0xDDE0] = 0xA5
         cpu.x[0xDDE1] = 3
