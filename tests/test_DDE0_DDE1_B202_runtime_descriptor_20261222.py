@@ -340,7 +340,8 @@ def run_b5_fef4_dispatch_probe(xdata_overrides=None, capture_a8e6_state=False):
         if capture_a8e6_state else ((0xB202, 0xB402),)
     )
     cpu.state_trace_xdata_addresses = (
-        (0xDA17, 0xDA18, 0xDA7E, 0xDA7F, 0xDA21, 0xDA23,
+        (0xDA17, 0xDA18, 0xDA1D, 0xDA1E, 0xDA21, 0xDA22,
+         0xDA23, 0xDA24, 0xDA7E, 0xDA7F,
          0xD87C, 0xD87D, 0xD87E, 0xD87F, 0xDDE0, 0xDDE1)
         if capture_a8e6_state
         else tuple(range(0xD8C3, 0xD8E9)) + (0xDDE0, 0xDDE1)
@@ -637,7 +638,10 @@ class TestDDE0DDE1B202RuntimeDescriptor(unittest.TestCase):
                 }
                 trace_rows = [
                     (row[1], row[2], row[3], row[5], row[6], row[10][4:8],
-                     tuple(value for _, value in row[11] if _ in (0xD87C, 0xD87D)))
+                     tuple((address, value) for address, value in row[11]
+                           if address in (0xDA17, 0xDA18, 0xDA1D, 0xDA1E,
+                                          0xDA21, 0xDA22, 0xDA23, 0xDA24,
+                                          0xDA7E, 0xDA7F, 0xD87C, 0xD87D)))
                     for row in cpu.state_trace
                     if row[2] in branch_opcodes
                 ]
