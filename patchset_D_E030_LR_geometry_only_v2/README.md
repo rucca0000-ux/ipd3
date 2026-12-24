@@ -31,6 +31,6 @@ The candidate builder pins the D full readback and C-only baseline sectors, chec
 
 ## Required tests before candidate acceptance
 
-Run `python3 tests/test_D_E030_LR_postmenu_output_v2.py` and the builder regression test. The tests must exercise the actual bank-2 B2:FEA4 -> B2:0DF8 -> B5:C1AB -> B2:0DFE path, plus both B8 output hook entries. Verify stack/bank restoration and Full/C/L/R/5:4 transitions for HDMI and USB-C.
+Run `python3 tests/test_D_E030_LR_postmenu_output_v2.py` and the builder regression test. The tests exercise F15F -> F8C0 -> DBF3 -> 04B0 -> B2:FEA4 -> B2:0DF8/B5:C1AB -> B2:0DFE/B8:8200, both B8 output hook entries, and the corrected B8:741E continuation. Verify stack/bank restoration, horizontal-only writes, native vertical-path bypass for modes 2/3/4, and Full/C/L/R/5:4 transitions for HDMI and USB-C.
 
 Global DDE0/DDE1 writer safety is still OPEN. This candidate must not be flashed until that audit is closed, all tests pass, and the user explicitly authorizes the write.
