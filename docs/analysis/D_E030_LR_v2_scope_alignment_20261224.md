@@ -118,3 +118,33 @@ The focused runner now executes four modules:
 4. DDE0/DDE1 CDD9 writer-bound tests.
 
 This new test is source-only and has not yet been run. It is a direct extension of the marker-safety gate, not a return to unrelated global pointer analysis. The DDE0/DDE1 global audit remains OPEN until the relevant tests and remaining bounds checks are executed and reviewed.
+
+
+## Addendum — first targeted execution and test-fixture corrections (2026-12-24)
+
+The first local execution of `tools/run_D_E030_LR_postmenu_output_v2_tests.sh` was performed against commit `54ff1f1f8112b806ce4adc33aaa7bc3bd39f6cb5`.
+
+Observed result from the first module only:
+- 6 tests executed: 1 passed, 5 failed, 1 errored.
+- Four subcases of `test_b2_fea4_post_menu_reapplies_crop_for_mode_transitions` did not observe B8:7400.
+- `test_post_menu_hook_is_patched_in_bank2_only` raised `KeyError: 1`.
+- `test_full_f15f_reaches_post_dbf3_output_hook` reported maximum SP 0x8C against the test's former 0x80 ceiling.
+- The runner uses fail-fast shell behavior, so the builder and two DDE0/DDE1 modules after the first module did not execute in this run.
+
+### Root causes found in the test harness
+
+1. The isolated post-menu fixture filled DA35/DA36 with arbitrary vertical sentinels 0x56/0x78. The actual D B3:DBF3 initialization sets DA35/DA36 to 0x06/0x00 (1536 lines), and the B8:743B native aspect dispatch requires that live descriptor. The fixture therefore contradicted the native state it intended to exercise. The test now preserves DA33/DA34 as sentinels while keeping DA35/DA36 at the real 1536-line descriptor; DA2B/DA2C and DA10 are also initialized to the DBF3-compatible state.
+2. The banked harness deliberately maps banks {0,2,3,4,5,7,8}; bank 1 is not present. The test incorrectly indexed banks[1]. It now checks every loaded non-target bank.
+3. The old stack assertion treated 0x7F as the upper limit. D's reset routine at B0:0000 clears the indirect RAM address range from 0xFF down to 0x00 before setting SP=0x53. This is firmware-specific evidence for the upper indirect RAM region being available to the stack; the test now detects 8-bit SP wrap, requires SP restoration to 0x53, and bounds the high-water mark below 0xFF rather than imposing the unsupported 0x80 ceiling. This is a static firmware/emulator conclusion, not a hardware measurement.
+
+### Corrective commit
+
+At branch HEAD `f3a75ba4e916a3600c9f52b5ad03958ae83edf2c`, only the L/R v2 test harness was changed:
+- corrected the native geometry fixture;
+- retained the fixed 1536-line vertical state while checking the other vertical descriptor bytes;
+- iterated only banks actually loaded by the harness;
+- added stack-wrap detection and final-SP balance checking.
+
+No production assembly, builder output, flashable binary, or hardware state was changed. No flash read/write or hardware test occurred.
+
+**Validation remains pending.** The corrected focused runner must be executed from the new branch HEAD. Do not treat these test-fixture corrections as proof that the firmware implementation passes; inspect the next complete test output, including the remaining three modules, before proceeding.
