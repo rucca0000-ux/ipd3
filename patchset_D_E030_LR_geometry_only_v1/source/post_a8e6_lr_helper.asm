@@ -1,6 +1,6 @@
 ; D-board L/R extension Stage B, B5:FEF4.
 ; Called by existing B3:04AA dispatch. Native A8E6 runs once before correction.
-; Marker 0x45: 1..8 = USB-C/HDMI WQHD/1080p C/L/R as documented in Stage A.
+; Marker 0x45: 1..8 = USB-C/HDMI WQHD/1080p Auto/L/R as documented in Stage A.
 ; Signed corrections relative to native A8E6 HStart:
 ;   WQHD markers 1..4: +320, 0, -320, +320
 ;   1080p markers 5..8: +240, 0, -240, +240
