@@ -209,16 +209,8 @@ def run_through_b202_from_b3(entry, return_pc, dptr=None):
         return_pc=return_pc,
     )
     cpu.set_code_banks(banks, fixed_ranges=((0x0000, 0x26E1),))
-    cpu.state_trace_ranges = (
-        ((0xA8E6, 0xAA00), (0xAA41, 0xAB00), (0xB202, 0xB402))
-        if capture_a8e6_state else ((0xB202, 0xB402),)
-    )
-    cpu.state_trace_xdata_addresses = (
-        (0xDA17, 0xDA18, 0xDA7E, 0xDA7F, 0xDA21, 0xDA23,
-         0xD87C, 0xD87D, 0xD87E, 0xD87F, 0xDDE0, 0xDDE1)
-        if capture_a8e6_state
-        else tuple(range(0xD8C3, 0xD8E9)) + (0xDDE0, 0xDDE1)
-    )
+    cpu.state_trace_ranges = ((0xB202, 0xB402),)
+    cpu.state_trace_xdata_addresses = tuple(range(0xD8C3, 0xD8E9)) + (0xDDE0, 0xDDE1)
     cpu.state_trace_stack_depth = 8
     cpu.sp = 0x53
     cpu.iram[0x4C] = 3
@@ -343,8 +335,16 @@ def run_b5_fef4_dispatch_probe(xdata_overrides=None, capture_a8e6_state=False):
         x.update(xdata_overrides)
     cpu = StopAfterA1FAB202CPU(code, 0, dict(x))
     cpu.set_code_banks(banks, fixed_ranges=((0x0000, 0x26E1),))
-    cpu.state_trace_ranges = ((0xB202, 0xB402),)
-    cpu.state_trace_xdata_addresses = tuple(range(0xD8C3, 0xD8E9)) + (0xDDE0, 0xDDE1)
+    cpu.state_trace_ranges = (
+        ((0xA8E6, 0xAA00), (0xAA41, 0xAB00), (0xB202, 0xB402))
+        if capture_a8e6_state else ((0xB202, 0xB402),)
+    )
+    cpu.state_trace_xdata_addresses = (
+        (0xDA17, 0xDA18, 0xDA7E, 0xDA7F, 0xDA21, 0xDA23,
+         0xD87C, 0xD87D, 0xD87E, 0xD87F, 0xDDE0, 0xDDE1)
+        if capture_a8e6_state
+        else tuple(range(0xD8C3, 0xD8E9)) + (0xDDE0, 0xDDE1)
+    )
     cpu.state_trace_stack_depth = 8
     cpu.bank_path_trace = []
     cpu.sp = 0x53
