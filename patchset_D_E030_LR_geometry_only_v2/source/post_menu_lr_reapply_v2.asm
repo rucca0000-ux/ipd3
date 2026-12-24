@@ -1,5 +1,5 @@
 ; D board post-menu geometry reapply, B8:8200.
-; Called by B0:0DFE after B2:FEA4 -> 0DF8 -> B5:C1AB.
+; Called by B2:0DFE after B2:FEA4 -> 0DF8 -> B5:C1AB.
 ; The current C-only Stage-A helper at B8:8000 is reused:
 ;   - restore the original input width from the previous DDE1 timing marker;
 ;   - rerun Stage A for the newly selected D9D4 mode and active input port;
