@@ -317,6 +317,10 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
                 self.assertTrue(
                     (8, 0x7700) in visited or (8, 0x770D) in visited
                 )
+                if new_mode in (2, 3, 4):
+                    self.assertNotIn((8, 0x7036), visited)
+                    self.assertNotIn((8, 0x75C0), visited)
+                    self.assertNotIn((8, 0x75C7), visited)
 
                 self.assertEqual(get16(cpu.x, 0xDA15), expected_width)
                 self.assertEqual(cpu.x[0xDDE0], 0xA5 if expected_marker else 0)
@@ -400,6 +404,9 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
         self.assertIn((8, 0x8000), visited)
         self.assertIn((5, 0xFEF4), visited)
         self.assertIn((3, 0xDA52), visited)
+        self.assertNotIn((8, 0x7036), visited)
+        self.assertNotIn((8, 0x75C0), visited)
+        self.assertNotIn((8, 0x75C7), visited)
         self.assertTrue((8, 0x741A) in visited or (8, 0x75C3) in visited)
         self.assertTrue((8, 0x7700) in visited or (8, 0x770D) in visited)
 
