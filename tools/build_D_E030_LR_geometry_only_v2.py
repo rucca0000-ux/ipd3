@@ -75,13 +75,13 @@ def build(output_dir: Path) -> dict:
         raise SystemExit("FAIL: pinned C-only Stage-A helper exceeds B8:8000 cave")
     if current[0x88000][:len(baseline_stage_a)] != baseline_stage_a:
         raise SystemExit("FAIL: current B8:8000 C-only baseline helper bytes changed")
-    if current[0x88000][len(baseline_stage_a):0x200] != b"\\xFF" * (0x200 - len(baseline_stage_a)):
+    if current[0x88000][len(baseline_stage_a):0x200] != b"\xFF" * (0x200 - len(baseline_stage_a)):
         raise SystemExit("FAIL: v2 Stage-A extension would overwrite non-erased B8:8000 cave bytes")
     if len(baseline_stage_b) > 0xF8:
         raise SystemExit("FAIL: pinned C-only Stage-B helper exceeds B5:FEF4 cave")
     if current[0x5F000][0xEF4:0xEF4 + len(baseline_stage_b)] != baseline_stage_b:
         raise SystemExit("FAIL: current B5:FEF4 C-only baseline helper bytes changed")
-    if current[0x5F000][0xEF4 + len(baseline_stage_b):0xEF4 + 0xF8] != b"\\xFF" * (0xF8 - len(baseline_stage_b)):
+    if current[0x5F000][0xEF4 + len(baseline_stage_b):0xEF4 + 0xF8] != b"\xFF" * (0xF8 - len(baseline_stage_b)):
         raise SystemExit("FAIL: v2 Stage-B extension would overwrite non-erased B5:FEF4 cave bytes")
 
     originals = {
