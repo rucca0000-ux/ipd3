@@ -8,8 +8,13 @@ on:
   push:
     branches:
       - main
+      - d-e030-lr-postmenu-output-v2-20261224
     paths:
       - .github/workflows/d-e030-lr-full-validation-dispatch.yml
+      - tests/**
+      - tools/**
+      - patches/**
+      - patchset_D_E030_LR_geometry_only_v2/**
 
 permissions:
   contents: read
