@@ -1,0 +1,95 @@
+; D board horizontal-only output hooks, post-DBF3.
+; Hook sites:
+;   B8:741A -> ENTRY_741A (B8:7700)
+;   B8:75C3 -> ENTRY_75C3 (B8:770C)
+; APPLY_WINDOW is at B8:7712 and is also called by the post-menu reapply helper.
+; Only DA29/DA2B are written. DA33/DA35 and all vertical geometry are untouched.
+; ACC/DPTR/PSW are saved. R0-R7 and B are not modified.
+
+ENTRY_741A:
+    LCALL APPLY_WINDOW
+    JC EARLY_741A
+    POP B
+    LJMP 0x741D
+EARLY_741A:
+    LJMP 0x7436
+
+ENTRY_75C3:
+    LCALL APPLY_WINDOW
+    LJMP 0x712C
+
+APPLY_WINDOW:
+    PUSH ACC
+    PUSH DPL
+    PUSH DPH
+    PUSH PSW
+
+    MOV DPTR,#0xD9D4
+    MOVX A,@DPTR
+    ANL A,#0x07
+    CJNE A,#0x02,NOT_L
+
+    ; L only when Stage A has identified HDMI L (marker 3 or 7).
+    MOV DPTR,#0xDDE0
+    MOVX A,@DPTR
+    CJNE A,#0xA5,FULL_WIDTH
+    INC DPTR
+    MOVX A,@DPTR
+    CJNE A,#0x03,CHECK_1080_L
+    SJMP SET_L_WINDOW
+CHECK_1080_L:
+    CJNE A,#0x07,FULL_WIDTH
+
+SET_L_WINDOW:
+    ; HStart=1364 (0x0554), HWidth=684 (0x02AC).
+    MOV DPTR,#0xDA29
+    MOV A,#0x05
+    MOVX @DPTR,A
+    INC DPTR
+    MOV A,#0x54
+    MOVX @DPTR,A
+    MOV DPTR,#0xDA2B
+    MOV A,#0x02
+    MOVX @DPTR,A
+    INC DPTR
+    MOV A,#0xAC
+    MOVX @DPTR,A
+    SJMP RESTORE_STATE
+
+NOT_L:
+    CJNE A,#0x04,FULL_WIDTH
+    ; 5:4: HStart=64 (0x0040), HWidth=1920 (0x0780).
+    MOV DPTR,#0xDA29
+    CLR A
+    MOVX @DPTR,A
+    INC DPTR
+    MOV A,#0x40
+    MOVX @DPTR,A
+    MOV DPTR,#0xDA2B
+    MOV A,#0x07
+    MOVX @DPTR,A
+    INC DPTR
+    MOV A,#0x80
+    MOVX @DPTR,A
+    SJMP RESTORE_STATE
+
+FULL_WIDTH:
+    ; Full/C/R/unsupported L: HStart=0, HWidth=2048 (0x0800).
+    MOV DPTR,#0xDA29
+    CLR A
+    MOVX @DPTR,A
+    INC DPTR
+    MOVX @DPTR,A
+    MOV DPTR,#0xDA2B
+    MOV A,#0x08
+    MOVX @DPTR,A
+    INC DPTR
+    CLR A
+    MOVX @DPTR,A
+
+RESTORE_STATE:
+    POP PSW
+    POP DPH
+    POP DPL
+    POP ACC
+    RET
