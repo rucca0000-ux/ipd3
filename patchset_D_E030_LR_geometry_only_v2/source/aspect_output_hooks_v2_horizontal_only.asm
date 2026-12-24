@@ -8,12 +8,14 @@
 ; APPLY_WINDOW returns C=1 for modes 2/3 so ENTRY_741A takes the original
 ; early exit (7436 -> 712C), bypassing stock 7036/75C0 aspect code that can
 ; otherwise rewrite vertical output geometry.
-; A horizontal window is written only when DDE0/DDE1 contains a matching
-; HDMI L/R marker. USB-C has C markers only; selecting L/R there produces no
-; crop marker and no DA29/DA2B writes. Full/Auto/value 4 preserve stock carry.
+; A custom horizontal window is written only for matching HDMI L/R markers.
+; When menu mode 2/3 has no matching marker (including USB-C), restore the
+; native DBF3 horizontal descriptor HStart=0x0030, HWidth=0x0800. This prevents
+; a previous HDMI L/R window from leaking across an input-port transition.
+; Full/Auto/value 4 preserve stock carry and leave the native path untouched.
 ;
-; Only DA29/DA2B are written for valid HDMI L/R markers. DA33..DA36 are never
-; written. ACC/DPTR/PSW are saved. R0-R7 and B are not modified.
+; Only DA29/DA2B are written. DA33..DA36 are never written. ACC/DPTR/PSW are
+; saved. R0-R7 and B are not modified.
 
 ENTRY_741A:
     LCALL APPLY_WINDOW
@@ -41,13 +43,13 @@ APPLY_WINDOW:
     ; L only when HDMI Stage A has identified L (markers 3 or 7).
     MOV DPTR,#0xDDE0
     MOVX A,@DPTR
-    CJNE A,#0xA5,RESTORE_STATE
+    CJNE A,#0xA5,RESET_NATIVE_WINDOW
     INC DPTR
     MOVX A,@DPTR
     CJNE A,#0x03,CHECK_1080_L
     SJMP SET_L_WINDOW
 CHECK_1080_L:
-    CJNE A,#0x07,RESTORE_STATE
+    CJNE A,#0x07,RESET_NATIVE_WINDOW
     SJMP SET_L_WINDOW
 
 SET_L_WINDOW:
@@ -73,14 +75,30 @@ NOT_L:
     CJNE A,#0x03,RESTORE_KEEP_CARRY
     MOV DPTR,#0xDDE0
     MOVX A,@DPTR
-    CJNE A,#0xA5,RESTORE_STATE
+    CJNE A,#0xA5,RESET_NATIVE_WINDOW
     INC DPTR
     MOVX A,@DPTR
     CJNE A,#0x04,CHECK_HDMI_R_1080
     SJMP FULL_WIDTH
 CHECK_HDMI_R_1080:
-    CJNE A,#0x08,RESTORE_STATE
+    CJNE A,#0x08,RESET_NATIVE_WINDOW
     SJMP FULL_WIDTH
+
+RESET_NATIVE_WINDOW:
+    ; No valid HDMI L/R marker: restore DBF3's native horizontal descriptor.
+    MOV DPTR,#0xDA29
+    CLR A
+    MOVX @DPTR,A
+    INC DPTR
+    MOV A,#0x30
+    MOVX @DPTR,A
+    MOV DPTR,#0xDA2B
+    MOV A,#0x08
+    MOVX @DPTR,A
+    INC DPTR
+    CLR A
+    MOVX @DPTR,A
+    SJMP RESTORE_STATE
 
 FULL_WIDTH:
     ; HDMI R only: HStart=0, HWidth=2048 (0x0800).
