@@ -352,6 +352,14 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
         (1920, 1080, 3, 5, 1440, 3, 1920, 0, 0),
         (1920, 1080, 3, 5, 1440, 1, 1440, 5, 240),
         (1920, 1080, 3, 5, 1440, 0, 1920, 0, 0),
+        # Port transitions: an old HDMI L/R marker must not leak into USB-C.
+        (2560, 1440, 3, 3, 640, 2, 2560, 0, 0),
+        (2560, 1440, 3, 4, 1920, 3, 2560, 0, 0),
+        (1920, 1080, 3, 7, 480, 2, 1920, 0, 0),
+        (1920, 1080, 3, 8, 1440, 3, 1920, 0, 0),
+        # Conversely, an old USB-C C marker must not prevent HDMI L/R.
+        (2560, 1440, 4, 1, 1920, 2, 640, 3, -320),
+        (1920, 1080, 4, 5, 1440, 3, 1440, 8, 240),
     )
 
     def test_b2_fea4_post_menu_reapplies_crop_for_mode_transitions(self):
