@@ -8,7 +8,7 @@
 ;   9 USB-C WQHD L, 10 USB-C WQHD R
 ;  13 USB-C 1080p L, 14 USB-C 1080p R
 ;
-; B8:8300 returns the signed HStart correction in R6:R7. It normalizes the
+; B8:8300 returns the signed HStart correction in R6:R7. Stage B calls the bank-8 selector 025E. It normalizes the
 ; different native A8E6 port baselines so HDMI and USB-C produce identical
 ; final HStart values for the same mode/timing:
 ;   WQHD Auto=+320, L=0, R=+640 from USB-C baseline;
