@@ -969,6 +969,7 @@ def run_b2_d1c7_fed6_path():
 
 
 
+class TestB5A000NativeEntryProbe(unittest.TestCase):
     def test_b5_a000_native_entry_probe_for_a1fa_outer_path(self):
         """Probe the full A000 -> A0DF native entry with ordinary seeded D state.
 
