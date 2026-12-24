@@ -2,6 +2,14 @@ name: D board L-R full validation
 
 on:
   workflow_dispatch:
+  # Also run once when this workflow file is updated on main. This lets the
+  # connected assistant trigger the curated D validation without requiring
+  # a separate manual UI dispatch.
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/d-e030-lr-full-validation-dispatch.yml
 
 permissions:
   contents: read
