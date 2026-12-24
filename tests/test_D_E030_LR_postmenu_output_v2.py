@@ -285,8 +285,8 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
         cpu.iram[0xD0] = 0x00
         cpu.cy = 0
         cpu.x[0xD9D4] = 4
-        for address, value in ((0xDA29, 0x12), (0xDA2A, 0x34), (0xDA2B, 0x56), (0xDA2C, 0x78)):
-                    cpu.x[address] = value
+        put16(cpu.x, 0xDA29, 0x1234)
+        put16(cpu.x, 0xDA2B, 0x5678)
         cpu.run(0x1100)
         self.assertEqual(cpu.cy, 0)
         self.assertEqual((get16(cpu.x, 0xDA29), get16(cpu.x, 0xDA2B)), (0x1234, 0x5678))
