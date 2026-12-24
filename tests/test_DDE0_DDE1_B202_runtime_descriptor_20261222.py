@@ -119,7 +119,8 @@ class TrackF15FB202CPU(CPUCarryPSW):
             item["exit_sp"] = self.sp
             self.target_results.append(item)
             self.active_target = None
-            if bank == 3 and pc == 0x9405:
+            reached = {entry["source"] for entry in self.target_results}
+            if {(3, 0x9402), (5, 0xA1FA)}.issubset(reached):
                 raise B202Reached
         return super().fetch_code(pc)
 
@@ -647,9 +648,22 @@ class B1Fed6Returned(Exception):
 
 
 class StopAfterB1Fed6CPU(TrackF15FB202CPU):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.delay_snapshots = []
+
     def fetch_code(self, pc):
         bank = self.iram[0x4C] & 0x0F
-        if bank == 2 and (pc & 0xFFFF) == 0x1103:
+        pc &= 0xFFFF
+        if bank == 1 and pc in (0x59C9, 0x59E1) and len(self.delay_snapshots) < 8:
+            self.delay_snapshots.append({
+                "pc": pc,
+                "D89B_D89E": tuple(self.x.get(a, 0) for a in range(0xD89B, 0xD89F)),
+                "IRAM_3E_40": (self.iram[0x3E], self.iram[0x40]),
+                "R4_R7": tuple(self.R(i) for i in range(4, 8)),
+                "SP": self.sp,
+            })
+        if bank == 2 and pc == 0x1103:
             raise B1Fed6Returned
         return super().fetch_code(pc)
 
@@ -683,6 +697,12 @@ def run_b2_d1c7_fed6_path():
         cpu.run(0x1100, max_steps=2_000_000)
     except B1Fed6Returned:
         return cpu
+    except RuntimeError as exc:
+        raise RuntimeError(
+            f"{exc}; B1:59C9 delay snapshots={cpu.delay_snapshots!r}; "
+            f"final D89B_D89E={tuple(cpu.x.get(a, 0) for a in range(0xD89B, 0xD89F))!r}; "
+            f"IRAM_3E_40={(cpu.iram[0x3E], cpu.iram[0x40))!r}"
+        ) from exc
     raise AssertionError("B2:D1C7 -> B1:FED6 path did not return to harness")
 
 
