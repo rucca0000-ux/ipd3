@@ -101,6 +101,23 @@ class TestDE030InternalRamMarker(unittest.TestCase):
         self.assertNotIn("DDF8", pre.upper())
         self.assertNotIn("DDF8", post.upper())
 
+        # The active L/R v2 Stage-A/Stage-B helpers reuse the same reset-cleared
+        # IRAM[0x45] scratch marker; persistent post-menu state is separately
+        # recorded in DDE0/DDE1 and remains subject to the runtime writer gate.
+        lr_pre = (
+            ROOT / "patchset_D_E030_LR_geometry_only_v2" /
+            "source" / "pre_a8ca_lr_helper_v2.asm"
+        ).read_text(encoding="utf-8").upper()
+        lr_post = (
+            ROOT / "patchset_D_E030_LR_geometry_only_v2" /
+            "source" / "post_a8e6_lr_helper_v2.asm"
+        ).read_text(encoding="utf-8").upper()
+        self.assertIn("MOV 0X45,#0X00", lr_pre)
+        self.assertIn("MOV A,0X45", lr_post)
+        self.assertIn("MOV 0X45,#0X00", lr_post)
+        self.assertNotIn("DDF8", lr_pre)
+        self.assertNotIn("DDF8", lr_post)
+
 
 if __name__ == "__main__":
     unittest.main()
