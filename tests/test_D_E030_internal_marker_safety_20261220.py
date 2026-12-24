@@ -144,7 +144,7 @@ class TestDE030InternalRamMarker(unittest.TestCase):
                         bytes.fromhex("E0 F8 A3 E0 F9 A3 E0 FA A3 E0 FB 22"),
                     )
                     self.assertEqual(
-                        image[0x6436:0x6445],
+                        image[0x6436:0x6444],
                         bytes.fromhex("C3 EF 9B FF EE 9A FE ED 99 FD EC 98 FC 22"),
                     )
                     resolved[(bank, pc)] = 0xD8A6
@@ -196,6 +196,9 @@ class TestDE030InternalRamMarker(unittest.TestCase):
                 bytes((0x90, 0xD9, base & 0xFF, 0x12, 0x9F, 0x27)),
             )
         resolved[(7, 0x9F27)] = bases_9f27[0]
+        for base in bases_9e36 + bases_9f27:
+            self.assertFalse(circular_range_contains(base, 4, 0xDDE0))
+            self.assertFalse(circular_range_contains(base, 4, 0xDDE1))
 
         # B7:9A3B leaves DPTR=D88A; the AA0D caller increments it once.
         self.assertEqual(
