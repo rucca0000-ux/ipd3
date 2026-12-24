@@ -1,16 +1,23 @@
 ; D board horizontal-only output hooks, post-DBF3.
 ; Hook sites:
 ;   B8:741A -> ENTRY_741A (B8:7700)
-;   B8:75C3 -> ENTRY_75C3 (B8:770C)
-; APPLY_WINDOW is at B8:7712 and is also called by the post-menu reapply helper.
-; Only DA29/DA2B are written. DA33/DA35 and all vertical geometry are untouched.
+;   B8:75C3 -> ENTRY_75C3 (B8:770D)
+; APPLY_WINDOW is at B8:7713 and is also called by the post-menu reapply helper.
+;
+; D9D4 modes 2 (L), 3 (R), and 4 (5:4) are custom horizontal-only modes.
+; APPLY_WINDOW returns C=1 for those modes. ENTRY_741A then takes the original
+; early exit (7436 -> 712C), bypassing stock 7036/75C0 aspect code, which can
+; otherwise rewrite vertical output geometry for stock 16:9/5:4/1:1 modes.
+; Modes 0/1 preserve the original carry and stock path.
+;
+; Only DA29/DA2B are written. DA33/DA34/DA35/DA36 are never written.
 ; ACC/DPTR/PSW are saved. R0-R7 and B are not modified.
 
 ENTRY_741A:
     LCALL APPLY_WINDOW
     JC EARLY_741A
     POP B
-    LJMP 0x741D
+    LJMP 0x741E
 EARLY_741A:
     LJMP 0x7436
 
@@ -88,6 +95,27 @@ FULL_WIDTH:
     MOVX @DPTR,A
 
 RESTORE_STATE:
+    ; Preserve the incoming carry for Full/C. Force the native early-exit
+    ; carry for L/R/5:4 so stock aspect code cannot alter vertical geometry.
+    MOV DPTR,#0xD9D4
+    MOVX A,@DPTR
+    ANL A,#0x07
+    CJNE A,#0x02,CHECK_R_BYPASS
+    SJMP FORCE_BYPASS
+CHECK_R_BYPASS:
+    CJNE A,#0x03,CHECK_54_BYPASS
+    SJMP FORCE_BYPASS
+CHECK_54_BYPASS:
+    CJNE A,#0x04,RESTORE_KEEP_CARRY
+FORCE_BYPASS:
+    POP PSW
+    POP DPH
+    POP DPL
+    POP ACC
+    SETB C
+    RET
+
+RESTORE_KEEP_CARRY:
     POP PSW
     POP DPH
     POP DPL
