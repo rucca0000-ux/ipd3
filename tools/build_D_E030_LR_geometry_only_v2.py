@@ -193,7 +193,7 @@ def build(output_dir: Path) -> dict:
         "scope":{
             "USB-C":["2560x1440 C","1920x1080 C"],
             "HDMI":["2560x1440 C/L/R","1920x1080 C/L/R"],
-            "mode_mapping":{"0":"4:3/full","1":"C","2":"L","3":"R","4":"5:4"},
+            "mode_mapping":{"0":"Full (native)","1":"Auto (existing center clipping)","2":"16:9 L","3":"16:9 R","4":"native/out of scope"},
             "horizontal_only":True,
             "vertical_geometry_modified":False,
             "EDID_sector_0x25000_modified":False,
@@ -209,7 +209,7 @@ def build(output_dir: Path) -> dict:
             "B8_741A_clear_carry_continuation":"B8:741E",
             "output_window_helper_modified":True,
             "output_window_applied_after_DBF3":True,
-            "native_aspect_vertical_path_bypassed_for_modes":[2,3,4],
+            "native_aspect_vertical_path_bypassed_for_modes":[2,3],
             "input_refresh_required_after_mode_change":False,
             "stock_menu_strings_preserved_byte_for_byte":True,
         },
