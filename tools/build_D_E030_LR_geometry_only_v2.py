@@ -9,7 +9,6 @@ import argparse, hashlib, json, subprocess, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-V1_SRC = ROOT / "patchset_D_E030_LR_geometry_only_v1" / "source"
 V2_SRC = ROOT / "patchset_D_E030_LR_geometry_only_v2" / "source"
 DUMP = ROOT / "readback_D_full_20261219" / "current_D_full_20261219.bin"
 DUMP_SHA = "99923f8fe7ba8c2e76d82afc90f25e2b0af20c9a2f085463f6b111c95d31a2f1"
@@ -116,7 +115,13 @@ def build(output_dir: Path) -> dict:
         raise SystemExit(f"FAIL: post-menu helper exceeds B8:8200 cave: {len(post_menu):#x}")
     if len(offset_lookup) > 0x100:
         raise SystemExit(f"FAIL: HStart offset lookup exceeds B8:8300 cave: {len(offset_lookup):#x}")
-    for source_path in (V2_SRC / "aspect_output_hooks_v2_horizontal_only.asm", V2_SRC / "post_menu_lr_reapply_v2.asm", V2_SRC / "hstart_offset_lookup_v2.asm"):
+    for source_path in (
+        V2_SRC / "pre_a8ca_lr_helper_v2.asm",
+        V2_SRC / "post_a8e6_lr_helper_v2.asm",
+        V2_SRC / "aspect_output_hooks_v2_horizontal_only.asm",
+        V2_SRC / "post_menu_lr_reapply_v2.asm",
+        V2_SRC / "hstart_offset_lookup_v2.asm",
+    ):
         executable = "\\n".join(line.split(";", 1)[0].upper() for line in source_path.read_text(encoding="utf-8").splitlines())
         for forbidden in ("0XDA33", "0XDA34", "0XDA35", "0XDA36"):
             if forbidden in executable:
@@ -190,7 +195,7 @@ def build(output_dir: Path) -> dict:
         })
 
     manifest = {
-        "patch_id":"D_E030_HDMI_LR_GEOMETRY_ONLY_V2_2026-12-24",
+        "patch_id":"D_E030_HDMI_USBC_LR_GEOMETRY_ONLY_V2_2026-12-24",
         "target":"PCB800869 RTD2556VD board D / LP097QX1",
         "status":"PREPARED_NOT_FLASHED_NOT_AUTHORIZED",
         "baseline_dump":{"path":str(DUMP.relative_to(ROOT)),"sha256":DUMP_SHA},
