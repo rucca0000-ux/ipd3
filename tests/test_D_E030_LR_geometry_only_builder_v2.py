@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Builder regression for D E030 L/R geometry-only v2."""
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+BUILDER = ROOT / "tools" / "build_D_E030_LR_geometry_only_v2.py"
+
+
+class TestD_E030_LRGeometryOnlyBuilderV2(unittest.TestCase):
+    def test_builder_emits_four_strict_sector_pairs_without_flash_authorization(self):
+        with tempfile.TemporaryDirectory(prefix="d_e030_lr_v2_builder_test_") as td:
+            out = Path(td) / "candidate"
+            result = subprocess.run(
+                [sys.executable, str(BUILDER), "--output-dir", str(out)],
+                cwd=ROOT,
+                text=True,
+                capture_output=True,
+                check=True,
+            )
+            self.assertIn("PREPARED_NOT_FLASHED_NOT_AUTHORIZED", result.stdout)
+
+            manifest = json.loads(
+                (out / "flashable" / "manifest.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(
+                manifest["write_sectors"],
+                ["0x20000", "0x5F000", "0x87000", "0x88000"],
+            )
+            self.assertFalse(manifest["flash_authorized"])
+            self.assertFalse(manifest["flash_performed"])
+            self.assertFalse(manifest["scope"]["vertical_geometry_modified"])
+            self.assertTrue(manifest["scope"]["post_menu_reapply_hook_modified"])
+            self.assertEqual(
+                manifest["scope"]["post_menu_reapply_hook_site"],
+                "B2:0DFE -> B8:8200",
+            )
+            self.assertTrue(manifest["scope"]["output_window_applied_after_DBF3"])
+            self.assertEqual(
+                manifest["marker_safety"]["DDE0_DDE1_global_writer_audit"],
+                "OPEN",
+            )
+
+            pairs = {
+                item["sector"]: item for item in manifest["sectors"]
+            }
+            self.assertEqual(
+                set(pairs),
+                {"0x20000", "0x5F000", "0x87000", "0x88000"},
+            )
+            for sector_name, item in pairs.items():
+                address = int(sector_name, 16)
+                stem = f"sector_{address:05X}"
+                old = (out / "flashable" / f"{stem}_orig.bin").read_bytes()
+                new = (out / "flashable" / f"{stem}_new.bin").read_bytes()
+                self.assertEqual(len(old), 0x1000)
+                self.assertEqual(len(new), 0x1000)
+                self.assertEqual(__import__("hashlib").sha256(old).hexdigest(), item["orig_sha256"])
+                self.assertEqual(__import__("hashlib").sha256(new).hexdigest(), item["new_sha256"])
+
+            old_b2 = (out / "flashable" / "sector_20000_orig.bin").read_bytes()
+            new_b2 = (out / "flashable" / "sector_20000_new.bin").read_bytes()
+            self.assertEqual(old_b2[0xDFE:0xE04], bytes.fromhex("90 FE FB 02 02 4C"))
+            self.assertEqual(new_b2[0xDFE:0xE04], bytes.fromhex("90 82 00 02 02 5E"))
+
+            old_b8 = (out / "flashable" / "sector_87000_orig.bin").read_bytes()
+            new_b8 = (out / "flashable" / "sector_87000_new.bin").read_bytes()
+            self.assertEqual(old_b8[0x41A:0x41D], bytes.fromhex("40 1A D0"))
+            self.assertEqual(new_b8[0x41A:0x41D], bytes.fromhex("02 77 00"))
+            self.assertEqual(old_b8[0x5C3:0x5C6], bytes.fromhex("02 71 2C"))
+            self.assertEqual(new_b8[0x5C3:0x5C6], bytes.fromhex("02 77 0D"))
+
+            self.assertFalse((out / "full_flash.bin").exists())
+            self.assertTrue((out / "PREPARED_NOT_FLASHED.txt").exists())
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
