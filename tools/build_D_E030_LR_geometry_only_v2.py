@@ -444,7 +444,7 @@ def build(output_dir: Path, audit_evidence=None) -> dict:
         "USB-C supports center crop only; HDMI supports center/left/right crop.\n"
         "Only horizontal DA29/DA2B output-window registers are written.\n"
         "No OSD text, lookup hooks, reader, labels, vertical geometry, or EDID sector 0x25000 changes.\n"
-        audit_note,
+        + audit_note,
         encoding="utf-8",
     )
     return manifest
