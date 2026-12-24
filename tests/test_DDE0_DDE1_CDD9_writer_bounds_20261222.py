@@ -302,6 +302,12 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
         )
 
     def test_current_d976_call_setup_and_dispatch_bytes(self):
+        # The actual D0F7 caller is B3:9CB8. It establishes DC9B and R7=4
+        # before entering D0F7; starting directly at D0F7 omits this state.
+        self.assertEqual(
+            self.dump[0x39CB8:0x39CC4],
+            bytes.fromhex("90 DC 9B E0 54 E3 44 04 F0 7F 04 12"),
+        )
         # B3:E68B receives R7=4 and calls D976; D976 then enters the
         # 07DA -> B3:024C/1Fxx far-call path to B7:CDD9.
         self.assertEqual(
@@ -528,6 +534,9 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
         else:
             self.fail("D0F7 did not return from its E28A call at B3:D110")
 
+        visited = {(bank, pc) for bank, pc, _op in cpu.executed_pc_trace}
+        self.assertIn((3, 0x9CB8), visited)
+        self.assertIn((3, 0xD0F7), visited)
         cdd9_entries = [
             (bank, pc) for bank, pc, _op in cpu.executed_pc_trace
             if bank == 7 and pc == 0xCDD9
