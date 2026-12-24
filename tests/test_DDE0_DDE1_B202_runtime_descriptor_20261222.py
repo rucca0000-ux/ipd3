@@ -968,7 +968,6 @@ def run_b2_d1c7_fed6_path():
     raise AssertionError("B2:D1C7 -> B1:FED6 path did not return to harness")
 
 
-
 class TestB5A000NativeEntryProbe(unittest.TestCase):
     def test_b5_a000_native_entry_probe_for_a1fa_outer_path(self):
         """Probe the native A000/A0DF path under several explicit state seeds.
