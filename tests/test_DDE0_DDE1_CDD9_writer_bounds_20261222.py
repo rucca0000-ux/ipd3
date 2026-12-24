@@ -261,6 +261,78 @@ class TestDDE0DDE1CDD9WriterBounds(unittest.TestCase):
                 f"B{bank} contains a direct LCALL/LJMP CDD9 entry",
             )
 
+    def test_static_parent_setups_keep_all_direct_cdd9_bases_outside_dde_markers(self):
+        def exact(bank, offset, encoded):
+            expected = bytes.fromhex(encoded)
+            start = bank * 0x10000 + offset
+            self.assertEqual(
+                self.dump[start:start + len(expected)],
+                expected,
+                f"B{bank}:{offset:04X} descriptor setup changed",
+            )
+
+        def contains(bank, start_offset, end_offset, encoded):
+            expected = bytes.fromhex(encoded)
+            image = self.dump[bank * 0x10000:(bank + 1) * 0x10000]
+            self.assertIn(
+                expected,
+                image[start_offset:end_offset],
+                f"B{bank}:{start_offset:04X}..{end_offset:04X} safe-base setup missing",
+            )
+
+        # Bank 3: 8D01's F179/E877 paths force mode 0 and D8D0=0;
+        # 7B34 and F3F7 establish the explicit low base 0x002B for
+        # the subsequent 8EB1/B449 CDD9 calls.
+        exact(3, 0x7C85, "90 D8 CF E4 F0 A3 74 00 F0 22")
+        exact(3, 0x7B34, "F0 A3 EF F0 90 D8 CF E4 F0 A3 74 00 F0 74 2B A3 F0")
+        exact(3, 0xF3F7, "F0 A3 74 00 F0 A3 74 2B F0 C2 0B 22")
+
+        # Bank 5: AAF0 establishes 0x002B before the 87A9 family.
+        # 8B26 first inherits 0x002B, then explicitly switches to 0x002E.
+        exact(5, 0xAAF0, "90 D8 CF E4 F0 A3 74 00 F0 A3 74 2B F0 C2 0B 22")
+        exact(
+            5, 0x8B26,
+            "7B 03 7A 00 7F 24 7E 00 12 07 DA "
+            "90 D8 CF E4 F0 A3 74 00 F0 A3 74 2E F0 C2 0B "
+            "7B 01 7A 00 7D 42 7F 24 7E 00 12 07 DA",
+        )
+
+        # The 8F3E/91C3 family uses mode 1 only with D8AF, D8B0, D8B1.
+        contains(5, 0x8F3E, 0x8F97, "90 D8 CF 74 01 F0 A3 74 D8 F0 A3 74 AF F0")
+        exact(5, 0x91C3, "7B 01 7A 00 7F 33 7E 00 12 07 DA 90 D8 CF 74 01 F0 A3 22")
+
+        # Other bank-5 families use mode 0 with low internal addresses.
+        exact(5, 0xA104, "90 D8 CF E4 F0 A3 74 00 F0 A3 74 3A F0")
+        exact(
+            5, 0xCD39,
+            "20 07 03 02 CD C0 90 DA 0D E0 54 07 70 38 "
+            "90 D8 CF F0 A3 74 00 F0 A3 74 2B F0",
+        )
+        exact(
+            5, 0xDD35,
+            "90 D8 CF E4 F0 A3 74 00 F0 A3 74 2B F0 C2 0B "
+            "7B 03 7A 00 7D 03 7F 33 7E 00 12 07 DA "
+            "90 D8 CF E4 F0 A3 74 00 F0 A3 74 2E F0",
+        )
+        exact(5, 0xDE4D, "90 D8 CF E4 F0 A3 74 00 F0 74 2D 12 C6 16")
+        exact(5, 0xDE9D, "7F 30 12 07 DA 90 D8 CF E4 F0 A3 22")
+        contains(5, 0xEA16, 0xEA60, "90 D8 CF 74 01 F0 A3 74 D8 F0 A3 74 7F F0")
+        contains(5, 0xEC30, 0xEC70, "90 D8 CF E4 F0 A3 74 00 F0 A3 74 2B F0")
+
+        # Bank 8's three direct callers establish either 0x002B in mode 0
+        # or D8AA/D885 in mode 1.
+        contains(8, 0x4B1A, 0x4B60, "90 D8 CF E4 F0 A3 74 00 F0 A3 74 2B F0")
+        contains(8, 0x5F48, 0x5FA0, "90 D8 CF 74 01 F0 A3 74 D8 F0 A3 74 AA F0")
+        contains(8, 0x61F2, 0x6250, "90 D8 CF 74 01 F0 A3 74 D8 F0 A3 74 85 F0")
+
+        # D976 and E28A are the only dynamic high-address setups in the
+        # direct 07DA inventory; their live one-byte bounds are covered by
+        # the separate real-caller tests above.
+        for bank in range(9):
+            image = self.dump[bank * 0x10000:(bank + 1) * 0x10000]
+            self.assertNotIn(bytes.fromhex("90 DD E0"), image)
+            self.assertNotIn(bytes.fromhex("90 DD E1"), image)
+
     def test_d976_and_e28a_use_fixed_one_byte_cdd9_bound(self):
         # B3:6C24 is executable register setup, not a no-op:
         # R3=1, R2=0, R7=C3, R6=02, RET.
