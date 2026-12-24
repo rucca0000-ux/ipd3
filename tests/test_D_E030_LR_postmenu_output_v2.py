@@ -274,6 +274,11 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
         (2560, 1440, 4, 0, 2560, 3, 1920, 4, 320),
         (2560, 1440, 4, 2, 1920, 4, 2560, 0, 0),
         (1920, 1080, 4, 6, 1440, 2, 480, 7, -240),
+        (1920, 1080, 4, 7, 480, 3, 1440, 8, 240),
+        (1920, 1080, 4, 8, 1440, 2, 480, 7, -240),
+        (1920, 1080, 4, 8, 1440, 1, 1440, 6, 0),
+        (1920, 1080, 4, 0, 1920, 3, 1440, 8, 240),
+        (2560, 1440, 4, 4, 1920, 2, 640, 3, -320),
         (2560, 1440, 3, 1, 1920, 2, 2560, 0, 0),
         (2560, 1440, 3, 0, 2560, 1, 1920, 1, 320),
     )
@@ -339,6 +344,13 @@ class TestD_E030_LRPostMenuOutputV2(unittest.TestCase):
                     (baseline + correction) & 0xFFFF,
                 )
                 self.assertEqual(get16(cpu.x, 0xDA21), height)
+                # The complete post-menu path includes DA52 and Stage B, not
+                # only the new assembly helpers. Preserve the vertical output
+                # descriptor sentinels across the entire transition.
+                self.assertEqual(
+                    tuple(cpu.x[a] for a in (0xDA33, 0xDA34, 0xDA35, 0xDA36)),
+                    (0x12, 0x34, 0x56, 0x78),
+                )
                 assert_no_vertical_writes_from_helpers(cpu, output, post_menu)
                 self.assertEqual(cpu.sp, 0x53)
                 self.assertEqual(cpu.iram[0x4C], 2)
